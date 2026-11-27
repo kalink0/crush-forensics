@@ -133,7 +133,7 @@ Limitations
 - Records ESE has already removed from a page (after a deleted record was cleaned up, or space reused) are not carved from free space.
 - Not decoded (the raw bytes are shown and the reason is listed under **Not decoded**): encrypted values, the Xpress9/Xpress10 compression schemes (Exchange), codepages other than the four above. The pre-Windows XP SP3 tagged-column format (format revision below 9) is not supported.
 - DateTime columns are shown as OLE Automation dates as the type declares; an application that stores a FILETIME or another epoch in a DateTime, LongLong or Binary column needs **Decode column as timestamp**. Times in the file header are the writing system's local time.
-- Tested on databases from current Windows 11 (format 0x620, revision 0x12c) with 8 KiB and 32 KiB pages; older revisions follow the same documented layout but have no fixture yet.
+- Tested on databases from current Windows 11 (format 0x620, revision 0x12c) with 8 KiB and 32 KiB pages; older revisions follow the same documented layout but have no fixture yet. An opt-in test (`crush/tests/test_ese_corpus.py`, run when `CRUSH_ESE_CORPUS` points at a corpus folder kept outside the repository) compares the records of every table with a reference tool's counts for real-world databases (revisions 0x14, 0x6e and 0xb4, 4 to 32 KiB pages, dirty databases).
 - No hex provenance pane for ESE cells yet.
 
 ### LevelDB
