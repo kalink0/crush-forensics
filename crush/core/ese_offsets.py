@@ -45,6 +45,9 @@ class _ShownTable:
     rows: list[tuple[int, int]] = field(default_factory=list)
     # page -> indexes of the shown rows stored on it (for Hex -> table).
     by_page: dict[int, list[int]] = field(default_factory=dict)
+    # LID key -> (row index, column key) of the shown row that refers to
+    # that long value; built the first time a long value's byte is clicked.
+    by_lid: dict[bytes, tuple[int, Any]] | None = None
 
 
 class EseCellLocator:
@@ -110,9 +113,8 @@ class EseCellLocator:
     def locate_offset(
         self, table_name: str, file_kind: str, offset: int  # noqa: ARG002
     ) -> tuple[Any, int | None] | None:
-        """The shown row (and column) whose record covers *offset*. Only the
-        record pages are searched: bytes of a long value, on a page of the
-        long-value tree, are not attributed back to their row."""
+        """The shown row (and column) whose record covers *offset*, or
+        whose long value's root or chunk in the long-value tree does."""
         shown = self._tables.get(table_name)
         db = self._database()
         if shown is None or db is None:
@@ -131,9 +133,29 @@ class EseCellLocator:
                 if any(s <= offset < e for s, e in ranges):
                     return row_key, col_idx
             return row_key, None
-        return None
+        return self._locate_long_value(shown, db, offset)
 
     # internals
+
+    def _locate_long_value(
+        self, shown: _ShownTable, db: EseDatabase, offset: int
+    ) -> tuple[Any, int | None] | None:
+        lid_key = db.long_value_key_at(shown.table, offset)
+        if lid_key is None:
+            return None
+        if shown.by_lid is None:
+            # Only the records' tagged-column directories are read, not
+            # their values.
+            shown.by_lid = {}
+            for row_key, (page, tag) in enumerate(shown.rows):
+                for col_key, ref in db.long_value_refs(shown.table, page, tag):
+                    shown.by_lid.setdefault(ref, (row_key, col_key))
+        found = shown.by_lid.get(lid_key)
+        if found is None:
+            return None  # a long value no shown row refers to
+        row_key, col_key = found
+        col_idx = shown.columns.index(col_key) if col_key in shown.columns else None
+        return row_key, col_idx
 
     def _database(self) -> EseDatabase | None:
         from crush.parsers.ese_reader import EseDatabase, EseError

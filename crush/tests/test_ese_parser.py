@@ -550,7 +550,7 @@ def test_long_value_lookup_finds_what_the_whole_tree_holds(fixture: str) -> None
     db, fdp = _lv_tree(fixture)
     leaves = list(db.file.iter_leaf_nodes(fdp, []))
     roots = [n for n in leaves if len(n.key) == 8]
-    assert len(roots) == 2  # LongBinCol and LongTextCol of row 0
+    assert len(roots) == 2  # LongBinCol and CompressedTextCol of row 0
     for root in roots:
         chunks = [n for n in leaves if len(n.key) == 12 and n.key.startswith(root.key)]
         entry = db._lv_lookup(fdp, root.key)
