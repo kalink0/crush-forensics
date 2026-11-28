@@ -1091,14 +1091,15 @@ class EseDatabase:
         entry: _LongValue | None = None
         chunk_spans: list[Span] = []
         n = len(lid_key)
-        while True:  # along the leaf pages
+        past = False  # met a key after the long value's
+        while not past:  # along the leaf pages
             for node in page.nodes[page.reserved:]:
                 key = node.key
                 head = key[:n]
                 if head < lid_key:
                     continue
                 if head > lid_key:
-                    page = None
+                    past = True
                     break
                 if node.flags & NODE_DELETED or len(key) not in (n, n + 4):
                     continue
@@ -1111,7 +1112,7 @@ class EseDatabase:
                 else:
                     entry.chunks[int.from_bytes(key[n:], "big")] = node.data
                     chunk_spans.append(span)
-            if page is None or page.next == 0 or page.next in seen:
+            if past or page.next == 0 or page.next in seen:
                 break
             seen.add(page.next)
             try:
