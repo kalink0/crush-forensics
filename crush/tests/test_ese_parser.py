@@ -539,6 +539,78 @@ def test_damaged_long_value_tree_is_named(fixture: str) -> None:
     assert any(p.code == "ese.bad_page_tags" and p.params["page"] == lv_fdp for p in problems)
 
 
+def _lv_tree(fixture: str) -> tuple[ese_reader.EseDatabase, int]:
+    raw = _load(fixture)
+    db = ese_reader.EseDatabase(__import__("io").BytesIO(raw), len(raw))
+    return db, next(t.lv_fdp for t in db.tables if t.name == "AllTypes")
+
+
+@pytest.mark.parametrize("fixture", FIXTURES)
+def test_long_value_lookup_finds_what_the_whole_tree_holds(fixture: str) -> None:
+    db, fdp = _lv_tree(fixture)
+    leaves = list(db.file.iter_leaf_nodes(fdp, []))
+    roots = [n for n in leaves if len(n.key) == 8]
+    assert len(roots) == 2  # LongBinCol and LongTextCol of row 0
+    for root in roots:
+        chunks = [n for n in leaves if len(n.key) == 12 and n.key.startswith(root.key)]
+        entry = db._lv_lookup(fdp, root.key)
+        assert entry is not None
+        assert entry.size == struct.unpack_from("<I", root.data, 4)[0]
+        assert entry.chunks == {int.from_bytes(n.key[8:], "big"): n.data for n in chunks}
+        # Root first, then the chunks in key order: across leaf pages on 8k.
+        assert entry.spans == [(n.offset, n.offset + len(n.data)) for n in [root, *chunks]]
+    if fixture == FIXTURES[0]:
+        assert not db.file.read_page(fdp).is_leaf
+        assert len({n.page for n in leaves}) > 1
+    assert db.long_value_problems(next(t for t in db.tables if t.name == "AllTypes")) == []
+
+
+@pytest.mark.parametrize("fixture", FIXTURES)
+def test_long_value_not_in_the_tree_is_missing(fixture: str) -> None:
+    db, fdp = _lv_tree(fixture)
+    first, second = sorted(n.key for n in db.file.iter_leaf_nodes(fdp, []) if len(n.key) == 8)
+    for key in (b"\x80" + bytes(7), first[:-1] + b"\x00", second[:-1] + b"\x7f", b"\xff" * 8):
+        assert db._lv_lookup(fdp, key) is None
+    table = next(t for t in db.tables if t.name == "AllTypes")
+    value = db._long_value(table, (b"\x7f" + bytes(7))[::-1])
+    assert isinstance(value, ese_reader._Undecoded) and value.issue.code == "ese.lv_missing"
+
+
+def test_long_value_lookup_reads_only_its_way_down() -> None:
+    db, fdp = _lv_tree(FIXTURES[0])
+    roots = sorted(n.key for n in db.file.iter_leaf_nodes(fdp, []) if len(n.key) == 8)
+    db.file._pages.clear()
+    read: list[int] = []
+    real = db.file._read_page
+
+    def counting(pgno: int) -> ese_reader.Page:
+        read.append(pgno)
+        return real(pgno)
+
+    db.file._read_page = counting  # type: ignore[method-assign]
+    entry = db._lv_lookup(fdp, roots[1])  # the small one, on the last leaf
+    assert entry is not None and entry.size is not None
+    assert read[0] == fdp and len(read) < 4  # not every leaf page
+    read.clear()
+    db._lv_lookup(fdp, roots[1])
+    assert read == []  # all from the page cache
+
+
+def test_page_cache_is_bounded() -> None:
+    db, _ = _lv_tree(FIXTURES[0])
+    for pgno in range(1, db.file.page_count + 1):
+        try:
+            db.file.read_page(pgno)
+        except ese_reader.EseError:
+            pass
+    assert len(db.file._pages) <= db.file._PAGE_CACHE_SIZE
+    db.file._PAGE_CACHE_SIZE = 3
+    db.file._pages.clear()
+    for pgno in (1, 2, 3, 4):
+        db.file.read_page(pgno)
+    assert list(db.file._pages) == [2, 3, 4]
+
+
 def test_template_tagged_column_not_stored_has_its_default() -> None:
     db = ese_reader.EseDatabase.__new__(ese_reader.EseDatabase)
     table = ese_reader.Table(objid=9, name="T", fdp=0)

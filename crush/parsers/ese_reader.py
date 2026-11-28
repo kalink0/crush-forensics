@@ -31,6 +31,7 @@ from __future__ import annotations
 import math
 import struct
 import uuid
+from collections import OrderedDict
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -285,10 +286,28 @@ class EseFile:
         self.small_pages = self.page_size <= 8192
         self.page_header_size = 40 if self.small_pages else 80
         self.page_count = max(0, file_size // self.page_size - 1)
+        # Recently read pages. Long values are looked up one at a time
+        # (EseDatabase._lv_lookup), each from the tree's root down, so the
+        # branch pages near the root are read again and again.
+        self._pages: OrderedDict[int, Page] = OrderedDict()
+
+    _PAGE_CACHE_SIZE = 256
 
     def read_page(self, pgno: int) -> Page:
         """Read page *pgno* and split it into its nodes. Raises EseError for
-        a page outside the file or one whose tags don't fit the page."""
+        a page outside the file or one whose tags don't fit the page. The
+        Page returned may be shared with other callers: don't change it."""
+        page = self._pages.get(pgno)
+        if page is not None:
+            self._pages.move_to_end(pgno)
+            return page
+        page = self._read_page(pgno)
+        self._pages[pgno] = page
+        if len(self._pages) > self._PAGE_CACHE_SIZE:
+            self._pages.popitem(last=False)
+        return page
+
+    def _read_page(self, pgno: int) -> Page:
         if pgno < 1 or pgno > self.page_count:
             raise EseError(ParseIssue("ese.page_out_of_range", {"page": pgno}))
         base = (pgno + 1) * self.page_size
@@ -659,9 +678,8 @@ class EseDatabase:
         self.header = self.file.header
         self.catalog_problems: list[ParseIssue] = []
         self.tables: list[Table] = self._read_catalog()
-        # lv tree FDP -> {lid: its root's size, its chunks and where they are}
-        self._lv_cache: dict[int, dict[int, _LongValue]] = {}
-        # lv tree FDP -> pages of it that couldn't be read
+        # lv tree FDP -> pages of it that couldn't be read while looking up
+        # long values
         self._lv_problems: dict[int, list[ParseIssue]] = {}
 
     # catalog
@@ -748,8 +766,8 @@ class EseDatabase:
     # records
 
     def long_value_problems(self, table: Table) -> list[ParseIssue]:
-        """Pages of *table*'s long-value tree that couldn't be read, once its
-        long values have been looked up (iter_records)."""
+        """Pages of *table*'s long-value tree that couldn't be read while its
+        long values were looked up (iter_records)."""
         return list(self._lv_problems.get(table.lv_fdp, [])) if table.lv_fdp is not None else []
 
     def iter_records(self, table: Table, problems: list[ParseIssue]) -> Iterator[Record]:
@@ -1004,8 +1022,7 @@ class EseDatabase:
         lid = int.from_bytes(ref, "little")
         if table.lv_fdp is None:
             return _Undecoded(ref, ParseIssue("ese.lv_missing", {"lid": lid}))
-        store = self._lv_store(table.lv_fdp)
-        entry = store.get(lid)
+        entry = self._lv_lookup(table.lv_fdp, ref[::-1])
         if entry is None:
             return _Undecoded(ref, ParseIssue("ese.lv_missing", {"lid": lid}))
         if lv_spans is not None:
@@ -1033,31 +1050,79 @@ class EseDatabase:
             ))
         return bytes(out)
 
-    def _lv_store(self, fdp: int) -> dict[int, _LongValue]:
-        cached = self._lv_cache.get(fdp)
-        if cached is not None:
-            return cached
-        store: dict[int, _LongValue] = {}
+    def _lv_lookup(self, fdp: int, lid_key: bytes) -> _LongValue | None:
+        """The root and chunks of one long value, found by searching the
+        long-value tree at *fdp* for *lid_key* (its LID, big-endian: the
+        root's key; each chunk's key is it plus the chunk's offset). None if
+        the tree holds neither."""
         problems = self._lv_problems.setdefault(fdp, [])
-        for node in self.file.iter_leaf_nodes(fdp, problems):
-            if node.flags & NODE_DELETED:
-                continue
-            key = node.key
-            lid64_flag = bool(key[0] & 0x80) if key else False
-            span = (node.offset, node.offset + len(node.data))
-            if len(key) == 4 or (len(key) == 8 and lid64_flag):
-                lid = int.from_bytes(key, "big")
-                entry = store.setdefault(lid, _LongValue(None))
-                entry.size = struct.unpack_from("<I", node.data, 4)[0] if len(node.data) >= 8 else None
-                entry.spans.insert(0, span)
-            elif len(key) in (8, 12):
-                lid = int.from_bytes(key[:-4], "big")
-                offset = int.from_bytes(key[-4:], "big")
-                entry = store.setdefault(lid, _LongValue(None))
-                entry.chunks[offset] = node.data
-                entry.spans.append(span)
-        self._lv_cache[fdp] = store
-        return store
+
+        def report(issue: ParseIssue) -> None:
+            if issue not in problems:
+                problems.append(issue)
+
+        seen: set[int] = set()
+        pgno = fdp
+        while True:  # down the branch pages
+            if pgno in seen:
+                report(ParseIssue("ese.page_loop", {"page": pgno}))
+                return None
+            seen.add(pgno)
+            try:
+                page = self.file.read_page(pgno)
+            except EseError as exc:
+                report(exc.issue)
+                return None
+            if page.is_leaf:
+                break
+            body = page.nodes[page.reserved:]
+            if not body:
+                return None
+            # A branch node's key is at least every key below it, so the
+            # first that isn't smaller than *lid_key* leads to it, or to the
+            # page before it (the walk along the leaves below catches up).
+            # The last node's key may be empty: it leads to all the rest.
+            child = next((n for n in body if n.key >= lid_key), body[-1])
+            if len(child.data) < 4:
+                report(ParseIssue("ese.bad_branch_node", {"page": pgno, "tag": child.tag}))
+                return None
+            pgno = struct.unpack_from("<I", child.data, 0)[0]
+
+        entry: _LongValue | None = None
+        chunk_spans: list[Span] = []
+        n = len(lid_key)
+        past = False  # met a key after the long value's
+        while not past:  # along the leaf pages
+            for node in page.nodes[page.reserved:]:
+                key = node.key
+                head = key[:n]
+                if head < lid_key:
+                    continue
+                if head > lid_key:
+                    past = True
+                    break
+                if node.flags & NODE_DELETED or len(key) not in (n, n + 4):
+                    continue
+                if entry is None:
+                    entry = _LongValue(None)
+                span = (node.offset, node.offset + len(node.data))
+                if len(key) == n:
+                    entry.size = struct.unpack_from("<I", node.data, 4)[0] if len(node.data) >= 8 else None
+                    entry.spans.append(span)
+                else:
+                    entry.chunks[int.from_bytes(key[n:], "big")] = node.data
+                    chunk_spans.append(span)
+            if past or page.next == 0 or page.next in seen:
+                break
+            seen.add(page.next)
+            try:
+                page = self.file.read_page(page.next)
+            except EseError as exc:
+                report(exc.issue)
+                break
+        if entry is not None:
+            entry.spans.extend(chunk_spans)
+        return entry
 
 
 def _int(value: Any) -> int:
