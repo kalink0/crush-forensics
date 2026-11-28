@@ -3110,13 +3110,38 @@ MESSAGES: dict[str, str] = {
     ),
     "ese.bad_page_tags": QT_TRANSLATE_NOOP(
         "ParseIssue",
-        "Page {page:,}: its tag array points outside the page; the page is skipped",
+        "Page {page:,}: its tag array points outside the page; the page is skipped "
+        "(on a branch page, with the pages below it)",
         "ese.bad_page_tags",
     ),
     "ese.bad_node": QT_TRANSLATE_NOOP(
         "ParseIssue",
-        "Page {page:,}, tag {tag}: the node's key sizes run past its data; the node is skipped",
+        "Page {page:,}, tag {tag}: the node's key sizes run past its data; the page is skipped "
+        "(on a branch page, with the pages below it)",
         "ese.bad_node",
+    ),
+    "ese.bad_branch_node": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Page {page:,}, tag {tag}: the branch node holds no child page number; "
+        "the pages below it are skipped",
+        "ese.bad_branch_node",
+    ),
+    "ese.record_failed": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Page {page:,}, tag {tag}: the record could not be decoded and is skipped ({detail})",
+        "ese.record_failed",
+    ),
+    "ese.old_format": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Format revision 0x{revision:x} stores tagged columns in the layout used before "
+        "Windows XP SP3, which is not supported: they are read with the current layout "
+        "and may be wrong",
+        "ese.old_format",
+    ),
+    "ese.row_limit": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "First {limit:,} rows shown for: {tables}",
+        "ese.row_limit",
     ),
     "ese.page_loop": QT_TRANSLATE_NOOP(
         "ParseIssue",
@@ -3205,6 +3230,12 @@ MESSAGES: dict[str, str] = {
         "ParseIssue",
         "Multi-valued column {column}: the value list is cut off",
         "ese.bad_multi_value",
+    ),
+    "ese.text_odd_length": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Text declared as codepage {codepage} (UTF-16) has an odd length of {size:,} B, "
+        "so it is not UTF-16; the stored bytes are shown",
+        "ese.text_odd_length",
     ),
     "ese.bad_lv_reference": QT_TRANSLATE_NOOP(
         "ParseIssue",

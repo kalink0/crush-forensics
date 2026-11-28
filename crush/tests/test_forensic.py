@@ -3415,9 +3415,15 @@ def test_ese_fixture_known_output(ese_fixture: Path) -> None:
     assert len(rows) == len(expected["rows"])
     for row, exp in zip(rows, expected["rows"]):
         got = dict(zip(table["columns"][2:], row[2:]))
-        for col in ("Id", "ShortCol", "LongLongCol", "TextUnicodeCol", "TextAnsiCol",
-                    "TaggedLongCol", "MultiLongCol", "MultiTextCol"):
+        for col in ("Id", "ShortCol", "LongLongCol", "TaggedLongCol", "MultiLongCol"):
             assert got[col] == exp[col], col
+        # Text is (text, stored bytes): the bytes are the text as stored.
+        for col in ("TextUnicodeCol", "TextAnsiCol"):
+            value = got[col]
+            assert (value[0] if value is not None else None) == exp[col], col
+        texts = got["MultiTextCol"] or []
+        assert ([t[0] for t in texts] or None) == exp["MultiTextCol"]
+        assert all(t[1].decode("utf-16-le") == t[0] or t[1].decode("cp1252") == t[0] for t in texts)
         dt = got["DateTimeCol"]
         assert (dt[0] if dt is not None else None) == exp["DateTimeCol"]
         lv = got["LongBinCol"]

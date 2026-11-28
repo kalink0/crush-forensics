@@ -28,6 +28,7 @@ format (format revision < 9).
 """
 from __future__ import annotations
 
+import math
 import struct
 import uuid
 from collections.abc import Iterator
@@ -335,6 +336,8 @@ class EseFile:
         pos = 0
         prefix = b""
         if flags & NODE_PREFIX_COMPRESSED:
+            if len(value) < 2:
+                raise EseError(ParseIssue("ese.bad_node", {"page": pgno, "tag": itag}))
             cb_prefix = struct.unpack_from("<H", value, 0)[0] & 0x1FFF
             pos = 2
             header = nodes[0].data if nodes else b""
@@ -372,7 +375,7 @@ class EseFile:
             children = []
             for node in body:
                 if len(node.data) < 4:
-                    problems.append(ParseIssue("ese.bad_node", {"page": pgno, "tag": node.tag}))
+                    problems.append(ParseIssue("ese.bad_branch_node", {"page": pgno, "tag": node.tag}))
                     continue
                 children.append(struct.unpack_from("<I", node.data, 0)[0])
             stack.extend(reversed(children))
@@ -414,6 +417,9 @@ class Table:
 
     def ordered_columns(self) -> list[Column]:
         return [self.columns[k] for k in sorted(self.columns)]
+
+
+_CATALOG_NAMES = ("MSysObjects", "MSysObjectsShadow")
 
 
 def _catalog_table() -> Table:
@@ -470,7 +476,10 @@ class _Undecoded:
 
 def ole_date_text(value: float) -> str | None:
     """A JET_coltypDateTime value (OLE Automation date: days since
-    1899-12-30) as ISO text, rounded to the millisecond; None if out of range."""
+    1899-12-30) as ISO text, rounded to the millisecond; None if out of range
+    (infinite and NaN included)."""
+    if not math.isfinite(value):
+        return None
     whole = int(value)
     frac = abs(value - whole)
     try:
@@ -589,8 +598,17 @@ def _decode_typed(col: Column, raw: bytes) -> Any:
         encoding = _CODEPAGES.get(col.codepage)
         if encoding is None:
             return _Undecoded(raw, ParseIssue("ese.codepage_unsupported", {"codepage": col.codepage}))
+        if encoding == "utf-16-le" and len(raw) % 2 and col.id >= 128:
+            # Only a fixed column has a length that isn't the value's own; an
+            # odd-length variable or tagged value is not UTF-16 (seen: UTF-8
+            # XML in a column declared codepage 1200).
+            return _Undecoded(raw, ParseIssue(
+                "ese.text_odd_length", {"codepage": col.codepage, "size": len(raw)},
+            ))
         try:
-            return raw.decode(encoding)
+            # The stored bytes stay with the text: a column whose declared
+            # codepage doesn't match what it holds still decodes "cleanly".
+            return (raw.decode(encoding), raw)
         except UnicodeDecodeError as exc:
             partial = _text_cut_at_end(raw, encoding, exc, col.codepage)
             if partial is not None:
@@ -613,6 +631,8 @@ class EseDatabase:
         self.tables: list[Table] = self._read_catalog()
         # lv tree FDP -> {lid: (declared size, {offset: chunk bytes})}
         self._lv_cache: dict[int, dict[int, tuple[int | None, dict[int, bytes]]]] = {}
+        # lv tree FDP -> pages of it that couldn't be read
+        self._lv_problems: dict[int, list[ParseIssue]] = {}
 
     # catalog
 
@@ -624,12 +644,12 @@ class EseDatabase:
             if record.deleted:
                 continue
             v = record.values
-            objid, ctype, name = v.get(1), v.get(2), v.get(128)
+            objid, ctype, name = v.get(1), v.get(2), text_of(v.get(128))
             if not isinstance(objid, int) or not isinstance(ctype, int) or not isinstance(name, str):
                 continue
             if ctype == CAT_TABLE:
                 fdp = v.get(4)
-                template = v.get(130)
+                template = text_of(v.get(130))
                 tables[objid] = Table(
                     objid=objid, name=name, fdp=fdp if isinstance(fdp, int) else 0,
                     template_name=template if isinstance(template, str) and template else None,
@@ -653,9 +673,23 @@ class EseDatabase:
                     tables[objid].lv_fdp = fdp
         by_name = {t.name: t for t in tables.values()}
         for table in tables.values():
+            if table.name in _CATALOG_NAMES:
+                self._use_catalog_layout(table)
+        for table in tables.values():
             if table.template_name:
                 self._apply_template(table, by_name.get(table.template_name))
         return [tables[o] for o in order]
+
+    @staticmethod
+    def _use_catalog_layout(table: Table) -> None:
+        """MSysObjects and MSysObjectsShadow store RecordOffset 4 for every
+        one of their own fixed columns; their real layout is the one the
+        catalog is read with (_catalog_table)."""
+        layout = _catalog_table().columns
+        for cid, col in table.columns.items():
+            ref = layout.get(cid)
+            if cid < 128 and ref is not None and col.coltyp == ref.coltyp:
+                col.record_offset = ref.record_offset
 
     def _apply_template(self, table: Table, template: Table | None) -> None:
         if template is None:
@@ -683,13 +717,24 @@ class EseDatabase:
 
     # records
 
+    def long_value_problems(self, table: Table) -> list[ParseIssue]:
+        """Pages of *table*'s long-value tree that couldn't be read, once its
+        long values have been looked up (iter_records)."""
+        return list(self._lv_problems.get(table.lv_fdp, [])) if table.lv_fdp is not None else []
+
     def iter_records(self, table: Table, problems: list[ParseIssue]) -> Iterator[Record]:
         """Every record of *table*'s B+-tree, deleted-flagged nodes included."""
         if table.fdp <= 0:
             problems.append(ParseIssue("ese.no_fdp", {"table": table.name}))
             return
         for node in self.file.iter_leaf_nodes(table.fdp, problems):
-            values = self._decode_record(table, node.data)
+            try:
+                values = self._decode_record(table, node.data)
+            except (struct.error, IndexError, ValueError) as exc:
+                problems.append(ParseIssue(
+                    "ese.record_failed", {"page": node.page, "tag": node.tag}, detail=str(exc),
+                ))
+                continue
             yield Record(node.page, node.tag, bool(node.flags & NODE_DELETED), values)
 
     def _decode_record(self, table: Table, rec: bytes) -> dict[int, Any]:
@@ -756,8 +801,9 @@ class EseDatabase:
         for cid, col in table.columns.items():
             if cid >= 256 and cid not in out:
                 out[cid] = self._default(col)
-        for cid in table.template_tagged:
-            out.setdefault(-cid, None)
+        for cid, col in table.template_tagged.items():
+            if -cid not in out:
+                out[-cid] = self._default(col)
         return out
 
     @staticmethod
@@ -831,6 +877,8 @@ class EseDatabase:
                 return _Undecoded(raw, ParseIssue("ese.bad_multi_value", {"column": col.name}))
             first = struct.unpack_from("<H", raw, 0)[0] & 0x7FFF
             n = first // 2
+            if n < 1 or 2 * n > len(raw):
+                return _Undecoded(raw, ParseIssue("ese.bad_multi_value", {"column": col.name}))
             offs = [struct.unpack_from("<H", raw, 2 * k)[0] for k in range(n)]
             values = []
             for k, off_raw in enumerate(offs):
@@ -897,7 +945,7 @@ class EseDatabase:
         if cached is not None:
             return cached
         store: dict[int, tuple[int | None, dict[int, bytes]]] = {}
-        problems: list[ParseIssue] = []
+        problems = self._lv_problems.setdefault(fdp, [])
         for node in self.file.iter_leaf_nodes(fdp, problems):
             if node.flags & NODE_DELETED:
                 continue
@@ -920,6 +968,13 @@ class EseDatabase:
 
 def _int(value: Any) -> int:
     return value if isinstance(value, int) and not isinstance(value, bool) else 0
+
+
+def text_of(value: Any) -> Any:
+    """A decoded text value without its stored bytes; anything else as is."""
+    if isinstance(value, tuple) and len(value) == 2 and isinstance(value[0], str):
+        return value[0]
+    return value
 
 
 def is_undecoded(value: Any) -> bool:

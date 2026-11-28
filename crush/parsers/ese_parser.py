@@ -24,7 +24,6 @@ import json
 import logging
 import os
 import sqlite3
-import struct
 from collections import Counter
 from typing import Any
 
@@ -41,6 +40,7 @@ from crush.parsers.ese_reader import (
     is_partial_text,
     is_undecoded,
     partial_text_parts,
+    text_of,
     undecoded_parts,
 )
 
@@ -51,6 +51,10 @@ _ROW_LIMIT = 10_000
 # Characters of text collected for the file filter's content search.
 _TEXT_INDEX_LIMIT = 8_000
 _INSERT_BATCH = 2_000
+
+# Format revisions below this one store tagged columns in an older layout
+# (before Windows XP SP3), which the reader does not implement.
+_OLD_TAGGED_BELOW = 9
 
 SCHEMA_TABLE = "[Schema]"
 STATE_LIVE = "Live"
@@ -65,14 +69,10 @@ class EseParser(AbstractParser):
     PARSE_OFF_UI_THREAD = True
 
     def can_parse(self, path: str, peek_bytes: bytes) -> bool:
-        # Signature at offset 4, file type 0 (database: transaction logs and
-        # checkpoint files share the signature but not the layout) and a page
-        # size ESE uses.
-        if len(peek_bytes) < 240 or peek_bytes[4:8] != ESE_SIGNATURE:
-            return False
-        file_type, = struct.unpack_from("<I", peek_bytes, 12)
-        page_size, = struct.unpack_from("<I", peek_bytes, 236)
-        return file_type == 0 and page_size in (0, 2048, 4096, 8192, 16384, 32768)
+        # The file header signature at offset 4. A streaming file (.stm)
+        # shares it, and a damaged header can give a page size ESE doesn't
+        # use: both are taken, so the parser can say why it can't read them.
+        return len(peek_bytes) >= 8 and peek_bytes[4:8] == ESE_SIGNATURE
 
     def parse(self, node: VFSNode, vfs: VFS) -> ParseResult:
         try:
@@ -87,7 +87,7 @@ class EseParser(AbstractParser):
 
 def _failed(node: VFSNode, vfs: VFS, issue: ParseIssue) -> ParseResult:
     try:
-        raw = vfs.read(node) if node.size <= 64 * 1024 * 1024 else vfs.peek(node, 1024 * 1024)
+        raw = vfs.read(node)
     except Exception:  # noqa: BLE001
         raw = b""
     return ParseResult(
@@ -116,6 +116,12 @@ def _parse(node: VFSNode, stream: Any) -> ParseResult:
     if hdr.db_state == 2:
         meta["Status"] = ParseIssue("ese.dirty_shutdown")
     meta["Note"] = [ParseIssue("ese.times_local"), ParseIssue("ese.checksums_not_verified")]
+    if hdr.format_revision < _OLD_TAGGED_BELOW:
+        # Read with the current layout regardless: say so.
+        meta["Status"] = [
+            *([meta["Status"]] if "Status" in meta else []),
+            ParseIssue("ese.old_format", {"revision": hdr.format_revision}),
+        ]
 
     fd, sql_path = tempdir.mkstemp(suffix=".db", prefix="crush_ese_")
     os.close(fd)
@@ -130,6 +136,7 @@ def _parse(node: VFSNode, stream: Any) -> ParseResult:
     table_problems: list[ParseIssue] = list(db.catalog_problems)
     total_records = 0
     total_deleted = 0
+    truncated_tables: list[str] = []
     sql_issue: ParseIssue | None = None
     # Tables the SQL copy could not take (e.g. more columns than SQLite allows).
     sql_missing: list[ParseIssue] = []
@@ -181,7 +188,7 @@ def _parse(node: VFSNode, stream: Any) -> ParseResult:
                     partly_decoded[table.name] += 1
                     first_cut.setdefault(table.name, issue)
                 row.append(value)
-                text = value[0] if is_partial_text(stored) else value
+                text = text_of(value)
                 if text_len < _TEXT_INDEX_LIMIT and isinstance(text, str) and text.strip():
                     text_parts.append(text)
                     text_len += len(text)
@@ -196,7 +203,10 @@ def _parse(node: VFSNode, stream: Any) -> ParseResult:
         if sql_ok and batch:
             sql_issue = _sql_insert(conn, table.name, sql_cols, batch)
         total_records += count
+        problems.extend(db.long_value_problems(table))
         truncated = len(rows) > _ROW_LIMIT
+        if truncated:
+            truncated_tables.append(table.name)
         data[table.name] = {
             "columns": names,
             "rows": rows[:_ROW_LIMIT],
@@ -235,6 +245,10 @@ def _parse(node: VFSNode, stream: Any) -> ParseResult:
             })
             for tname, n in sorted(partly_decoded.items())
         ]
+    if truncated_tables:
+        meta["Row limit"] = ParseIssue("ese.row_limit", {
+            "limit": _ROW_LIMIT, "tables": ", ".join(truncated_tables),
+        })
     if table_problems:
         meta["Parse warning"] = table_problems
     return ParseResult(
@@ -252,14 +266,15 @@ def _column_names(columns: list[Column]) -> list[str]:
     A table column of the same name as one of ours keeps its name; ours
     gets an "(ESE)" suffix. Duplicate column names (template + own) get
     their id appended."""
-    taken = {c.name for c in columns}
-    state = "Record state" if "Record state" not in taken else "Record state (ESE)"
-    page = "Page" if "Page" not in taken else "Page (ESE)"
+    # Compared without case, as SQLite compares column names.
+    taken = {c.name.casefold() for c in columns}
+    state = "Record state" if "record state" not in taken else "Record state (ESE)"
+    page = "Page" if "page" not in taken else "Page (ESE)"
     names = [state, page]
-    seen: set[str] = set(names)
+    seen: set[str] = {n.casefold() for n in names}
     for col in columns:
-        name = col.name if col.name not in seen else f"{col.name} (id {col.id})"
-        seen.add(name)
+        name = col.name if col.name.casefold() not in seen else f"{col.name} (id {col.id})"
+        seen.add(name.casefold())
         names.append(name)
     return names
 

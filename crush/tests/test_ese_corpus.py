@@ -5,7 +5,7 @@ Skipped unless the environment variable CRUSH_ESE_CORPUS points at a corpus
 folder: a ``manifest.json`` plus the database files it lists, kept outside
 this repository (third-party files whose terms may not allow redistribution).
 The expected format is the one at
-https://github.com/Gear-I/Public-Test-Data/tree/ese-corpus/ese::
+https://github.com/Gear-I/Public-Test-Data/tree/main/ese::
 
     {"manifest_version": 1, "databases": [{
         "id": "go-ese-srudb",

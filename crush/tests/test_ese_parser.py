@@ -52,7 +52,7 @@ def _parse(data: bytes, name: str = "test.edb") -> Any:
 def _normalize(value: Any) -> Any:
     """A decoded cell in the form the expected JSON records values."""
     if isinstance(value, tuple):
-        return value[0]
+        return _normalize(value[0])  # (text, stored bytes)
     if isinstance(value, bytes):
         return {"sha256": hashlib.sha256(value).hexdigest(), "size": len(value)}
     if isinstance(value, str) and len(value) > 256:
@@ -78,17 +78,28 @@ def test_registry_picks_ese_parser(fixture: str) -> None:
     assert isinstance(ParserRegistry.best(vfs.root(), vfs), EseParser)
 
 
-def test_detection_needs_database_header() -> None:
-    data = bytearray(_load(FIXTURES[0])[:4096])
+def test_detection_needs_the_header_signature() -> None:
+    data = _load(FIXTURES[0])
     parser = EseParser()
-    assert parser.can_parse("x.edb", bytes(data[:256]))
-    log_like = bytearray(data)
-    struct.pack_into("<I", log_like, 12, 1)  # file type: streaming file
-    assert not parser.can_parse("x.edb", bytes(log_like[:256]))
-    bad_page = bytearray(data)
-    struct.pack_into("<I", bad_page, 236, 12345)
-    assert not parser.can_parse("x.edb", bytes(bad_page[:256]))
+    assert parser.can_parse("x.edb", data[:256])
     assert not parser.can_parse("x.edb", b"\x00" * 256)
+
+
+@pytest.mark.parametrize("offset, value, code", [
+    (12, 1, "ese.streaming_file"),  # file type: streaming file
+    (236, 12345, "ese.bad_page_size"),
+])
+def test_signature_with_another_layout_says_why(offset: int, value: int, code: str) -> None:
+    # Taken on the signature, so opening says why it isn't decoded instead
+    # of falling silently to another viewer.
+    data = bytearray(_load(FIXTURES[0]))
+    struct.pack_into("<I", data, offset, value)
+    vfs = BytesVFS(bytes(data), name="x.edb")
+    assert isinstance(ParserRegistry.best(vfs.root(), vfs), EseParser)
+    result = EseParser().parse(vfs.root(), vfs)
+    assert result.viewer_type == "hex"
+    assert result.metadata["Parse error"].code == code
+    assert result.data == bytes(data)  # the whole file, however large
 
 
 # -- Known output ---------------------------------------------------------------
@@ -341,7 +352,7 @@ def test_missing_long_value_tree_is_reported_not_dropped(fixture: str) -> None:
     codes = [i.params["reason"].code for i in result.metadata["Not decoded"]]
     assert "ese.lv_missing" in codes
     # Everything else is still there.
-    assert row["Id"] == 1 and row["TextAnsiCol"] == "café"
+    assert row["Id"] == 1 and row["TextAnsiCol"][0] == "café"
 
 
 def test_truncated_file_says_why_tables_are_missing() -> None:
@@ -422,3 +433,146 @@ def test_unsupported_compression_named() -> None:
         ese_reader.decompress(bytes([5 << 3]) + b"\x00" * 8)
     assert info.value.issue.code == "ese.compression_unsupported"
     assert info.value.issue.params["scheme"] == "Xpress9"
+
+
+# -- Review fixes (kalink0/crush-forensics#210) ---------------------------------
+
+@pytest.mark.parametrize("fixture", FIXTURES)
+def test_catalog_tables_use_their_real_fixed_layout(fixture: str) -> None:
+    # MSysObjects stores RecordOffset 4 for each of its own fixed columns;
+    # read by that, every fixed column showed ObjidTable.
+    table = _parse(_load(fixture)).data["MSysObjects"]
+    cols = table["columns"]
+    rows = [dict(zip(cols, r)) for r in table["rows"]]
+    alltypes = next(r for r in rows if ese_reader.text_of(r["Name"]) == "AllTypes" and r["Type"] == 1)
+    assert alltypes["Id"] == alltypes["ObjidTable"]  # a table's own row
+    columns = [r for r in rows if r["Type"] == 2 and r["ObjidTable"] == alltypes["ObjidTable"]]
+    assert len(columns) == len(EXPECTED["AllTypes"]["columns"])
+    assert {r["Id"] for r in columns} != {alltypes["ObjidTable"]}
+    assert {r["ColtypOrPgnoFDP"] for r in columns} >= {ese_reader.COLTYP_LONG, ese_reader.COLTYP_TEXT}
+
+
+@pytest.mark.parametrize("fixture", FIXTURES)
+def test_text_keeps_its_stored_bytes(fixture: str) -> None:
+    table = _parse(_load(fixture)).data["AllTypes"]
+    row = dict(zip(table["columns"], table["rows"][0]))
+    text, raw = row["TextUnicodeCol"]
+    assert raw.decode("utf-16-le") == text
+    assert row["TextAnsiCol"] == ("café", "café".encode("cp1252"))
+
+
+def test_odd_length_utf16_outside_a_fixed_column_is_not_decoded() -> None:
+    # UTF-8 XML in a column declared UTF-16 (DataStore.edb tbSLSData.Data)
+    raw = b'<?xml version="1.0"?>'
+    assert len(raw) % 2
+    col = ese_reader.Column(
+        id=256, name="Data", coltyp=ese_reader.COLTYP_LONG_TEXT, size=0, flags=0,
+        codepage=1200, record_offset=0,
+    )
+    value = ese_reader._decode_typed(col, raw)
+    assert ese_reader.is_undecoded(value)
+    stored, issue = ese_reader.undecoded_parts(value)
+    assert stored == raw and issue.code == "ese.text_odd_length"
+
+
+def test_malformed_multi_value_list_stays_with_the_value() -> None:
+    db = ese_reader.EseDatabase.__new__(ese_reader.EseDatabase)
+    col = ese_reader.Column(
+        id=256, name="M", coltyp=ese_reader.COLTYP_LONG, size=0,
+        flags=ese_reader.FIELD_MULTI_VALUED, codepage=0, record_offset=0,
+    )
+    table = ese_reader.Table(objid=9, name="T", fdp=0)
+    # The first offset says 8 values (16 bytes of offsets); 2 bytes are there.
+    value = db._decode_tagged_value(table, col, ese_reader.TAG_MULTI_VALUES, b"\x10\x00")
+    assert ese_reader.is_undecoded(value)
+    assert ese_reader.undecoded_parts(value)[1].code == "ese.bad_multi_value"
+
+
+def test_node_shorter_than_its_prefix_size_is_a_bad_node() -> None:
+    with pytest.raises(ese_reader.EseError) as exc:
+        ese_reader.EseFile._split_node(7, 3, ese_reader.NODE_PREFIX_COMPRESSED, b"\x01", 0, [])
+    assert exc.value.issue.code == "ese.bad_node"
+
+
+@pytest.mark.parametrize("value", [float("inf"), float("-inf"), float("nan")])
+def test_infinite_datetime_stays_with_the_value(value: float) -> None:
+    assert ese_reader.ole_date_text(value) is None
+    col = ese_reader.Column(
+        id=1, name="D", coltyp=ese_reader.COLTYP_DATETIME, size=8, flags=0, codepage=0, record_offset=4,
+    )
+    decoded = ese_reader._decode_typed(col, struct.pack("<d", value))
+    assert ese_reader.is_undecoded(decoded)
+    assert ese_reader.undecoded_parts(decoded)[1].code == "ese.date_out_of_range"
+
+
+def test_record_that_fails_to_decode_is_reported_not_the_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    real = ese_reader.EseDatabase._decode_record
+
+    def flaky(self: Any, table: Any, rec: bytes, *args: Any) -> Any:
+        if table.name == "AllTypes":
+            raise struct.error("unpack requires a buffer of 2 bytes")
+        return real(self, table, rec, *args)
+
+    monkeypatch.setattr(ese_reader.EseDatabase, "_decode_record", flaky)
+    result = _parse(_load(FIXTURES[0]))
+    assert result.viewer_type == "table"
+    assert result.data["AllTypes"]["rows"] == []
+    assert len(result.data["ManyRows"]["rows"]) == 600
+    problems = [i.params["problem"] for i in result.metadata["Parse warning"]]
+    assert [p.code for p in problems] == ["ese.record_failed"] * 3
+
+
+@pytest.mark.parametrize("fixture", FIXTURES)
+def test_damaged_long_value_tree_is_named(fixture: str) -> None:
+    data = bytearray(_load(fixture))
+    page_size = PAGE_SIZES[fixture]
+    with __import__("io").BytesIO(bytes(data)) as f:
+        db = ese_reader.EseDatabase(f, len(data))
+        lv_fdp = next(t.lv_fdp for t in db.tables if t.name == "AllTypes")
+    # The page's first tag says its value is larger than the page.
+    struct.pack_into("<H", data, (lv_fdp + 2) * page_size - 4, 0xFFFF)
+    result = _parse(bytes(data))
+    problems = [
+        i.params["problem"] for i in result.metadata["Parse warning"]
+        if i.params.get("table") == "AllTypes"
+    ]
+    assert any(p.code == "ese.bad_page_tags" and p.params["page"] == lv_fdp for p in problems)
+
+
+def test_template_tagged_column_not_stored_has_its_default() -> None:
+    db = ese_reader.EseDatabase.__new__(ese_reader.EseDatabase)
+    table = ese_reader.Table(objid=9, name="T", fdp=0)
+    table.template_tagged[256] = ese_reader.Column(
+        id=256, name="Flag", coltyp=ese_reader.COLTYP_LONG, size=4,
+        flags=ese_reader.FIELD_DEFAULT, codepage=0, record_offset=0,
+        default=struct.pack("<i", 7), from_template=True,
+    )
+    # No fixed, no variable, no tagged columns stored.
+    values = db._decode_record(table, struct.pack("<BBH", 0, 127, 4))
+    assert values[-256] == 7
+
+
+def test_old_format_revision_is_named() -> None:
+    data = bytearray(_load(FIXTURES[0]))
+    struct.pack_into("<I", data, 232, 8)
+    status = _parse(bytes(data)).metadata["Status"]
+    assert [i.code for i in status] == ["ese.old_format"]
+
+
+def test_column_named_page_in_any_case_keeps_its_name() -> None:
+    cols = [
+        ese_reader.Column(id=i, name=n, coltyp=ese_reader.COLTYP_LONG, size=4, flags=0,
+                          codepage=0, record_offset=4)
+        for i, n in ((1, "page"), (2, "RECORD STATE"), (3, "Name"), (4, "name"))
+    ]
+    assert ese_parser._column_names(cols) == [
+        "Record state (ESE)", "Page (ESE)", "page", "RECORD STATE", "Name", "name (id 4)",
+    ]
+
+
+def test_row_limit_named(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ese_parser, "_ROW_LIMIT", 100)
+    result = _parse(_load(FIXTURES[0]))
+    assert len(result.data["ManyRows"]["rows"]) == 100
+    issue = result.metadata["Row limit"]
+    assert issue.code == "ese.row_limit" and "ManyRows" in str(issue) and "AllTypes" not in str(issue)
