@@ -21,6 +21,7 @@ All notable changes to Crush will be documented in this file.
 
 ### Bug Fixes
 
+- A comment, processing instruction or entity reference in an XML or ABX file is shown in the tree as `#comment`, `?target` or `&name;` instead of an internal name with a memory address (`<cyfunction Comment at 0x…>`).
 - Type indexing no longer stays paused for the rest of the session when a window is closed right after scrolling a table in it.
 - ATX textures from iOS 18 and 26 whose header gives an unlisted pixel-format pair next to the ASTC 4x4 GL format, or whose payload is stored in raster order, now decode instead of showing "image decode unavailable". ([@abrignoni](https://github.com/abrignoni), [#205](https://github.com/kalink0/crush-forensics/pull/205))
 

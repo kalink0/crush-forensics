@@ -90,7 +90,7 @@ def _pretty_print(root: Any, fallback: str) -> str:
 
 
 def _element_to_dict(el: Any) -> dict[str, Any]:
-    result: dict[str, Any] = {"@tag": str(el.tag)}
+    result: dict[str, Any] = {"@tag": _tag_text(el)}
     if el.attrib:
         result["@attribs"] = dict(el.attrib)
     if el.text and el.text.strip():
@@ -125,6 +125,24 @@ def _element_to_dict(el: Any) -> dict[str, Any]:
         else:
             result["@map"] = normalized_map
     return result
+
+
+def _tag_text(el: Any) -> str:
+    """The "@tag" of a tree node: an element's tag, or for the other nodes
+    lxml lists among an element's children what they are, as XML writes
+    them -- not lxml's factory function, whose repr has a memory address."""
+    tag = el.tag
+    if isinstance(tag, str):
+        return tag
+    from lxml import etree
+
+    if tag is etree.Comment:
+        return "#comment"
+    if tag is etree.ProcessingInstruction:
+        return f"?{el.target}"
+    if tag is etree.Entity:
+        return f"&{el.name};"
+    return str(tag)
 
 
 def _local_tag(el: Any) -> str:
