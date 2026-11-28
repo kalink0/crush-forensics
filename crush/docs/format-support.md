@@ -129,6 +129,7 @@ Limitations
 
 Limitations
 - Transaction logs (`.log`) are not replayed: for a dirty database, what is only in the logs is not shown.
+- A table with more columns than SQLite allows (2,000 by default) can't go into the SQL copy; the Properties panel names it under **SQL**, and only its first 10,000 rows are shown.
 - Page checksums are not verified.
 - Records ESE has already removed from a page (after a deleted record was cleaned up, or space reused) are not carved from free space.
 - Not decoded (the raw bytes are shown and the reason is listed under **Not decoded**): encrypted values, the Xpress9/Xpress10 compression schemes (Exchange), codepages other than the four above. The pre-Windows XP SP3 tagged-column format (format revision below 9) is not supported.

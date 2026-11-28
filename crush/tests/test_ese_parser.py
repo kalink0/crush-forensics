@@ -28,7 +28,7 @@ from crush.core.block_compression import (
 )
 from crush.core.registry import ParserRegistry
 from crush.core.vfs import BytesVFS
-from crush.parsers import ese_reader
+from crush.parsers import ese_parser, ese_reader
 from crush.parsers.ese_parser import SCHEMA_TABLE, EseParser
 from crush.tests.conftest import FIXTURES_DIR
 
@@ -175,6 +175,34 @@ def test_sql_copy_has_every_row(fixture: str) -> None:
 
 
 # -- Record and header states ---------------------------------------------------
+
+def test_table_too_wide_for_sql_is_named(monkeypatch: pytest.MonkeyPatch) -> None:
+    # dissect's large.edb has a table of 64,996 columns; SQLite takes at
+    # most 2,000 by default (32,767 at most in any build). Lowering the
+    # limit makes AllTypes (25 columns) such a table.
+    connect = sqlite3.connect
+
+    def narrow(*args: Any, **kwargs: Any) -> sqlite3.Connection:
+        conn = connect(*args, **kwargs)
+        conn.setlimit(sqlite3.SQLITE_LIMIT_COLUMN, 12)
+        return conn
+
+    monkeypatch.setattr(ese_parser.sqlite3, "connect", narrow)
+    result = _parse(_load(FIXTURES[0]))
+    assert len(result.data["AllTypes"]["rows"]) == 3  # still shown
+    issues = result.metadata["SQL"]
+    assert {i.code for i in issues} == {"ese.sql_table_missing"}
+    # AllTypes, and the catalog's own MSysObjects(Shadow) of 30 columns
+    assert sorted(str(i).split(":")[0] for i in issues) == ["AllTypes", "MSysObjects", "MSysObjectsShadow"]
+    assert any(str(i).startswith("AllTypes:") and "25 columns, more than the 12" in str(i) for i in issues)
+    conn = connect(result.data["__db_path"])
+    try:
+        names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    finally:
+        conn.close()
+    assert "AllTypes" not in names
+    assert {"ManyRows", SCHEMA_TABLE} <= names  # the other tables are still there
+
 
 def _first_record_tag(data: bytearray, page_size: int, pgno: int, itag: int) -> int:
     """File offset of the node data of tag *itag* on page *pgno*."""

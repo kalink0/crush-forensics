@@ -131,6 +131,8 @@ def _parse(node: VFSNode, stream: Any) -> ParseResult:
     total_records = 0
     total_deleted = 0
     sql_issue: ParseIssue | None = None
+    # Tables the SQL copy could not take (e.g. more columns than SQLite allows).
+    sql_missing: list[ParseIssue] = []
 
     schema_rows: list[list[Any]] = []
     for table in db.tables:
@@ -151,7 +153,14 @@ def _parse(node: VFSNode, stream: Any) -> ParseResult:
         rows: list[list[Any]] = []
         batch: list[list[Any]] = []
         problems: list[ParseIssue] = []
-        sql_ok = sql_issue is None and _sql_create(conn, table.name, sql_cols)
+        sql_ok = False
+        if sql_issue is None:
+            create_issue = _sql_create(conn, table.name, sql_cols)
+            sql_ok = create_issue is None
+            if create_issue is not None:
+                sql_missing.append(ParseIssue(
+                    "ese.sql_table_missing", {"table": table.name, "reason": create_issue},
+                ))
         count = 0
         for record in db.iter_records(table, problems):
             count += 1
@@ -203,6 +212,8 @@ def _parse(node: VFSNode, stream: Any) -> ParseResult:
         sql_issue = sql_issue or ParseIssue("ese.sql_failed", detail=str(exc))
     if sql_issue is None:
         data["__db_path"] = sql_path
+        if sql_missing:
+            meta["SQL"] = sql_missing
     else:
         meta["SQL"] = sql_issue
 
@@ -306,15 +317,19 @@ def _quote(name: str) -> str:
     return '"' + name.replace('"', '""') + '"'
 
 
-def _sql_create(conn: sqlite3.Connection, table: str, columns: list[str]) -> bool:
+def _sql_create(conn: sqlite3.Connection, table: str, columns: list[str]) -> ParseIssue | None:
+    """Create *table* in the SQL copy; why not, if it can't be."""
+    limit = conn.getlimit(sqlite3.SQLITE_LIMIT_COLUMN)
+    if len(columns) > limit:
+        return ParseIssue("ese.sql_too_many_columns", {"count": len(columns), "limit": limit})
     try:
         conn.execute(
             f"CREATE TABLE {_quote(table)} ({', '.join(_quote(c) for c in columns)})"  # noqa: S608
         )
-        return True
+        return None
     except sqlite3.Error as exc:
         _logger.warning("ESE: SQL table %r not created: %s", table, exc)
-        return False
+        return ParseIssue("ese.sql_create_failed", detail=str(exc))
 
 
 def _sql_insert(
@@ -331,7 +346,6 @@ def _sql_insert(
 def _sql_write_table(
     conn: sqlite3.Connection, table: str, columns: list[str], rows: list[list[Any]]
 ) -> ParseIssue | None:
-    if not _sql_create(conn, table, columns):
-        return ParseIssue("ese.sql_failed", detail=f"table {table!r} not created")
-    return _sql_insert(conn, table, columns, rows)
+    issue = _sql_create(conn, table, columns)
+    return issue if issue is not None else _sql_insert(conn, table, columns, rows)
 

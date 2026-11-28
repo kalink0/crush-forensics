@@ -3264,6 +3264,21 @@ MESSAGES: dict[str, str] = {
         "The SQL copy of the tables could not be written: {detail}",
         "ese.sql_failed",
     ),
+    "ese.sql_table_missing": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{table}: not in the SQL copy ({reason}): SQL queries can't reach it, only the rows shown",
+        "ese.sql_table_missing",
+    ),
+    "ese.sql_too_many_columns": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{count:,} columns, more than the {limit:,} SQLite allows",
+        "ese.sql_too_many_columns",
+    ),
+    "ese.sql_create_failed": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "SQLite refused the table: {detail}",
+        "ese.sql_create_failed",
+    ),
     # -- SEGB -------------------------------------------------------------
     "segb.unrecognized": QT_TRANSLATE_NOOP(
         "ParseIssue",
