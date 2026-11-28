@@ -37,6 +37,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import IO, Any
 
+from crush.core.cell_values import DecodedValue
 from crush.core.issues import ParseIssue
 from crush.core.block_compression import (
     BlockCompressionError,
@@ -578,7 +579,7 @@ class _PartialText:
 
     __slots__ = ("value", "issue")
 
-    def __init__(self, value: tuple[str, bytes], issue: ParseIssue) -> None:
+    def __init__(self, value: DecodedValue, issue: ParseIssue) -> None:
         self.value = value
         self.issue = issue
 
@@ -604,7 +605,7 @@ def _text_cut_at_end(
         text = raw[:exc.start].decode(encoding)
     except UnicodeDecodeError:
         return None
-    return _PartialText((text, raw), ParseIssue(
+    return _PartialText(DecodedValue(text, raw), ParseIssue(
         "ese.text_cut", {"codepage": codepage, "count": tail, "hex": raw[exc.start:].hex(" ")},
     ))
 
@@ -636,9 +637,9 @@ def _decode_typed(col: Column, raw: bytes) -> Any:
             text = ole_date_text(value)
             if text is None:
                 return _Undecoded(raw, ParseIssue("ese.date_out_of_range", {"value": value}))
-            return (text, raw[:8])
+            return DecodedValue(text, raw[:8])
         if t == COLTYP_GUID:
-            return (str(uuid.UUID(bytes_le=raw[:16])), raw[:16])
+            return DecodedValue(str(uuid.UUID(bytes_le=raw[:16])), raw[:16])
     except (struct.error, IndexError, ValueError):
         return _Undecoded(raw, ParseIssue(
             "ese.value_too_short", {"type": col.type_name, "size": len(raw)},
@@ -657,7 +658,7 @@ def _decode_typed(col: Column, raw: bytes) -> Any:
         try:
             # The stored bytes stay with the text: a column whose declared
             # codepage doesn't match what it holds still decodes "cleanly".
-            return (raw.decode(encoding), raw)
+            return DecodedValue(raw.decode(encoding), raw)
         except UnicodeDecodeError as exc:
             partial = _text_cut_at_end(raw, encoding, exc, col.codepage)
             if partial is not None:
@@ -1220,9 +1221,9 @@ def _int(value: Any) -> int:
 
 
 def text_of(value: Any) -> Any:
-    """A decoded text value without its stored bytes; anything else as is."""
-    if isinstance(value, tuple) and len(value) == 2 and isinstance(value[0], str):
-        return value[0]
+    """A decoded value without its stored bytes; anything else as is."""
+    if isinstance(value, DecodedValue):
+        return value.text
     return value
 
 
@@ -1239,6 +1240,6 @@ def is_partial_text(value: Any) -> bool:
     return isinstance(value, _PartialText)
 
 
-def partial_text_parts(value: Any) -> tuple[tuple[str, bytes], ParseIssue]:
+def partial_text_parts(value: Any) -> tuple[DecodedValue, ParseIssue]:
     assert isinstance(value, _PartialText)
     return value.value, value.issue
