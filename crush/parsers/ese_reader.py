@@ -251,6 +251,8 @@ class Node:
     key: bytes
     data: bytes
     offset: int  # file offset of the node data (after its key)
+    start: int = 0  # file offset of the whole node (its key first)
+    tag_offset: int = 0  # file offset of the node's 4-byte tag at the page end
 
 
 @dataclass
@@ -320,13 +322,16 @@ class EseFile:
             if itag < reserved:
                 # External header: the page's common key prefix (or, on a
                 # root page, the space header). Kept as a node with no key.
-                nodes.append(Node(pgno, itag, 0, b"", value, base + start))
+                nodes.append(Node(pgno, itag, 0, b"", value, base + start, base + start, base + tag_off))
                 continue
             if self.small_pages:
                 node_flags = (ib_raw >> 13) & 0x7
             else:
                 node_flags = (struct.unpack_from("<H", value, 0)[0] >> 13) & 0x7 if cb >= 2 else 0
-            nodes.append(self._split_node(pgno, itag, node_flags, value, base + start, nodes))
+            node = self._split_node(pgno, itag, node_flags, value, base + start, nodes)
+            node.start = base + start
+            node.tag_offset = base + tag_off
+            nodes.append(node)
         return Page(pgno, flags, objid, prev, nxt, nodes, min(reserved, len(nodes)))
 
     @staticmethod
@@ -462,6 +467,31 @@ class Record:
     tag: int
     deleted: bool
     values: dict[int, Any]
+
+
+Span = tuple[int, int]  # half-open (start, end) file offsets
+
+
+@dataclass
+class RecordSpans:
+    """Where one record's bytes are in the file (see EseDatabase.record_spans).
+
+    *node*: the record's node and its tag; *state*: the bytes holding its
+    node flags (the deleted flag among them); *columns*: per column key (as
+    in Record.values) the bytes that store its value, long-value root and
+    chunks included. A column the record doesn't store (catalog default, or
+    past the record's last column) has no entry.
+    """
+    node: list[Span]
+    state: list[Span]
+    columns: dict[int, list[Span]]
+
+
+@dataclass
+class _LongValue:
+    size: int | None  # from the LVROOT; None while (or if) none is seen
+    chunks: dict[int, bytes] = field(default_factory=dict)  # offset -> data
+    spans: list[Span] = field(default_factory=list)  # root and chunk data in the file
 
 
 class _Undecoded:
@@ -629,8 +659,8 @@ class EseDatabase:
         self.header = self.file.header
         self.catalog_problems: list[ParseIssue] = []
         self.tables: list[Table] = self._read_catalog()
-        # lv tree FDP -> {lid: (declared size, {offset: chunk bytes})}
-        self._lv_cache: dict[int, dict[int, tuple[int | None, dict[int, bytes]]]] = {}
+        # lv tree FDP -> {lid: its root's size, its chunks and where they are}
+        self._lv_cache: dict[int, dict[int, _LongValue]] = {}
         # lv tree FDP -> pages of it that couldn't be read
         self._lv_problems: dict[int, list[ParseIssue]] = {}
 
@@ -737,12 +767,48 @@ class EseDatabase:
                 continue
             yield Record(node.page, node.tag, bool(node.flags & NODE_DELETED), values)
 
-    def _decode_record(self, table: Table, rec: bytes) -> dict[int, Any]:
+    def record_spans(self, table: Table, page: int, tag: int) -> RecordSpans | None:
+        """Re-read the record in node *tag* of *page* and say where each of
+        its parts is in the file. None when that node can't be read again."""
+        try:
+            nodes = self.file.read_page(page).nodes
+        except EseError:
+            return None
+        node = next((n for n in nodes if n.tag == tag), None)
+        if node is None:
+            return None
+        spans: dict[int, list[Span]] = {}
+        try:
+            self._decode_record(table, node.data, node.offset, spans)
+        except (struct.error, IndexError, ValueError):
+            return None  # as iter_records() skips it
+        end = node.offset + len(node.data)
+        if self.file.small_pages:
+            state = (node.tag_offset + 2, node.tag_offset + 4)  # flags: top bits of the tag's ib
+        else:
+            state = (node.start, node.start + 2)  # flags: top bits of the node's first u16
+        return RecordSpans(
+            node=[(node.start, end), (node.tag_offset, node.tag_offset + 4)],
+            state=[state],
+            columns=spans,
+        )
+
+    def _decode_record(
+        self, table: Table, rec: bytes, base: int = 0,
+        spans: dict[int, list[Span]] | None = None,
+    ) -> dict[int, Any]:
         """{column id (template tagged ids as -id): value}. A column absent
-        from the record is None; one that can't be decoded is _Undecoded."""
+        from the record is None; one that can't be decoded is _Undecoded.
+        With *spans*, also fills in where each stored value is in the file
+        (*base*: the file offset of *rec*)."""
         out: dict[int, Any] = {}
         if len(rec) < 4:
             return out
+
+        def mark(key: int, start: int, end: int) -> None:
+            end = min(end, len(rec))
+            if spans is not None and end > start >= 0:
+                spans.setdefault(key, []).append((base + start, base + end))
         last_fixed, last_var, end_fixed = struct.unpack_from("<BBH", rec, 0)
         # Fixed columns
         n_fixed = last_fixed
@@ -758,9 +824,11 @@ class EseDatabase:
             byte = bitmap_start + bit_index // 8
             if 0 <= byte < len(rec) and rec[byte] & (1 << (bit_index % 8)):
                 out[cid] = None
+                mark(cid, byte, byte + 1)  # the byte holding its null bit
                 continue
             start = col.record_offset
             size = col.fixed_size
+            mark(cid, start, start + size)
             if start < 4 or start + size > len(rec):
                 out[cid] = _Undecoded(rec[start:start + size], ParseIssue(
                     "ese.fixed_out_of_record", {"column": col.name},
@@ -789,7 +857,12 @@ class EseDatabase:
             start = var_ends[idx - 1][0] if idx else 0
             if is_null:
                 out[cid] = None
+                mark(cid, offsets_start + 2 * idx, offsets_start + 2 * idx + 2)  # its offset entry
                 continue
+            if end > start:
+                mark(cid, var_data + start, var_data + end)
+            else:  # an empty value has no bytes of its own: its offset entry
+                mark(cid, offsets_start + 2 * idx, offsets_start + 2 * idx + 2)
             raw = rec[var_data + start:var_data + end]
             out[cid] = _decode_typed(col, raw)
         if var_ends:
@@ -797,7 +870,7 @@ class EseDatabase:
         # Tagged columns
         tagged_start = var_data + prev_end
         if tagged_start < len(rec):
-            self._decode_tagged(table, rec[tagged_start:], out)
+            self._decode_tagged(table, rec[tagged_start:], out, base + tagged_start, spans)
         for cid, col in table.columns.items():
             if cid >= 256 and cid not in out:
                 out[cid] = self._default(col)
@@ -814,7 +887,10 @@ class EseDatabase:
             return None
         return _decode_typed(col, col.default)
 
-    def _decode_tagged(self, table: Table, data: bytes, out: dict[int, Any]) -> None:
+    def _decode_tagged(
+        self, table: Table, data: bytes, out: dict[int, Any], base: int = 0,
+        spans: dict[int, list[Span]] | None = None,
+    ) -> None:
         small = self.file.small_pages
         mask = 0x1FFF if small else 0x7FFF
         if len(data) < 4:
@@ -838,6 +914,12 @@ class EseDatabase:
                 col = table.columns.get(fid)
                 key = fid
             raw = data[start:end]
+            lv_spans: list[Span] | None = None
+            if spans is not None:
+                # The value's bytes; for a value with none, its TAGFLD entry.
+                s, e = (start, min(end, len(data))) if end > start else (4 * i, 4 * i + 4)
+                spans.setdefault(key, []).append((base + s, base + e))
+                lv_spans = spans[key]
             if col is None:
                 out[key] = _Undecoded(raw, ParseIssue("ese.unknown_column", {"id": fid}))
                 continue
@@ -850,14 +932,17 @@ class EseDatabase:
                     out[key] = None
                     continue
                 header, raw = raw[0], raw[1:]
-            value = self._decode_tagged_value(table, col, header, raw)
+            value = self._decode_tagged_value(table, col, header, raw, lv_spans)
             if col.flags & FIELD_MULTI_VALUED and value is not None and not isinstance(value, list):
                 # One value of a multi-valued column is stored as a plain
                 # single value; show it the same way as two or more.
                 value = [value]
             out[key] = value
 
-    def _decode_tagged_value(self, table: Table, col: Column, header: int, raw: bytes) -> Any:
+    def _decode_tagged_value(
+        self, table: Table, col: Column, header: int, raw: bytes,
+        lv_spans: list[Span] | None = None,
+    ) -> Any:
         if header & TAG_NULL:
             return None
         if header & TAG_ENCRYPTED:
@@ -869,7 +954,7 @@ class EseDatabase:
             cb_first = raw[0]
             parts = [(raw[1:1 + cb_first], False), (raw[1 + cb_first:], False)]
             return [
-                self._single(table, col, part, separated, compressed and i == 0)
+                self._single(table, col, part, separated, compressed and i == 0, lv_spans)
                 for i, (part, separated) in enumerate(parts)
             ]
         if header & TAG_MULTI_VALUES:
@@ -885,16 +970,17 @@ class EseDatabase:
                 s = off_raw & 0x7FFF
                 e = (offs[k + 1] & 0x7FFF) if k + 1 < n else len(raw)
                 values.append(self._single(
-                    table, col, raw[s:e], bool(off_raw & 0x8000), compressed and k == 0,
+                    table, col, raw[s:e], bool(off_raw & 0x8000), compressed and k == 0, lv_spans,
                 ))
             return values
-        return self._single(table, col, raw, bool(header & TAG_SEPARATED), compressed)
+        return self._single(table, col, raw, bool(header & TAG_SEPARATED), compressed, lv_spans)
 
     def _single(
-        self, table: Table, col: Column, raw: bytes, separated: bool, compressed: bool
+        self, table: Table, col: Column, raw: bytes, separated: bool, compressed: bool,
+        lv_spans: list[Span] | None = None,
     ) -> Any:
         if separated:
-            lv = self._long_value(table, raw)
+            lv = self._long_value(table, raw, lv_spans)
             if isinstance(lv, _Undecoded):
                 return lv
             raw = lv
@@ -907,7 +993,12 @@ class EseDatabase:
 
     # long values
 
-    def _long_value(self, table: Table, ref: bytes) -> bytes | _Undecoded:
+    def _long_value(
+        self, table: Table, ref: bytes, lv_spans: list[Span] | None = None,
+    ) -> bytes | _Undecoded:
+        """The value a separated column's reference *ref* points to in the
+        long-value tree. *lv_spans*, when given, gets where its root and
+        chunks are in the file."""
         if len(ref) not in (4, 8):
             return _Undecoded(ref, ParseIssue("ese.bad_lv_reference", {"size": len(ref)}))
         lid = int.from_bytes(ref, "little")
@@ -917,7 +1008,9 @@ class EseDatabase:
         entry = store.get(lid)
         if entry is None:
             return _Undecoded(ref, ParseIssue("ese.lv_missing", {"lid": lid}))
-        size, chunks = entry
+        if lv_spans is not None:
+            lv_spans.extend(entry.spans)
+        size, chunks = entry.size, entry.chunks
         offsets = sorted(chunks)
         if size is None:
             return _Undecoded(ref, ParseIssue("ese.lv_no_root", {"lid": lid}))
@@ -940,28 +1033,29 @@ class EseDatabase:
             ))
         return bytes(out)
 
-    def _lv_store(self, fdp: int) -> dict[int, tuple[int | None, dict[int, bytes]]]:
+    def _lv_store(self, fdp: int) -> dict[int, _LongValue]:
         cached = self._lv_cache.get(fdp)
         if cached is not None:
             return cached
-        store: dict[int, tuple[int | None, dict[int, bytes]]] = {}
+        store: dict[int, _LongValue] = {}
         problems = self._lv_problems.setdefault(fdp, [])
         for node in self.file.iter_leaf_nodes(fdp, problems):
             if node.flags & NODE_DELETED:
                 continue
             key = node.key
             lid64_flag = bool(key[0] & 0x80) if key else False
+            span = (node.offset, node.offset + len(node.data))
             if len(key) == 4 or (len(key) == 8 and lid64_flag):
                 lid = int.from_bytes(key, "big")
-                size = struct.unpack_from("<I", node.data, 4)[0] if len(node.data) >= 8 else None
-                _, chunks = store.get(lid, (None, {}))
-                store[lid] = (size, chunks)
+                entry = store.setdefault(lid, _LongValue(None))
+                entry.size = struct.unpack_from("<I", node.data, 4)[0] if len(node.data) >= 8 else None
+                entry.spans.insert(0, span)
             elif len(key) in (8, 12):
                 lid = int.from_bytes(key[:-4], "big")
                 offset = int.from_bytes(key[-4:], "big")
-                size, chunks = store.get(lid, (None, {}))
-                chunks[offset] = node.data
-                store[lid] = (size, chunks)
+                entry = store.setdefault(lid, _LongValue(None))
+                entry.chunks[offset] = node.data
+                entry.spans.append(span)
         self._lv_cache[fdp] = store
         return store
 

@@ -3719,6 +3719,11 @@ MESSAGES: dict[str, str] = {
         "the record's offsets could not be read ({detail})",
         "locate.segb_record_offsets",
     ),
+    "locate.ese_node_unreadable": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "its node (page {page}, tag {tag}) could not be read again",
+        "locate.ese_node_unreadable",
+    ),
     # -- Several notes about one thing ------------------------------------------
     "common.notes": QT_TRANSLATE_NOOP("ParseIssue", "{notes}", "common.notes"),
     # -- Password / key rejections (shown above the retry prompt) ----------------
