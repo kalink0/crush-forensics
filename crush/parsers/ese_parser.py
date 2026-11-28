@@ -28,6 +28,7 @@ from collections import Counter
 from typing import Any
 
 from crush.core import tempdir
+from crush.core.ese_offsets import PAGE_COLUMN, STATE_COLUMN, EseCellLocator
 from crush.core.issues import ParseIssue
 from crush.core.load_phase import check_cancelled
 from crush.core.vfs import VFS, VFSNode
@@ -77,7 +78,7 @@ class EseParser(AbstractParser):
     def parse(self, node: VFSNode, vfs: VFS) -> ParseResult:
         try:
             with vfs.open(node) as stream:
-                return _parse(node, stream)
+                return _parse(node, stream, _file_reader(node, vfs))
         except EseError as exc:
             return _failed(node, vfs, exc.issue)
         except Exception as exc:  # noqa: BLE001 -- one bad file must not stop the app
@@ -101,8 +102,21 @@ def _failed(node: VFSNode, vfs: VFS, issue: ParseIssue) -> ParseResult:
     )
 
 
-def _parse(node: VFSNode, stream: Any) -> ParseResult:
+def _file_reader(node: VFSNode, vfs: VFS) -> Any:
+    """Reads the whole file for the Hex pane, when it is first shown."""
+    def read() -> bytes | None:
+        try:
+            return vfs.read(node)
+        except Exception as exc:  # noqa: BLE001 -- the pane just stays empty
+            _logger.warning("ESE: %s not read for the Hex pane: %s", node.path, exc)
+            return None
+    return read
+
+
+def _parse(node: VFSNode, stream: Any, read_file: Any) -> ParseResult:
     db = EseDatabase(stream, node.size)
+    # Where each shown row's record is, for the Table Viewer's Hex pane.
+    locator = EseCellLocator(read_file)
     hdr = db.header
     meta: dict[str, Any] = {
         "Format": "ESE database",
@@ -168,6 +182,7 @@ def _parse(node: VFSNode, stream: Any) -> ParseResult:
                 sql_missing.append(ParseIssue(
                     "ese.sql_table_missing", {"table": table.name, "reason": create_issue},
                 ))
+        locator.add_table(table.name, table, [STATE_COLUMN, PAGE_COLUMN] + [_value_key(c) for c in columns])
         count = 0
         for record in db.iter_records(table, problems):
             count += 1
@@ -177,8 +192,7 @@ def _parse(node: VFSNode, stream: Any) -> ParseResult:
                 total_deleted += 1
             row: list[Any] = [STATE_DELETED if record.deleted else STATE_LIVE, record.page]
             for col in columns:
-                key = -col.id if col.from_template and col.id >= 256 else col.id
-                stored = record.values.get(key)
+                stored = record.values.get(_value_key(col))
                 value = _display(stored)
                 for issue in _issues_in(stored):
                     k = (table.name, issue.code)
@@ -194,6 +208,8 @@ def _parse(node: VFSNode, stream: Any) -> ParseResult:
                     text_len += len(text)
             if len(rows) <= _ROW_LIMIT:
                 rows.append(row)
+                if len(rows) <= _ROW_LIMIT:
+                    locator.add_row(table.name, record.page, record.tag)
             if sql_ok:
                 batch.append([_sql_value(v) for v in row])
                 if len(batch) >= _INSERT_BATCH:
@@ -210,6 +226,8 @@ def _parse(node: VFSNode, stream: Any) -> ParseResult:
         data[table.name] = {
             "columns": names,
             "rows": rows[:_ROW_LIMIT],
+            # Row keys for the Hex pane's locator (the row's index).
+            "rowids": list(range(min(len(rows), _ROW_LIMIT))),
             "truncated": truncated,
         }
         for p in problems:
@@ -220,6 +238,7 @@ def _parse(node: VFSNode, stream: Any) -> ParseResult:
         conn.close()
     except sqlite3.Error as exc:
         sql_issue = sql_issue or ParseIssue("ese.sql_failed", detail=str(exc))
+    data["__cell_locator"] = locator
     if sql_issue is None:
         data["__db_path"] = sql_path
         if sql_missing:
@@ -259,6 +278,11 @@ def _parse(node: VFSNode, stream: Any) -> ParseResult:
         viewer_hints={"show_db_tabs": False},
         format_short_name="ESE",
     )
+
+
+def _value_key(col: Column) -> int:
+    """The column's key in Record.values: template tagged columns as -id."""
+    return -col.id if col.from_template and col.id >= 256 else col.id
 
 
 def _column_names(columns: list[Column]) -> list[str]:
