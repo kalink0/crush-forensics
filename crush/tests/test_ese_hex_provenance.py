@@ -172,7 +172,6 @@ def test_hex_offset_selects_the_cell_back(fixture: str) -> None:
     data = _parse(raw).data
     locator = data["__cell_locator"]
     table = data["AllTypes"]
-    long_bin = _col(table, "LongBinCol")
     for col_idx in range(len(table["columns"])):
         location = locator.locate_cell("AllTypes", 0, col_idx)
         assert location is not None
@@ -183,11 +182,59 @@ def test_hex_offset_selects_the_cell_back(fixture: str) -> None:
             continue
         start = location.column_ranges[0][0]
         assert locator.locate_offset("AllTypes", "main", start) == (0, col_idx), table["columns"][col_idx]
-        if col_idx == long_bin:
-            # A long value's chunks are not attributed back to their row.
-            chunk = location.column_ranges[-1][0]
-            assert locator.locate_offset("AllTypes", "main", chunk) is None
     assert locator.locate_offset("AllTypes", "main", 0) is None  # the file header
+
+
+@pytest.mark.parametrize("fixture", FIXTURES)
+def test_long_value_bytes_select_their_cell(fixture: str) -> None:
+    raw = _load(fixture)
+    data = _parse(raw).data
+    locator = data["__cell_locator"]
+    table = data["AllTypes"]
+    for name in ("LongBinCol", "CompressedTextCol"):
+        col_idx = _col(table, name)
+        location = locator.locate_cell("AllTypes", 0, col_idx)
+        assert location is not None and location.column_ranges is not None
+        _ref, *in_tree = location.column_ranges  # the root, then every chunk
+        assert len(in_tree) >= 2
+        for start, end in in_tree:
+            for offset in (start, end - 1):
+                assert locator.locate_offset("AllTypes", "main", offset) == (0, col_idx), (name, offset)
+
+
+@pytest.mark.parametrize("fixture", FIXTURES)
+def test_long_value_tree_bytes_that_are_no_value(fixture: str) -> None:
+    raw = _load(fixture)
+    page_size = PAGE_SIZES[fixture]
+    data = _parse(raw).data
+    locator = data["__cell_locator"]
+    db = ese_reader.EseDatabase(io.BytesIO(raw), len(raw))
+    lv_fdp = next(t.lv_fdp for t in db.tables if t.name == "AllTypes")
+    # The tree's root page: its header, and (8k) the branch nodes.
+    assert locator.locate_offset("AllTypes", "main", (lv_fdp + 1) * page_size) is None
+    if fixture == FIXTURES[0]:
+        branch = db.file.read_page(lv_fdp).nodes[-1]
+        assert locator.locate_offset("AllTypes", "main", branch.offset) is None
+    # Another table's long values are not this one's.
+    assert locator.locate_offset("ManyRows", "main", locator.locate_cell(
+        "AllTypes", 0, _col(data["AllTypes"], "LongBinCol"),
+    ).column_ranges[-1][0]) is None
+
+
+@pytest.mark.parametrize("fixture", FIXTURES)
+def test_record_long_value_refs(fixture: str) -> None:
+    raw = _load(fixture)
+    db = ese_reader.EseDatabase(io.BytesIO(raw), len(raw))
+    table = next(t for t in db.tables if t.name == "AllTypes")
+    names = {c.id: c.name for c in db.table_columns(table)}
+    records = list(db.iter_records(table, []))
+    refs = db.long_value_refs(table, records[0].page, records[0].tag)
+    assert sorted(names[k] for k, _ in refs) == ["CompressedTextCol", "LongBinCol"]
+    lv_keys = {n.key for n in db.file.iter_leaf_nodes(table.lv_fdp, []) if len(n.key) == 8}
+    assert {ref for _, ref in refs} == lv_keys
+    for rec in records[1:]:  # their long-value columns are short or empty
+        assert db.long_value_refs(table, rec.page, rec.tag) == []
+    assert db.long_value_refs(table, records[0].page, 0xFFF) == []  # no such node
 
 
 def test_unreadable_node_says_so() -> None:

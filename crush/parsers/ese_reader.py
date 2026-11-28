@@ -811,6 +811,79 @@ class EseDatabase:
             columns=spans,
         )
 
+    def long_value_refs(self, table: Table, page: int, tag: int) -> list[tuple[int, bytes]]:
+        """(column key, LID key) of each long value the record in node *tag*
+        of *page* refers to: read from its tagged columns' directory and
+        headers only, nothing decoded or looked up. Empty when the record
+        can't be read."""
+        try:
+            node = next((n for n in self.file.read_page(page).nodes if n.tag == tag), None)
+        except EseError:
+            return []
+        if node is None or len(node.data) < 4:
+            return []
+        rec = node.data
+        data = rec[_tagged_start(rec):]
+        small = self.file.small_pages
+        refs: list[tuple[int, bytes]] = []
+        for _, fid, ib_raw, start, end in self._tagged_entries(data):
+            key = -fid if ib_raw & 0x8000 else fid
+            raw = data[start:end]
+            if small and ib_raw & 0x2000:
+                continue
+            if not (not small or ib_raw & 0x4000) or not raw:
+                continue  # no header byte: stored in the record itself
+            header, raw = raw[0], raw[1:]
+            if header & (TAG_NULL | TAG_ENCRYPTED | TAG_TWO_VALUES):
+                continue
+            parts: list[bytes] = []
+            if header & TAG_MULTI_VALUES:
+                if len(raw) < 2:
+                    continue
+                n = (struct.unpack_from("<H", raw, 0)[0] & 0x7FFF) // 2
+                if n < 1 or 2 * n > len(raw):
+                    continue
+                offs = [struct.unpack_from("<H", raw, 2 * k)[0] for k in range(n)]
+                for k, off_raw in enumerate(offs):
+                    if off_raw & 0x8000:
+                        e = (offs[k + 1] & 0x7FFF) if k + 1 < n else len(raw)
+                        parts.append(raw[off_raw & 0x7FFF:e])
+            elif header & TAG_SEPARATED:
+                parts.append(raw)
+            refs += [(key, part[::-1]) for part in parts if len(part) in (4, 8)]
+        return refs
+
+    def long_value_key_at(self, table: Table, offset: int) -> bytes | None:
+        """The LID key of the long value whose root or chunk node, in
+        *table*'s long-value tree, covers file *offset*; None if none does."""
+        if table.lv_fdp is None:
+            return None
+        try:
+            page = self.file.read_page(offset // self.file.page_size - 1)
+        except EseError:
+            return None
+        if not page.is_leaf:
+            return None
+        node = next(
+            (n for n in page.nodes[page.reserved:]
+             if n.start <= offset < n.offset + len(n.data)  # the node
+             or n.tag_offset <= offset < n.tag_offset + 4),  # its tag
+            None,
+        )
+        if node is None:
+            return None
+        key = node.key
+        root = len(key) == 4 or (len(key) == 8 and bool(key[0] & 0x80))
+        lid_key = key if root else key[:-4]
+        if len(lid_key) not in (4, 8):
+            return None
+        # The page may belong to another tree: only a node the lookup of
+        # that LID in this table's tree finds counts.
+        entry = self._lv_lookup(table.lv_fdp, lid_key)
+        if entry is None or (node.offset, node.offset + len(node.data)) not in entry.spans:
+            return None
+        return lid_key
+
     def _decode_record(
         self, table: Table, rec: bytes, base: int = 0,
         spans: dict[int, list[Span]] | None = None,
@@ -857,7 +930,6 @@ class EseDatabase:
         n_var = last_var - 127 if last_var >= 128 else 0
         offsets_start = end_fixed
         var_data = offsets_start + 2 * n_var
-        prev_end = 0
         var_ends: list[tuple[int, bool]] = []
         for i in range(n_var):
             if offsets_start + 2 * i + 2 > len(rec):
@@ -883,10 +955,8 @@ class EseDatabase:
                 mark(cid, offsets_start + 2 * idx, offsets_start + 2 * idx + 2)
             raw = rec[var_data + start:var_data + end]
             out[cid] = _decode_typed(col, raw)
-        if var_ends:
-            prev_end = var_ends[-1][0]
         # Tagged columns
-        tagged_start = var_data + prev_end
+        tagged_start = _tagged_start(rec)
         if tagged_start < len(rec):
             self._decode_tagged(table, rec[tagged_start:], out, base + tagged_start, spans)
         for cid, col in table.columns.items():
@@ -910,20 +980,7 @@ class EseDatabase:
         spans: dict[int, list[Span]] | None = None,
     ) -> None:
         small = self.file.small_pages
-        mask = 0x1FFF if small else 0x7FFF
-        if len(data) < 4:
-            return
-        first_ib = struct.unpack_from("<H", data, 2)[0] & mask
-        count = first_ib // 4
-        entries = []
-        for i in range(count):
-            if 4 * i + 4 > len(data):
-                break
-            fid, ib_raw = struct.unpack_from("<HH", data, 4 * i)
-            entries.append((fid, ib_raw))
-        for i, (fid, ib_raw) in enumerate(entries):
-            start = ib_raw & mask
-            end = (entries[i + 1][1] & mask) if i + 1 < len(entries) else len(data)
+        for i, fid, ib_raw, start, end in self._tagged_entries(data):
             derived = bool(ib_raw & 0x8000)
             if derived:
                 col = table.template_tagged.get(fid)
@@ -956,6 +1013,24 @@ class EseDatabase:
                 # single value; show it the same way as two or more.
                 value = [value]
             out[key] = value
+
+    def _tagged_entries(self, data: bytes) -> list[tuple[int, int, int, int, int]]:
+        """The TAGFLD directory at the start of a record's tagged area: per
+        entry (index, column id, raw ib, value start, value end)."""
+        mask = 0x1FFF if self.file.small_pages else 0x7FFF
+        if len(data) < 4:
+            return []
+        count = (struct.unpack_from("<H", data, 2)[0] & mask) // 4
+        entries = []
+        for i in range(count):
+            if 4 * i + 4 > len(data):
+                break
+            entries.append(struct.unpack_from("<HH", data, 4 * i))
+        out = []
+        for i, (fid, ib_raw) in enumerate(entries):
+            end = (entries[i + 1][1] & mask) if i + 1 < len(entries) else len(data)
+            out.append((i, fid, ib_raw, ib_raw & mask, end))
+        return out
 
     def _decode_tagged_value(
         self, table: Table, col: Column, header: int, raw: bytes,
@@ -1123,6 +1198,21 @@ class EseDatabase:
         if entry is not None:
             entry.spans.extend(chunk_spans)
         return entry
+
+
+def _tagged_start(rec: bytes) -> int:
+    """Where a record's tagged area starts: after its fixed columns, the
+    variable columns' offset entries and their data."""
+    last_var: int
+    end_fixed: int
+    _, last_var, end_fixed = struct.unpack_from("<BBH", rec, 0)
+    n_var = last_var - 127 if last_var >= 128 else 0
+    last_end = 0  # of the last variable column whose offset entry is there
+    for i in range(n_var):
+        if end_fixed + 2 * i + 2 > len(rec):
+            break
+        last_end = struct.unpack_from("<H", rec, end_fixed + 2 * i)[0] & 0x7FFF
+    return end_fixed + 2 * n_var + last_end
 
 
 def _int(value: Any) -> int:
