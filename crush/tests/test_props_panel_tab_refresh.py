@@ -8,18 +8,14 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from PySide6.QtWidgets import QApplication, QLabel
+from PySide6.QtWidgets import QApplication
 
 from crush.core.vfs import DirectoryVFS
+from crush.tests.layout_rows import label_texts
 
 
 def _labels(win) -> list[str]:  # noqa: ANN001
-    layout = win._props_panel._layout
-    return [
-        layout.itemAt(i).widget().text()
-        for i in range(layout.count())
-        if isinstance(layout.itemAt(i).widget(), QLabel)
-    ]
+    return label_texts(win._props_panel._layout)
 
 
 def _open_json(tmp_path: Path, widgets):  # noqa: ANN001, ANN202

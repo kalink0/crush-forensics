@@ -7,6 +7,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel
 
+from crush.tests.layout_rows import Role, form_label_text, form_rows, label_texts, layout_widgets
 from crush.ui.props_panel import PropertiesPanel
 
 _RESULT = {
@@ -28,11 +29,12 @@ _RESULT = {
 
 
 def _field_texts(panel: PropertiesPanel) -> list[str]:
-    return [
-        panel._layout.itemAt(i).widget().text()
-        for i in range(panel._layout.count())
-        if isinstance(panel._layout.itemAt(i).widget(), QLabel)
-    ]
+    return label_texts(panel._layout)
+
+
+def _label_texts(panel: PropertiesPanel) -> list[str]:
+    """The texts of the rows' labels (left column)."""
+    return [t for row in form_rows(panel._layout) if (t := form_label_text(row)) is not None]
 
 
 def test_show_analyzer_result_displays_provenance_fields(qapp) -> None:
@@ -111,10 +113,8 @@ def test_show_analyzer_result_shows_source_link_for_curated_module(qapp) -> None
     assert "iLEAPP" in texts
     assert "b055398e" in texts
     link_labels = [
-        panel._layout.itemAt(i).widget()
-        for i in range(panel._layout.count())
-        if isinstance(panel._layout.itemAt(i).widget(), QLabel)
-        and "href=" in panel._layout.itemAt(i).widget().text()
+        w for w in layout_widgets(panel._layout)
+        if isinstance(w, QLabel) and "href=" in w.text()
     ]
     assert len(link_labels) == 1
     assert result["analyzer"]["source"]["url"] in link_labels[0].text()
@@ -127,11 +127,7 @@ def test_show_analyzer_result_omits_source_rows_when_nothing_to_show(qapp) -> No
 
     panel.show_analyzer_result(_RESULT)
 
-    field_labels = [
-        panel._layout.itemAt(i, panel._layout.ItemRole.LabelRole).widget().text()
-        for i in range(panel._layout.rowCount())
-        if panel._layout.itemAt(i, panel._layout.ItemRole.LabelRole) is not None
-    ]
+    field_labels = _label_texts(panel)
     assert "Parser file:" not in field_labels
     assert "Source:" not in field_labels
 
@@ -152,20 +148,13 @@ def test_show_analyzer_result_lists_source_files(qapp) -> None:
     panel.show_analyzer_result(result)
 
     field_widgets = [
-        panel._layout.itemAt(i, panel._layout.ItemRole.FieldRole).widget()
-        for i in range(panel._layout.rowCount())
-        if panel._layout.itemAt(i, panel._layout.ItemRole.FieldRole) is not None
+        row[Role.FieldRole] for row in form_rows(panel._layout) if Role.FieldRole in row
     ]
     files_lbl = next(w for w in field_widgets if "applicationState.db-wal" in w.text())
     assert "applicationState.db" in files_lbl.text()
     # Real evidence filenames must never be interpreted as HTML.
     assert files_lbl.textFormat() == Qt.TextFormat.PlainText
-    label_texts = [
-        panel._layout.itemAt(i, panel._layout.ItemRole.LabelRole).widget().text()
-        for i in range(panel._layout.rowCount())
-        if panel._layout.itemAt(i, panel._layout.ItemRole.LabelRole) is not None
-    ]
-    assert "Source files (2):" in label_texts
+    assert "Source files (2):" in _label_texts(panel)
 
 
 def test_show_analyzer_result_omits_source_files_row_when_absent(qapp) -> None:
@@ -173,12 +162,7 @@ def test_show_analyzer_result_omits_source_files_row_when_absent(qapp) -> None:
 
     panel.show_analyzer_result(_RESULT)
 
-    label_texts = [
-        panel._layout.itemAt(i, panel._layout.ItemRole.LabelRole).widget().text()
-        for i in range(panel._layout.rowCount())
-        if panel._layout.itemAt(i, panel._layout.ItemRole.LabelRole) is not None
-    ]
-    assert not any(t.startswith("Source files") for t in label_texts)
+    assert not any(t.startswith("Source files") for t in _label_texts(panel))
 
 
 def test_show_analyzer_result_shows_relevance_text_when_given(qapp) -> None:

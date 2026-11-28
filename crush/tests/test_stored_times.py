@@ -366,25 +366,18 @@ class TestDisplay:
     def _rows(self, panel) -> dict[str, list[str]]:
         """Each labelled row: its label and the texts of its field, top to
         bottom (one QLabel, or the labels of a stored-times column)."""
-        from PySide6.QtWidgets import QFormLayout
+        from crush.tests.layout_rows import Role, form_rows, label_texts
 
         rows: dict[str, list[str]] = {}
-        for i in range(panel._layout.rowCount()):
-            label = panel._layout.itemAt(i, QFormLayout.ItemRole.LabelRole)
-            field = panel._layout.itemAt(i, QFormLayout.ItemRole.FieldRole)
-            if label is None or field is None:
+        for row in form_rows(panel._layout):
+            label, widget = row.get(Role.LabelRole), row.get(Role.FieldRole)
+            if label is None or widget is None:
                 continue
-            widget = field.widget()
             if isinstance(widget, QLabel):
                 texts = [widget.text()]
             else:
-                layout = widget.layout()
-                texts = [
-                    layout.itemAt(j).widget().text()
-                    for j in range(layout.count())
-                    if isinstance(layout.itemAt(j).widget(), QLabel)
-                ]
-            rows[label.widget().text()] = texts
+                texts = label_texts(widget.layout())
+            rows[label.text()] = texts
         return rows
 
     def test_properties_group_values_by_kind(self, qapp, tmp_path: Path) -> None:

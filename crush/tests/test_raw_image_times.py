@@ -14,7 +14,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from PySide6.QtWidgets import QLabel
 
 from crush.core.issues import ParseIssue
 from crush.core.raw_image import walker_stored_times
@@ -147,14 +146,9 @@ def test_unreadable_record_is_said() -> None:
 
 
 def _row_labels(panel: Any) -> list[str]:
-    from PySide6.QtWidgets import QFormLayout
+    from crush.tests.layout_rows import form_label_text, form_rows
 
-    labels = []
-    for row in range(panel._layout.rowCount()):
-        item = panel._layout.itemAt(row, QFormLayout.ItemRole.LabelRole)
-        if item is not None and isinstance(item.widget(), QLabel):
-            labels.append(item.widget().text())
-    return labels
+    return [t for row in form_rows(panel._layout) if (t := form_label_text(row)) is not None]
 
 
 def test_backup_row_only_where_stored(qapp, widgets) -> None:
