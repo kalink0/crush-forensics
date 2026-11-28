@@ -375,18 +375,9 @@ def test_hash_menu_offers_each_algorithm_and_all(qapp, widgets) -> None:
 
 
 def _labels(panel) -> list[str]:  # noqa: ANN001
-    from PySide6.QtWidgets import QFormLayout, QLabel
+    from crush.tests.layout_rows import label_texts
 
-    out = []
-    for row in range(panel._layout.rowCount()):
-        for role in (
-            QFormLayout.ItemRole.LabelRole, QFormLayout.ItemRole.FieldRole,
-            QFormLayout.ItemRole.SpanningRole,
-        ):
-            item = panel._layout.itemAt(row, role)
-            if item is not None and isinstance(item.widget(), QLabel):
-                out.append(item.widget().text())
-    return out
+    return label_texts(panel._layout)
 
 
 def test_panel_shows_computed_hashes_and_the_button_without_a_format(

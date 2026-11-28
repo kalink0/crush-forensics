@@ -140,12 +140,12 @@ def test_read_error_is_reported(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
 
 def _field(panel: Any, label: str) -> QLabel | None:
     """The value label of the Properties row *label*, None when there is none."""
-    from PySide6.QtWidgets import QFormLayout
+    from crush.tests.layout_rows import Role, form_label_text, form_rows
 
-    for row in range(panel._layout.rowCount()):
-        item = panel._layout.itemAt(row, QFormLayout.ItemRole.LabelRole)
-        if item is not None and isinstance(item.widget(), QLabel) and item.widget().text() == label:
-            return panel._layout.itemAt(row, QFormLayout.ItemRole.FieldRole).widget()
+    for row in form_rows(panel._layout):
+        if form_label_text(row) == label:
+            field = row.get(Role.FieldRole)
+            return field if isinstance(field, QLabel) else None
     return None
 
 

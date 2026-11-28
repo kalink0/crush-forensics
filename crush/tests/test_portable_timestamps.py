@@ -14,11 +14,12 @@ import time
 from datetime import datetime, timezone
 
 import pytest
-from PySide6.QtWidgets import QLabel
+
 
 from crush.core.log_db import _unix_to_ts
 from crush.core.ts_decode import unix_to_utc
 from crush.parsers.proto_interp import _fmt_ts as proto_fmt_ts
+from crush.tests.layout_rows import label_texts
 from crush.ui.props_panel import PropertiesPanel
 from crush.ui.search_panel import _fmt_ts as search_fmt_ts
 
@@ -76,12 +77,7 @@ class TestPropertiesPanelTimestamp:
     def _text(self, value: float | None) -> str:
         panel = PropertiesPanel()
         panel._add_timestamp("Modified", value)
-        labels = [
-            panel._layout.itemAt(i).widget()
-            for i in range(panel._layout.count())
-            if isinstance(panel._layout.itemAt(i).widget(), QLabel)
-        ]
-        return labels[-1].text()
+        return label_texts(panel._layout)[-1]
 
     def test_utc_labelled(self, qapp) -> None:
         assert self._text(1_705_314_225) == "2024-01-15 10:23:45 UTC"
