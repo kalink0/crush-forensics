@@ -561,7 +561,7 @@ Values are displayed as `YYYY-MM-DD HH:MM:SS[.fraction] UTC`. The conversion is 
 - **Open in Hex** — view cell bytes as hex
 - **Open as new tab** — submenu: **Auto-detect** (best-guess parser, e.g. a plist stored inside a SQLite column), or force **Hex** / **Text** / **Protobuf** / **FlatBuffers**. Each cell opens in its own tab — opening several cells from the same column (or from different rows of an ad-hoc SQL query) never collides into one shared tab. The tab tooltip and Properties panel show where the artifact came from: source table or full query text, column, row, and the originating database file
 - **Export…** — save the cell value to disk
-- **Copy cell / Copy row / Copy selection**
+- **Copy cell / Copy row / Copy selection** — **Copy cell** copies a cell holding stored bytes (a BLOB, a SEGB payload) as hex, and a value decoded from stored bytes (ESE text, dates, GUIDs) as the text shown; **Copy row** and **Copy selection** copy the text shown, tab-separated
 
 ### Hex Viewer
 

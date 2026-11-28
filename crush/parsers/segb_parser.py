@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from crush.core import tempdir
+from crush.core.cell_values import RenderedBytes
 from crush.core.issues import ParseIssue
 from crush.core.segb_offsets import SegbCellLocator
 from crush.core.vfs import VFS, VFSNode
@@ -302,10 +303,10 @@ def _create_segb_sqlite(
         ext_cols.insert(p_idx + 1, "Payload JSON")
 
     def _sql_val(v: object, is_json_col: bool = False) -> object:
-        if isinstance(v, tuple) and len(v) == 2 and isinstance(v[0], str) and isinstance(v[1], bytes):
+        if isinstance(v, RenderedBytes):
             if is_json_col:
-                return _proto_to_json(v[1])
-            return v[0] if v[0] else f"<{len(v[1])} B>"  # rendered text or size hint
+                return _proto_to_json(v.raw)
+            return v.text if v.text else f"<{len(v.raw)} B>"  # rendered text or size hint
         if is_json_col:
             raw = v if isinstance(v, (bytes, bytearray)) else b""
             return _proto_to_json(bytes(raw))
@@ -377,7 +378,7 @@ def _read_v1(stream: BytesIO) -> tuple[list[str], list[list[Any]], ParseIssue | 
                     entry.metadata_crc,
                     entry.actual_crc,
                     entry.crc_passed,
-                    (rendered, entry.data),
+                    RenderedBytes(rendered, entry.data),
                 ])
             except Exception as exc:
                 error = ParseIssue("segb.record_failed", {"index": idx}, detail=str(exc))
@@ -400,7 +401,7 @@ def _read_v2(stream: BytesIO) -> tuple[list[str], list[list[Any]], ParseIssue | 
                     idx,
                     entry.data_start_offset,
                     entry.metadata_crc,
-                    (rendered, entry.data),
+                    RenderedBytes(rendered, entry.data),
                     entry.metadata.metadata_offset,
                     entry.metadata.end_offset,
                     entry.state.name,

@@ -3564,13 +3564,14 @@ def test_create_segb_sqlite_payload_columns() -> None:
     """SQLite DB has both Payload (rendered text) and Payload JSON columns."""
     import json
     import sqlite3
+    from crush.core.cell_values import RenderedBytes
     from crush.parsers.segb_parser import _create_segb_sqlite, _COLUMNS_V1
     s = b"com.apple.test"
     raw = _proto_field(2, 2, _varint(len(s)) + s)
     rendered = "2: \"com.apple.test\""
     rows = [
         [0, 0, "Current", "2024-01-01", "2024-01-01", 0, 0, True,
-         len(raw), (rendered, raw)],
+         len(raw), RenderedBytes(rendered, raw)],
     ]
     path, _issue = _create_segb_sqlite(_COLUMNS_V1, rows)
     assert path is not None

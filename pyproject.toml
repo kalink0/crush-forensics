@@ -62,7 +62,10 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=8.0",
+    # The version CI runs. Its caplog sees records of a logger whose parent
+    # doesn't propagate (MainWindow sets that on "crush"; the ZIP export
+    # tests rely on it); 9.0.2's doesn't.
+    "pytest>=9.2.0",
     "pytest-qt>=4.4",
     "pytest-html>=4.0",
     "ruff>=0.4",

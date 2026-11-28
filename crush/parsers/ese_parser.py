@@ -28,6 +28,7 @@ from collections import Counter
 from typing import Any
 
 from crush.core import tempdir
+from crush.core.cell_values import DecodedValue
 from crush.core.ese_offsets import PAGE_COLUMN, STATE_COLUMN, EseCellLocator
 from crush.core.issues import ParseIssue
 from crush.core.load_phase import check_cancelled
@@ -333,8 +334,8 @@ def _cut_issues_in(value: Any) -> list[ParseIssue]:
 
 
 def _sql_value(value: Any) -> Any:
-    if isinstance(value, tuple) and len(value) == 2 and isinstance(value[0], str):
-        return value[0]
+    if isinstance(value, DecodedValue):
+        return value.text
     if isinstance(value, list):
         return json.dumps([_json_value(v) for v in value], ensure_ascii=False)
     if isinstance(value, bool):
@@ -345,8 +346,8 @@ def _sql_value(value: Any) -> Any:
 
 
 def _json_value(value: Any) -> Any:
-    if isinstance(value, tuple) and len(value) == 2 and isinstance(value[0], str):
-        return value[0]
+    if isinstance(value, DecodedValue):
+        return value.text
     if isinstance(value, (bytes, bytearray)):
         return bytes(value).hex()
     return value

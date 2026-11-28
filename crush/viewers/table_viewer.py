@@ -66,6 +66,7 @@ from PySide6.QtWidgets import (
 
 from crush.core.byte_strings import DEFAULT_MIN_CHARS
 from crush.core.cell_locator import CellLocator
+from crush.core.cell_values import DecodedValue, RenderedBytes, cell_text
 from crush.core.sqlite_freeblocks import scan_database_freeblocks
 from crush.core.sqlite_freelist import (
     carve_freelist_rows,
@@ -179,6 +180,9 @@ _TS_UNDECODED_COLOR = QColor("#cc8800")
 # A header's own tooltip (why a column is derived, what "Row" is), kept so the
 # timestamp decoding's header tooltip can give way to it and restore it.
 _HEADER_BASE_TIP_ROLE = Qt.ItemDataRole.UserRole + 29
+# True on a cell whose text is its value although its stored bytes are in
+# UserRole (a DecodedValue): Copy cell copies the text, not the bytes as hex.
+_COPY_AS_TEXT_ROLE = Qt.ItemDataRole.UserRole + 30
 # Values a generated view gets from crush.core at runtime (so they can't be
 # marked where they're written). Marked here, translated by their English
 # text via _gen_text(); anything not listed is shown as it is.
@@ -2012,13 +2016,13 @@ class TableViewer(QWidget):
                     cell = QStandardItem(f"<BLOB {len(blob):,} B>")
                     cell.setForeground(Qt.GlobalColor.blue)
                     cell.setData(blob, Qt.ItemDataRole.UserRole)
-                elif (
-                    isinstance(val, tuple) and len(val) == 2
-                    and isinstance(val[0], str) and isinstance(val[1], (bytes, bytearray))
-                ):
-                    display, raw = val[0], val[1] if isinstance(val[1], bytes) else bytes(val[1])
-                    cell = QStandardItem(display)
-                    cell.setData(raw, Qt.ItemDataRole.UserRole)
+                elif isinstance(val, (DecodedValue, RenderedBytes)):
+                    # Text and the stored bytes behind it; the type says
+                    # which one is the value (crush/core/cell_values.py).
+                    cell = QStandardItem(val.text)
+                    cell.setData(bytes(val.raw), Qt.ItemDataRole.UserRole)
+                    if isinstance(val, DecodedValue):
+                        cell.setData(True, _COPY_AS_TEXT_ROLE)
                     if row_color:
                         cell.setForeground(row_color)
                 elif isinstance(val, list):
@@ -2026,8 +2030,9 @@ class TableViewer(QWidget):
                     # Flag it visibly -- it otherwise looks like plain bracketed
                     # text, and in SQL exports the same value is JSON text
                     # (queryable via json_each(), or already resolved in the
-                    # auto-generated "v_<table>" view).
-                    cell = QStandardItem(str(val) if val else "[]")
+                    # auto-generated "v_<table>" view). A two-part item shows
+                    # its text (ESE multi-valued text and dates).
+                    cell = QStandardItem(str([cell_text(v) for v in val]) if val else "[]")
                     cell.setForeground(Qt.GlobalColor.gray if not val else QColor("#8844cc"))
                     cell.setToolTip(
                         translate(
@@ -5525,14 +5530,7 @@ class TableViewer(QWidget):
             cd_actions[action]()
             return
         if action == copy_cell:
-            cell_val = self._table_view.model().data(index, Qt.ItemDataRole.UserRole)
-            blob_bytes = _coerce_blob(cell_val)
-            if blob_bytes is not None:
-                QApplication.clipboard().setText(blob_bytes.hex())
-            else:
-                QApplication.clipboard().setText(
-                    _export_cell_text(self._table_view.model(), index)
-                )
+            QApplication.clipboard().setText(self._copy_cell_text(index))
         elif action == copy_row:
             self._copy_rows([index.row()])
         elif action == copy_sel:
@@ -5833,6 +5831,16 @@ class TableViewer(QWidget):
                     _EXPORT_TEXT_ROLE,
                 )
             h_item.setData(h_item.data(_HEADER_BASE_TIP_ROLE), Qt.ItemDataRole.ToolTipRole)
+
+    def _copy_cell_text(self, index: QModelIndex) -> str:
+        """What Copy cell puts on the clipboard: stored bytes as hex, or the
+        text shown when that text is the value (a decoded value, whose
+        stored bytes stay reachable through Inspect Cell / Open in Hex)."""
+        model = self._table_view.model()
+        blob_bytes = _coerce_blob(model.data(index, Qt.ItemDataRole.UserRole))
+        if blob_bytes is not None and not model.data(index, _COPY_AS_TEXT_ROLE):
+            return blob_bytes.hex()
+        return _export_cell_text(model, index)
 
     def _copy_rows(self, rows: list[int]) -> None:
         lines: list[str] = []

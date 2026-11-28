@@ -8514,8 +8514,16 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>Nicht geladene Begleitdateien</translation>
     </message>
     <message>
+        <source>Created</source>
+        <translation>Erstellt</translation>
+    </message>
+    <message>
         <source>Cycles</source>
         <translation>Zyklen</translation>
+    </message>
+    <message>
+        <source>Database state</source>
+        <translation>Datenbankzustand</translation>
     </message>
     <message>
         <source>Declared payload bytes</source>
@@ -8860,6 +8868,10 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
     <message>
         <source>Parser support</source>
         <translation>Parser-Unterstützung</translation>
+    </message>
+    <message>
+        <source>Partly decoded</source>
+        <translation>Teilweise dekodiert</translation>
     </message>
     <message>
         <source>Past image end</source>
@@ -11634,6 +11646,221 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>Byte-Offsets für {found:,} von {total:,} Einträgen gefunden; „In Hex anzeigen“ ist nicht verfügbar</translation>
     </message>
     <message>
+        <source>Not an ESE database: no file header signature 0x89ABCDEF at offset 4</source>
+        <comment>ese.not_ese</comment>
+        <translation>Keine ESE-Datenbank: keine Signatur 0x89ABCDEF im Datei-Header an Offset 4</translation>
+    </message>
+    <message>
+        <source>The file header gives a page size of {size:,} B, which ESE does not use</source>
+        <comment>ese.bad_page_size</comment>
+        <translation>Der Datei-Header gibt eine Page-Größe von {size:,} B an, die ESE nicht verwendet</translation>
+    </message>
+    <message>
+        <source>ESE streaming file (.stm), not a database: its content is not decoded</source>
+        <comment>ese.streaming_file</comment>
+        <translation>ESE-Streaming-Datei (.stm), keine Datenbank: Der Inhalt wird nicht dekodiert</translation>
+    </message>
+    <message>
+        <source>The ESE database could not be read: {detail}</source>
+        <comment>ese.parse_failed</comment>
+        <translation>Die ESE-Datenbank konnte nicht gelesen werden: {detail}</translation>
+    </message>
+    <message>
+        <source>Page {page:,} is referenced but lies outside the file</source>
+        <comment>ese.page_out_of_range</comment>
+        <translation>Page {page:,} wird referenziert, liegt aber außerhalb der Datei</translation>
+    </message>
+    <message>
+        <source>Page {page:,}: its tag array points outside the page; the page is skipped (on a branch page, with the pages below it)</source>
+        <comment>ese.bad_page_tags</comment>
+        <translation>Page {page:,}: Das Tag-Array zeigt auf Stellen außerhalb der Page; die Page wird übersprungen (bei einer Branch-Page samt den Pages darunter)</translation>
+    </message>
+    <message>
+        <source>Page {page:,}, tag {tag}: the node&apos;s key sizes run past its data; the page is skipped (on a branch page, with the pages below it)</source>
+        <comment>ese.bad_node</comment>
+        <translation>Page {page:,}, Tag {tag}: Die Schlüsselgrößen des Knotens reichen über seine Daten hinaus; die Page wird übersprungen (bei einer Branch-Page samt den Pages darunter)</translation>
+    </message>
+    <message>
+        <source>Page {page:,}, tag {tag}: the branch node holds no child page number; the pages below it are skipped</source>
+        <comment>ese.bad_branch_node</comment>
+        <translation>Page {page:,}, Tag {tag}: Der Branch-Knoten enthält keine Child-Page-Nummer; die Pages darunter werden übersprungen</translation>
+    </message>
+    <message>
+        <source>Page {page:,}, tag {tag}: the record could not be decoded and is skipped ({detail})</source>
+        <comment>ese.record_failed</comment>
+        <translation>Page {page:,}, Tag {tag}: Der Datensatz konnte nicht dekodiert werden und wird übersprungen ({detail})</translation>
+    </message>
+    <message>
+        <source>Format revision 0x{revision:x} stores tagged columns in the layout used before Windows XP SP3, which is not supported: they are read with the current layout and may be wrong</source>
+        <comment>ese.old_format</comment>
+        <translation>Format-Revision 0x{revision:x} speichert Tagged Columns im Layout von vor Windows XP SP3, das nicht unterstützt wird: Die Tagged Columns werden mit dem aktuellen Layout gelesen und können falsch sein</translation>
+    </message>
+    <message>
+        <source>First {limit:,} rows shown for: {tables}</source>
+        <comment>ese.row_limit</comment>
+        <translation>Erste {limit:,} Zeilen angezeigt für: {tables}</translation>
+    </message>
+    <message>
+        <source>Page {page:,} is referenced a second time in the same B+-tree; not read again</source>
+        <comment>ese.page_loop</comment>
+        <translation>Page {page:,} wird im selben B+-Tree ein zweites Mal referenziert; nicht erneut gelesen</translation>
+    </message>
+    <message>
+        <source>The catalog gives no root page for table {table}</source>
+        <comment>ese.no_fdp</comment>
+        <translation>Der Katalog gibt für Tabelle {table} keine Root-Page an</translation>
+    </message>
+    <message>
+        <source>Table {table} is derived from template table {template}, which is not in the catalog: the template&apos;s columns are not decoded</source>
+        <comment>ese.template_missing</comment>
+        <translation>Tabelle {table} ist von der Template-Tabelle {template} abgeleitet, die nicht im Katalog steht: Die Spalten des Templates werden nicht dekodiert</translation>
+    </message>
+    <message>
+        <source>Table {table}: {problem}</source>
+        <comment>ese.table_problem</comment>
+        <translation>Tabelle {table}: {problem}</translation>
+    </message>
+    <message>
+        <source>DateTime value {value} is outside the range of dates that can be shown</source>
+        <comment>ese.date_out_of_range</comment>
+        <translation>DateTime-Wert {value} liegt außerhalb des darstellbaren Datumsbereichs</translation>
+    </message>
+    <message>
+        <source>A {type} value is only {size} B long</source>
+        <comment>ese.value_too_short</comment>
+        <translation>Ein {type}-Wert ist nur {size} B lang</translation>
+    </message>
+    <message>
+        <source>Text column with codepage {codepage}, which is not decoded</source>
+        <comment>ese.codepage_unsupported</comment>
+        <translation>Textspalte mit Codepage {codepage}, die nicht dekodiert wird</translation>
+    </message>
+    <message>
+        <source>Text is not valid in its declared codepage {codepage}: {detail}</source>
+        <comment>ese.text_decode_failed</comment>
+        <translation>Text ist in seiner deklarierten Codepage {codepage} nicht gültig: {detail}</translation>
+    </message>
+    <message>
+        <source>Text ends in {count} byte(s) that are not a complete character in codepage {codepage} ({hex}); shown up to them, all stored bytes kept</source>
+        <comment>ese.text_cut</comment>
+        <translation>Text endet auf {count} Byte(s), die in Codepage {codepage} kein vollständiges Zeichen sind ({hex}); bis davor angezeigt, alle gespeicherten Bytes erhalten</translation>
+    </message>
+    <message>
+        <source>Table {table}: {count:,} text value(s) end in an incomplete character and are shown up to it, e.g. {reason}</source>
+        <comment>ese.partly_decoded</comment>
+        <translation>Tabelle {table}: {count:,} Textwert(e) enden auf ein unvollständiges Zeichen und werden bis davor angezeigt, z. B. {reason}</translation>
+    </message>
+    <message>
+        <source>Compressed value could not be decompressed: {detail}</source>
+        <comment>ese.decompress_failed</comment>
+        <translation>Komprimierter Wert konnte nicht dekomprimiert werden: {detail}</translation>
+    </message>
+    <message>
+        <source>Value compressed with {scheme}, which is not supported</source>
+        <comment>ese.compression_unsupported</comment>
+        <translation>Wert mit {scheme} komprimiert, das nicht unterstützt wird</translation>
+    </message>
+    <message>
+        <source>Value was scrubbed (overwritten) by ESE; it holds no data</source>
+        <comment>ese.scrubbed</comment>
+        <translation>Wert wurde von ESE überschrieben (Scrubbing); er enthält keine Daten</translation>
+    </message>
+    <message>
+        <source>Value is encrypted by ESE; it is not decrypted</source>
+        <comment>ese.encrypted</comment>
+        <translation>Wert ist von ESE verschlüsselt; er wird nicht entschlüsselt</translation>
+    </message>
+    <message>
+        <source>Fixed column {column}: its catalog offset lies outside the record</source>
+        <comment>ese.fixed_out_of_record</comment>
+        <translation>Fixed Column {column}: Der Offset im Katalog liegt außerhalb des Datensatzes</translation>
+    </message>
+    <message>
+        <source>Tagged column id {id} is not in the catalog</source>
+        <comment>ese.unknown_column</comment>
+        <translation>Tagged Column mit ID {id} steht nicht im Katalog</translation>
+    </message>
+    <message>
+        <source>Multi-valued column {column}: the value list is cut off</source>
+        <comment>ese.bad_multi_value</comment>
+        <translation>Multi-Value-Spalte {column}: Die Werteliste ist abgeschnitten</translation>
+    </message>
+    <message>
+        <source>Text declared as codepage {codepage} (UTF-16) has an odd length of {size:,} B, so it is not UTF-16; the stored bytes are shown</source>
+        <comment>ese.text_odd_length</comment>
+        <translation>Text mit deklarierter Codepage {codepage} (UTF-16) hat eine ungerade Länge von {size:,} B und ist daher kein UTF-16; die gespeicherten Bytes werden angezeigt</translation>
+    </message>
+    <message>
+        <source>Long value reference of {size} B (expected 4 or 8)</source>
+        <comment>ese.bad_lv_reference</comment>
+        <translation>Long-Value-Verweis mit {size} B (erwartet 4 oder 8)</translation>
+    </message>
+    <message>
+        <source>Long value {lid} is not in the table&apos;s long-value tree</source>
+        <comment>ese.lv_missing</comment>
+        <translation>Long Value {lid} ist nicht im Long-Value-Tree der Tabelle</translation>
+    </message>
+    <message>
+        <source>Long value {lid}: its chunks are present but its root (total size) is not</source>
+        <comment>ese.lv_no_root</comment>
+        <translation>Long Value {lid}: Die Chunks sind vorhanden, die Root (Gesamtgröße) aber nicht</translation>
+    </message>
+    <message>
+        <source>Long value {lid}: no chunk before offset {offset:,}</source>
+        <comment>ese.lv_gap</comment>
+        <translation>Long Value {lid}: kein Chunk vor Offset {offset:,}</translation>
+    </message>
+    <message>
+        <source>Long value {lid}: its chunks give {actual:,} B, its root says {size:,} B</source>
+        <comment>ese.lv_size_mismatch</comment>
+        <translation>Long Value {lid}: Die Chunks ergeben {actual:,} B, die Root gibt {size:,} B an</translation>
+    </message>
+    <message>
+        <source>Table {table}: {count:,} value(s) shown as raw bytes, e.g. {reason}</source>
+        <comment>ese.not_decoded</comment>
+        <translation>Tabelle {table}: {count:,} Wert(e) als Rohbytes angezeigt, z. B. {reason}</translation>
+    </message>
+    <message>
+        <source>{count:,} record(s) are flagged deleted but still stored; shown with record state Deleted</source>
+        <comment>ese.deleted_records</comment>
+        <translation>{count:,} Datensätze sind als gelöscht markiert, aber noch gespeichert; angezeigt mit Record state Deleted</translation>
+    </message>
+    <message>
+        <source>Dirty shutdown: changes may still be only in the transaction logs (.log), which are not applied here</source>
+        <comment>ese.dirty_shutdown</comment>
+        <translation>Dirty Shutdown: Änderungen können noch nur in den Transaktionslogs (.log) stehen, die hier nicht angewendet werden</translation>
+    </message>
+    <message>
+        <source>Header times are the writing system&apos;s local time, without a time zone; DateTime columns are shown as stored (OLE Automation dates, time zone not recorded)</source>
+        <comment>ese.times_local</comment>
+        <translation>Zeiten im Header sind die Ortszeit des schreibenden Systems, ohne Zeitzone; DateTime-Spalten werden wie gespeichert angezeigt (OLE-Automation-Datumswerte, Zeitzone nicht vermerkt)</translation>
+    </message>
+    <message>
+        <source>Page checksums are not verified</source>
+        <comment>ese.checksums_not_verified</comment>
+        <translation>Page-Prüfsummen werden nicht geprüft</translation>
+    </message>
+    <message>
+        <source>The SQL copy of the tables could not be written: {detail}</source>
+        <comment>ese.sql_failed</comment>
+        <translation>Die SQL-Kopie der Tabellen konnte nicht geschrieben werden: {detail}</translation>
+    </message>
+    <message>
+        <source>{table}: not in the SQL copy ({reason}): SQL queries can&apos;t reach it, only the rows shown</source>
+        <comment>ese.sql_table_missing</comment>
+        <translation>{table}: nicht in der SQL-Kopie ({reason}): SQL-Abfragen erreichen sie nicht, nur die angezeigten Zeilen</translation>
+    </message>
+    <message>
+        <source>{count:,} columns, more than the {limit:,} SQLite allows</source>
+        <comment>ese.sql_too_many_columns</comment>
+        <translation>{count:,} Spalten, mehr als die {limit:,}, die SQLite erlaubt</translation>
+    </message>
+    <message>
+        <source>SQLite refused the table: {detail}</source>
+        <comment>ese.sql_create_failed</comment>
+        <translation>SQLite hat die Tabelle abgelehnt: {detail}</translation>
+    </message>
+    <message>
         <source>Not a recognized SEGB v1/v2 file</source>
         <comment>segb.unrecognized</comment>
         <translation>Keine erkannte SEGB-v1/v2-Datei</translation>
@@ -11662,6 +11889,11 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>Reading stopped after {count:,} records: {detail}</source>
         <comment>segb.stream_failed</comment>
         <translation>Lesen nach {count:,} Datensätzen abgebrochen: {detail}</translation>
+    </message>
+    <message>
+        <source>its node (page {page}, tag {tag}) could not be read again</source>
+        <comment>locate.ese_node_unreadable</comment>
+        <translation>der Knoten des Datensatzes (Page {page}, Tag {tag}) konnte nicht erneut gelesen werden</translation>
     </message>
     <message>
         <source>recovered, content unverified: nothing on the volume contradicts it, but the volume does not record whether its clusters were reused, so the content can be another file&apos;s</source>
