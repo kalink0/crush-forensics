@@ -25,6 +25,7 @@ All notable changes to Crush will be documented in this file.
 - Type indexing no longer stays paused for the rest of the session when a window is closed right after scrolling a table in it.
 - An archive member named with `..` (or, on Windows, `\`, a drive or a root) can no longer write outside Crush's temp folder when it is opened as LevelDB, Unified Log or MMKV, or sent to Peach or Run Analyzer.
 - A folder export no longer loses files whose names are equal once made Windows-safe or differ only in case; they are numbered and listed in `crush-export-renames.txt`.
+- Saving a PDF attachment no longer suggests a path outside the chosen folder when the attachment's name holds `..`, `/`, `\` or `:`.
 - ATX textures from iOS 18 and 26 whose header gives an unlisted pixel-format pair next to the ASTC 4x4 GL format, or whose payload is stored in raster order, now decode instead of showing "image decode unavailable". ([@abrignoni](https://github.com/abrignoni), [#205](https://github.com/kalink0/crush-forensics/pull/205))
 
 ## v0.26.0 - 2026-11-23
