@@ -10436,6 +10436,16 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>{detail}</translation>
     </message>
     <message>
+        <source>No byte offsets for Show Hex: the object table can&apos;t be read ({detail})</source>
+        <comment>plist.offsets_unavailable</comment>
+        <translation>Keine Byte-Offsets für „Hex anzeigen“: Die Objekttabelle kann nicht gelesen werden ({detail})</translation>
+    </message>
+    <message>
+        <source>No byte offsets for Show Hex: the object table doesn&apos;t match the decoded value at {path}</source>
+        <comment>plist.offsets_mismatch</comment>
+        <translation>Keine Byte-Offsets für „Hex anzeigen“: Die Objekttabelle passt bei {path} nicht zum dekodierten Wert</translation>
+    </message>
+    <message>
         <source>plist (parse failed)</source>
         <comment>plist.format_parse_failed</comment>
         <translation>plist (Parsing-Fehler)</translation>
