@@ -340,7 +340,7 @@ Limitations
 
 Limitations
 - XML reconstruction is best-effort.
-- Show Hex: a file whose reconstructed XML can't be parsed has no tree, so no byte locations either. The synthetic `<abx-root>` around several top-level elements has none of its own, and a namespace declaration (`xmlns:…`) is not an attribute of the tree.
+- Show Hex: a file whose reconstructed XML can't be parsed has no tree, so no byte locations either; **Hex offsets** in the Properties panel says so, and names the first node where the decoded file and the reconstructed XML differ if they ever don't line up. The synthetic `<abx-root>` around several top-level elements has none of its own, and a namespace declaration (`xmlns:…`) is not an attribute of the tree.
 
 ### LevelDB Viewer
 - Tabbed view: **Overview** (parsed MANIFEST content), **Files** (per-`.ldb`/`.log`/`.sst` file stats, level, key range, Live/Deleted/Unknown counts), **Records** (all records with an All/Live/Deleted/Unknown filter and search), plus one tab each for `LOG`/`LOG.old` if present.

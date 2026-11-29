@@ -62,6 +62,10 @@ class AbxNode:
     # XML parser makes the element's text.
     text: list[ByteRange] = field(default_factory=list)
     has_child: bool = False
+    # Outside every element: a comment before or after the root, or the
+    # truncation marker after it. An XML parser keeps those out of the
+    # root's subtree.
+    top_level: bool = False
 
     @property
     def span(self) -> ByteRange:
@@ -96,6 +100,8 @@ def decode_abx(data: bytes) -> AbxDecodeResult:
     def child_node(node: AbxNode) -> None:
         if node_stack:
             node_stack[-1].has_child = True
+        else:
+            node.top_level = True
         nodes.append(node)
 
     def text_token() -> None:

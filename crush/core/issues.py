@@ -1833,6 +1833,17 @@ MESSAGES: dict[str, str] = {
         "abx.multiple_roots",
     ),
     "abx.xml_failed": QT_TRANSLATE_NOOP("ParseIssue", "{detail}", "abx.xml_failed"),
+    "abx.offsets_unavailable": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "No byte offsets for Show Hex: the reconstructed XML can't be parsed into a tree",
+        "abx.offsets_unavailable",
+    ),
+    "abx.offsets_mismatch": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "No byte offsets for Show Hex: node {index:,} of the reconstructed XML is "
+        "{parsed}, but the decoded file has {decoded} there",
+        "abx.offsets_mismatch",
+    ),
     "abx.xml_failed_hint": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "XML reconstruction failed; see right pane",

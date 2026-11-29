@@ -41,10 +41,11 @@ class AbxParser(AbstractParser):
             xml_str = decoded.xml
             display_xml_str = xml_str
             ranges: ByteRangesByPath = {}
+            offsets_issue: ParseIssue | None = None
             try:
                 root = _parse_xml(xml_str)
                 tree = _element_to_dict(root)
-                ranges = _byte_ranges(root, decoded)
+                ranges, offsets_issue = _byte_ranges(root, decoded)
                 # decode_abx emits one continuous line with no whitespace
                 # between elements; re-indent for the "Reconstructed XML"
                 # pane so it wraps into readable lines instead of one very
@@ -55,12 +56,15 @@ class AbxParser(AbstractParser):
                     "error": ParseIssue("abx.xml_failed", detail=str(exc)),
                     "hint": ParseIssue("abx.xml_failed_hint"),
                 }
+                offsets_issue = ParseIssue("abx.offsets_unavailable")
             meta: dict[str, Any] = {
                 "Format": "Android Binary XML (ABX)",
                 "File size": f"{node.size:,} B",
             }
             if decoded.warnings:
                 meta["Warnings"] = list(decoded.warnings)
+            if offsets_issue is not None:
+                meta["Hex offsets"] = offsets_issue
             return ParseResult(
                 viewer_type="abx",
                 data={"tree": tree, "xml_str": display_xml_str, "raw": raw, "ranges": ranges},
@@ -155,27 +159,51 @@ def _get_attrib(el: Any, name: str) -> str | None:
 
 # -- Byte ranges for the tree's Show Hex pane ----------------------------------
 
-def _byte_ranges(root: Any, decoded: AbxDecodeResult) -> ByteRangesByPath:
+def _byte_ranges(
+    root: Any, decoded: AbxDecodeResult,
+) -> tuple[ByteRangesByPath, ParseIssue | None]:
     """TreeViewer byte_ranges_by_path for _element_to_dict(*root*): the
     tree's paths, as its keys build them, to where their content is in the
-    file. Empty when the parsed XML and the decoder's nodes don't line up."""
+    file. When the parsed XML and the decoder's nodes don't line up, no
+    ranges and the ParseIssue that says where."""
     from lxml import etree
 
     parsed = list(root.iter())
+    nodes = decoded.nodes
     if root.tag == "abx-root" and any(w.code == "abx.multiple_roots" for w in decoded.warnings):
         parsed = parsed[1:]  # the decoder's wrapper around several roots: not in the file
-    if len(parsed) != len(decoded.nodes):
-        return {}
+    else:
+        # A comment before or after the single root (the truncation marker
+        # included) is outside the root's subtree, and outside the tree.
+        nodes = [n for n in nodes if not (n.top_level and n.kind == "comment")]
     pairs: dict[Any, AbxNode] = {}
-    for el, node in zip(parsed, decoded.nodes):
-        if (el.tag is etree.Comment) != (node.kind == "comment"):
-            return {}
-        if node.kind == "element" and _local_tag(el) != node.name.rsplit(":", 1)[-1]:
-            return {}
+    for index in range(max(len(parsed), len(nodes))):
+        el = parsed[index] if index < len(parsed) else None
+        node = nodes[index] if index < len(nodes) else None
+        if el is None or node is None or (el.tag is etree.Comment) != (node.kind == "comment") or (
+            node.kind == "element" and _local_tag(el) != node.name.rsplit(":", 1)[-1]
+        ):
+            return {}, ParseIssue("abx.offsets_mismatch", {
+                "index": index + 1,
+                "parsed": _describe(el.tag if el is not None else None, el),
+                "decoded": _describe(node.kind if node is not None else None, node),
+            })
         pairs[el] = node
     ranges: ByteRangesByPath = {}
     _fill_ranges(root, (), pairs, ranges)
-    return ranges
+    return ranges, None
+
+
+def _describe(kind: Any, item: Any) -> str:
+    """A node of either side, as the mismatch message names it."""
+    from lxml import etree
+
+    if item is None:
+        return "nothing"
+    if kind is etree.Comment or kind == "comment":
+        return "a comment"
+    name = item.name if isinstance(item, AbxNode) else _local_tag(item)
+    return f"<{name}>"
 
 
 def _put(ranges: ByteRangesByPath, path: Path, rngs: list[ByteRange]) -> None:
@@ -230,7 +258,9 @@ def _fill_ranges(el: Any, path: Path, pairs: dict[Any, AbxNode], ranges: ByteRan
     # place of) "@children": each child's value attribute, its text, or the
     # child itself.
     base = path if _local_tag(el) == "map" else path + ("@map",)
+    all_entries: list[ByteRange] = []
     for name, kids in entries.items():
+        group: list[ByteRange] = []  # every value of a name listed more than once
         for j, child in enumerate(kids):
             entry_path = base + (name,) if len(kids) == 1 else base + (name, str(j))
             child_node = pairs.get(child)
@@ -239,12 +269,20 @@ def _fill_ranges(el: Any, path: Path, pairs: dict[Any, AbxNode], ranges: ByteRan
             value_key = next(
                 (str(k) for k in child.attrib if k == "value" or str(k).endswith("}value")), None,
             )
+            entry: list[ByteRange]
             if value_key is not None:
                 value_rng = _attr_ranges(child, child_node).get(value_key)
-                _put(ranges, entry_path, [value_rng] if value_rng else [])
+                entry = [value_rng] if value_rng else []
             elif child.text and child.text.strip():
-                _put(ranges, entry_path, _text_ranges(child_node))
-            elif len(child):
-                _fill_ranges(child, entry_path, pairs, ranges)
+                entry = _text_ranges(child_node)
             else:
-                _put(ranges, entry_path, [child_node.span])
+                entry = [child_node.span]
+                if len(child):
+                    _fill_ranges(child, entry_path, pairs, ranges)
+            _put(ranges, entry_path, entry)
+            group += entry
+        if len(kids) > 1:
+            _put(ranges, base + (name,), group)
+        all_entries += group
+    if base != path:
+        _put(ranges, base, all_entries)  # the "@map" row: every entry it lists

@@ -197,9 +197,22 @@ def test_no_ranges_when_the_parsed_xml_does_not_line_up(monkeypatch: pytest.Monk
         return decoded
 
     monkeypatch.setattr(abx_parser, "decode_abx", dropping)
-    data = _parse(bytes(w.data)).data
-    assert data["tree"]["greeting"] == "hello"  # the tree itself is as before
-    assert data["ranges"] == {}
+    result = _parse(bytes(w.data))
+    assert result.data["tree"]["greeting"] == "hello"  # the tree itself is as before
+    assert result.data["ranges"] == {}
+    # ... and the Properties panel says why Show Hex highlights nothing.
+    issue = result.metadata["Hex offsets"]
+    assert issue.code == "abx.offsets_mismatch"
+    assert issue.params == {"index": 3, "parsed": "<string>", "decoded": "<int>"}
+    assert "node 3" in str(issue)
+
+
+def test_no_tree_says_why_there_are_no_ranges() -> None:
+    w = _prefs()
+    cut = bytes(w.data[:w.at["tags.x"][0] + 2])  # inside open elements: no tree
+    result = _parse(cut)
+    assert "error" in result.data["tree"] and result.data["ranges"] == {}
+    assert result.metadata["Hex offsets"].code == "abx.offsets_unavailable"
 
 
 def test_decoder_nodes_in_document_order() -> None:
@@ -213,13 +226,55 @@ def test_decoder_nodes_in_document_order() -> None:
     assert nodes[0].attrs == [("xmlns:app", w.at["xmlns"])]
 
 
-def test_truncated_file_still_parses_its_ranges() -> None:
+def test_file_cut_after_its_root_keeps_its_ranges() -> None:
     w = _prefs()
-    cut = bytes(w.data[:w.at["tags.x"][0] + 2])
-    data = _parse(cut).data  # must not raise
-    for meta in data["ranges"].values():
-        s, e = meta["byte_range"]
-        assert 0 <= s < e <= len(cut)
+    whole = _parse(bytes(w.data))
+    # END_DOCUMENT replaced by a TEXT token cut inside its length: the
+    # decoder stops there and writes its truncation marker, a comment after
+    # the root -- outside the root's subtree, so outside the tree.
+    cut = bytes(w.data[:-1]) + bytes([STRING | TEXT, 0])
+    result = _parse(cut)
+    warnings = result.metadata["Warnings"]
+    assert any(w.code == "abx.truncated" for w in warnings)
+    assert "error" not in result.data["tree"]
+    assert result.data["ranges"] and result.data["ranges"] == whole.data["ranges"]
+    assert "Hex offsets" not in result.metadata
+
+
+def test_comment_before_the_root_keeps_the_ranges() -> None:
+    w = _Writer()
+    w.text("generated", kind=COMMENT)  # outside every element
+    w.start("r", "r")
+    w.attr("k", "v", "r.k")
+    w.end("r")
+    result = _parse(bytes(w.data))
+    ranges = result.data["ranges"]
+    assert ranges[("@attribs", "k")]["byte_range"] == w.at["r.k"]
+    assert "Hex offsets" not in result.metadata
+
+
+def test_map_and_repeated_name_rows_cover_their_entries() -> None:
+    # <r><item name="x" value="1"/><item name="x" value="2"/><item name="y">t</item></r>:
+    # not a <map>, so the entries are under "@map"; "x" is listed twice.
+    w = _Writer()
+    w.start("r")
+    for label, value in (("x0", "1"), ("x1", "2")):
+        w.start("item")
+        w.attr("name", "x")
+        w.attr("value", value, label)
+        w.end("item")
+    w.start("item")
+    w.attr("name", "y")
+    w.text("t", "y")
+    w.end("item")
+    w.end("r")
+    data = _parse(bytes(w.data)).data
+    tree, ranges = data["tree"], data["ranges"]
+    assert tree["@map"] == {"x": ["1", "2"], "y": "t"}
+    at = w.at
+    assert ranges[("@map", "x", "0")]["byte_range"] == at["x0"]
+    assert ranges[("@map", "x")]["highlight_ranges"] == [at["x0"], at["x1"]]
+    assert ranges[("@map",)]["highlight_ranges"] == [at["x0"], at["x1"], at["y"]]
 
 
 # -- Through the viewer -------------------------------------------------------

@@ -126,7 +126,8 @@ def test_tree_has_show_hex_ranges(entry: dict[str, Any]) -> None:
     assert result.viewer_type == "abx"
     tree, ranges = result.data["tree"], result.data["ranges"]
     assert "error" not in tree, f"{entry['id']}: {tree['error']}"
-    assert ranges, f"{entry['id']}: the tree and the decoder's nodes did not line up"
+    assert ranges, f"{entry['id']}: {result.metadata.get('Hex offsets')}"
+    assert "Hex offsets" not in result.metadata, result.metadata["Hex offsets"]
     rows = _paths(tree)
     bad = []
     for path, meta in ranges.items():
