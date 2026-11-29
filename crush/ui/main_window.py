@@ -67,6 +67,8 @@ from PySide6.QtWidgets import (
 import crush
 from crush.core import tempdir
 from crush.core.hashing import HashStore
+from crush.core.host_paths import HostTree, copy_tree
+from crush.core.host_paths import safe_name as _safe_name
 from crush.core.vfs import VFS, VFSNode, DirectoryVFS, FileVFS, has_no_content
 from crush.core.vfs_stream import CopyCancelledError
 from crush.parsers.hex_fallback import HexFallbackParser
@@ -601,6 +603,41 @@ def _write_export_failed_file(base: Path, failed: list[tuple[str, str]]) -> None
     )
 
 
+def _folder_rename_reasons(names: list[str], host_names: list[str]) -> str:
+    """Why an exported path isn't its evidence path, in the words of the
+    ZIP export's rename list: given a Windows-safe name, and/or numbered
+    as the name was already taken (also by a name differing only in
+    case)."""
+    windows_safe = numbered = False
+    for name, host_name in zip(names, host_names):
+        safe, changed = _safe_name(name)
+        windows_safe = windows_safe or changed
+        numbered = numbered or host_name != safe
+    return ", ".join(
+        reason for reason, applies in (("numbered", numbered), ("windows-safe", windows_safe))
+        if applies
+    )
+
+
+def _record_folder_rename(
+    lines: list[str], logger: logging.Logger, original_path: str, target: Path, why: str
+) -> None:
+    lines.append(f"{original_path}\t->\t{target}\t{why}")
+    logger.warning("Export: path changed in the export folder (%s): %s -> %s", why, original_path, target)
+
+
+def _folder_renames_text(lines: list[str]) -> str:
+    return "\n".join([
+        "# Entries below are in the export folder under another path than in the evidence:",
+        "#   numbered      its name was already taken (also by a name differing only in",
+        "#                 case), so it got a number",
+        "#   windows-safe  characters invalid on Windows, a reserved device name, or a",
+        "#                 name that is no file name (empty, \".\", \"..\") replaced",
+        "# original evidence path\t->\texported filesystem path\treason",
+        *lines,
+    ]) + "\n"
+
+
 class _ExportWorker(QObject):
     finished = Signal(str, int)  # (export path, files not exported)
     failed = Signal(str, str)  # (English for the log, shown in the UI language)
@@ -623,6 +660,7 @@ class _ExportWorker(QObject):
         self._rename_lines: list[str] = []
         self._failed: list[tuple[str, str]] = []
         self._exported = 0
+        self._tree: HostTree | None = None
         self._cancel = threading.Event()
         self._logger = logging.getLogger(__name__)
         self._window_id = window_id
@@ -641,10 +679,11 @@ class _ExportWorker(QObject):
             root_name, changed = _safe_name(self._node.name or "export")
             target_root = self._dest_dir / root_name
             if changed:
-                self._record_rename(self._node.path, target_root)
+                self._record_rename(self._node.path, target_root, "windows-safe")
             self._hash_base = target_root if self._node.is_dir else target_root.parent
             if self._node.is_dir:
-                self._export_dir(self._node, target_root)
+                self._tree = HostTree(target_root)
+                self._export_dir(self._node, self._tree.root)
             else:
                 target_root.parent.mkdir(parents=True, exist_ok=True)
                 self._export_file(self._node, target_root)
@@ -694,35 +733,28 @@ class _ExportWorker(QObject):
         )
         self.cancelled.emit(str(target_root), self._exported)
 
-    def _record_rename(self, original_path: str, sanitized_target: Path) -> None:
-        self._rename_lines.append(f"{original_path}\t->\t{sanitized_target}")
-        self._logger.warning(
-            "Export: sanitized name for Windows-safe filesystem compatibility: %s -> %s",
-            original_path, sanitized_target,
-        )
+    def _record_rename(self, original_path: str, target: Path, why: str) -> None:
+        _record_folder_rename(self._rename_lines, self._logger, original_path, target, why)
 
     def _write_renames_file(self, target_root: Path) -> None:
         if not self._rename_lines:
             return
         base = self._hash_base if self._hash_base is not None else target_root.parent
-        header = (
-            "# Names below contained characters invalid on Windows filesystems\n"
-            "# (or were reserved device names) and were sanitized for export.\n"
-            "# original evidence path -> exported filesystem path\n"
-        )
         (base / "crush-export-renames.txt").write_text(
-            header + "\n".join(self._rename_lines) + "\n", encoding="utf-8"
+            _folder_renames_text(self._rename_lines), encoding="utf-8"
         )
 
     def _export_dir(self, node: VFSNode, target: Path) -> None:
+        assert self._tree is not None
         target.mkdir(parents=True, exist_ok=True)
         for child in node.children:
             if self._cancel.is_set():
                 raise _ExportCancelled()
-            safe_child_name, changed = _safe_name(child.name)
-            child_target = target / safe_child_name
+            child_target, changed = self._tree.child(target, child.name, child.is_dir)
             if changed:
-                self._record_rename(child.path, child_target)
+                self._record_rename(
+                    child.path, child_target, _folder_rename_reasons([child.name], [child_target.name])
+                )
             if child.is_dir:
                 self._export_dir(child, child_target)
             else:
@@ -879,23 +911,19 @@ class _ExportMultiWorker(QObject):
         export_root = self._dest_dir / f"crush-export-{stamp}"
         try:
             export_root.mkdir(parents=True, exist_ok=True)
+            tree = HostTree(export_root)
             for node, vfs, virtual_path in self._entries:
                 if self._cancel.is_set():
                     raise _ExportCancelled()
                 parts = _split_virtual_path(virtual_path)
-                safe_parts = []
-                changed_any = False
-                for part in parts:
-                    safe_part, changed = _safe_name(part)
-                    safe_parts.append(safe_part)
-                    changed_any = changed_any or changed
-                if not safe_parts:
-                    safe_parts = ["_"]
-                target = export_root.joinpath(*safe_parts)
+                target, changed_any = tree.path(parts)
+                host_parts = list(target.relative_to(tree.root).parts)
                 if changed_any:
-                    self._record_rename(virtual_path, target)
+                    self._record_rename(
+                        virtual_path, target, _folder_rename_reasons(parts or [""], host_parts)
+                    )
                 target.parent.mkdir(parents=True, exist_ok=True)
-                self._export_file(node, vfs, target, "/".join(safe_parts), virtual_path)
+                self._export_file(node, vfs, target, "/".join(host_parts), virtual_path)
             self._write_hashes_file(export_root, stamp)
             self._write_renames_file(export_root)
             _write_export_failed_file(export_root, self._failed)
@@ -920,23 +948,14 @@ class _ExportMultiWorker(QObject):
             return
         self.finished.emit(str(export_root), len(self._failed))
 
-    def _record_rename(self, original_path: str, sanitized_target: Path) -> None:
-        self._rename_lines.append(f"{original_path}\t->\t{sanitized_target}")
-        self._logger.warning(
-            "Export: sanitized name for Windows-safe filesystem compatibility: %s -> %s",
-            original_path, sanitized_target,
-        )
+    def _record_rename(self, original_path: str, target: Path, why: str) -> None:
+        _record_folder_rename(self._rename_lines, self._logger, original_path, target, why)
 
     def _write_renames_file(self, export_root: Path) -> None:
         if not self._rename_lines:
             return
-        header = (
-            "# Names below contained characters invalid on Windows filesystems\n"
-            "# (or were reserved device names) and were sanitized for export.\n"
-            "# original evidence path -> exported filesystem path\n"
-        )
         (export_root / "crush-export-renames.txt").write_text(
-            header + "\n".join(self._rename_lines) + "\n", encoding="utf-8"
+            _folder_renames_text(self._rename_lines), encoding="utf-8"
         )
 
     def _export_file(
@@ -1789,8 +1808,8 @@ class _ExportZipWorker(QObject):
                     "#   flattened     taken out of its subfolder into the exported folder",
                     "#                 (\"All files of a folder in one folder\"); every such file",
                     "#   numbered      its name was already taken, so it got a number",
-                    "#   windows-safe  characters invalid on Windows (or a reserved device name)",
-                    "#                 replaced",
+                    "#   windows-safe  characters invalid on Windows, a reserved device name, or a",
+                    "#                 name that is no file name (empty, \".\", \"..\") replaced",
                     "# original evidence path\t->\tpath in the ZIP archive\treason",
                     *self._rename_lines,
                 ]) + "\n"
@@ -1961,39 +1980,10 @@ def _format_peek(vfs: VFS, node: VFSNode) -> bytes:
 
     return vfs.peek(node, max(2048, FormatDatabase.get().signature_reach()))
 
-# Characters NTFS/Windows reject outright, plus C0 control characters.
-# Sanitized unconditionally (not only when os.name == "nt") so an export
-# also stays usable on exFAT/NTFS media mounted from Linux or macOS.
-_WINDOWS_INVALID_CHARS_RE = re.compile(r'[<>:"|?*\x00-\x1f]')
-_WINDOWS_RESERVED_STEMS = {
-    "CON", "PRN", "AUX", "NUL",
-    *(f"COM{i}" for i in range(10)),
-    *(f"LPT{i}" for i in range(10)),
-}
-
-
 def _with_reason(prompt: str, reason: str | None) -> str:
     """Put a rejected password's reason above the retry prompt -- a key in
     the wrong format must not read the same as a wrong key."""
     return f"{reason}\n\n{prompt}" if reason else prompt
-
-
-def _safe_name(name: str) -> tuple[str, bool]:
-    """Sanitize a single path component for cross-platform export.
-
-    Returns (sanitized_name, was_changed) — callers must log/record any
-    change themselves so a renamed export entry is never silent (forensic
-    traceability back to the original evidence name).
-    """
-    original = name
-    cleaned = name.replace("/", "_").replace("\\", "_")
-    cleaned = _WINDOWS_INVALID_CHARS_RE.sub("_", cleaned)
-    cleaned = cleaned.strip().rstrip(". ")
-    if cleaned in {"", ".", ".."}:
-        cleaned = "_"
-    elif cleaned.split(".", 1)[0].upper() in _WINDOWS_RESERVED_STEMS:
-        cleaned = f"_{cleaned}"
-    return cleaned, cleaned != original
 
 
 def _split_virtual_path(virtual_path: str) -> list[str]:
@@ -4834,15 +4824,18 @@ class MainWindow(QMainWindow):
                 self._logger.error("Open external failed: %s", exc)
             return None
 
+    def _log_handoff_rename(self, original_path: str, host_path: Path) -> None:
+        if hasattr(self, "_logger"):
+            self._logger.warning(
+                "Copy for an external tool: path changed on disk: %s -> %s",
+                original_path, host_path,
+            )
+
     def _export_vfs_tree(self, node: VFSNode, vfs: VFS, dest: Path) -> None:
-        """Recursively copy a VFS node's tree onto the real filesystem at *dest*."""
-        if node.is_dir:
-            dest.mkdir(parents=True, exist_ok=True)
-            for child in node.children:
-                self._export_vfs_tree(child, vfs, dest / child.name)
-        else:
-            with vfs.open(node) as src, open(dest, "wb") as out:
-                shutil.copyfileobj(src, out)
+        """Recursively copy a VFS node's tree onto the real filesystem at
+        *dest*, each name through one HostTree (sanitized, numbered on a
+        clash, never outside *dest*)."""
+        copy_tree(node, vfs, dest, renamed=self._log_handoff_rename)
 
     def _materialize_directory_node_for_external(
         self, node: VFSNode, vfs: VFS
@@ -4938,14 +4931,14 @@ class MainWindow(QMainWindow):
         one of filename_patterns onto the real filesystem at dest, mirroring
         their original relative directory structure (needed so a module's
         own multi-segment path glob, matched again on the crush-analyze
-        side, still finds them at a plausible nested location)."""
-        if node.is_dir:
-            for child in node.children:
-                self._export_vfs_tree_matching(child, vfs, dest / child.name, filename_patterns)
-        elif any(fnmatch.fnmatch(node.name, pattern) for pattern in filename_patterns):
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            with vfs.open(node) as src, open(dest, "wb") as out:
-                shutil.copyfileobj(src, out)
+        side, still finds them at a plausible nested location). Names are
+        matched as stored in the evidence and go to disk as in
+        _export_vfs_tree."""
+        copy_tree(
+            node, vfs, dest,
+            include=lambda n: any(fnmatch.fnmatch(n.name, p) for p in filename_patterns),
+            renamed=self._log_handoff_rename,
+        )
 
     def _resolve_peach_source(
         self, node: VFSNode, vfs: VFS
@@ -5354,14 +5347,18 @@ class MainWindow(QMainWindow):
         streams_dir = tmp_root / "biome" / "streams"
         root_prefix = root.path.replace("\\", "/").rstrip("/") + "/"
         try:
+            streams_dir.mkdir(parents=True, exist_ok=True)
+            tree = HostTree(streams_dir)
             for src_node in selected:
                 node_path = src_node.path.replace("\\", "/")
-                rel = (
-                    node_path[len(root_prefix):]
+                rel_parts = (
+                    node_path[len(root_prefix):].split("/")
                     if node_path.startswith(root_prefix)
-                    else src_node.name
+                    else [src_node.name]
                 )
-                target = streams_dir / rel
+                target, changed = tree.path(rel_parts)
+                if changed:
+                    self._log_handoff_rename(src_node.path, target)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with vfs.open(src_node) as src, open(target, "wb") as out:
                     shutil.copyfileobj(src, out)

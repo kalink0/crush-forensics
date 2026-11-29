@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from crush.core import tempdir
+from crush.core.host_paths import copy_tree
 from crush.core.issues import ParseIssue
 from crush.core.vfs import VFS, VFSNode, join_notes
 from crush.parsers.base import AbstractParser, ParseResult
@@ -200,7 +201,7 @@ class LeveldbParser(AbstractParser):
 
         tmp_dir = tempdir.mkdtemp(prefix="crush-leveldb-")
         try:
-            _export_dir(node, vfs, tmp_dir)
+            copy_tree(node, vfs, tmp_dir)
             return self._parse_tmp(node, vfs, tmp_dir)
         finally:
             try:
@@ -582,15 +583,3 @@ def _parse_manifest(
         manifest_data["Compaction history"] = compaction_history
 
     return manifest_data, file_to_level, file_key_ranges, partial
-
-
-def _export_dir(node: VFSNode, vfs: VFS, target: Path) -> None:
-    target.mkdir(parents=True, exist_ok=True)
-    for child in node.children:
-        child_target = target / child.name
-        if child.is_dir:
-            _export_dir(child, vfs, child_target)
-        else:
-            child_target.parent.mkdir(parents=True, exist_ok=True)
-            with vfs.open(child) as src, open(child_target, "wb") as dst:
-                dst.write(src.read())

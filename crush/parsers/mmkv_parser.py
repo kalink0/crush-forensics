@@ -16,9 +16,11 @@ from __future__ import annotations
 
 import os
 import struct
+from pathlib import Path
 from typing import Any, cast
 
 from crush.core import tempdir
+from crush.core.host_paths import HostTree
 from crush.core.issues import ParseIssue
 from crush.core.passwords import WrongPasswordError
 from crush.core.vfs import VFS, VFSNode, find_sibling
@@ -328,7 +330,8 @@ class MMKVParser(AbstractParser):
             false_positive_encrypted_flag = True
         else:
             tmp_dir = str(tempdir.mkdtemp(prefix="crush_mmkv_"))
-            tmp_path = os.path.join(tmp_dir, node.name)
+            tmp_tree = HostTree(Path(tmp_dir))
+            tmp_path = str(tmp_tree.child(tmp_tree.root, node.name, False)[0])
             try:
                 with open(tmp_path, "wb") as f:
                     f.write(raw)
