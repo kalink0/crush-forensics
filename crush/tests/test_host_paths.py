@@ -31,12 +31,15 @@ _ESCAPING = {
     "db/\\rooted\\ESC_rooted.txt": b"rooted",
     "db/C:": b"drive",
 }
-# Names that are one host file once sanitized, or once case is ignored.
+# Names that are one host file once case is ignored, or once sanitized.
+_CASE_COLLIDING = {
+    "db/Case.txt": b"upper",
+    "db/case.txt": b"lower",
+}
 _COLLIDING = {
     "db/a:b.txt": b"first",
     "db/a?b.txt": b"second",
-    "db/Case.txt": b"upper",
-    "db/case.txt": b"lower",
+    **_CASE_COLLIDING,
 }
 _LEVELDB = {
     "db/MANIFEST-000001": b"\x00" * 16,
@@ -46,9 +49,13 @@ _MEMBERS = {**_LEVELDB, **_ESCAPING, **_COLLIDING}
 
 
 def _zip(path: Path, members: dict[str, bytes]) -> Path:
+    """Member names stored exactly as given: ZipInfo turns `\\` into `/` on
+    Windows, so the name is set after it."""
     with zipfile.ZipFile(path, "w") as zf:
         for name, data in members.items():
-            zf.writestr(zipfile.ZipInfo(name), data)
+            info = zipfile.ZipInfo("placeholder")
+            info.filename = name
+            zf.writestr(info, data)
     return path
 
 
@@ -79,9 +86,11 @@ def crafted(request: pytest.FixtureRequest, tmp_path: Path) -> Any:
     kind = request.param
     members = dict(_MEMBERS)
     if kind == "7z":
-        # py7zr refuses to read a member whose name holds "..", so such a
-        # member never reaches a host path; the 7z case covers collisions.
-        members = {**_LEVELDB, **_COLLIDING}
+        # py7zr checks each name against the host's path rules, on writing
+        # and on reading: ".." is refused everywhere, ":" and "?" on
+        # Windows. The 7z case covers what it takes on every platform:
+        # names differing only in case.
+        members = {**_LEVELDB, **_CASE_COLLIDING}
     archive = _BUILDERS[kind](tmp_path / f"evidence.{kind}", members)
     vfs = open_vfs(str(archive))
     db = next(c for c in vfs.root().children if c.name == "db")
@@ -121,6 +130,16 @@ def _files_outside(base: Path, allowed: Path) -> list[Path]:
         if p.is_file() and not p.name.startswith("evidence.")
         and allowed not in p.resolve().parents
     )
+
+
+def _renamed_leaves(expected: set[bytes]) -> set[str]:
+    """The member names a copy of db must report as changed: the second of
+    each colliding pair, and each sanitized name (when the archive holds
+    them)."""
+    names = {"case.txt"}
+    if b"first" in expected:
+        names |= {"a:b.txt", "a?b.txt"}
+    return names
 
 
 def _contents(folder: Path) -> list[bytes]:
@@ -215,7 +234,7 @@ def test_copy_tree_stays_below_its_target_and_keeps_every_file(crafted: Any) -> 
     assert expected <= set(_contents(target))
     # Every collision and every unsafe name is reported (the second of each
     # colliding pair, and each sanitized name).
-    assert {p.rsplit("/", 1)[1] for p, _ in renamed} >= {"a:b.txt", "a?b.txt", "case.txt"}
+    assert {p.rsplit("/", 1)[1] for p, _ in renamed} >= _renamed_leaves(expected)
 
 
 def test_leveldb_working_copy_stays_in_the_temp_folder(
@@ -303,7 +322,7 @@ def test_mmkv_working_copy_name_is_one_component(
 
     monkeypatch.setattr(mmkv_parser, "read_entries", read_entries)
     try:
-        node = vfs.root().children[0]
+        node = _node(vfs.root(), "back\\..\\..\\store")
         try:
             mmkv_parser.MMKVParser().parse(node, vfs)
         except Exception:
@@ -330,9 +349,11 @@ def test_external_tool_copies_stay_below_their_target(
     win._export_vfs_tree_matching(db, vfs, matching, ["ESC_*", "*.txt"])
     assert _files_outside(base, whole.parent) == []
     assert expected <= set(_contents(whole))
-    assert {b"first", b"second", b"upper", b"lower"} <= set(_contents(matching))
+    # Every member the patterns match: all but the one named "C:".
+    assert expected - {b"drive"} <= set(_contents(matching))
     changed = [line for line in log.lines if "Copy for an external tool: path changed" in line]
-    assert any("a?b.txt" in line for line in changed)
+    for leaf in _renamed_leaves(expected):
+        assert any(f"/{leaf} -> " in line for line in changed)
 
 
 def test_biome_copy_for_peach_stays_below_its_target(
@@ -390,7 +411,8 @@ def test_folder_export_keeps_every_file_and_lists_the_renames(crafted: Any, qapp
     assert _files_outside(base, out) == []
     assert expected <= set(_contents(target))
     renames = (target / "crush-export-renames.txt").read_text(encoding="utf-8")
-    assert "a_b (2).txt\tnumbered, windows-safe" in renames
+    if b"first" in expected:
+        assert "a_b (2).txt\tnumbered, windows-safe" in renames
     assert "case (2).txt\tnumbered" in renames
     hashes = (target / "crush-export-hashes.txt").read_text(encoding="utf-8").splitlines()
     rel_paths = [line.split("  ", 2)[2] for line in hashes if not line.startswith("#")]
