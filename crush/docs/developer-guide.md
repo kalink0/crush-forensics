@@ -499,6 +499,57 @@ parser, source type (VFS) or disk-image filesystem needs a subject there, and sh
 the page as "not tested" until it has checks. A category that can't apply to a subject goes
 in `NOT_APPLICABLE`, with the reason.
 
+## Real-world corpus tests
+
+Some parsers are also checked against real-world files that are kept outside this repository,
+since some third-party files may not be redistributed. These tests are opt-in: they're skipped
+unless `CRUSH_TEST_CORPUS` points at a corpus root, for example a checkout of
+[Public-Test-Data](https://github.com/Gear-I/Public-Test-Data), with one folder per format:
+
+```powershell
+$env:CRUSH_TEST_CORPUS = "C:\path\to\Public-Test-Data"
+python -m pytest crush/tests/test_ese_corpus.py crush/tests/test_abx_corpus.py -v
+```
+
+- A root that doesn't exist stops the run, so a typo isn't mistaken for "nothing to test".
+- A root without a format's folder skips that format's tests.
+- `CRUSH_<FORMAT>_CORPUS` (e.g. `CRUSH_ESE_CORPUS`) points at one format's folder instead,
+  and takes precedence.
+- An entry whose file isn't there (a local-only file not downloaded) is skipped with the reason;
+  a file whose SHA-256 doesn't match fails.
+
+Each format folder holds a `manifest.json`:
+
+```json
+{"manifest_version": 1, "files": [
+  {"id": "go-ese-srudb",
+   "file": {"path": "files/local/go-ese-srudb/SRUDB.dat.gz",
+            "sha256": "<of the decompressed bytes>", "compressed_as": "gzip"},
+   "reference": {"tool": "dissect.database 1.1", "tables": {"MSysObjects": 241}}}
+]}
+```
+
+`file.path` is relative to the manifest, and `compressed_as` is optional. The rest of an entry
+is the reference data that the format's checks compare against, ideally produced by another
+tool. A corpus holds no real case or personal data. It records each source's terms, and it
+never commits files that may not be redistributed.
+
+To add a format, give the corpus a `<format>/` folder and write
+`crush/tests/test_<format>_corpus.py` on the shared helper, `crush/tests/corpus.py`. The helper
+reads the manifest, makes one test per entry named by its `id`, and loads and checks the file:
+
+```python
+from crush.tests.corpus import corpus
+
+CORPUS = corpus("myformat")
+pytestmark = CORPUS.mark            # skipped when there is no corpus
+
+@CORPUS.each_entry
+def test_counts_match_reference(entry):
+    raw = CORPUS.load(entry)        # decompressed, SHA-256 checked
+    ...
+```
+
 ---
 
 ## Checklist
