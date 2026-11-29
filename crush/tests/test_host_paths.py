@@ -310,9 +310,12 @@ def test_unified_log_single_file_source_stays_in_its_temp_folder(
 def test_mmkv_working_copy_name_is_one_component(
     tmp_path: Path, temp_root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """A name with backslashes, which Windows would take as a path. Built
+    as a TAR: zipfile turns "\\" into "/" when it reads a member on
+    Windows, tarfile keeps the name as stored on every platform."""
     from crush.parsers import mmkv_parser
 
-    archive = _zip(tmp_path / "evidence.zip", {"back\\..\\..\\store": b"\x00" * 16})
+    archive = _tar(tmp_path / "evidence.tar", {"back\\..\\..\\store": b"\x00" * 16})
     vfs = open_vfs(str(archive))
     paths: list[str] = []
 
