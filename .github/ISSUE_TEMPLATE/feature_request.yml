@@ -1,0 +1,33 @@
+name: Feature or format request
+description: A new file format, or a new feature in the app.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What you would like
+      description: The format or feature, and what you want to do with it in an examination.
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: |
+        The fields below are for **file formats**. Leave them empty for other features.
+  - type: textarea
+    id: spec
+    attributes:
+      label: Specification or reference implementation
+      description: Links to a format spec, a tool that reads the format, or a write-up.
+  - type: dropdown
+    id: sample
+    attributes:
+      label: Are sample files available?
+      options:
+        - "Yes, publicly (link them)"
+        - "Yes, privately on request"
+        - "No"
+  - type: input
+    id: sample-license
+    attributes:
+      label: License of public sample files
+      description: If you link third-party samples, their license or terms of use, if known.

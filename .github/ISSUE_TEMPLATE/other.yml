@@ -1,0 +1,14 @@
+name: Something else
+description: A question, a docs issue, or anything that doesn't fit the other forms.
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Crush version
+      description: Shown in Help → About, if it matters for your question.

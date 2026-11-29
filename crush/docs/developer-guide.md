@@ -510,7 +510,7 @@ in `NOT_APPLICABLE`, with the reason.
 - [ ] `crush/viewers/__init__.py` — `ViewerRegistry.register("myformat", ...)` (only for new viewer types)
 - [ ] `crush/parsers/base.py` — extend `ViewerType` literal (only for new viewer types)
 - [ ] `crush/docs/format-support.md` — document the new format in the support matrix
-- [ ] `crush/tests/forensic_report.py` — a subject for the new format in `SUBJECT_GROUPS` (+ its mapping in `crush/tests/test_forensic_coverage.py`); forensic checks in `crush/tests/test_forensic.py`; then `python scripts/forensic_coverage.py build`
+- [ ] `crush/tests/forensic_report.py` — a subject for the new format in `SUBJECT_GROUPS` (+ its mapping in `crush/tests/test_forensic_coverage.py`); then `python scripts/forensic_coverage.py build`. The forensic checks themselves are added by the maintainers.
 
 ---
 

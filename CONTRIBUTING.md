@@ -43,15 +43,14 @@ To translate Crush's user interface into another language, see [TRANSLATING.md](
 
 ## Submitting changes
 
-- Open an issue first for significant changes so we can agree on the approach before you write code.
 - Keep pull requests focused — one feature or fix per PR.
 - Add or update tests for any changed parser or core logic.
 - Follow the existing code style (line length 100, ruff-enforced).
 
 ## Forensic data
 
-Do **not** include real device acquisitions, case data, or personal information in tests or examples. Use synthetic or purpose-built test fixtures only.
+Do **not** include real device acquisitions, case data, or personal information in tests or examples. Test data is synthetic, or third-party data whose license allows redistribution, with its source and license named.
 
 ## Reporting bugs
 
-Use [GitHub Issues](https://github.com/kalink0/crush-forensics/issues). Include the Crush version (shown in Help → About), OS, and steps to reproduce.
+Open an issue with one of the [issue forms](https://github.com/kalink0/crush-forensics/issues/new/choose). Security issues: see [SECURITY.md](SECURITY.md).

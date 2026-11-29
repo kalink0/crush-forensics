@@ -1,0 +1,74 @@
+name: Bug report
+description: Crush crashes, hangs, is slow, or shows something wrong.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do **not** attach case data or personal information to a public issue.
+        Security problems go to [SECURITY.md](https://github.com/kalink0/crush-forensics/blob/main/SECURITY.md), not here.
+  - type: input
+    id: version
+    attributes:
+      label: Crush version
+      description: Shown in Help → About (e.g. 0.26.0 or a nightly build string).
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How you run Crush
+      options:
+        - "Built package (download, Homebrew, winget, Scoop)"
+        - "From source (git checkout)"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system Crush runs on
+      description: Not the OS of the device or image you analyse (e.g. Windows 11, macOS 15, Ubuntu 24.04).
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: >-
+        E.g. a crash, a hang, slow loading, or a wrong or missing value.
+        Include the steps that led there and, if a file is involved, what Crush showed for it.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: >-
+        Crush writes a log to the system's temp folder as crush-<date>-<time>.log
+        (while it runs: Tools → Export log…). Paste the relevant part or attach the file.
+        It can contain paths and names from your evidence, so check it first.
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: What Crush shows. Drag images in here.
+  - type: dropdown
+    id: sample
+    attributes:
+      label: Can you share a sample file that shows the problem?
+      options:
+        - "Yes, publicly (attach it or link it)"
+        - "Yes, privately on request"
+        - "No"
+        - "No file involved"
+    validations:
+      required: true
+  - type: textarea
+    id: sample-origin
+    attributes:
+      label: Sample origin
+      description: Where the file comes from (app and version, device, OS version), if known.
