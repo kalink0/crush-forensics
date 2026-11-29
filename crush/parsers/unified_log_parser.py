@@ -56,6 +56,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Generator
 
 from crush.core import tempdir
+from crush.core.host_paths import HostTree, copy_tree
 from crush.core.log_ts import TS_UNPARSED, naive_ts
 
 if TYPE_CHECKING:
@@ -601,22 +602,14 @@ def _export_dir_to_real_fs(
     node: "VFSNode", vfs: "VFS", target: Path,
     cancelled: Callable[[], bool] | None = None,
 ) -> None:
-    """Recursively extract a VFS directory node to a real filesystem path.
-    Raises CopyCancelledError before the next file once *cancelled()* is
-    true."""
-    target.mkdir(parents=True, exist_ok=True)
-    for child in node.children:
-        if cancelled is not None and cancelled():
-            from crush.core.vfs_stream import CopyCancelledError
-
-            raise CopyCancelledError()
-        child_target = target / child.name
-        if child.is_dir:
-            _export_dir_to_real_fs(child, vfs, child_target, cancelled)
-        else:
-            child_target.parent.mkdir(parents=True, exist_ok=True)
-            with vfs.open(child) as src, open(child_target, "wb") as dst:
-                dst.write(src.read())
+    """Recursively extract a VFS directory node to a real filesystem path,
+    each name through one HostTree (sanitized, numbered on a clash, never
+    outside *target*). Raises CopyCancelledError before the next file once
+    *cancelled()* is true. A file node gives an empty folder."""
+    if not node.is_dir:
+        target.mkdir(parents=True, exist_ok=True)
+        return
+    copy_tree(node, vfs, target, cancelled=cancelled)
 
 
 def _stream_mandiant_ndjson(path: Path) -> Generator[dict[str, Any], None, None]:
@@ -1126,14 +1119,18 @@ class UnifiedLogConverter:
         tmp_in = self._mkdtemp("crush-ul-in-")
         try:
             is_archive = node.is_dir or node.name.lower().endswith(".logarchive")
+            # The source goes in a folder of its own: tmp_in also holds the
+            # converter's output (output.csv, chunk_N/), which a source of
+            # that name must not land on.
+            source_dir = tmp_in / "source"
+            source_dir.mkdir()
+            dest, _changed = HostTree(source_dir).child(source_dir, node.name, is_archive)
 
             if is_archive:
-                dest = tmp_in / node.name
                 _export_dir_to_real_fs(node, vfs, dest)
                 yield from self._stream_logarchive_from_path(bin_path, dest, tmp_in, n_workers)
             else:
                 # Single .tracev3 file — no parallelism possible
-                dest = tmp_in / node.name
                 dest.write_bytes(vfs.read(node))
                 out_file = tmp_in / "output.csv"
                 _log.info("[UnifiedLog] Running: unifiedlog_iterator -m single-file -i %s", dest)
