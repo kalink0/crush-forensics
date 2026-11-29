@@ -630,7 +630,8 @@ def _folder_renames_text(lines: list[str]) -> str:
     return "\n".join([
         "# Entries below are in the export folder under another path than in the evidence:",
         "#   numbered      its name was already taken (also by a name differing only in",
-        "#                 case), so it got a number",
+        "#                 case or in Unicode form, e.g. an accent stored as one or as",
+        "#                 two code points), so it got a number",
         "#   windows-safe  characters invalid on Windows, a reserved device name, or a",
         "#                 name that is no file name (empty, \".\", \"..\") replaced",
         "# original evidence path\t->\texported filesystem path\treason",

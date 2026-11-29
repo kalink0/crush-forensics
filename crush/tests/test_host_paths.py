@@ -421,3 +421,26 @@ def test_multi_export_numbers_colliding_paths(tmp_path: Path, qapp: Any) -> None
     assert set(_contents(root)) == {b"first", b"second", b"other folder"}
     renames = (root / "crush-export-renames.txt").read_text(encoding="utf-8")
     assert "d/a?b.txt\t->\t" in renames and "D/x.txt\t->\t" in renames
+
+
+# ---------------------------------------------------------------------------
+# Save dialogs that suggest an evidence name
+# ---------------------------------------------------------------------------
+
+def test_pdf_attachment_save_dialog_suggests_one_file_name(
+    qapp: Any, widgets: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from crush.viewers import pdf_viewer
+
+    suggested: list[str] = []
+
+    def save_dialog(_parent: Any, _title: str, name: str, _filter: str) -> tuple[str, str]:
+        suggested.append(name)
+        return "", ""
+
+    monkeypatch.setattr(pdf_viewer.QFileDialog, "getSaveFileName", save_dialog)
+    view = widgets(pdf_viewer._PdfAttachmentsView([("../../C:\\evil.exe", b"x")]))
+    view._export(0)
+    assert len(suggested) == 1
+    assert not any(ch in suggested[0] for ch in "/\\:")
+    assert suggested[0].endswith("evil.exe")

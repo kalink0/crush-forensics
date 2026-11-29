@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from crush.core.host_paths import safe_name
 from crush.core.issues import ParseIssue, render
 from crush.parsers.pdf_parser import PdfRevision
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
@@ -276,10 +277,12 @@ class _PdfAttachmentsView(QWidget):
 
     def _export(self, row: int) -> None:
         name, data = self._attachments[row]
+        # The attachment's name as one harmless file name: as stored it can
+        # hold "..", "/" or ":", which the dialog would take as a path.
         path, _ = QFileDialog.getSaveFileName(
             self,
             translate("_PdfAttachmentsView", "Export Attachment"),
-            name,
+            safe_name(name)[0],
             translate("_PdfAttachmentsView", "All files")
             + " (*)",  # i18n: keep -- file filter pattern
         )
