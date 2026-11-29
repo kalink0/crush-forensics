@@ -25,6 +25,10 @@ python -m mypy crush         # type checking
 
 CI runs all three on every push. A pull request should pass all three before review.
 
+## Tests
+
+Every change to a parser or core logic comes with tests on generated data, built in the test itself or by a script in `crush/tests/fixtures/`, so they run in CI.
+
 ## Builds
 
 **Stable releases** are tagged and built manually via `build.yml`.
@@ -44,7 +48,6 @@ To translate Crush's user interface into another language, see [TRANSLATING.md](
 ## Submitting changes
 
 - Keep pull requests focused — one feature or fix per PR.
-- Add or update tests for any changed parser or core logic.
 - Follow the existing code style (line length 100, ruff-enforced).
 
 ## Forensic data
