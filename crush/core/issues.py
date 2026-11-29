@@ -1656,6 +1656,16 @@ MESSAGES: dict[str, str] = {
     ),
     # -- plist ------------------------------------------------------------
     "plist.parse_failed": QT_TRANSLATE_NOOP("ParseIssue", "{detail}", "plist.parse_failed"),
+    "plist.offsets_unavailable": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "No byte offsets for Show Hex: the object table can't be read ({detail})",
+        "plist.offsets_unavailable",
+    ),
+    "plist.offsets_mismatch": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "No byte offsets for Show Hex: the object table doesn't match the decoded value at {path}",
+        "plist.offsets_mismatch",
+    ),
     "plist.format_parse_failed": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "plist (parse failed)",

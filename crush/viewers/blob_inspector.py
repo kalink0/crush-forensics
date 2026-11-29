@@ -1334,8 +1334,12 @@ class _BlobPanel(QWidget):
             return False
         if self._plist_view is not None:
             self._plist_view.deleteLater()
-        # The status is on the summary's first line above; not twice.
-        hints = {k: v for k, v in result.viewer_hints.items() if k != "status"}
+        # The status is on the summary's first line above; not twice. No
+        # Show Hex: these are a blob's bytes, not the file's in context.
+        hints = {
+            k: v for k, v in result.viewer_hints.items()
+            if k not in ("status", "raw_bytes", "byte_ranges", "path_for_offset")
+        }
         self._plist_view = TreeTextViewer(result.data, self._plist_page, **hints)
         self._plist_page.layout().addWidget(self._plist_view)
         # What the plist is and whether it was resolved on the first line,
