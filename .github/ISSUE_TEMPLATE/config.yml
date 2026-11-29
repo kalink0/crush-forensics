@@ -1,5 +1,1 @@
 blank_issues_enabled: false
-contact_links:
-  - name: Security vulnerability
-    url: https://github.com/kalink0/crush-forensics/security/advisories/new
-    about: Report security issues privately, not as a public issue.
