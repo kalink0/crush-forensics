@@ -6,7 +6,7 @@ from __future__ import annotations
 import base64
 import re
 import struct
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from crush.core.issues import ParseIssue
 
@@ -43,10 +43,43 @@ TYPE_BOOLEAN_TRUE = 12 << 4
 TYPE_BOOLEAN_FALSE = 13 << 4
 
 
+ByteRange = tuple[int, int]  # half-open file offsets
+
+
+@dataclass
+class AbxNode:
+    """Where one element or comment of the reconstructed XML is in the
+    file. *kind* is "element" or "comment" (a COMMENT token, or a token
+    written out as a comment: see decode_abx)."""
+
+    kind: str
+    name: str  # the tag name as stored; "" for a comment
+    start: ByteRange  # the START_TAG token, or the whole comment token
+    end: ByteRange | None = None  # the END_TAG token, once read
+    # Per attribute, in file order: (name as stored, its ATTRIBUTE token).
+    attrs: list[tuple[str, ByteRange]] = field(default_factory=list)
+    # TEXT / CDSECT tokens before the element's first child node: what an
+    # XML parser makes the element's text.
+    text: list[ByteRange] = field(default_factory=list)
+    has_child: bool = False
+    # Outside every element: a comment before or after the root, or the
+    # truncation marker after it. An XML parser keeps those out of the
+    # root's subtree.
+    top_level: bool = False
+
+    @property
+    def span(self) -> ByteRange:
+        """From its start tag to its end tag (or as far as it was read)."""
+        ends = [self.start[1], *(r[1] for _, r in self.attrs), *(r[1] for r in self.text)]
+        return (self.start[0], self.end[1] if self.end is not None else max(ends))
+
+
 @dataclass
 class AbxDecodeResult:
     xml: str
     warnings: list[ParseIssue]
+    # Every element and comment written to *xml*, in document order.
+    nodes: list[AbxNode] = field(default_factory=list)
 
 
 def decode_abx(data: bytes) -> AbxDecodeResult:
@@ -61,6 +94,22 @@ def decode_abx(data: bytes) -> AbxDecodeResult:
     out: list[str] = ["<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"]
     tag_stack: list[str] = []
     open_tag = False
+    nodes: list[AbxNode] = []
+    node_stack: list[AbxNode] = []  # the open elements, as tag_stack
+
+    def child_node(node: AbxNode) -> None:
+        if node_stack:
+            node_stack[-1].has_child = True
+        else:
+            node.top_level = True
+        nodes.append(node)
+
+    def text_token() -> None:
+        if node_stack and not node_stack[-1].has_child:
+            node_stack[-1].text.append((token_start_pos, reader.pos))
+
+    def comment_token(end: int) -> None:
+        child_node(AbxNode("comment", "", (token_start_pos, end)))
     root_element_count = 0
     token_start_pos = reader.pos
 
@@ -89,17 +138,22 @@ def decode_abx(data: bytes) -> AbxDecodeResult:
                 out.append(f"<{_xml_escape(name, warnings)}")
                 open_tag = True
                 tag_stack.append(name)
+                element = AbxNode("element", name, (token_start_pos, reader.pos))
+                child_node(element)
+                node_stack.append(element)
 
                 # Consume attributes immediately following start tag.
                 while reader.pos < len(data):
                     next_byte = reader.peek_u8()
                     if (next_byte & 0x0F) != ATTRIBUTE:
                         break
+                    attr_start = reader.pos
                     reader.read_u8()  # consume
                     attr_type = next_byte & 0xF0
                     attr_name = _to_string(reader.read_interned_utf())
                     attr_val = reader.read_value(attr_type)
                     attr_val_str = _to_string(attr_val)
+                    element.attrs.append((attr_name, (attr_start, reader.pos)))
                     out.append(
                         f' {_xml_escape(attr_name, warnings)}="{_xml_escape(attr_val_str, warnings)}"'
                     )
@@ -107,21 +161,26 @@ def decode_abx(data: bytes) -> AbxDecodeResult:
 
             if token == END_TAG:
                 name = _to_string(reader.read_value(dtype))
+                if tag_stack:
+                    node_stack[-1].end = (token_start_pos, reader.pos)
                 if open_tag and tag_stack and tag_stack[-1] == name:
                     out.append("/>")
                     open_tag = False
                     tag_stack.pop()
+                    node_stack.pop()
                     continue
                 if open_tag:
                     out.append(">")
                     open_tag = False
                 if tag_stack:
                     tag_stack.pop()
+                    node_stack.pop()
                 out.append(f"</{_xml_escape(name, warnings)}>")
                 continue
 
             if token == TEXT:
                 text = _to_string(reader.read_value(dtype))
+                text_token()
                 if open_tag:
                     out.append(">")
                     open_tag = False
@@ -130,6 +189,7 @@ def decode_abx(data: bytes) -> AbxDecodeResult:
 
             if token == CDSECT:
                 text = _to_string(reader.read_value(dtype))
+                text_token()
                 if open_tag:
                     out.append(">")
                     open_tag = False
@@ -138,6 +198,7 @@ def decode_abx(data: bytes) -> AbxDecodeResult:
 
             if token == COMMENT:
                 text = _to_string(reader.read_value(dtype))
+                comment_token(reader.pos)
                 if open_tag:
                     out.append(">")
                     open_tag = False
@@ -164,6 +225,7 @@ def decode_abx(data: bytes) -> AbxDecodeResult:
                 }[token]
                 value = _to_string(reader.read_value(dtype))
                 warnings.append(ParseIssue("abx.unsupported_token", {"token": token_name}))
+                comment_token(reader.pos)
                 if open_tag:
                     out.append(">")
                     open_tag = False
@@ -192,6 +254,7 @@ def decode_abx(data: bytes) -> AbxDecodeResult:
         if open_tag:
             out.append(">")
             open_tag = False
+        comment_token(len(data))
         out.append(
             f"<!--ABX-DECODE-TRUNCATED at offset {token_start_pos}: "
             f"{remaining} bytes not decoded ({_xml_escape(str(exc), warnings)})-->"
@@ -202,7 +265,7 @@ def decode_abx(data: bytes) -> AbxDecodeResult:
         out.insert(1, "<abx-root>")
         out.append("</abx-root>")
 
-    return AbxDecodeResult("".join(out), warnings)
+    return AbxDecodeResult("".join(out), warnings, nodes)
 
 
 class _AbxReader:

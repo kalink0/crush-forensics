@@ -10566,6 +10566,16 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>{detail}</translation>
     </message>
     <message>
+        <source>No byte offsets for Show Hex: the reconstructed XML can&apos;t be parsed into a tree</source>
+        <comment>abx.offsets_unavailable</comment>
+        <translation>Keine Byte-Offsets für „Hex anzeigen“: Das rekonstruierte XML lässt sich nicht in einen Baum parsen</translation>
+    </message>
+    <message>
+        <source>No byte offsets for Show Hex: node {index:,} of the reconstructed XML is {parsed}, but the decoded file has {decoded} there</source>
+        <comment>abx.offsets_mismatch</comment>
+        <translation>Keine Byte-Offsets für „Hex anzeigen“: Knoten {index:,} des rekonstruierten XML ist {parsed}, die dekodierte Datei hat dort aber {decoded}</translation>
+    </message>
+    <message>
         <source>XML reconstruction failed; see right pane</source>
         <comment>abx.xml_failed_hint</comment>
         <translation>XML-Rekonstruktion fehlgeschlagen; siehe rechten Bereich</translation>

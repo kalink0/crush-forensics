@@ -8,7 +8,9 @@ The data dict passed in has the shape:
 
     {
         "tree":    { ... },   # nested dict for TreeViewer
-        "xml_str": "..."      # reconstructed XML string
+        "xml_str": "...",     # reconstructed XML string
+        "raw":     b"...",    # the file's bytes, for the tree's Show Hex pane
+        "ranges":  { ... },   # tree path -> its bytes (TreeViewer byte_ranges_by_path)
     }
 """
 from __future__ import annotations
@@ -57,7 +59,15 @@ class AbxViewer(QWidget):
         )
         left_layout.addWidget(left_header)
 
-        tree_widget = TreeViewer(data.get("tree", {}), self)
+        # With the file's bytes, the tree has a Show Hex pane: each row
+        # highlights the bytes it was decoded from (abx_parser._byte_ranges).
+        tree_widget = TreeViewer(
+            data.get("tree", {}),
+            self,
+            raw=data.get("raw"),
+            byte_ranges_by_path=data.get("ranges") or {},
+        )
+        self._tree = tree_widget
         left_layout.addWidget(tree_widget)
         splitter.addWidget(left)
 
