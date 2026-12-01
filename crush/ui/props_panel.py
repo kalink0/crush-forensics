@@ -34,6 +34,7 @@ from crush.core.ts_decode import unix_to_utc
 from crush.core.vfs import VFS, ITunesBackupVFS, VFSNode
 from crush.core.issues import CatalogText, ParseIssue, render_value
 from crush.ui import open_url
+from crush.ui.fonts import MONOSPACE_CSS
 from crush.ui.hash_dialog import add_hash_actions, content_note
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.ui.i18n import translate
@@ -360,7 +361,7 @@ class PropertiesPanel(QScrollArea):
             lbl.setTextFormat(Qt.TextFormat.PlainText)
             lbl.setWordWrap(True)
             lbl.setTextInteractionFlags(_SELECTABLE)
-            lbl.setStyleSheet("font-family: monospace;")
+            lbl.setStyleSheet(f"font-family: {MONOSPACE_CSS};")
             self._layout.addRow(
                 translate("PropertiesPanel", "{algorithm} (computed):").format(
                     algorithm=DISPLAY_NAMES[alg]

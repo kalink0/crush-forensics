@@ -9,7 +9,6 @@ from PySide6.QtCore import QT_TRANSLATE_NOOP, QPoint, QRegularExpression, Qt, Si
 from PySide6.QtGui import (
     QColor,
     QContextMenuEvent,
-    QFont,
     QPalette,
     QRegularExpressionValidator,
     QTextCharFormat,
@@ -35,6 +34,7 @@ from PySide6.QtWidgets import (
 
 from crush.ui.busy_dialog import busy_call
 from crush.ui.elided_label import ElidedLabel
+from crush.ui.fonts import monospace_font
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.ui.i18n import translate
 
@@ -280,9 +280,7 @@ class HexViewer(QWidget):
         self._text.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         install_horizontal_wheel_scroll(self._text, smooth_item_scroll=False)
 
-        font = QFont("Courier New", 10)
-        font.setStyleHint(QFont.StyleHint.Monospace)
-        self._text.setFont(font)
+        self._text.setFont(monospace_font(10))
         self._text.cursorPositionChanged.connect(self._emit_cursor_offset_changed)
 
         self._splitter.addWidget(self._text)

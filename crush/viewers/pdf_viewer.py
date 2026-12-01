@@ -6,7 +6,7 @@ from __future__ import annotations
 import difflib
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor, QFont, QImage, QPixmap, QTextCharFormat
+from PySide6.QtGui import QColor, QImage, QPixmap, QTextCharFormat
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
 from crush.core.host_paths import safe_name
 from crush.core.issues import ParseIssue, render
 from crush.parsers.pdf_parser import PdfRevision
+from crush.ui.fonts import monospace_font
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.viewers.text_viewer import TextView
 from crush.ui.i18n import translate
@@ -353,9 +354,7 @@ class _PdfDiffView(QWidget):
             Qt.TextInteractionFlag.TextSelectableByMouse
             | Qt.TextInteractionFlag.TextSelectableByKeyboard
         )
-        font = QFont("Courier New", 10)
-        font.setStyleHint(QFont.StyleHint.Monospace)
-        self._diff_view.setFont(font)
+        self._diff_view.setFont(monospace_font(10))
         layout.addWidget(self._diff_view)
 
         self._combo_a.currentIndexChanged.connect(self._update_diff)

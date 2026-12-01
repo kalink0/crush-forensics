@@ -95,6 +95,7 @@ from crush.core.log_ts import TS_NO_YEAR, TS_NO_ZONE, TS_UNPARSED
 from crush.core.ts_decode import unix_to_utc
 from crush.core.vfs import VFS, VFSNode
 from crush.ui.log_scope import window_log_scope
+from crush.ui.fonts import MONOSPACE_CSS, monospace_font
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.ui.i18n import translate
 from crush.viewers.generated_text import gen_text
@@ -417,10 +418,7 @@ class DefineFormatDialog(QDialog):
         )
         self._preview.setLineWrapMode(QTextEdit.LineWrapMode.NoWrap)
         install_horizontal_wheel_scroll(self._preview, smooth_item_scroll=False)
-        font = self._preview.font()
-        font.setFamily("monospace")
-        font.setPointSize(10)
-        self._preview.setFont(font)
+        self._preview.setFont(monospace_font(10))
         self._preview.setStyleSheet("background-color:#1a1a2e; color:#e0e0e0;")
         prev_layout.addWidget(self._preview)
 
@@ -594,7 +592,7 @@ class DefineFormatDialog(QDialog):
                 )
 
         self._preview.setHtml(
-            "<div style='font-family:monospace;font-size:10pt;'>"  # i18n: keep -- markup
+            f"<div style='font-family:{MONOSPACE_CSS};font-size:10pt;'>"  # i18n: keep -- markup
             + "".join(rows)
             + "</div>"  # i18n: keep -- markup
         )

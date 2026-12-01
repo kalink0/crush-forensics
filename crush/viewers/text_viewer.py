@@ -16,7 +16,6 @@ from PySide6.QtCore import (
     QTimer,
 )
 from PySide6.QtGui import (
-    QFont,
     QPainter,
     QPalette,
     QColor,
@@ -43,6 +42,7 @@ from PySide6.QtWidgets import (
 
 from crush.core.encodings import detect_encoding as _detect_encoding
 from crush.core.formatters import pretty_json
+from crush.ui.fonts import monospace_font
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.ui.i18n import translate
 
@@ -295,9 +295,7 @@ class TextView(QWidget):
         self._editor.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         install_horizontal_wheel_scroll(self._editor, smooth_item_scroll=False)
 
-        font = QFont("Courier New", 10)
-        font.setStyleHint(QFont.StyleHint.Monospace)
-        self._editor.setFont(font)
+        self._editor.setFont(monospace_font(10))
 
         self._highlighter = _SyntaxHighlighter(self._editor.document())
         self._splitter.addWidget(self._editor)
