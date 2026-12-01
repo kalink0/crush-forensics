@@ -128,6 +128,10 @@ def _ack_body() -> str:
     <td><b>Deutsch</b></td>
     <td><a href="https://github.com/BrunoFischerGermany">@BrunoFischerGermany</a></td>
   </tr>
+  <tr>
+    <td><b>Italiano</b></td>
+    <td><a href="https://github.com/geckosit">@geckosit</a></td>
+  </tr>
 </table>
 
 <h3>{h_bundled}</h3>

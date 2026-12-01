@@ -1,0 +1,73 @@
+<!DOCTYPE QPH>
+<QPH sourcelanguage="en" language="it">
+  <phrase>
+    <source>deleted</source>
+    <target>eliminato</target>
+    <definition>Italiano: sempre «eliminato»</definition>
+  </phrase>
+  <phrase>
+    <source>recovered</source>
+    <target>recuperato</target>
+    <definition>Italiano: sempre «recuperato»</definition>
+  </phrase>
+  <phrase>
+    <source>carved</source>
+    <target>ottenuto da carving</target>
+    <definition>Italiano: sempre «ottenuto da carving»</definition>
+  </phrase>
+  <phrase>
+    <source>superseded</source>
+    <target>sostituito</target>
+    <definition>Italiano: sempre «sostituito»</definition>
+  </phrase>
+  <phrase>
+    <source>uncommitted</source>
+    <target>non confermato</target>
+    <definition>Italiano: sempre «non confermato»</definition>
+  </phrase>
+  <phrase>
+    <source>active</source>
+    <target>attivo</target>
+    <definition>Italiano: sempre «attivo»</definition>
+  </phrase>
+  <phrase>
+    <source>journal</source>
+    <target>journal</target>
+    <definition>Italiano: sempre «journal»</definition>
+  </phrase>
+  <phrase>
+    <source>magic bytes</source>
+    <target>magic bytes</target>
+    <definition>Italiano: sempre «magic bytes»</definition>
+  </phrase>
+  <phrase>
+    <source>schema</source>
+    <target>schema</target>
+    <definition>Italiano: sempre «schema»</definition>
+  </phrase>
+  <phrase>
+    <source>hash</source>
+    <target>hash</target>
+    <definition>Italiano: sempre «hash»</definition>
+  </phrase>
+  <phrase>
+    <source>timestamp</source>
+    <target>timestamp</target>
+    <definition>Italiano: sempre «timestamp»</definition>
+  </phrase>
+  <phrase>
+    <source>epoch</source>
+    <target>epoch</target>
+    <definition>Italiano: sempre «epoch»</definition>
+  </phrase>
+  <phrase>
+    <source>temp directory</source>
+    <target>cartella temporanea</target>
+    <definition>Italiano: sempre «cartella temporanea»</definition>
+  </phrase>
+  <phrase>
+    <source>analyzer</source>
+    <target>analizzatore</target>
+    <definition>Italiano: sempre «analizzatore»</definition>
+  </phrase>
+</QPH>
