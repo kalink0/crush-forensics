@@ -264,15 +264,20 @@ class TreeViewer(QWidget):
         ] | None = None,
         hex_visible: bool = False,
         fold_class_meta: bool = False,
+        path_for_offset: Callable[[int], tuple[str, ...] | None] | None = None,
     ) -> None:
         """*fold_class_meta*: *data* was resolved from an NSKeyedArchiver
         archive -- its $class / $classes / $classname keys are class metadata
         of the resolved objects: not listed as rows, the classname shown in
         the Type column. Only for such a tree; anywhere else they're data.
         Below stored bytes with a decoded form (DerivedBytes) the decoded
-        form decides, see _hidden_below."""
+        form decides, see _hidden_below.
+        *path_for_offset*: the tree path a byte of *raw* belongs to, when the
+        rows' bytes don't nest in the file like the rows do (see
+        ByteMappedTreeHex's item_for_offset)."""
         super().__init__(parent)
         self._raw = raw
+        self._path_for_offset = path_for_offset
         self._initial_hex_visible = hex_visible
         self._byte_ranges_by_path = byte_ranges_by_path or {}
         self._hidden_keys: tuple[str, ...] = _CLASS_META_KEYS if fold_class_meta else ()
@@ -380,6 +385,7 @@ class TreeViewer(QWidget):
                 range_for_item=_byte_range_from_item,
                 highlight_ranges_for_item=_byte_highlight_ranges_from_item,
                 selection_changed=self._update_value_field,
+                item_for_offset=self._item_for_offset if self._path_for_offset is not None else None,
                 header=toolbar,
                 footer=value_bar,
                 hex_visible=self._initial_hex_visible,
@@ -391,6 +397,27 @@ class TreeViewer(QWidget):
             layout.addWidget(self._tree, 1)
             layout.addWidget(value_bar)
             self._tree.selectionModel().selectionChanged.connect(self._update_value_field)
+
+    def _item_for_offset(self, offset: int) -> QStandardItem | None:
+        """The row of the path *path_for_offset* gives for *offset*, its
+        parents' child rows built on the way."""
+        path = self._path_for_offset(offset) if self._path_for_offset is not None else None
+        if not path:
+            return None
+        item: QStandardItem | None = None
+        parent = self._model.invisibleRootItem()
+        for depth in range(1, len(path) + 1):
+            if item is not None:
+                self._populate_children(item)
+            item = next((
+                child for child in (parent.child(row, 0) for row in range(parent.rowCount()))
+                if child is not None and isinstance(ref := child.data(_USER_ROLE), _ObjRef)
+                and ref.path == path[:depth]
+            ), None)
+            if item is None:
+                return None
+            parent = item
+        return item
 
     def _toggle_hex_view(self) -> None:
         if self._mapped_view is None or self._hex_toggle_btn is None:

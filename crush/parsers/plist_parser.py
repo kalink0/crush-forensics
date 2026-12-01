@@ -13,6 +13,7 @@ from crush.core.issues import ParseIssue
 from crush.core.magic import BPLIST_MAGIC, looks_like_plist_xml, xml_plist_body
 from crush.core.vfs import VFS, VFSNode
 from crush.parsers.base import AbstractParser, ParseResult
+from crush.parsers.bplist_offsets import bplist_offsets
 from crush.parsers.coredata_store import CORE_DATA_MODEL_FORMAT
 from crush.parsers.nska_archive import (
     Resolution,
@@ -81,6 +82,17 @@ class PlistParser(AbstractParser):
             hints: dict[str, Any] = {"raw_text": raw_text}
             if status is not None:
                 hints["status"] = status
+            if not reading.xml:
+                # Where each value of the stored structure is in the file:
+                # the Decoded tree (when it is that structure) and the Stored
+                # archive tab get Show Hex.
+                offsets = bplist_offsets(raw, reading.loaded)
+                if offsets.issue is not None:
+                    meta["Hex offsets"] = offsets.issue
+                elif offsets.ranges:
+                    hints["raw_bytes"] = raw
+                    hints["byte_ranges"] = offsets.ranges
+                    hints["path_for_offset"] = offsets.index
             if reading.keyed:
                 meta.update(_archive_metadata(reading.loaded, resolved=resolved))
                 # The archive as stored, in its own tab for every keyed

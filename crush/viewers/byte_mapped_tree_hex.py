@@ -14,6 +14,7 @@ from crush.viewers.hex_viewer import HexViewer
 ByteRange = tuple[int, int]
 ByteRangeGetter = Callable[[QStandardItem], ByteRange | None]
 ByteRangesGetter = Callable[[QStandardItem], list[ByteRange]]
+ItemForOffset = Callable[[int], QStandardItem | None]
 TreeSelectionCallback = Callable[[], None]
 
 
@@ -35,19 +36,25 @@ class ByteMappedTreeHex(QWidget):
         range_for_item: ByteRangeGetter,
         highlight_ranges_for_item: ByteRangesGetter | None = None,
         selection_changed: TreeSelectionCallback | None = None,
+        item_for_offset: ItemForOffset | None = None,
         header: QWidget | None = None,
         footer: QWidget | None = None,
         hex_visible: bool = True,
         parent: QWidget | None = None,
     ) -> None:
         """*header* / *footer* sit above / below the tree, in the tree's
-        half of the split (e.g. the caller's toolbar with its filter)."""
+        half of the split (e.g. the caller's toolbar with its filter).
+        *item_for_offset*: the row a clicked byte belongs to, for a format
+        whose rows don't nest in the file the way the tree nests them (a
+        binary plist's objects are each on their own); without it, the
+        deepest row whose range holds the byte."""
         super().__init__(parent)
         self._tree = tree
         self._model = model
         self._range_for_item = range_for_item
         self._highlight_ranges_for_item = highlight_ranges_for_item
         self._selection_changed = selection_changed
+        self._item_for_offset = item_for_offset
         self._syncing_selection = False
 
         layout = QVBoxLayout(self)
@@ -111,10 +118,13 @@ class ByteMappedTreeHex(QWidget):
     def _select_deepest_item_for_offset(self, offset: int) -> None:
         if self._syncing_selection:
             return
-        item = self._find_deepest_item_for_offset(
-            self._model.invisibleRootItem(),
-            offset,
-        )
+        if self._item_for_offset is not None:
+            item = self._item_for_offset(offset)
+        else:
+            item = self._find_deepest_item_for_offset(
+                self._model.invisibleRootItem(),
+                offset,
+            )
         if item is None:
             return
         index = self._model.indexFromItem(item)

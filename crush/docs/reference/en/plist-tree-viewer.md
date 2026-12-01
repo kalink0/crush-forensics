@@ -10,3 +10,5 @@ A compiled Core Data model (`.mom`) is recognised by its content — an NSKeyedA
 
 A bytes value that holds a plist — binary or XML, an archive or not — keeps its bytes as the value and gets a child row **decoded (plist)** or **decoded (NSKeyedArchiver)** with what Crush decoded from them; when they can't be decoded, the child row says why.
 
+A binary plist has a **Show Hex** pane on every tree that shows its structure as stored: **Decoded** for a plist that isn't an NSKeyedArchiver archive (or an archive that wasn't resolved), and **Stored archive**. A row highlights its object's bytes in the file (marker, length and value; for an array or dictionary, its object references), and a dictionary entry its key string too. Clicking a byte of an object selects the first row that shows it. A resolved archive's **Decoded** tree has no Show Hex yet, nor does the tree decoded from a plist embedded in a bytes value (the bytes value's own row does). If the object table can't be read, or doesn't match the decoded value, the Properties panel says so in **Hex offsets**.
+
