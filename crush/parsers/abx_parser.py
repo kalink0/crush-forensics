@@ -195,33 +195,26 @@ def _byte_ranges(
         # included) is outside the root's subtree, and outside the tree.
         nodes = [n for n in nodes if not (n.top_level and n.kind == "comment")]
     pairs: dict[Any, AbxNode] = {}
-    for index in range(max(len(parsed), len(nodes))):
-        el = parsed[index] if index < len(parsed) else None
-        node = nodes[index] if index < len(nodes) else None
-        if el is None or node is None or (el.tag is etree.Comment) != (node.kind == "comment") or (
+    for index, (el, node) in enumerate(zip(parsed, nodes)):
+        parsed_comment = el.tag is etree.Comment
+        if parsed_comment != (node.kind == "comment") or (
             node.kind == "element" and _local_tag(el) != node.name.rsplit(":", 1)[-1]
         ):
+            # A comment named "#comment", as the tree's "@tag" rows name it,
+            # so the message needs no words of its own to translate.
             return {}, ParseIssue("abx.offsets_mismatch", {
                 "index": index + 1,
-                "parsed": _describe(el.tag if el is not None else None, el),
-                "decoded": _describe(node.kind if node is not None else None, node),
+                "parsed": "#comment" if parsed_comment else f"<{_local_tag(el)}>",
+                "decoded": "#comment" if node.kind == "comment" else f"<{node.name}>",
             })
         pairs[el] = node
+    if len(parsed) != len(nodes):
+        return {}, ParseIssue("abx.offsets_count", {
+            "parsed": len(parsed), "decoded": len(nodes),
+        })
     ranges: ByteRangesByPath = {}
     _fill_ranges(root, (), pairs, ranges)
     return ranges, None
-
-
-def _describe(kind: Any, item: Any) -> str:
-    """A node of either side, as the mismatch message names it."""
-    from lxml import etree
-
-    if item is None:
-        return "nothing"
-    if kind is etree.Comment or kind == "comment":
-        return "a comment"
-    name = item.name if isinstance(item, AbxNode) else _local_tag(item)
-    return f"<{name}>"
 
 
 def _put(ranges: ByteRangesByPath, path: Path, rngs: list[ByteRange]) -> None:

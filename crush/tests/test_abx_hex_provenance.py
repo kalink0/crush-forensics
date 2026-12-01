@@ -207,6 +207,40 @@ def test_no_ranges_when_the_parsed_xml_does_not_line_up(monkeypatch: pytest.Monk
     assert "node 3" in str(issue)
 
 
+def test_mismatch_names_a_comment_as_the_tree_does(monkeypatch: pytest.MonkeyPatch) -> None:
+    w = _prefs()
+    real = abx_parser.decode_abx
+
+    def as_comment(raw: bytes) -> Any:
+        decoded = real(raw)
+        decoded.nodes[2].kind = "comment"
+        return decoded
+
+    monkeypatch.setattr(abx_parser, "decode_abx", as_comment)
+    issue = _parse(bytes(w.data)).metadata["Hex offsets"]
+    assert issue.code == "abx.offsets_mismatch"
+    assert issue.params == {"index": 3, "parsed": "<string>", "decoded": "#comment"}
+
+
+def test_no_ranges_when_one_side_has_more_nodes(monkeypatch: pytest.MonkeyPatch) -> None:
+    w = _prefs()
+    real = abx_parser.decode_abx
+    counts: dict[str, int] = {}
+
+    def dropping_last(raw: bytes) -> Any:
+        decoded = real(raw)
+        counts["whole"] = len(decoded.nodes)
+        del decoded.nodes[-1]
+        return decoded
+
+    monkeypatch.setattr(abx_parser, "decode_abx", dropping_last)
+    result = _parse(bytes(w.data))
+    assert result.data["ranges"] == {}
+    issue = result.metadata["Hex offsets"]
+    assert issue.code == "abx.offsets_count"
+    assert issue.params == {"parsed": counts["whole"], "decoded": counts["whole"] - 1}
+
+
 def test_no_tree_says_why_there_are_no_ranges() -> None:
     w = _prefs()
     cut = bytes(w.data[:w.at["tags.x"][0] + 2])  # inside open elements: no tree

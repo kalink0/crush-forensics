@@ -18,7 +18,7 @@ In the tables, a number is how many checks exist; **not tested** means there is 
 
 ## Overview
 
-318 checks in total.
+320 checks in total.
 
 ### Sources
 
@@ -88,9 +88,9 @@ In the tables, a number is how many checks exist; **not tested** means there is 
 | [LevelDB](#leveldb) | 2 | 1 | 1 | 4 | 4 | 1 |
 | [Chromium Disk Cache](#chromium-disk-cache) | 2 | 1 | 1 | 6 | 8 | 1 |
 | [MMKV](#mmkv) | 2 | 1 | 1 | 1 | not tested | 1 |
-| [Property list (plist)](#property-list-plist) | 2 | 1 | 1 | 1 | not tested | 1 |
+| [Property list (plist)](#property-list-plist) | 2 | 1 | 1 | 2 | not tested | 1 |
 | [Core Data optimized model (.omo)](#core-data-optimized-model-omo) | 1 | 1 | 1 | 1 | not tested | 1 |
-| [Android Binary XML (ABX)](#android-binary-xml-abx) | 2 | 1 | 1 | 1 | not tested | 1 |
+| [Android Binary XML (ABX)](#android-binary-xml-abx) | 2 | 1 | 1 | 2 | not tested | 1 |
 | [SEGB](#segb) | 2 | 1 | 1 | 1 | not tested | 1 |
 | [XML](#xml) | 2 | 1 | 1 | 1 | not tested | 1 |
 | [JSON](#json) | 2 | 1 | 1 | 1 | not tested | 1 |
@@ -549,7 +549,8 @@ No forensic checks.
 - **No Side Effects** — PlistParser must not create any sibling files next to the evidence ([test_forensic.py](../../crush/tests/test_forensic.py), `test_plist_parse_creates_no_sibling_files`)
 - **Read-only Media** — PlistParser must succeed when evidence directory is 0o555 and file is 0o444 ([test_forensic.py](../../crush/tests/test_forensic.py), `test_plist_parser_works_on_readonly_media`)
 - **Known-output Verification** — minimal_binary.plist must parse to exactly: {application, version=1, verified=True}, format=binary ([test_forensic.py](../../crush/tests/test_forensic.py), `test_plist_fixture_known_output`)
-- **Reproducibility** — Parsing the same binary plist twice must produce identical results ([test_forensic.py](../../crush/tests/test_forensic.py), `test_plist_parse_is_reproducible`)
+- **Known-output Verification** — In minimal_binary.plist, Show Hex must place the application row on its value object at 0x2C-0x3E and its key object at 0x0F-0x1B ([test_forensic.py](../../crush/tests/test_forensic.py), `test_plist_fixture_known_byte_ranges`)
+- **Reproducibility** — Parsing the same binary plist twice must produce identical results, Show Hex byte ranges included ([test_forensic.py](../../crush/tests/test_forensic.py), `test_plist_parse_is_reproducible`)
 - *Not tested:* Completeness
 
 #### Core Data optimized model (.omo)
@@ -568,6 +569,7 @@ No forensic checks.
 - **No Side Effects** — AbxParser.parse must not create any sibling files next to the source ([test_forensic.py](../../crush/tests/test_forensic.py), `test_abx_parse_creates_no_sibling_files`)
 - **Read-only Media** — AbxParser.parse must work when the source file is chmod 0o444 ([test_forensic.py](../../crush/tests/test_forensic.py), `test_abx_parser_works_on_readonly_media`)
 - **Known-output Verification** — Synthetic ABX <root attr="value"/> must decode to tag "root" with attribute attr="value" ([test_forensic.py](../../crush/tests/test_forensic.py), `test_abx_fixture_known_output`)
+- **Known-output Verification** — In the synthetic ABX <root attr="value"/>, Show Hex must place the tag on its START_TAG and END_TAG tokens (0x05-0x0C, 0x1C-0x23) and attr on its ATTRIBUTE token (0x0C-0x1C) ([test_forensic.py](../../crush/tests/test_forensic.py), `test_abx_fixture_known_byte_ranges`)
 - **Reproducibility** — Parsing the same ABX file twice must produce identical results ([test_forensic.py](../../crush/tests/test_forensic.py), `test_abx_parse_is_reproducible`)
 - *Not tested:* Completeness
 
