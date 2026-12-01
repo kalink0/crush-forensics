@@ -515,8 +515,9 @@ python -m pytest crush/tests/test_ese_corpus.py crush/tests/test_abx_corpus.py -
 - A root without a format's folder skips that format's tests.
 - `CRUSH_<FORMAT>_CORPUS` (e.g. `CRUSH_ESE_CORPUS`) points at one format's folder instead,
   and takes precedence.
-- An entry whose file isn't there (a local-only file not downloaded) is skipped with the reason;
-  a file whose SHA-256 doesn't match fails.
+- An entry with a file that isn't there (a local-only file not downloaded) is skipped, naming
+  it; a file whose SHA-256 doesn't match fails.
+- A malformed entry (no file, a path outside the corpus, a duplicate `id`) stops the run.
 
 Each format folder holds a `manifest.json`:
 
@@ -529,14 +530,31 @@ Each format folder holds a `manifest.json`:
 ]}
 ```
 
-`file.path` is relative to the manifest, and `compressed_as` is optional. The rest of an entry
+An artifact that is more than one file — a database with its `-wal` and `-shm`, a LevelDB
+folder — lists them as `parts` instead of `file`:
+
+```json
+{"id": "chrome-history",
+ "parts": [{"path": "files/redist/chrome-history/History", "sha256": "..."},
+           {"path": "files/redist/chrome-history/History-wal", "sha256": "..."}]}
+{"id": "chrome-local-storage", "open": ".",
+ "parts": [{"path": "files/redist/ls/leveldb/CURRENT", "sha256": "..."},
+           {"path": "files/redist/ls/leveldb/000003.log", "sha256": "..."}]}
+```
+
+The parts keep their layout below the folder they have in common. `open` names what a test
+opens, relative to that folder: a file, or `.` for the folder itself. It defaults to the first
+part.
+
+Paths are relative to the manifest, and `compressed_as` is optional (`.gz` is dropped from a
+gzip-compressed part's name). The rest of an entry
 is the reference data that the format's checks compare against, ideally produced by another
 tool. A corpus holds no real case or personal data. It records each source's terms, and it
 never commits files that may not be redistributed.
 
 To add a format, give the corpus a `<format>/` folder and write
 `crush/tests/test_<format>_corpus.py` on the shared helper, `crush/tests/corpus.py`. The helper
-reads the manifest, makes one test per entry named by its `id`, and loads and checks the file:
+reads the manifest, makes one test per entry named by its `id`, and loads and checks the files:
 
 ```python
 from crush.tests.corpus import corpus
@@ -546,9 +564,17 @@ pytestmark = CORPUS.mark            # skipped when there is no corpus
 
 @CORPUS.each_entry
 def test_counts_match_reference(entry):
-    raw = CORPUS.load(entry)        # decompressed, SHA-256 checked
+    raw = CORPUS.load(entry)        # one file: decompressed, SHA-256 checked
     ...
+
+@CORPUS.each_entry
+def test_opens(entry, tmp_path):
+    path = CORPUS.materialize(entry, tmp_path)   # every part, checked, in its layout
+    ...                                          # the file or folder to open
 ```
+
+`CORPUS.load_parts(entry)` gives every part's bytes by name instead, for a test that reads
+them from memory.
 
 ---
 
