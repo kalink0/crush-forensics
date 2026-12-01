@@ -7,7 +7,7 @@ import csv
 from typing import Any
 
 from PySide6.QtCore import QT_TRANSLATE_NOOP, Qt, QSortFilterProxyModel, Signal
-from PySide6.QtGui import QColor, QFont, QStandardItem, QStandardItemModel, QTextCursor
+from PySide6.QtGui import QColor, QStandardItem, QStandardItemModel, QTextCursor
 from PySide6.QtWidgets import (
     QFileDialog,
     QLabel,
@@ -27,6 +27,7 @@ from crush.core.issues import render_value
 from crush.viewers.hex_viewer import HexViewer
 from crush.viewers.table_viewer import BlobInspector
 from crush.viewers.tree_viewer import TreeViewer
+from crush.ui.fonts import monospace_font
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.ui.i18n import translate
 from crush.viewers.generated_text import (
@@ -741,7 +742,7 @@ class LevelDbViewer(QWidget):
         )
         text_view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         install_horizontal_wheel_scroll(text_view, smooth_item_scroll=False)
-        text_view.document().setDefaultFont(QFont("Monospace", 9))
+        text_view.document().setDefaultFont(monospace_font(9))
         text_view.setPlainText(content)
         layout.addWidget(text_view)
 

@@ -78,6 +78,7 @@ from crush.parsers.base import ParseResult
 from crush.core.issues import QT_TRANSLATE_NOOP, CatalogText, ParseIssue, render_value
 from crush.core.session import Session
 from crush.ui.log_scope import window_log_scope, WindowLogFilter, WindowStampFilter
+from crush.ui.fonts import MONOSPACE_CSS
 from crush.ui.fs_panel import FilesystemPanel
 from crush.ui.props_panel import PropertiesPanel
 from crush.ui.loading_dialog import LoadingDialog
@@ -6477,9 +6478,9 @@ class MainWindow(QMainWindow):
                 break
         escaped = _html.escape(line)
         html_line = (
-            f"<span style='color:{color};font-family:monospace;'>{escaped}</span>"
+            f"<span style='color:{color};font-family:{MONOSPACE_CSS};'>{escaped}</span>"
             if color else
-            f"<span style='font-family:monospace;'>{escaped}</span>"
+            f"<span style='font-family:{MONOSPACE_CSS};'>{escaped}</span>"
         )
         cursor = self._log_view.textCursor()
         cursor.movePosition(QTextCursor.MoveOperation.End)

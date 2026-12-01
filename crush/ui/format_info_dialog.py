@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 
 from crush.core.format_db import FormatMatch
 from crush.core.vfs import VFSNode
+from crush.ui.fonts import MONOSPACE_CSS
 from crush.ui.i18n import translate
 from crush.ui.knowledge_toggle import follow_knowledge_original, knowledge_original_checkbox
 
@@ -116,7 +117,7 @@ class FormatInfoDialog(QDialog):
                 magic_lbl.setTextInteractionFlags(
                     Qt.TextInteractionFlag.TextSelectableByMouse
                 )
-                magic_lbl.setStyleSheet("font-family: monospace;")
+                magic_lbl.setStyleSheet(f"font-family: {MONOSPACE_CSS};")
                 form.addRow(translate("FormatInfoDialog", "Magic bytes:"), magic_lbl)
 
             if fmt.forensic_relevance:
