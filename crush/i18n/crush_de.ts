@@ -7142,6 +7142,10 @@ Da die Datei nicht sicher in den Arbeitsspeicher geladen werden kann, wird sie h
         <translation>Zuletzt geöffnete Dateien</translation>
     </message>
     <message>
+        <source>Close Tab</source>
+        <translation>Tab schließen</translation>
+    </message>
+    <message>
         <source>Close Window</source>
         <translation>Fenster schließen</translation>
     </message>
@@ -8128,6 +8132,22 @@ Lassen Sie das Feld leer, um den vom Betriebssystem vorgeschlagenen Standard zu 
     <message>
         <source>Hex</source>
         <translation>Hex</translation>
+    </message>
+    <message>
+        <source>Close Window?</source>
+        <translation>Fenster schließen?</translation>
+    </message>
+    <message>
+        <source>No tabs are open. Close this window?</source>
+        <translation>Es sind keine Tabs geöffnet. Dieses Fenster schließen?</translation>
+    </message>
+    <message>
+        <source>Exit Crush?</source>
+        <translation>Crush beenden?</translation>
+    </message>
+    <message>
+        <source>No tabs are open. Close the application?</source>
+        <translation>Es sind keine Tabs geöffnet. Die Anwendung schließen?</translation>
     </message>
     <message>
         <source>Text</source>

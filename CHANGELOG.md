@@ -16,6 +16,7 @@ All notable changes to Crush will be documented in this file.
 
 ### Changed
 
+- Ctrl+W closes the current tab (*File → Close Tab*) instead of the window. With no tabs open it asks whether to close the window, or to exit Crush when it is the last window. *File → Close Window* still closes the window directly.
 - Bundled [qnxprobe](https://github.com/abrignoni/qnxprobe) updated to v1.88 (from v1.87). A deleted NTFS file whose clusters another deleted record also claims, and a deleted FAT32 file whose first cluster the entry no longer pins down, are listed as not recoverable instead of recovered.
 - A file flagged encrypted (fscrypt) on an ext4 or F2FS volume reads as its stored ciphertext through the end of its last block and says so; the volume's status counts such files.
 - A file whose block map or run list no longer reaches part of it is refused with that reason instead of as a file cut off by the end of the image.
