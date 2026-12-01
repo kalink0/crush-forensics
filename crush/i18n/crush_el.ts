@@ -7907,6 +7907,14 @@ Open location?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>{count} sources</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copying for {tool}…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Unable to materialize source for Peach.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7969,7 +7977,7 @@ Open location?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Unable to materialize files for Peach: {exc}</source>
+        <source>Unable to materialize files for Peach.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

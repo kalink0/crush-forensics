@@ -26,6 +26,7 @@ All notable changes to Crush will be documented in this file.
 
 ### Bug Fixes
 
+- Copies made for an external tool (Send to Peach, Send Biome Streams to Peach, Run Analyzer) now check the temp directory's free space first, can be cancelled, log what was handed over, and in integrity mode hash every copied file, as Open External does. An iOS diagnostics folder sent to Peach no longer leaves its temp copy behind when copying fails. ([@Gear-I](https://github.com/Gear-I))
 - A comment, processing instruction or entity reference in an XML or ABX file is shown in the tree as `#comment`, `?target` or `&name;` instead of an internal name with a memory address (`<cyfunction Comment at 0x…>`). ([@Gear-I](https://github.com/Gear-I), [#217](https://github.com/kalink0/crush-forensics/pull/217))
 - Type indexing no longer stays paused for the rest of the session when a window is closed right after scrolling a table in it.
 - An archive member named with `..` (or, on Windows, `\`, a drive or a root) can no longer write outside Crush's temp folder when it is opened as LevelDB, Unified Log or MMKV, or sent to Peach or Run Analyzer.
