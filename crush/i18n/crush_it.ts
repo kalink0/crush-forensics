@@ -7130,6 +7130,10 @@ It cannot be loaded into memory safely, so it is not offered here.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Close Tab</source>
+        <translation>Chiudi scheda</translation>
+    </message>
+    <message>
         <source>Close Window</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8016,6 +8020,22 @@ Leave blank to use the OS default:</source>
     <message>
         <source>Hex</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Close Window?</source>
+        <translation>Chiudere la finestra?</translation>
+    </message>
+    <message>
+        <source>No tabs are open. Close this window?</source>
+        <translation>Nessuna scheda aperta. Chiudere questa finestra?</translation>
+    </message>
+    <message>
+        <source>Exit Crush?</source>
+        <translation>Uscire da Crush?</translation>
+    </message>
+    <message>
+        <source>No tabs are open. Close the application?</source>
+        <translation>Nessuna scheda aperta. Chiudere l&apos;applicazione?</translation>
     </message>
     <message>
         <source>Text</source>

@@ -2341,10 +2341,16 @@ class MainWindow(QMainWindow):
         self._recent_menu = file_menu.addMenu(translate("MainWindow", "Open Recent"))
         self._rebuild_recent_menu()
         file_menu.addSeparator()
+        # Ctrl+W closes the current tab; only with no tabs left does it
+        # offer to close the window (after asking), so a stray press never
+        # throws away a loaded source.
+        self._close_tab_action = file_menu.addAction(
+            translate("MainWindow", "Close Tab"), self._close_tab_or_window
+        )
+        self._close_tab_action.setShortcut("Ctrl+W")
         self._close_window_action = file_menu.addAction(
             translate("MainWindow", "Close Window"), self.close
         )
-        self._close_window_action.setShortcut("Ctrl+W")
         exit_action = file_menu.addAction(translate("MainWindow", "Exit"), QApplication.quit)
         exit_action.setShortcut("Ctrl+Q")
 
@@ -5676,6 +5682,29 @@ class MainWindow(QMainWindow):
         self._viewer_tabs.removeTab(index)
         self._props_panel.clear()
         self._refresh_tab_labels()
+
+    def _close_tab_or_window(self) -> None:
+        index = self._viewer_tabs.currentIndex()
+        if self._viewer_tabs.count() > 0 and index >= 0:
+            self._close_tab(index)
+            return
+        self._remove_window_reference()
+        others = [w for w in self._open_windows if w is not self and w.isVisible()]
+        if others:
+            title = translate("MainWindow", "Close Window?")
+            text = translate("MainWindow", "No tabs are open. Close this window?")
+        else:
+            title = translate("MainWindow", "Exit Crush?")
+            text = translate("MainWindow", "No tabs are open. Close the application?")
+        reply = QMessageBox.question(
+            self,
+            title,
+            text,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if reply == QMessageBox.StandardButton.Yes:
+            self.close()
 
     def _close_all_tabs(self) -> None:
         self._viewer_tabs.clear()
