@@ -5,160 +5,166 @@
     <name>AboutDialog</name>
     <message>
         <source>Digital Forensic Analysis Workbench</source>
-        <translation type="unfinished"></translation>
+        <translation>Banco di lavoro per l&apos;analisi forense digitale</translation>
     </message>
     <message>
         <source>Open-source desktop workbench for digital forensic analysis. Inspect ZIP/TAR/7z/UFDR
 archives, raw disk images/EWF, and iTunes/Android backups. Parse and view ABX, SQLite, SEGB,
 (B)PLIST, REALM, Protobuf, MMKV, Logs, hex, JSON, XML, images, audio/video, PDF, and more —
 all in one GUI.</source>
-        <translation type="unfinished"></translation>
+        <translation>Banco di lavoro desktop open source per l&apos;analisi forense digitale. Ispeziona archivi ZIP/TAR/7z/UFDR,
+immagini disco raw/EWF e backup iTunes/Android. Analizza e visualizza ABX, SQLite, SEGB,
+(B)PLIST, REALM, Protobuf, MMKV, log, hex, JSON, XML, immagini, audio/video, PDF e altro —
+tutto in un&apos;unica interfaccia grafica.</translation>
     </message>
     <message>
         <source>Thank you to someone special — for every word of encouragement, for believing
 in me, for motivating me, and for the inspiration.</source>
-        <translation type="unfinished"></translation>
+        <translation>Grazie a una persona speciale — per ogni parola di incoraggiamento, per aver creduto
+in me, per avermi motivato e per l&apos;ispirazione.</translation>
     </message>
     <message>
         <source>Licensed under the &lt;b&gt;Apache License 2.0&lt;/b&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>Distribuito con licenza &lt;b&gt;Apache License 2.0&lt;/b&gt;</translation>
     </message>
     <message>
         <source>Report a bug or request a feature</source>
-        <translation type="unfinished"></translation>
+        <translation>Segnala un bug o richiedi una funzionalità</translation>
     </message>
     <message>
         <source>Format reference online (latest Crush build)</source>
-        <translation type="unfinished"></translation>
+        <translation>Format Reference online (ultima build di Crush)</translation>
     </message>
     <message>
         <source>Contributors</source>
-        <translation type="unfinished"></translation>
+        <translation>Collaboratori</translation>
     </message>
     <message>
         <source>Translations</source>
-        <translation type="unfinished"></translation>
+        <translation>Traduzioni</translation>
     </message>
     <message>
         <source>Bundled third-party code</source>
-        <translation type="unfinished"></translation>
+        <translation>Codice di terze parti incluso</translation>
     </message>
     <message>
         <source>Python package dependencies</source>
-        <translation type="unfinished"></translation>
+        <translation>Dipendenze dei pacchetti Python</translation>
     </message>
     <message>
         <source>Development tools</source>
-        <translation type="unfinished"></translation>
+        <translation>Strumenti di sviluppo</translation>
     </message>
     <message>
         <source>Crush is built on the shoulders of the open-source and DFIR community.
 A huge thank you to everyone who contributed code, ideas, or feedback —
 your support makes this project possible.</source>
-        <translation type="unfinished"></translation>
+        <translation>Crush poggia sulle spalle della comunità open source e DFIR.
+Un enorme grazie a tutti coloro che hanno contribuito con codice, idee o feedback —
+il vostro supporto rende possibile questo progetto.</translation>
     </message>
     <message>
         <source>Binary plist parser</source>
-        <translation type="unfinished"></translation>
+        <translation>Parser di plist binari</translation>
     </message>
     <message>
         <source>SEGB (Significant Energy Bearer) parser</source>
-        <translation type="unfinished"></translation>
+        <translation>Parser SEGB (Significant Energy Bearer)</translation>
     </message>
     <message>
         <source>LevelDB / Chrome LevelDB parser</source>
-        <translation type="unfinished"></translation>
+        <translation>Parser LevelDB / Chrome LevelDB</translation>
     </message>
     <message>
         <source>MMKV key-value store reader</source>
-        <translation type="unfinished"></translation>
+        <translation>Lettore dell&apos;archivio chiave-valore MMKV</translation>
     </message>
     <message>
         <source>Raw disk image / partition reader (LVM2, NTFS, ReFS, FAT32, FAT16, FAT12, exFAT, ext2/3/4, XFS, Btrfs, F2FS, HFS+, APFS, QNX6, QNX4, ETFS, EFS, QNX IFS, SquashFS, JFFS2, UBI/UBIFS, YAFFS)</source>
-        <translation type="unfinished"></translation>
+        <translation>Lettore di immagini disco raw / partizioni (LVM2, NTFS, ReFS, FAT32, FAT16, FAT12, exFAT, ext2/3/4, XFS, Btrfs, F2FS, HFS+, APFS, QNX6, QNX4, ETFS, EFS, QNX IFS, SquashFS, JFFS2, UBI/UBIFS, YAFFS)</translation>
     </message>
     <message>
         <source>EWF (Expert Witness Format, .E01) acquisition reader</source>
-        <translation type="unfinished"></translation>
+        <translation>Lettore di acquisizioni EWF (Expert Witness Format, .E01)</translation>
     </message>
     <message>
         <source>Apple Unified Log (.tracev3 / .logarchive) converter — bundled in portable builds; when running from source, place the binary under &lt;code&gt;crush/bin/unifiedlog_iterator/&lt;/code&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>Convertitore di Apple Unified Log (.tracev3 / .logarchive) — incluso nelle build portabili; se esegui dai sorgenti, colloca il binario in &lt;code&gt;crush/bin/unifiedlog_iterator/&lt;/code&gt;</translation>
     </message>
     <message>
         <source>Sibling forensic multi-log viewer — bundled in portable builds for &quot;Send to Peach&quot;; when running from source, place the binary under &lt;code&gt;crush/bin/peach/&lt;/code&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>Visualizzatore forense multi-log affiliato — incluso nelle build portabili per &quot;Invia a Peach&quot;; se esegui dai sorgenti, colloca il binario in &lt;code&gt;crush/bin/peach/&lt;/code&gt;</translation>
     </message>
     <message>
         <source>FlatBuffers schema compiler (.fbs → .bfbs) for the FlatBuffers viewer — bundled in portable builds; when running from source, run &lt;code&gt;scripts/download_flatc_binaries.py&lt;/code&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>Compilatore di schemi FlatBuffers (.fbs → .bfbs) per il visualizzatore FlatBuffers — incluso nelle build portabili; se esegui dai sorgenti, esegui &lt;code&gt;scripts/download_flatc_binaries.py&lt;/code&gt;</translation>
     </message>
     <message>
         <source>Sibling analyzer-module runner for &quot;Run Analyzer&quot; — individual modules ported from &lt;a href=&quot;https://github.com/abrignoni/iLEAPP&quot;&gt;iLEAPP&lt;/a&gt;/&lt;a href=&quot;https://github.com/abrignoni/aLEAPP&quot;&gt;aLEAPP&lt;/a&gt; artifact scripts by Alexis Brignoni (MIT); a normal pip dependency, not a bundled binary</source>
-        <translation type="unfinished"></translation>
+        <translation>Esecutore di moduli di analisi affiliato per &quot;Run Analyzer&quot; — singoli moduli portati dagli script di artefatti di &lt;a href=&quot;https://github.com/abrignoni/iLEAPP&quot;&gt;iLEAPP&lt;/a&gt;/&lt;a href=&quot;https://github.com/abrignoni/aLEAPP&quot;&gt;aLEAPP&lt;/a&gt; di Alexis Brignoni (MIT); una normale dipendenza pip, non un binario incluso</translation>
     </message>
     <message>
         <source>Qt for Python — GUI framework</source>
-        <translation type="unfinished"></translation>
+        <translation>Qt for Python — framework per l&apos;interfaccia grafica</translation>
     </message>
     <message>
         <source>Binary plist read/write</source>
-        <translation type="unfinished"></translation>
+        <translation>Lettura/scrittura di plist binari</translation>
     </message>
     <message>
         <source>XML and HTML processing</source>
-        <translation type="unfinished"></translation>
+        <translation>Elaborazione XML e HTML</translation>
     </message>
     <message>
         <source>Binary data structure parsing</source>
-        <translation type="unfinished"></translation>
+        <translation>Analisi di strutture di dati binari</translation>
     </message>
     <message>
         <source>File type detection via libmagic</source>
-        <translation type="unfinished"></translation>
+        <translation>Rilevamento del tipo di file tramite libmagic</translation>
     </message>
     <message>
         <source>File type and MIME detection</source>
-        <translation type="unfinished"></translation>
+        <translation>Rilevamento del tipo di file e del tipo MIME</translation>
     </message>
     <message>
         <source>PDF reading and text extraction</source>
-        <translation type="unfinished"></translation>
+        <translation>Lettura PDF ed estrazione del testo</translation>
     </message>
     <message>
         <source>PDF page rendering (PDF viewer)</source>
-        <translation type="unfinished"></translation>
+        <translation>Rendering delle pagine PDF (visualizzatore PDF)</translation>
     </message>
     <message>
         <source>Protobuf / .proto schema compilation (optional, used by Protobuf viewer)</source>
-        <translation type="unfinished"></translation>
+        <translation>Compilazione di schemi Protobuf / .proto (opzionale, usata dal visualizzatore Protobuf)</translation>
     </message>
     <message>
         <source>AI assistant used during development</source>
-        <translation type="unfinished"></translation>
+        <translation>Assistente IA usato durante lo sviluppo</translation>
     </message>
     <message>
         <source>About Crush</source>
-        <translation type="unfinished"></translation>
+        <translation>Informazioni su Crush</translation>
     </message>
     <message>
         <source>About</source>
-        <translation type="unfinished"></translation>
+        <translation>Informazioni</translation>
     </message>
     <message>
         <source>Acknowledgements</source>
-        <translation type="unfinished"></translation>
+        <translation>Ringraziamenti</translation>
     </message>
 </context>
 <context>
     <name>AbxViewer</name>
     <message>
         <source>  Parsed structure</source>
-        <translation type="unfinished"></translation>
+        <translation>  Struttura analizzata</translation>
     </message>
     <message>
         <source>  Reconstructed XML</source>
-        <translation type="unfinished"></translation>
+        <translation>  XML ricostruito</translation>
     </message>
 </context>
 <context>
@@ -166,699 +172,706 @@ your support makes this project possible.</source>
     <message>
         <source>From applicationState.db&apos;s compatibilityInfo per app: bundle ID, bundle container path, and sandbox (data) path. Shows which apps were installed and where their data lived, which lets you correlate other found artifacts back to the app that produced them -- and this state DB can retain an app&apos;s entry even after the app itself was uninstalled, so it&apos;s also a source for apps no longer present on the device.</source>
         <comment>get_installed_apps</comment>
-        <translation type="unfinished"></translation>
+        <translation>Da compatibilityInfo di applicationState.db, per ogni app: bundle ID, percorso del container del bundle e percorso della sandbox (dati). Mostra quali app erano installate e dove risiedevano i loro dati, il che consente di ricondurre altri artefatti trovati all&apos;app che li ha prodotti -- e questo database di stato può conservare la voce di un&apos;app anche dopo che l&apos;app stessa è stata disinstallata, quindi è anche una fonte per le app non più presenti sul dispositivo.</translation>
     </message>
     <message>
         <source>The Play Store client&apos;s own local record of what it installed: package name, title, first download/last update time, install reason, auto-update setting, and the Google account that did the installing. Covers apps Play Store itself tracked installing -- an app installed by sideloading, ADB, or a different app store is not in this cache, and the cache can be cleared independently of the app itself still being installed.</source>
         <comment>get_installedappsVending</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il registro locale del client Play Store di ciò che ha installato: nome del pacchetto, titolo, ora del primo download/dell&apos;ultimo aggiornamento, motivo dell&apos;installazione, impostazione di aggiornamento automatico e account Google che ha effettuato l&apos;installazione. Copre le app di cui il Play Store stesso ha tracciato l&apos;installazione -- un&apos;app installata tramite sideloading, ADB o un altro app store non è in questa cache, e la cache può essere svuotata indipendentemente dal fatto che l&apos;app sia ancora installata.</translation>
     </message>
     <message>
         <source>The OS&apos;s own package manager record (/system/packages.xml): install/update time, installer and install-originator package, on-disk code path, and public/private flags. Present for every installed app regardless of install source (Play Store, ADB, sideloading, another app store).</source>
         <comment>get_package_info</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il registro del gestore di pacchetti del sistema operativo (/system/packages.xml): ora di installazione/aggiornamento, pacchetto installatore e pacchetto di origine dell&apos;installazione, percorso del codice su disco e flag pubblico/privato. Presente per ogni app installata, indipendentemente dall&apos;origine dell&apos;installazione (Play Store, ADB, sideloading, un altro app store).</translation>
     </message>
 </context>
 <context>
     <name>AnalyzerModule</name>
     <message>
         <source>Installed Applications (iOS)</source>
-        <translation type="unfinished"></translation>
+        <translation>Applicazioni installate (iOS)</translation>
     </message>
     <message>
         <source>Installed Applications (Android, Play Store Cache)</source>
-        <translation type="unfinished"></translation>
+        <translation>Applicazioni installate (Android, cache del Play Store)</translation>
     </message>
     <message>
         <source>Installed Applications (Android, System)</source>
-        <translation type="unfinished"></translation>
+        <translation>Applicazioni installate (Android, sistema)</translation>
     </message>
 </context>
 <context>
     <name>AnalyzerResultViewer</name>
     <message>
         <source>Search:</source>
-        <translation type="unfinished"></translation>
+        <translation>Cerca:</translation>
     </message>
     <message>
         <source>Filter rows…</source>
-        <translation type="unfinished"></translation>
+        <translation>Filtra righe…</translation>
     </message>
     <message>
         <source>Export…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta…</translation>
     </message>
     <message>
         <source>Value:</source>
-        <translation type="unfinished"></translation>
+        <translation>Valore:</translation>
     </message>
     <message>
         <source>Export CSV</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta CSV</translation>
     </message>
     <message>
         <source>Copy cell</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia cella</translation>
     </message>
     <message>
         <source>Copy row (TSV)</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia riga (TSV)</translation>
     </message>
     <message>
         <source>Copy selection (TSV)</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia selezione (TSV)</translation>
     </message>
 </context>
 <context>
     <name>BlobInspector</name>
     <message>
         <source>Hex view</source>
-        <translation type="unfinished"></translation>
+        <translation>Vista hex</translation>
     </message>
     <message>
         <source>Image</source>
-        <translation type="unfinished"></translation>
+        <translation>Immagine</translation>
     </message>
     <message>
         <source>Decoded (from table)</source>
-        <translation type="unfinished"></translation>
+        <translation>Decodificato (dalla tabella)</translation>
     </message>
     <message>
         <source>UTF-8 text</source>
-        <translation type="unfinished"></translation>
+        <translation>Testo UTF-8</translation>
     </message>
     <message>
         <source>Latin-1 text</source>
-        <translation type="unfinished"></translation>
+        <translation>Testo Latin-1</translation>
     </message>
     <message>
         <source>JSON (unescaped from a string)</source>
-        <translation type="unfinished"></translation>
+        <translation>JSON (senza escape, da una stringa)</translation>
     </message>
     <message>
         <source>Protobuf (schema-less)</source>
-        <translation type="unfinished"></translation>
+        <translation>Protobuf (senza schema)</translation>
     </message>
     <message>
         <source>FlatBuffers (schema-less)</source>
-        <translation type="unfinished"></translation>
+        <translation>FlatBuffers (senza schema)</translation>
     </message>
     <message>
         <source>Base64 (decode)</source>
-        <translation type="unfinished"></translation>
+        <translation>Base64 (decodifica)</translation>
     </message>
     <message>
         <source>Base64url (decode)</source>
-        <translation type="unfinished"></translation>
+        <translation>Base64url (decodifica)</translation>
     </message>
     <message>
         <source>Hex → Bytes</source>
-        <translation type="unfinished"></translation>
+        <translation>Hex → byte</translation>
     </message>
     <message>
         <source>zlib decompress</source>
-        <translation type="unfinished"></translation>
+        <translation>Decompressione zlib</translation>
     </message>
     <message>
         <source>gzip decompress</source>
-        <translation type="unfinished"></translation>
+        <translation>Decompressione gzip</translation>
     </message>
     <message>
         <source>lzfse decompress</source>
-        <translation type="unfinished"></translation>
+        <translation>Decompressione lzfse</translation>
     </message>
     <message>
         <source>Protobuf (schema: {message})</source>
-        <translation type="unfinished"></translation>
+        <translation>Protobuf (schema: {message})</translation>
     </message>
     <message>
         <source>FlatBuffers (schema: {root_type})</source>
-        <translation type="unfinished"></translation>
+        <translation>FlatBuffers (schema: {root_type})</translation>
     </message>
     <message>
         <source>no bytes</source>
-        <translation type="unfinished"></translation>
+        <translation>nessun byte</translation>
     </message>
     <message>
         <source>not the content of a JSON string: {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>non è il contenuto di una stringa JSON: {reason}</translation>
     </message>
     <message>
         <source>contains no escape sequences</source>
-        <translation type="unfinished"></translation>
+        <translation>non contiene sequenze di escape</translation>
     </message>
     <message>
         <source>the bytes are JSON themselves (see JSON)</source>
-        <translation type="unfinished"></translation>
+        <translation>i byte sono essi stessi JSON (vedi JSON)</translation>
     </message>
     <message>
         <source># Assumption: these bytes are the content of a JSON string. Shown after
 # resolving its escape sequences; the stored bytes hold the escaped form.</source>
-        <translation type="unfinished"></translation>
+        <translation># Ipotesi: questi byte sono il contenuto di una stringa JSON. Mostrati dopo
+# la risoluzione delle sequenze di escape; i byte memorizzati contengono la forma con escape.</translation>
     </message>
     <message>
         <source># {count} whitespace character(s) before/after the escaped text ignored.</source>
-        <translation type="unfinished"></translation>
+        <translation># {count} carattere/i di spaziatura prima/dopo il testo con escape ignorato/i.</translation>
     </message>
     <message>
         <source>{size:,} B after the end of the stream at offset {offset:#x} not decoded</source>
-        <translation type="unfinished"></translation>
+        <translation>{size:,} B dopo la fine del flusso all&apos;offset {offset:#x} non decodificati</translation>
     </message>
     <message>
         <source>no end-of-stream block (bvx$)</source>
-        <translation type="unfinished"></translation>
+        <translation>nessun blocco di fine flusso (bvx$)</translation>
     </message>
     <message>
         <source>[No bytes: {reason}]</source>
-        <translation type="unfinished"></translation>
+        <translation>[Nessun byte: {reason}]</translation>
     </message>
     <message>
         <source>Protobuf schema</source>
-        <translation type="unfinished"></translation>
+        <translation>Schema Protobuf</translation>
     </message>
     <message>
         <source>All files</source>
-        <translation type="unfinished"></translation>
+        <translation>Tutti i file</translation>
     </message>
     <message>
         <source>[schema load failed: {error}]</source>
-        <translation type="unfinished"></translation>
+        <translation>[caricamento dello schema non riuscito: {error}]</translation>
     </message>
     <message>
         <source>FlatBuffers schema</source>
-        <translation type="unfinished"></translation>
+        <translation>Schema FlatBuffers</translation>
     </message>
     <message>
         <source>→ failed: {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>→ non riuscito: {reason}</translation>
     </message>
     <message>
         <source>[step {number}: {step} failed: {reason}]</source>
-        <translation type="unfinished"></translation>
+        <translation>[passo {number}: {step} non riuscito: {reason}]</translation>
     </message>
     <message>
         <source>no image signature Crush recognises</source>
-        <translation type="unfinished"></translation>
+        <translation>nessuna firma di immagine riconosciuta da Crush</translation>
     </message>
     <message>
         <source>schema decode failed: {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>decodifica con schema non riuscita: {error}</translation>
     </message>
     <message>
         <source>[{name}: not recognised: {reason}]</source>
-        <translation type="unfinished"></translation>
+        <translation>[{name}: non riconosciuto: {reason}]</translation>
     </message>
     <message>
         <source>[{name}: not recognised]</source>
-        <translation type="unfinished"></translation>
+        <translation>[{name}: non riconosciuto]</translation>
     </message>
     <message>
         <source>BLOB Inspector ({blob_count:,} B)</source>
-        <translation type="unfinished"></translation>
+        <translation>BLOB Inspector ({blob_count:,} B)</translation>
     </message>
 </context>
 <context>
     <name>ChromiumCacheViewer</name>
     <message>
         <source>Select an entry.</source>
-        <translation type="unfinished"></translation>
+        <translation>Seleziona una voce.</translation>
     </message>
     <message>
         <source>Details</source>
-        <translation type="unfinished"></translation>
+        <translation>Dettagli</translation>
     </message>
     <message>
         <source>Summary</source>
-        <translation type="unfinished"></translation>
+        <translation>Riepilogo</translation>
     </message>
     <message>
         <source>Structure: {file}</source>
-        <translation type="unfinished"></translation>
+        <translation>Struttura: {file}</translation>
     </message>
     <message>
         <source>Headers</source>
-        <translation type="unfinished"></translation>
+        <translation>Intestazioni</translation>
     </message>
     <message>
         <source>Certificates ({count})</source>
-        <translation type="unfinished"></translation>
+        <translation>Certificati ({count})</translation>
     </message>
     <message>
         <source>Body</source>
-        <translation type="unfinished"></translation>
+        <translation>Corpo</translation>
     </message>
     <message>
         <source>Streams</source>
-        <translation type="unfinished"></translation>
+        <translation>Flussi</translation>
     </message>
     <message>
         <source>(status line)</source>
-        <translation type="unfinished"></translation>
+        <translation>(riga di stato)</translation>
     </message>
     <message>
         <source>(request headers)</source>
-        <translation type="unfinished"></translation>
+        <translation>(intestazioni della richiesta)</translation>
     </message>
     <message>
         <source>Name</source>
-        <translation type="unfinished"></translation>
+        <translation>Nome</translation>
     </message>
     <message>
         <source>Value</source>
-        <translation type="unfinished"></translation>
+        <translation>Valore</translation>
     </message>
     <message>
         <source>Certificate {n}</source>
-        <translation type="unfinished"></translation>
+        <translation>Certificato {n}</translation>
     </message>
     <message>
         <source>Open certificate {n} (DER)</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri certificato {n} (DER)</translation>
     </message>
     <message>
         <source>RAW: {size:,} B as stored ({where}).</source>
-        <translation type="unfinished"></translation>
+        <translation>RAW: {size:,} B come memorizzati ({where}).</translation>
     </message>
     <message>
         <source>Derived (partial): {size:,} B, the part of the RAW body that decodes, with {codings} removed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Derivato (parziale): {size:,} B, la parte del corpo RAW che si decodifica, con {codings} rimosso.</translation>
     </message>
     <message>
         <source>Derived: {size:,} B, the RAW body with {codings} removed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Derivato: {size:,} B, il corpo RAW con {codings} rimosso.</translation>
     </message>
     <message>
         <source>The derived body is a candidate (heuristic), see the note below.</source>
-        <translation type="unfinished"></translation>
+        <translation>Il corpo derivato è un candidato (euristico), vedi la nota sotto.</translation>
     </message>
     <message>
         <source>Open RAW body in new tab</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri corpo RAW in una nuova scheda</translation>
     </message>
     <message>
         <source>Open partially decompressed body in new tab</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri corpo parzialmente decompresso in una nuova scheda</translation>
     </message>
     <message>
         <source>Open decompressed body in new tab</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri corpo decompresso in una nuova scheda</translation>
     </message>
     <message>
         <source>{action} (candidate)</source>
-        <translation type="unfinished"></translation>
+        <translation>{action} (candidato)</translation>
     </message>
     <message>
         <source>RAW</source>
-        <translation type="unfinished"></translation>
+        <translation>RAW</translation>
     </message>
     <message>
         <source>Decompressed (derived, partial)</source>
-        <translation type="unfinished"></translation>
+        <translation>Decompresso (derivato, parziale)</translation>
     </message>
     <message>
         <source>Decompressed (derived)</source>
-        <translation type="unfinished"></translation>
+        <translation>Decompresso (derivato)</translation>
     </message>
     <message>
         <source>{title} – candidate</source>
-        <translation type="unfinished"></translation>
+        <translation>{title} – candidato</translation>
     </message>
     <message>
         <source>Sparse ranges ({count})</source>
-        <translation type="unfinished"></translation>
+        <translation>Intervalli sparsi ({count})</translation>
     </message>
     <message>
         <source>Sparse children not in the body ({count})</source>
-        <translation type="unfinished"></translation>
+        <translation>Figli sparsi non presenti nel corpo ({count})</translation>
     </message>
     <message>
         <source>Child entry</source>
-        <translation type="unfinished"></translation>
+        <translation>Voce figlia</translation>
     </message>
     <message>
         <source>Offset in the entry</source>
-        <translation type="unfinished"></translation>
+        <translation>Offset nella voce</translation>
     </message>
     <message>
         <source>Length (B)</source>
-        <translation type="unfinished"></translation>
+        <translation>Lunghezza (B)</translation>
     </message>
     <message>
         <source>Where</source>
-        <translation type="unfinished"></translation>
+        <translation>Dove</translation>
     </message>
     <message>
         <source>Why not in the body</source>
-        <translation type="unfinished"></translation>
+        <translation>Perché non è nel corpo</translation>
     </message>
     <message>
         <source>Stored</source>
-        <translation type="unfinished"></translation>
+        <translation>Memorizzato</translation>
     </message>
     <message>
         <source>yes</source>
-        <translation type="unfinished"></translation>
+        <translation>sì</translation>
     </message>
     <message>
         <source>gap — not stored</source>
-        <translation type="unfinished"></translation>
+        <translation>lacuna — non memorizzato</translation>
     </message>
     <message>
         <source>Stream {index}: {size:,} B ({where})</source>
-        <translation type="unfinished"></translation>
+        <translation>Flusso {index}: {size:,} B ({where})</translation>
     </message>
     <message>
         <source>Open in new tab</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri in una nuova scheda</translation>
     </message>
     <message>
         <source>Stream {index}</source>
-        <translation type="unfinished"></translation>
+        <translation>Flusso {index}</translation>
     </message>
     <message>
         <source>  Show: </source>
-        <translation type="unfinished"></translation>
+        <translation>  Mostra: </translation>
     </message>
     <message>
         <source>All ({count:,})</source>
-        <translation type="unfinished"></translation>
+        <translation>Tutti ({count:,})</translation>
     </message>
     <message>
         <source>  Search: </source>
-        <translation type="unfinished"></translation>
+        <translation>  Cerca: </translation>
     </message>
     <message>
         <source>Filter rows…</source>
-        <translation type="unfinished"></translation>
+        <translation>Filtra righe…</translation>
     </message>
     <message>
         <source>Export CSV…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta CSV…</translation>
     </message>
     <message>
         <source>Reading entry {id} ({size:,} B)…</source>
-        <translation type="unfinished"></translation>
+        <translation>Lettura della voce {id} ({size:,} B)…</translation>
     </message>
     <message>
         <source>The entry&apos;s details couldn&apos;t be read: {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere i dettagli della voce: {error}</translation>
     </message>
     <message>
         <source>Export CSV</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta CSV</translation>
     </message>
     <message>
         <source>Exporting {count:,} rows…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportazione di {count:,} righe…</translation>
     </message>
     <message>
         <source>The CSV file couldn&apos;t be written: {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile scrivere il file CSV: {error}</translation>
     </message>
     <message>
         <source>Overview</source>
-        <translation type="unfinished"></translation>
+        <translation>Panoramica</translation>
     </message>
     <message>
         <source>Entries ({count:,})</source>
-        <translation type="unfinished"></translation>
+        <translation>Voci ({count:,})</translation>
     </message>
     <message>
         <source>Entries (0)</source>
-        <translation type="unfinished"></translation>
+        <translation>Voci (0)</translation>
     </message>
     <message>
         <source>Orphans / Recovered ({count:,})</source>
-        <translation type="unfinished"></translation>
+        <translation>Orfane / Recuperate ({count:,})</translation>
     </message>
     <message>
         <source>Orphans / Recovered (0)</source>
-        <translation type="unfinished"></translation>
+        <translation>Orfane / Recuperate (0)</translation>
     </message>
 </context>
 <context>
     <name>CoreDataView</name>
     <message>
         <source>Back</source>
-        <translation type="unfinished"></translation>
+        <translation>Indietro</translation>
     </message>
     <message>
         <source>Return to the record shown before following a relationship</source>
-        <translation type="unfinished"></translation>
+        <translation>Torna al record mostrato prima di seguire una relazione</translation>
     </message>
     <message>
         <source>Entities (rows)</source>
-        <translation type="unfinished"></translation>
+        <translation>Entità (righe)</translation>
     </message>
     <message>
         <source>Select a record to show its properties and relationships.</source>
-        <translation type="unfinished"></translation>
+        <translation>Seleziona un record per mostrarne proprietà e relazioni.</translation>
     </message>
     <message>
         <source>Record {entity} · table {table} · Z_PK {pk}</source>
-        <translation type="unfinished"></translation>
+        <translation>Record {entity} · tabella {table} · Z_PK {pk}</translation>
     </message>
     <message>
         <source>objects</source>
-        <translation type="unfinished"></translation>
+        <translation>oggetti</translation>
     </message>
     <message>
         <source>order {n}</source>
-        <translation type="unfinished"></translation>
+        <translation>ordine {n}</translation>
     </message>
     <message>
         <source>Select a row to show every key its objects store.</source>
-        <translation type="unfinished"></translation>
+        <translation>Seleziona una riga per mostrare ogni chiave memorizzata dai suoi oggetti.</translation>
     </message>
     <message>
         <source>{class_name} {name} (#{index})</source>
-        <translation type="unfinished"></translation>
+        <translation>{class_name} {name} (#{index})</translation>
     </message>
     <message>
         <source>{class_name} (#{index})</source>
-        <translation type="unfinished"></translation>
+        <translation>{class_name} (#{index})</translation>
     </message>
     <message>
         <source>Filter rows…</source>
-        <translation type="unfinished"></translation>
+        <translation>Filtra righe…</translation>
     </message>
     <message>
         <source>&lt;BLOB {size:,} B&gt; {head} … (preview)</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;BLOB {size:,} B&gt; {head} … (anteprima)</translation>
     </message>
     <message>
         <source>&lt;BLOB {size:,} B&gt; {head} … (preview, double-click for all)</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;BLOB {size:,} B&gt; {head} … (anteprima, doppio clic per tutto)</translation>
     </message>
     <message>
         <source>candidates: {names}</source>
-        <translation type="unfinished"></translation>
+        <translation>candidati: {names}</translation>
     </message>
 </context>
 <context>
     <name>DefineFormatDialog</name>
     <message>
         <source>Define Log Format — Multi-Log Studio</source>
-        <translation type="unfinished"></translation>
+        <translation>Definisci formato di log — Multi-Log Studio</translation>
     </message>
     <message>
         <source>Saved profiles:</source>
-        <translation type="unfinished"></translation>
+        <translation>Profili salvati:</translation>
     </message>
     <message>
         <source>Load</source>
-        <translation type="unfinished"></translation>
+        <translation>Carica</translation>
     </message>
     <message>
         <source>Delete</source>
-        <translation type="unfinished"></translation>
+        <translation>Elimina</translation>
     </message>
     <message>
         <source>e.g. Nginx Access Log</source>
-        <translation type="unfinished"></translation>
+        <translation>es. Nginx Access Log</translation>
     </message>
     <message>
         <source>Profile Name:</source>
-        <translation type="unfinished"></translation>
+        <translation>Nome del profilo:</translation>
     </message>
     <message>
         <source>(?P&lt;timestamp&gt;\S+) (?P&lt;level&gt;\w+) (?P&lt;process&gt;[^:]+): (?P&lt;message&gt;.*)</source>
-        <translation type="unfinished"></translation>
+        <translation>(?P&lt;timestamp&gt;\S+) (?P&lt;level&gt;\w+) (?P&lt;process&gt;[^:]+): (?P&lt;message&gt;.*)</translation>
     </message>
     <message>
         <source>Parse Pattern:</source>
-        <translation type="unfinished"></translation>
+        <translation>Pattern di analisi:</translation>
     </message>
     <message>
         <source>Named groups → columns: &lt;b&gt;timestamp&lt;/b&gt; · &lt;b&gt;level&lt;/b&gt; · &lt;b&gt;process&lt;/b&gt; · &lt;b&gt;pid&lt;/b&gt; · &lt;b&gt;message&lt;/b&gt; — any other group → &lt;i&gt;extra&lt;/i&gt; field.</source>
-        <translation type="unfinished"></translation>
+        <translation>Gruppi con nome → colonne: &lt;b&gt;timestamp&lt;/b&gt; · &lt;b&gt;level&lt;/b&gt; · &lt;b&gt;process&lt;/b&gt; · &lt;b&gt;pid&lt;/b&gt; · &lt;b&gt;message&lt;/b&gt; — qualsiasi altro gruppo → campo &lt;i&gt;extra&lt;/i&gt;.</translation>
     </message>
     <message>
         <source>%Y-%m-%d %H:%M:%S  (empty = auto-detect ISO / epoch)</source>
-        <translation type="unfinished"></translation>
+        <translation>%Y-%m-%d %H:%M:%S  (vuoto = rilevamento automatico ISO / epoch)</translation>
     </message>
     <message>
         <source>Timestamp Format:</source>
-        <translation type="unfinished"></translation>
+        <translation>Formato del timestamp:</translation>
     </message>
     <message>
         <source>^\d{4}-\d{2}-\d{2}  (optional — marks start of multiline events)</source>
-        <translation type="unfinished"></translation>
+        <translation>^\d{4}-\d{2}-\d{2}  (opzionale — indica l&apos;inizio degli eventi multiriga)</translation>
     </message>
     <message>
         <source>Line-Start Regex:</source>
-        <translation type="unfinished"></translation>
+        <translation>Regex di inizio riga:</translation>
     </message>
     <message>
         <source>{&quot;GET&quot;:&quot;INFO&quot;,&quot;POST&quot;:&quot;INFO&quot;,&quot;500&quot;:&quot;ERROR&quot;}  (optional JSON)</source>
-        <translation type="unfinished"></translation>
+        <translation>{&quot;GET&quot;:&quot;INFO&quot;,&quot;POST&quot;:&quot;INFO&quot;,&quot;500&quot;:&quot;ERROR&quot;}  (JSON opzionale)</translation>
     </message>
     <message>
         <source>Level Map:</source>
-        <translation type="unfinished"></translation>
+        <translation>Mappa dei livelli:</translation>
     </message>
     <message>
         <source>Default Level:</source>
-        <translation type="unfinished"></translation>
+        <translation>Livello predefinito:</translation>
     </message>
     <message>
         <source>Live preview (first {PREVIEW_LINES} lines):</source>
-        <translation type="unfinished"></translation>
+        <translation>Anteprima dal vivo (prime {PREVIEW_LINES} righe):</translation>
     </message>
     <message>
         <source>Apply to source:</source>
-        <translation type="unfinished"></translation>
+        <translation>Applica alla sorgente:</translation>
     </message>
     <message>
         <source>Save Profile</source>
-        <translation type="unfinished"></translation>
+        <translation>Salva profilo</translation>
     </message>
     <message>
         <source>Apply</source>
-        <translation type="unfinished"></translation>
+        <translation>Applica</translation>
     </message>
     <message>
         <source>Close</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiudi</translation>
     </message>
     <message>
         <source>— select a saved profile —</source>
-        <translation type="unfinished"></translation>
+        <translation>— seleziona un profilo salvato —</translation>
     </message>
     <message>
         <source>(no preview content)</source>
-        <translation type="unfinished"></translation>
+        <translation>(nessun contenuto di anteprima)</translation>
     </message>
     <message>
         <source>&lt;pre style=&apos;color:#888;&apos;&gt;(enter a parse pattern to see matches)&lt;br&gt;&lt;br&gt;{raw_block}&lt;/pre&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;pre style=&apos;color:#888;&apos;&gt;(inserisci un pattern di analisi per vedere le corrispondenze)&lt;br&gt;&lt;br&gt;{raw_block}&lt;/pre&gt;</translation>
     </message>
     <message>
         <source>Invalid regex: {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>Regex non valida: {error}</translation>
     </message>
 </context>
 <context>
     <name>DiskImageKeyDialog</name>
     <message>
         <source>Incorrect Private Key</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave privata errata</translation>
     </message>
     <message>
         <source>Incorrect Password or Key</source>
-        <translation type="unfinished"></translation>
+        <translation>Password o chiave errata</translation>
     </message>
     <message>
         <source>Encrypted Disk Image</source>
-        <translation type="unfinished"></translation>
+        <translation>Immagine disco cifrata</translation>
     </message>
     <message>
         <source>Choose the private key file (PEM or DER, unencrypted RSA key) of the certificate this image is sealed to:</source>
-        <translation type="unfinished"></translation>
+        <translation>Scegli il file della chiave privata (PEM o DER, chiave RSA non cifrata) del certificato a cui è sigillata questa immagine:</translation>
     </message>
     <message>
         <source>Enter the image&apos;s password, or choose the private key file (PEM or DER, unencrypted RSA key) of a certificate it is sealed to:</source>
-        <translation type="unfinished"></translation>
+        <translation>Inserisci la password dell&apos;immagine, oppure scegli il file della chiave privata (PEM o DER, chiave RSA non cifrata) di un certificato a cui è sigillata:</translation>
     </message>
     <message>
         <source>Password:</source>
-        <translation type="unfinished"></translation>
+        <translation>Password:</translation>
     </message>
     <message>
         <source>Private key file</source>
-        <translation type="unfinished"></translation>
+        <translation>File della chiave privata</translation>
     </message>
     <message>
         <source>Browse…</source>
-        <translation type="unfinished"></translation>
+        <translation>Sfoglia…</translation>
     </message>
     <message>
         <source>Private key:</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave privata:</translation>
     </message>
     <message>
         <source>All files</source>
-        <translation type="unfinished"></translation>
+        <translation>Tutti i file</translation>
     </message>
 </context>
 <context>
     <name>DropOverlay</name>
     <message>
         <source>One file at a time: drop one file of the image; the other parts of a set are found beside it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Un file alla volta: rilascia un solo file dell&apos;immagine; le altre parti di un set vengono trovate accanto a esso.</translation>
     </message>
     <message>
         <source>Only a file opens as a disk image, not a folder. For a sparse bundle, drop any file in it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Solo un file si apre come immagine disco, non una cartella. Per uno sparse bundle, rilascia un qualsiasi file al suo interno.</translation>
     </message>
     <message>
         <source>Open</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri</translation>
     </message>
     <message>
         <source>Files, folders, archives and backups, as Open File… and Open Folder… open them</source>
-        <translation type="unfinished"></translation>
+        <translation>File, cartelle, archivi e backup, come li aprono Apri file… e Apri cartella…</translation>
     </message>
     <message>
         <source>Open as Disk Image</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri come immagine disco</translation>
     </message>
     <message>
         <source>One file: a raw/dd image, an acquisition, an Apple or virtual machine disk, or a flash dump, as Open Disk Image… opens it. The other parts of a set are found beside it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Un file: un&apos;immagine raw/dd, un&apos;acquisizione, un disco Apple o di macchina virtuale, o un dump flash, come lo apre Apri immagine disco…. Le altre parti di un set vengono trovate accanto a esso.</translation>
     </message>
 </context>
 <context>
     <name>ExtractDialog</name>
     <message>
         <source>Choose temp directory</source>
-        <translation type="unfinished"></translation>
+        <translation>Scegli la cartella temporanea</translation>
     </message>
     <message>
         <source>Temp directory unusable</source>
-        <translation type="unfinished"></translation>
+        <translation>Cartella temporanea inutilizzabile</translation>
     </message>
     <message>
         <source>The temp directory {path} cannot be used:
 {exc}
 
 Set another one under Tools → Temp Directory…</source>
-        <translation type="unfinished"></translation>
+        <translation>La cartella temporanea {path} non può essere usata:
+{exc}
+
+Impostane un&apos;altra in Strumenti → Cartella temporanea…</translation>
     </message>
     <message>
         <source>Temp directory</source>
-        <translation type="unfinished"></translation>
+        <translation>Cartella temporanea</translation>
     </message>
     <message>
         <source>Not enough free space in the temp directory
 {location}
 
 Extracting {what} needs {needed}, but only {free} is free.</source>
-        <translation type="unfinished"></translation>
+        <translation>Spazio libero insufficiente nella cartella temporanea
+{location}
+
+L&apos;estrazione di {what} richiede {needed}, ma sono liberi solo {free}.</translation>
     </message>
     <message>
         <source> ({available} available)</source>
-        <translation type="unfinished"></translation>
+        <translation> ({available} disponibili)</translation>
     </message>
     <message>
         <source>The temp directory
@@ -866,561 +879,569 @@ Extracting {what} needs {needed}, but only {free} is free.</source>
 is RAM-backed (tmpfs), so extracting {what} will use about {needed} of memory{available}.
 
 A different directory on disk is safer.</source>
-        <translation type="unfinished"></translation>
+        <translation>La cartella temporanea
+{location}
+risiede in RAM (tmpfs), quindi l&apos;estrazione di {what} userà circa {needed} di memoria{available}.
+
+Una cartella diversa su disco è più sicura.</translation>
     </message>
     <message>
         <source>Continue anyway</source>
-        <translation type="unfinished"></translation>
+        <translation>Continua comunque</translation>
     </message>
     <message>
         <source>Choose directory…</source>
-        <translation type="unfinished"></translation>
+        <translation>Scegli cartella…</translation>
     </message>
     <message>
         <source>Extracting {name}
 {done} of {total}</source>
-        <translation type="unfinished"></translation>
+        <translation>Estrazione di {name}
+{done} di {total}</translation>
     </message>
     <message>
         <source>Extracting {name}</source>
-        <translation type="unfinished"></translation>
+        <translation>Estrazione di {name}</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="unfinished"></translation>
+        <translation>Annulla</translation>
     </message>
 </context>
 <context>
     <name>FilesystemPanel</name>
     <message>
         <source>-hash: is not supported: a file without a computed hash would read as not matching. Nothing is listed.</source>
-        <translation type="unfinished"></translation>
+        <translation>-hash: non è supportato: un file senza hash calcolato risulterebbe come non corrispondente. Non viene elencato nulla.</translation>
     </message>
     <message>
         <source>hash: takes hexadecimal digits (0-9, a-f). Nothing is listed.</source>
-        <translation type="unfinished"></translation>
+        <translation>hash: accetta cifre esadecimali (0-9, a-f). Non viene elencato nulla.</translation>
     </message>
     <message>
         <source>hash: takes at most 64 hexadecimal digits (a SHA-256). Nothing is listed.</source>
-        <translation type="unfinished"></translation>
+        <translation>hash: accetta al massimo 64 cifre esadecimali (uno SHA-256). Non viene elencato nulla.</translation>
     </message>
     <message>
         <source>Matched against computed {algorithm} hashes: {hashed} of {checked} files have one — files without one can&apos;t match.</source>
-        <translation type="unfinished"></translation>
+        <translation>Confrontato con gli hash {algorithm} calcolati: {hashed} file su {checked} ne hanno uno — i file senza hash non possono corrispondere.</translation>
     </message>
     <message>
         <source>Matched against computed hashes (prefix, any algorithm): {hashed} of {checked} files hashed — files without a hash can&apos;t match.</source>
-        <translation type="unfinished"></translation>
+        <translation>Confrontato con gli hash calcolati (prefisso, qualsiasi algoritmo): {hashed} file su {checked} con hash — i file senza hash non possono corrispondere.</translation>
     </message>
     <message>
         <source>Loading folders</source>
-        <translation type="unfinished"></translation>
+        <translation>Caricamento delle cartelle</translation>
     </message>
     <message>
         <source>Type detection</source>
-        <translation type="unfinished"></translation>
+        <translation>Rilevamento del tipo</translation>
     </message>
     <message>
         <source>Indexing types</source>
-        <translation type="unfinished"></translation>
+        <translation>Indicizzazione dei tipi</translation>
     </message>
     <message>
         <source>Name</source>
-        <translation type="unfinished"></translation>
+        <translation>Nome</translation>
     </message>
     <message>
         <source>Size</source>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione</translation>
     </message>
     <message>
         <source>Files</source>
-        <translation type="unfinished"></translation>
+        <translation>File</translation>
     </message>
     <message>
         <source>Total Size</source>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione totale</translation>
     </message>
     <message>
         <source>Type</source>
-        <translation type="unfinished"></translation>
+        <translation>Tipo</translation>
     </message>
     <message>
         <source>Path</source>
-        <translation type="unfinished"></translation>
+        <translation>Percorso</translation>
     </message>
     <message>
         <source>Filter… (name:x  type:x  hash:x)</source>
-        <translation type="unfinished"></translation>
+        <translation>Filtra… (name:x  type:x  hash:x)</translation>
     </message>
     <message>
         <source>Send {selected_entries_count} files to Peach</source>
-        <translation type="unfinished"></translation>
+        <translation>Invia {selected_entries_count} file a Peach</translation>
     </message>
     <message>
         <source>Export {selected_items_count} selected entries to ZIP…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta {selected_items_count} voci selezionate in ZIP…</translation>
     </message>
     <message>
         <source>Compute Hash of {count} selected entries</source>
-        <translation type="unfinished"></translation>
+        <translation>Calcola hash di {count} voci selezionate</translation>
     </message>
     <message>
         <source>Export {selected_entries_count} selected files…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta {selected_entries_count} file selezionati…</translation>
     </message>
     <message>
         <source>Export all {all_entries_count} results…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta tutti i {all_entries_count} risultati…</translation>
     </message>
     <message>
         <source>Export all {all_entries_count} results to ZIP…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta tutti i {all_entries_count} risultati in ZIP…</translation>
     </message>
     <message>
         <source>Open</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri</translation>
     </message>
     <message>
         <source>Open in New Window</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri in una nuova finestra</translation>
     </message>
     <message>
         <source>Open Disk Image in New Window</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri immagine disco in una nuova finestra</translation>
     </message>
     <message>
         <source>Open as</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri come</translation>
     </message>
     <message>
         <source>Hex</source>
-        <translation type="unfinished"></translation>
+        <translation>Hex</translation>
     </message>
     <message>
         <source>Text</source>
-        <translation type="unfinished"></translation>
+        <translation>Testo</translation>
     </message>
     <message>
         <source>Protobuf</source>
-        <translation type="unfinished"></translation>
+        <translation>Protobuf</translation>
     </message>
     <message>
         <source>FlatBuffers</source>
-        <translation type="unfinished"></translation>
+        <translation>FlatBuffers</translation>
     </message>
     <message>
         <source>MMKV</source>
-        <translation type="unfinished"></translation>
+        <translation>MMKV</translation>
     </message>
     <message>
         <source>Realm DB (Encrypted)…</source>
-        <translation type="unfinished"></translation>
+        <translation>Realm DB (cifrato)…</translation>
     </message>
     <message>
         <source>SQLite DB (Encrypted)…</source>
-        <translation type="unfinished"></translation>
+        <translation>SQLite DB (cifrato)…</translation>
     </message>
     <message>
         <source>PDF (Encrypted)…</source>
-        <translation type="unfinished"></translation>
+        <translation>PDF (cifrato)…</translation>
     </message>
     <message>
         <source>MMKV (Encrypted)…</source>
-        <translation type="unfinished"></translation>
+        <translation>MMKV (cifrato)…</translation>
     </message>
     <message>
         <source>Open as Unified Log Archive</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri come Unified Log Archive</translation>
     </message>
     <message>
         <source>Add to Multi-Log Studio as Unified Log Archive</source>
-        <translation type="unfinished"></translation>
+        <translation>Aggiungi a Multi-Log Studio come Unified Log Archive</translation>
     </message>
     <message>
         <source>Export as .logarchive…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta come .logarchive…</translation>
     </message>
     <message>
         <source>Open Logs in Multi-Log Studio</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri log in Multi-Log Studio</translation>
     </message>
     <message>
         <source>Send Logs to Peach…</source>
-        <translation type="unfinished"></translation>
+        <translation>Invia log a Peach…</translation>
     </message>
     <message>
         <source>Send Biome Streams to Peach…</source>
-        <translation type="unfinished"></translation>
+        <translation>Invia flussi Biome a Peach…</translation>
     </message>
     <message>
         <source>Run Analyzer…</source>
-        <translation type="unfinished"></translation>
+        <translation>Run Analyzer…</translation>
     </message>
     <message>
         <source>Open in Multi-Log Studio</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri in Multi-Log Studio</translation>
     </message>
     <message>
         <source>Add to Multi-Log Studio</source>
-        <translation type="unfinished"></translation>
+        <translation>Aggiungi a Multi-Log Studio</translation>
     </message>
     <message>
         <source>Send to Peach</source>
-        <translation type="unfinished"></translation>
+        <translation>Invia a Peach</translation>
     </message>
     <message>
         <source>Open External (Default)</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri esternamente (predefinita)</translation>
     </message>
     <message>
         <source>Open External (Choose App…)</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri esternamente (scegli app…)</translation>
     </message>
     <message>
         <source>Open Containing Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri cartella contenitore</translation>
     </message>
     <message>
         <source>Copy</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia</translation>
     </message>
     <message>
         <source>Copy Path</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia percorso</translation>
     </message>
     <message>
         <source>Copy File Name</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia nome file</translation>
     </message>
     <message>
         <source>Show Format Info</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostra informazioni sul formato</translation>
     </message>
     <message>
         <source>Export…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta…</translation>
     </message>
     <message>
         <source>Export to ZIP…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta in ZIP…</translation>
     </message>
     <message>
         <source>Unlock Volume…</source>
-        <translation type="unfinished"></translation>
+        <translation>Sblocca volume…</translation>
     </message>
     <message>
         <source>Verify Acquisition Hash…</source>
-        <translation type="unfinished"></translation>
+        <translation>Verifica hash dell&apos;acquisizione…</translation>
     </message>
     <message>
         <source>Close Source</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiudi sorgente</translation>
     </message>
     <message>
         <source>Type indexing stopped: {done:,} of {total:,} files</source>
-        <translation type="unfinished"></translation>
+        <translation>Indicizzazione dei tipi interrotta: {done:,} di {total:,} file</translation>
     </message>
     <message>
         <source>Type indexing stopped</source>
-        <translation type="unfinished"></translation>
+        <translation>Indicizzazione dei tipi interrotta</translation>
     </message>
     <message>
         <source>{label} {done:,} / {total:,}</source>
-        <translation type="unfinished"></translation>
+        <translation>{label} {done:,} / {total:,}</translation>
     </message>
     <message>
         <source>Background: {items}</source>
-        <translation type="unfinished"></translation>
+        <translation>In background: {items}</translation>
     </message>
     <message>
         <source>{identifier}
 Folder: {name}</source>
-        <translation type="unfinished"></translation>
+        <translation>{identifier}
+Cartella: {name}</translation>
     </message>
 </context>
 <context>
     <name>FlatBuffersTreeWidget</name>
     <message>
         <source>Field</source>
-        <translation type="unfinished"></translation>
+        <translation>Campo</translation>
     </message>
     <message>
         <source>Value</source>
-        <translation type="unfinished"></translation>
+        <translation>Valore</translation>
     </message>
     <message>
         <source>Type</source>
-        <translation type="unfinished"></translation>
+        <translation>Tipo</translation>
     </message>
     <message>
         <source>Offset</source>
-        <translation type="unfinished"></translation>
+        <translation>Offset</translation>
     </message>
     <message>
         <source>Export FlatBuffers</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta FlatBuffers</translation>
     </message>
     <message>
         <source>Exporting…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportazione…</translation>
     </message>
 </context>
 <context>
     <name>FlatBuffersViewer</name>
     <message>
         <source>{name}: compiled by the bundled {compiler}</source>
-        <translation type="unfinished"></translation>
+        <translation>{name}: compilato dal {compiler} incluso</translation>
     </message>
     <message>
         <source>{name}: binary schema (.bfbs); a .bfbs doesn&apos;t record the flatc version that wrote it</source>
-        <translation type="unfinished"></translation>
+        <translation>{name}: schema binario (.bfbs); un .bfbs non registra la versione di flatc che lo ha scritto</translation>
     </message>
     <message>
         <source>Decoded as {name}</source>
-        <translation type="unfinished"></translation>
+        <translation>Decodificato come {name}</translation>
     </message>
     <message>
         <source>Schema:</source>
-        <translation type="unfinished"></translation>
+        <translation>Schema:</translation>
     </message>
     <message>
         <source>None</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessuno</translation>
     </message>
     <message>
         <source>Load .fbs / .bfbs…</source>
-        <translation type="unfinished"></translation>
+        <translation>Carica .fbs / .bfbs…</translation>
     </message>
     <message>
         <source>Clear</source>
-        <translation type="unfinished"></translation>
+        <translation>Cancella</translation>
     </message>
     <message>
         <source>Root type:</source>
-        <translation type="unfinished"></translation>
+        <translation>Tipo radice:</translation>
     </message>
     <message>
         <source>Decode</source>
-        <translation type="unfinished"></translation>
+        <translation>Decodifica</translation>
     </message>
     <message>
         <source>Show Schema-less Decode</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostra decodifica senza schema</translation>
     </message>
     <message>
         <source>Schema-less decode</source>
-        <translation type="unfinished"></translation>
+        <translation>Decodifica senza schema</translation>
     </message>
     <message>
         <source>Schema cleared</source>
-        <translation type="unfinished"></translation>
+        <translation>Schema rimosso</translation>
     </message>
     <message>
         <source>Load FlatBuffers schema</source>
-        <translation type="unfinished"></translation>
+        <translation>Carica schema FlatBuffers</translation>
     </message>
     <message>
         <source>FlatBuffers schema</source>
-        <translation type="unfinished"></translation>
+        <translation>Schema FlatBuffers</translation>
     </message>
     <message>
         <source>All files</source>
-        <translation type="unfinished"></translation>
+        <translation>Tutti i file</translation>
     </message>
     <message>
         <source>Loading schema…</source>
-        <translation type="unfinished"></translation>
+        <translation>Caricamento dello schema…</translation>
     </message>
     <message>
         <source>Loaded {count} table type(s)</source>
-        <translation type="unfinished"></translation>
+        <translation>Caricati {count} tipi di tabella</translation>
     </message>
     <message>
         <source>Load a schema first</source>
-        <translation type="unfinished"></translation>
+        <translation>Carica prima uno schema</translation>
     </message>
     <message>
         <source>Select a root type</source>
-        <translation type="unfinished"></translation>
+        <translation>Seleziona un tipo radice</translation>
     </message>
     <message>
         <source>Decoding as {name}…</source>
-        <translation type="unfinished"></translation>
+        <translation>Decodifica come {name}…</translation>
     </message>
 </context>
 <context>
     <name>FolderDiscoveryDialog</name>
     <message>
         <source>Found &lt;b&gt;{count}&lt;/b&gt; log file in &lt;b&gt;{folder}&lt;/b&gt;. Select the files to load:</source>
-        <translation type="unfinished"></translation>
+        <translation>Trovato &lt;b&gt;{count}&lt;/b&gt; file di log in &lt;b&gt;{folder}&lt;/b&gt;. Seleziona i file da caricare:</translation>
     </message>
     <message>
         <source>Found &lt;b&gt;{count}&lt;/b&gt; log files in &lt;b&gt;{folder}&lt;/b&gt;. Select the files to load:</source>
-        <translation type="unfinished"></translation>
+        <translation>Trovati &lt;b&gt;{count}&lt;/b&gt; file di log in &lt;b&gt;{folder}&lt;/b&gt;. Seleziona i file da caricare:</translation>
     </message>
     <message>
         <source>Select All</source>
-        <translation type="unfinished"></translation>
+        <translation>Seleziona tutto</translation>
     </message>
     <message>
         <source>Deselect All</source>
-        <translation type="unfinished"></translation>
+        <translation>Deseleziona tutto</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="unfinished"></translation>
+        <translation>Annulla</translation>
     </message>
     <message>
         <source>Load {count} file</source>
-        <translation type="unfinished"></translation>
+        <translation>Carica {count} file</translation>
     </message>
     <message>
         <source>Load {count} files</source>
-        <translation type="unfinished"></translation>
+        <translation>Carica {count} file</translation>
     </message>
 </context>
 <context>
     <name>FormatCategory</name>
     <message>
         <source>archive</source>
-        <translation type="unfinished"></translation>
+        <translation>archivio</translation>
     </message>
     <message>
         <source>configuration</source>
-        <translation type="unfinished"></translation>
+        <translation>configurazione</translation>
     </message>
     <message>
         <source>database</source>
-        <translation type="unfinished"></translation>
+        <translation>database</translation>
     </message>
     <message>
         <source>disk_image</source>
-        <translation type="unfinished"></translation>
+        <translation>immagine disco</translation>
     </message>
     <message>
         <source>document</source>
-        <translation type="unfinished"></translation>
+        <translation>documento</translation>
     </message>
     <message>
         <source>execution</source>
-        <translation type="unfinished"></translation>
+        <translation>esecuzione</translation>
     </message>
     <message>
         <source>filesystem</source>
-        <translation type="unfinished"></translation>
+        <translation>file system</translation>
     </message>
     <message>
         <source>log</source>
-        <translation type="unfinished"></translation>
+        <translation>log</translation>
     </message>
     <message>
         <source>logical_image</source>
-        <translation type="unfinished"></translation>
+        <translation>immagine logica</translation>
     </message>
     <message>
         <source>media</source>
-        <translation type="unfinished"></translation>
+        <translation>multimedia</translation>
     </message>
     <message>
         <source>memory</source>
-        <translation type="unfinished"></translation>
+        <translation>memoria</translation>
     </message>
     <message>
         <source>network</source>
-        <translation type="unfinished"></translation>
+        <translation>rete</translation>
     </message>
     <message>
         <source>serialization</source>
-        <translation type="unfinished"></translation>
+        <translation>serializzazione</translation>
     </message>
     <message>
         <source>uncategorized</source>
-        <translation type="unfinished"></translation>
+        <translation>senza categoria</translation>
     </message>
 </context>
 <context>
     <name>FormatInfoDialog</name>
     <message>
         <source>Format Info</source>
-        <translation type="unfinished"></translation>
+        <translation>Format Info</translation>
     </message>
     <message>
         <source>Format</source>
-        <translation type="unfinished"></translation>
+        <translation>Formato</translation>
     </message>
     <message>
         <source>Short name</source>
-        <translation type="unfinished"></translation>
+        <translation>Nome breve</translation>
     </message>
     <message>
         <source>Category</source>
-        <translation type="unfinished"></translation>
+        <translation>Categoria</translation>
     </message>
     <message>
         <source>Platforms</source>
-        <translation type="unfinished"></translation>
+        <translation>Piattaforme</translation>
     </message>
     <message>
         <source>Supported</source>
-        <translation type="unfinished"></translation>
+        <translation>Supportato</translation>
     </message>
     <message>
         <source>Not yet supported</source>
-        <translation type="unfinished"></translation>
+        <translation>Non ancora supportato</translation>
     </message>
     <message>
         <source>Analysis:</source>
-        <translation type="unfinished"></translation>
+        <translation>Analisi:</translation>
     </message>
     <message>
         <source>Magic bytes:</source>
-        <translation type="unfinished"></translation>
+        <translation>Magic bytes:</translation>
     </message>
     <message>
         <source>Forensic relevance:</source>
-        <translation type="unfinished"></translation>
+        <translation>Rilevanza forense:</translation>
     </message>
     <message>
         <source>Link:</source>
-        <translation type="unfinished"></translation>
+        <translation>Link:</translation>
     </message>
     <message>
         <source>Last reviewed</source>
-        <translation type="unfinished"></translation>
+        <translation>Ultima revisione</translation>
     </message>
     <message>
         <source>Not recorded</source>
-        <translation type="unfinished"></translation>
+        <translation>Non registrato</translation>
     </message>
     <message>
         <source>Not determined</source>
-        <translation type="unfinished"></translation>
+        <translation>Non determinato</translation>
     </message>
     <message>
         <source>The signature bytes don&apos;t single out one format; they match these equally:
 {names}</source>
-        <translation type="unfinished"></translation>
+        <translation>I byte di firma non identificano un solo formato; corrispondono in egual misura a questi:
+{names}</translation>
     </message>
     <message>
         <source>Unknown</source>
-        <translation type="unfinished"></translation>
+        <translation>Sconosciuto</translation>
     </message>
     <message>
         <source>No match found in the format knowledge base.
 The file may be proprietary, encrypted, or not yet catalogued.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessuna corrispondenza trovata nella base di conoscenza dei formati.
+Il file potrebbe essere proprietario, cifrato o non ancora catalogato.</translation>
     </message>
     <message>
         <source>{label}:</source>
-        <translation type="unfinished"></translation>
+        <translation>{label}:</translation>
     </message>
     <message>
         <source>offset unknown</source>
-        <translation type="unfinished"></translation>
+        <translation>offset sconosciuto</translation>
     </message>
     <message>
         <source>offset {offset} (0x{offset_hex})</source>
-        <translation type="unfinished"></translation>
+        <translation>offset {offset} (0x{offset_hex})</translation>
     </message>
 </context>
 <context>
@@ -4442,2692 +4463,2699 @@ The file may be proprietary, encrypted, or not yet catalogued.</source>
     <name>FormatReferenceDialog</name>
     <message>
         <source>Format Reference</source>
-        <translation type="unfinished"></translation>
+        <translation>Format Reference</translation>
     </message>
     <message>
         <source>Search:</source>
-        <translation type="unfinished"></translation>
+        <translation>Cerca:</translation>
     </message>
     <message>
         <source>Filter by name, category, platform…</source>
-        <translation type="unfinished"></translation>
+        <translation>Filtra per nome, categoria, piattaforma…</translation>
     </message>
     <message>
         <source>Name</source>
-        <translation type="unfinished"></translation>
+        <translation>Nome</translation>
     </message>
     <message>
         <source>Category</source>
-        <translation type="unfinished"></translation>
+        <translation>Categoria</translation>
     </message>
     <message>
         <source>Platforms</source>
-        <translation type="unfinished"></translation>
+        <translation>Piattaforme</translation>
     </message>
     <message>
         <source>Parser</source>
-        <translation type="unfinished"></translation>
+        <translation>Parser</translation>
     </message>
     <message>
         <source>Forensic Relevance</source>
-        <translation type="unfinished"></translation>
+        <translation>Rilevanza forense</translation>
     </message>
     <message>
         <source>Online version (latest Crush build)</source>
-        <translation type="unfinished"></translation>
+        <translation>Versione online (ultima build di Crush)</translation>
     </message>
     <message>
         <source>View Details…</source>
-        <translation type="unfinished"></translation>
+        <translation>Visualizza dettagli…</translation>
     </message>
     <message>
         <source>{total} formats</source>
-        <translation type="unfinished"></translation>
+        <translation>{total} formati</translation>
     </message>
     <message>
         <source>{visible} of {total} formats</source>
-        <translation type="unfinished"></translation>
+        <translation>{visible} di {total} formati</translation>
     </message>
 </context>
 <context>
     <name>FreeDataViewer</name>
     <message>
         <source>Inspect Block… ({raw_count} B)</source>
-        <translation type="unfinished"></translation>
+        <translation>Ispeziona blocco… ({raw_count} B)</translation>
     </message>
     <message>
         <source>Freed block at offset {offset:#x} ({size:,} B)</source>
-        <translation type="unfinished"></translation>
+        <translation>Blocco liberato all&apos;offset {offset:#x} ({size:,} B)</translation>
     </message>
     <message>
         <source>the freed block&apos;s bytes</source>
-        <translation type="unfinished"></translation>
+        <translation>i byte del blocco liberato</translation>
     </message>
 </context>
 <context>
     <name>GeneratedView</name>
     <message>
         <source>normal</source>
-        <translation type="unfinished"></translation>
+        <translation>normale</translation>
     </message>
     <message>
         <source>evicted</source>
-        <translation type="unfinished"></translation>
+        <translation>rimosso dalla cache</translation>
     </message>
     <message>
         <source>doomed</source>
-        <translation type="unfinished"></translation>
+        <translation>contrassegnato per l&apos;eliminazione</translation>
     </message>
     <message>
         <source>hash table</source>
-        <translation type="unfinished"></translation>
+        <translation>tabella hash</translation>
     </message>
     <message>
         <source>not stored</source>
-        <translation type="unfinished"></translation>
+        <translation>non memorizzato</translation>
     </message>
     <message>
         <source>matches</source>
-        <translation type="unfinished"></translation>
+        <translation>corrisponde</translation>
     </message>
     <message>
         <source>HTTP cache</source>
-        <translation type="unfinished"></translation>
+        <translation>Cache HTTP</translation>
     </message>
     <message>
         <source>Code Cache</source>
-        <translation type="unfinished"></translation>
+        <translation>Code Cache</translation>
     </message>
     <message>
         <source>Code Cache (data keyed by its SHA-256)</source>
-        <translation type="unfinished"></translation>
+        <translation>Code Cache (dati indicizzati per il loro SHA-256)</translation>
     </message>
     <message>
         <source>CacheStorage</source>
-        <translation type="unfinished"></translation>
+        <translation>CacheStorage</translation>
     </message>
     <message>
         <source>not determined from the key</source>
-        <translation type="unfinished"></translation>
+        <translation>non determinato dalla chiave</translation>
     </message>
     <message>
         <source>HTTP cache or CacheStorage (heuristic: the key is a URL)</source>
-        <translation type="unfinished"></translation>
+        <translation>Cache HTTP o CacheStorage (euristica: la chiave è un URL)</translation>
     </message>
     <message>
         <source>yes (prefix s_)</source>
-        <translation type="unfinished"></translation>
+        <translation>sì (prefisso s_)</translation>
     </message>
     <message>
         <source>yes (prefix cn_)</source>
-        <translation type="unfinished"></translation>
+        <translation>sì (prefisso cn_)</translation>
     </message>
     <message>
         <source>0 (request without credentials)</source>
-        <translation type="unfinished"></translation>
+        <translation>0 (richiesta senza credenziali)</translation>
     </message>
     <message>
         <source>1 (credentials allowed)</source>
-        <translation type="unfinished"></translation>
+        <translation>1 (credenziali consentite)</translation>
     </message>
     <message>
         <source>HTTP cache key (credentials/upload id/…)</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave della cache HTTP (credenziali/ID upload/…)</translation>
     </message>
     <message>
         <source>HTTP cache key before Chromium 95 (upload id/…, no credential part)</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave della cache HTTP prima di Chromium 95 (ID upload/…, senza parte credenziali)</translation>
     </message>
     <message>
         <source>HTTP cache key before Chromium 95, double-keyed (no credential/upload part)</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave della cache HTTP prima di Chromium 95, a doppia chiave (senza parte credenziali/upload)</translation>
     </message>
     <message>
         <source>HTTP cache key before Chromium 95 (the URL alone)</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave della cache HTTP prima di Chromium 95 (solo l&apos;URL)</translation>
     </message>
     <message>
         <source>key grammar: a URL alone in a Blockfile cache (CacheStorage creates Simple caches only)</source>
-        <translation type="unfinished"></translation>
+        <translation>grammatica della chiave: un URL da solo in una cache Blockfile (CacheStorage crea solo cache Simple)</translation>
     </message>
     <message>
         <source>the URL alone (heuristic: two cache kinds write such keys)</source>
-        <translation type="unfinished"></translation>
+        <translation>solo l&apos;URL (euristica: due tipi di cache scrivono chiavi di questo tipo)</translation>
     </message>
     <message>
         <source>before Chromium 95 the HTTP cache keyed a request without upload and without split cache by its URL alone</source>
-        <translation type="unfinished"></translation>
+        <translation>prima di Chromium 95 la cache HTTP indicizzava una richiesta senza upload e senza cache partizionata solo in base al suo URL</translation>
     </message>
     <message>
         <source>CacheStorage keys an entry by its request URL; known for sure only from an index.txt in the parent folder naming the cache&apos;s folder</source>
-        <translation type="unfinished"></translation>
+        <translation>CacheStorage indicizza una voce in base all&apos;URL della sua richiesta; lo si sa con certezza solo da un index.txt nella cartella superiore che nomina la cartella della cache</translation>
     </message>
     <message>
         <source>Code Cache key (_key&lt;URL&gt; \n&lt;context&gt;)</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave della Code Cache (_key&lt;URL&gt; \n&lt;context&gt;)</translation>
     </message>
     <message>
         <source>no Chromium key grammar</source>
-        <translation type="unfinished"></translation>
+        <translation>nessuna grammatica di chiave Chromium</translation>
     </message>
     <message>
         <source>code in stream 0 after the header</source>
-        <translation type="unfinished"></translation>
+        <translation>codice nel flusso 0 dopo l&apos;intestazione</translation>
     </message>
     <message>
         <source>code in stream 1</source>
-        <translation type="unfinished"></translation>
+        <translation>codice nel flusso 1</translation>
     </message>
     <message>
         <source>code in the entry keyed by its SHA-256</source>
-        <translation type="unfinished"></translation>
+        <translation>codice nella voce con chiave il suo SHA-256</translation>
     </message>
     <message>
         <source>the key is a URL alone (heuristic)</source>
-        <translation type="unfinished"></translation>
+        <translation>la chiave è solo un URL (euristica)</translation>
     </message>
     <message>
         <source>key grammar</source>
-        <translation type="unfinished"></translation>
+        <translation>grammatica della chiave</translation>
     </message>
     <message>
         <source>index.txt names this directory</source>
-        <translation type="unfinished"></translation>
+        <translation>index.txt nomina questa cartella</translation>
     </message>
     <message>
         <source>SHA-256 key in a Code Cache directory</source>
-        <translation type="unfinished"></translation>
+        <translation>chiave SHA-256 in una cartella Code Cache</translation>
     </message>
     <message>
         <source>index record without entry file</source>
-        <translation type="unfinished"></translation>
+        <translation>record di indice senza file della voce</translation>
     </message>
     <message>
         <source>Blockfile index</source>
-        <translation type="unfinished"></translation>
+        <translation>Indice Blockfile</translation>
     </message>
     <message>
         <source>sparse child entry (Range_ key)</source>
-        <translation type="unfinished"></translation>
+        <translation>voce figlia sparsa (chiave Range_)</translation>
     </message>
     <message>
         <source>Blockfile block file</source>
-        <translation type="unfinished"></translation>
+        <translation>File di blocchi Blockfile</translation>
     </message>
     <message>
         <source>Blockfile external data file</source>
-        <translation type="unfinished"></translation>
+        <translation>File di dati esterno Blockfile</translation>
     </message>
     <message>
         <source>free block (heuristic)</source>
-        <translation type="unfinished"></translation>
+        <translation>blocco libero (euristica)</translation>
     </message>
     <message>
         <source>index record (entry files not checked)</source>
-        <translation type="unfinished"></translation>
+        <translation>record di indice (file delle voci non verificati)</translation>
     </message>
     <message>
         <source>last-used time (cache type known from the keys)</source>
-        <translation type="unfinished"></translation>
+        <translation>ora dell&apos;ultimo utilizzo (tipo di cache noto dalle chiavi)</translation>
     </message>
     <message>
         <source>trailer prefetch size (CacheStorage, net::APP_CACHE)</source>
-        <translation type="unfinished"></translation>
+        <translation>dimensione del prefetch del trailer (CacheStorage, net::APP_CACHE)</translation>
     </message>
     <message>
         <source>not set (0)</source>
-        <translation type="unfinished"></translation>
+        <translation>non impostato (0)</translation>
     </message>
     <message>
         <source>entry file, streams 0 and 1</source>
-        <translation type="unfinished"></translation>
+        <translation>file della voce, flussi 0 e 1</translation>
     </message>
     <message>
         <source>entry file, stream 2</source>
-        <translation type="unfinished"></translation>
+        <translation>file della voce, flusso 2</translation>
     </message>
     <message>
         <source>sparse data file</source>
-        <translation type="unfinished"></translation>
+        <translation>file di dati sparsi</translation>
     </message>
     <message>
         <source>backend marker (fake index)</source>
-        <translation type="unfinished"></translation>
+        <translation>marcatore del backend (indice fittizio)</translation>
     </message>
     <message>
         <source>index (the-real-index)</source>
-        <translation type="unfinished"></translation>
+        <translation>indice (the-real-index)</translation>
     </message>
     <message>
         <source>Unix timestamp (ms)</source>
-        <translation type="unfinished"></translation>
+        <translation>Timestamp Unix (ms)</translation>
     </message>
     <message>
         <source>Unix timestamp (µs)</source>
-        <translation type="unfinished"></translation>
+        <translation>Timestamp Unix (µs)</translation>
     </message>
     <message>
         <source>Windows FILETIME (100 ns)</source>
-        <translation type="unfinished"></translation>
+        <translation>Windows FILETIME (100 ns)</translation>
     </message>
     <message>
         <source>Unix timestamp (s)</source>
-        <translation type="unfinished"></translation>
+        <translation>Timestamp Unix (s)</translation>
     </message>
     <message>
         <source>Chrome/WebKit timestamp (µs)</source>
-        <translation type="unfinished"></translation>
+        <translation>Timestamp Chrome/WebKit (µs)</translation>
     </message>
     <message>
         <source>Cocoa timestamp</source>
-        <translation type="unfinished"></translation>
+        <translation>Timestamp Cocoa</translation>
     </message>
     <message>
         <source>Unix timestamp (double, s)</source>
-        <translation type="unfinished"></translation>
+        <translation>Timestamp Unix (double, s)</translation>
     </message>
     <message>
         <source>Unix timestamp (uint64, s)</source>
-        <translation type="unfinished"></translation>
+        <translation>Timestamp Unix (uint64, s)</translation>
     </message>
     <message>
         <source>Unix timestamp (uint32, s)</source>
-        <translation type="unfinished"></translation>
+        <translation>Timestamp Unix (uint32, s)</translation>
     </message>
     <message>
         <source>raw bytes</source>
-        <translation type="unfinished"></translation>
+        <translation>byte grezzi</translation>
     </message>
     <message>
         <source>#</source>
-        <translation type="unfinished"></translation>
+        <translation>#</translation>
     </message>
     <message>
         <source>State</source>
-        <translation type="unfinished"></translation>
+        <translation>Stato</translation>
     </message>
     <message>
         <source>Kind</source>
-        <translation type="unfinished"></translation>
+        <translation>Tipo</translation>
     </message>
     <message>
         <source>URL</source>
-        <translation type="unfinished"></translation>
+        <translation>URL</translation>
     </message>
     <message>
         <source>Top-frame site</source>
-        <translation type="unfinished"></translation>
+        <translation>Sito del frame principale</translation>
     </message>
     <message>
         <source>HTTP status</source>
-        <translation type="unfinished"></translation>
+        <translation>Stato HTTP</translation>
     </message>
     <message>
         <source>Content type</source>
-        <translation type="unfinished"></translation>
+        <translation>Content type</translation>
     </message>
     <message>
         <source>Content encoding</source>
-        <translation type="unfinished"></translation>
+        <translation>Content encoding</translation>
     </message>
     <message>
         <source>Body size (B)</source>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione del corpo (B)</translation>
     </message>
     <message>
         <source>Request time (UTC)</source>
-        <translation type="unfinished"></translation>
+        <translation>Ora della richiesta (UTC)</translation>
     </message>
     <message>
         <source>Response time (UTC)</source>
-        <translation type="unfinished"></translation>
+        <translation>Ora della risposta (UTC)</translation>
     </message>
     <message>
         <source>Last used (UTC)</source>
-        <translation type="unfinished"></translation>
+        <translation>Ultimo utilizzo (UTC)</translation>
     </message>
     <message>
         <source>Trailer prefetch size</source>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione del prefetch del trailer</translation>
     </message>
     <message>
         <source>Entry created (UTC)</source>
-        <translation type="unfinished"></translation>
+        <translation>Voce creata (UTC)</translation>
     </message>
     <message>
         <source>Server</source>
-        <translation type="unfinished"></translation>
+        <translation>Server</translation>
     </message>
     <message>
         <source>Protocol</source>
-        <translation type="unfinished"></translation>
+        <translation>Protocollo</translation>
     </message>
     <message>
         <source>Key</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave</translation>
     </message>
     <message>
         <source>Hash</source>
-        <translation type="unfinished"></translation>
+        <translation>Hash</translation>
     </message>
     <message>
         <source>Stored in</source>
-        <translation type="unfinished"></translation>
+        <translation>Memorizzato in</translation>
     </message>
     <message>
         <source>Note</source>
-        <translation type="unfinished"></translation>
+        <translation>Nota</translation>
     </message>
     <message>
         <source>Source</source>
-        <translation type="unfinished"></translation>
+        <translation>Sorgente</translation>
     </message>
     <message>
         <source>Size (B)</source>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione (B)</translation>
     </message>
     <message>
         <source>File</source>
-        <translation type="unfinished"></translation>
+        <translation>File</translation>
     </message>
     <message>
         <source>Offset</source>
-        <translation type="unfinished"></translation>
+        <translation>Offset</translation>
     </message>
     <message>
         <source>Reason / note</source>
-        <translation type="unfinished"></translation>
+        <translation>Motivo / nota</translation>
     </message>
     <message>
         <source>name match</source>
-        <translation type="unfinished"></translation>
+        <translation>corrispondenza di nome</translation>
     </message>
     <message>
         <source>ambiguous</source>
-        <translation type="unfinished"></translation>
+        <translation>ambiguo</translation>
     </message>
     <message>
         <source>no column found</source>
-        <translation type="unfinished"></translation>
+        <translation>nessuna colonna trovata</translation>
     </message>
     <message>
         <source>resolved</source>
-        <translation type="unfinished"></translation>
+        <translation>risolto</translation>
     </message>
     <message>
         <source>unresolved</source>
-        <translation type="unfinished"></translation>
+        <translation>non risolto</translation>
     </message>
     <message>
         <source>to-one column</source>
-        <translation type="unfinished"></translation>
+        <translation>colonna to-one</translation>
     </message>
     <message>
         <source>inverse column</source>
-        <translation type="unfinished"></translation>
+        <translation>colonna inversa</translation>
     </message>
     <message>
         <source>join table</source>
-        <translation type="unfinished"></translation>
+        <translation>tabella di join</translation>
     </message>
     <message>
         <source>destination column</source>
-        <translation type="unfinished"></translation>
+        <translation>colonna di destinazione</translation>
     </message>
     <message>
         <source>attribute</source>
-        <translation type="unfinished"></translation>
+        <translation>attributo</translation>
     </message>
     <message>
         <source>derived attribute</source>
-        <translation type="unfinished"></translation>
+        <translation>attributo derivato</translation>
     </message>
     <message>
         <source>composite attribute</source>
-        <translation type="unfinished"></translation>
+        <translation>attributo composito</translation>
     </message>
     <message>
         <source>relationship</source>
-        <translation type="unfinished"></translation>
+        <translation>relazione</translation>
     </message>
     <message>
         <source>fetched property</source>
-        <translation type="unfinished"></translation>
+        <translation>proprietà recuperata (fetched)</translation>
     </message>
     <message>
         <source>expression</source>
-        <translation type="unfinished"></translation>
+        <translation>espressione</translation>
     </message>
     <message>
         <source>column</source>
-        <translation type="unfinished"></translation>
+        <translation>colonna</translation>
     </message>
     <message>
         <source>insert</source>
-        <translation type="unfinished"></translation>
+        <translation>inserimento</translation>
     </message>
     <message>
         <source>update</source>
-        <translation type="unfinished"></translation>
+        <translation>aggiornamento</translation>
     </message>
     <message>
         <source>delete</source>
-        <translation type="unfinished"></translation>
+        <translation>eliminazione</translation>
     </message>
     <message>
         <source>reference</source>
-        <translation type="unfinished"></translation>
+        <translation>riferimento</translation>
     </message>
     <message>
         <source>unrecognised</source>
-        <translation type="unfinished"></translation>
+        <translation>non riconosciuto</translation>
     </message>
     <message>
         <source>file</source>
-        <translation type="unfinished"></translation>
+        <translation>file</translation>
     </message>
     <message>
         <source>entity</source>
-        <translation type="unfinished"></translation>
+        <translation>entità</translation>
     </message>
     <message>
         <source>exists</source>
-        <translation type="unfinished"></translation>
+        <translation>esiste</translation>
     </message>
     <message>
         <source>no such row</source>
-        <translation type="unfinished"></translation>
+        <translation>riga inesistente</translation>
     </message>
     <message>
         <source>true</source>
-        <translation type="unfinished"></translation>
+        <translation>vero</translation>
     </message>
     <message>
         <source>false</source>
-        <translation type="unfinished"></translation>
+        <translation>falso</translation>
     </message>
     <message>
         <source>unknown</source>
-        <translation type="unfinished"></translation>
+        <translation>sconosciuto</translation>
     </message>
     <message>
         <source>folder</source>
-        <translation type="unfinished"></translation>
+        <translation>cartella</translation>
     </message>
     <message>
         <source>byte pattern</source>
-        <translation type="unfinished"></translation>
+        <translation>pattern di byte</translation>
     </message>
     <message>
         <source>folder name</source>
-        <translation type="unfinished"></translation>
+        <translation>nome della cartella</translation>
     </message>
     <message>
         <source>read as date</source>
-        <translation type="unfinished"></translation>
+        <translation>letto come data</translation>
     </message>
     <message>
         <source>heuristic: {what}</source>
-        <translation type="unfinished"></translation>
+        <translation>euristica: {what}</translation>
     </message>
     <message>
         <source>{value} (heuristic)</source>
-        <translation type="unfinished"></translation>
+        <translation>{value} (euristica)</translation>
     </message>
     <message>
         <source>Row</source>
-        <translation type="unfinished"></translation>
+        <translation>Riga</translation>
     </message>
     <message>
         <source>entity [derived]</source>
-        <translation type="unfinished"></translation>
+        <translation>entità [derivato]</translation>
     </message>
     <message>
         <source>{name} [derived, heuristic]</source>
-        <translation type="unfinished"></translation>
+        <translation>{name} [derivato, euristica]</translation>
     </message>
     <message>
         <source>{name} [derived]</source>
-        <translation type="unfinished"></translation>
+        <translation>{name} [derivato]</translation>
     </message>
     <message>
         <source>{name} [heuristic]</source>
-        <translation type="unfinished"></translation>
+        <translation>{name} [euristica]</translation>
     </message>
     <message>
         <source>Entity</source>
-        <translation type="unfinished"></translation>
+        <translation>Entità</translation>
     </message>
     <message>
         <source>Rows</source>
-        <translation type="unfinished"></translation>
+        <translation>Righe</translation>
     </message>
     <message>
         <source>Z_ENT</source>
-        <translation type="unfinished"></translation>
+        <translation>Z_ENT</translation>
     </message>
     <message>
         <source>Table</source>
-        <translation type="unfinished"></translation>
+        <translation>Tabella</translation>
     </message>
     <message>
         <source>Status</source>
-        <translation type="unfinished"></translation>
+        <translation>Stato</translation>
     </message>
     <message>
         <source>Property</source>
-        <translation type="unfinished"></translation>
+        <translation>Proprietà</translation>
     </message>
     <message>
         <source>Type</source>
-        <translation type="unfinished"></translation>
+        <translation>Tipo</translation>
     </message>
     <message>
         <source>Value</source>
-        <translation type="unfinished"></translation>
+        <translation>Valore</translation>
     </message>
     <message>
         <source>Stored</source>
-        <translation type="unfinished"></translation>
+        <translation>Memorizzato</translation>
     </message>
     <message>
         <source>Column</source>
-        <translation type="unfinished"></translation>
+        <translation>Colonna</translation>
     </message>
     <message>
         <source>Properties</source>
-        <translation type="unfinished"></translation>
+        <translation>Proprietà</translation>
     </message>
     <message>
         <source>Relationships</source>
-        <translation type="unfinished"></translation>
+        <translation>Relazioni</translation>
     </message>
     <message>
         <source>Class</source>
-        <translation type="unfinished"></translation>
+        <translation>Classe</translation>
     </message>
     <message>
         <source>Time (UTC) [derived, heuristic]</source>
-        <translation type="unfinished"></translation>
+        <translation>Ora (UTC) [derivato, euristica]</translation>
     </message>
     <message>
         <source>Time (UTC) [derived]</source>
-        <translation type="unfinished"></translation>
+        <translation>Ora (UTC) [derivato]</translation>
     </message>
     <message>
         <source>Author</source>
-        <translation type="unfinished"></translation>
+        <translation>Autore</translation>
     </message>
     <message>
         <source>Bundle ID</source>
-        <translation type="unfinished"></translation>
+        <translation>Bundle ID</translation>
     </message>
     <message>
         <source>Process</source>
-        <translation type="unfinished"></translation>
+        <translation>Processo</translation>
     </message>
     <message>
         <source>Context</source>
-        <translation type="unfinished"></translation>
+        <translation>Contesto</translation>
     </message>
     <message>
         <source>Change type [derived]</source>
-        <translation type="unfinished"></translation>
+        <translation>Tipo di modifica [derivato]</translation>
     </message>
     <message>
         <source>Entity [derived]</source>
-        <translation type="unfinished"></translation>
+        <translation>Entità [derivato]</translation>
     </message>
     <message>
         <source>Object now [derived]</source>
-        <translation type="unfinished"></translation>
+        <translation>Oggetto attuale [derivato]</translation>
     </message>
     <message>
         <source>ZCOLUMNS set bits [derived, heuristic]</source>
-        <translation type="unfinished"></translation>
+        <translation>Bit impostati in ZCOLUMNS [derivato, euristica]</translation>
     </message>
     <message>
         <source>Tombstones [derived]</source>
-        <translation type="unfinished"></translation>
+        <translation>Tombstone [derivato]</translation>
     </message>
     <message>
         <source>[{slot}] = {value} (unassigned)</source>
-        <translation type="unfinished"></translation>
+        <translation>[{slot}] = {value} (non assegnato)</translation>
     </message>
     <message>
         <source>Superentity</source>
-        <translation type="unfinished"></translation>
+        <translation>Superentità</translation>
     </message>
     <message>
         <source>Root table</source>
-        <translation type="unfinished"></translation>
+        <translation>Tabella radice</translation>
     </message>
     <message>
         <source>Declared in</source>
-        <translation type="unfinished"></translation>
+        <translation>Dichiarato in</translation>
     </message>
     <message>
         <source>Value class</source>
-        <translation type="unfinished"></translation>
+        <translation>Classe del valore</translation>
     </message>
     <message>
         <source>Transformer</source>
-        <translation type="unfinished"></translation>
+        <translation>Transformer</translation>
     </message>
     <message>
         <source>Column candidates</source>
-        <translation type="unfinished"></translation>
+        <translation>Colonne candidate</translation>
     </message>
     <message>
         <source>Declared SQL type</source>
-        <translation type="unfinished"></translation>
+        <translation>Tipo SQL dichiarato</translation>
     </message>
     <message>
         <source>Mapping status</source>
-        <translation type="unfinished"></translation>
+        <translation>Stato della mappatura</translation>
     </message>
     <message>
         <source>Destination</source>
-        <translation type="unfinished"></translation>
+        <translation>Destinazione</translation>
     </message>
     <message>
         <source>Inverse</source>
-        <translation type="unfinished"></translation>
+        <translation>Inversa</translation>
     </message>
     <message>
         <source>Delete rule</source>
-        <translation type="unfinished"></translation>
+        <translation>Regola di eliminazione</translation>
     </message>
     <message>
         <source>Relationship rule</source>
-        <translation type="unfinished"></translation>
+        <translation>Regola della relazione</translation>
     </message>
     <message>
         <source>Rule status</source>
-        <translation type="unfinished"></translation>
+        <translation>Stato della regola</translation>
     </message>
     <message>
         <source>plain</source>
-        <translation type="unfinished"></translation>
+        <translation>semplice</translation>
     </message>
     <message>
         <source>size-prefixed</source>
-        <translation type="unfinished"></translation>
+        <translation>con prefisso di dimensione</translation>
     </message>
     <message>
         <source>root offset</source>
-        <translation type="unfinished"></translation>
+        <translation>offset radice</translation>
     </message>
     <message>
         <source>size prefix</source>
-        <translation type="unfinished"></translation>
+        <translation>prefisso di dimensione</translation>
     </message>
     <message>
         <source>vtable size</source>
-        <translation type="unfinished"></translation>
+        <translation>dimensione vtable</translation>
     </message>
     <message>
         <source>table inline size</source>
-        <translation type="unfinished"></translation>
+        <translation>dimensione inline della tabella</translation>
     </message>
     <message>
         <source>candidate: {width}-byte scalar</source>
-        <translation type="unfinished"></translation>
+        <translation>candidato: scalare da {width} byte</translation>
     </message>
     <message>
         <source>candidate: inline struct ({size} B)</source>
-        <translation type="unfinished"></translation>
+        <translation>candidato: struct inline ({size} B)</translation>
     </message>
     <message>
         <source>candidate: offset → string</source>
-        <translation type="unfinished"></translation>
+        <translation>candidato: offset → stringa</translation>
     </message>
     <message>
         <source>candidate: 64-bit offset → string</source>
-        <translation type="unfinished"></translation>
+        <translation>candidato: offset a 64 bit → stringa</translation>
     </message>
     <message>
         <source>candidate: offset → vector</source>
-        <translation type="unfinished"></translation>
+        <translation>candidato: offset → vettore</translation>
     </message>
     <message>
         <source>candidate: 64-bit offset → vector</source>
-        <translation type="unfinished"></translation>
+        <translation>candidato: offset a 64 bit → vettore</translation>
     </message>
     <message>
         <source>candidate: offset → table</source>
-        <translation type="unfinished"></translation>
+        <translation>candidato: offset → tabella</translation>
     </message>
     <message>
         <source>candidate: offset → vector at {offset}, decoded where first reached (double-click to go there)</source>
-        <translation type="unfinished"></translation>
+        <translation>candidato: offset → vettore a {offset}, decodificato dove raggiunto per la prima volta (doppio clic per andarci)</translation>
     </message>
     <message>
         <source>elements as {width}-byte scalars</source>
-        <translation type="unfinished"></translation>
+        <translation>elementi come scalari da {width} byte</translation>
     </message>
     <message>
         <source>elements as offsets to strings</source>
-        <translation type="unfinished"></translation>
+        <translation>elementi come offset a stringhe</translation>
     </message>
     <message>
         <source>elements as offsets to tables</source>
-        <translation type="unfinished"></translation>
+        <translation>elementi come offset a tabelle</translation>
     </message>
     <message>
         <source>bytes as a nested FlatBuffer</source>
-        <translation type="unfinished"></translation>
+        <translation>byte come FlatBuffer annidato</translation>
     </message>
     <message>
         <source>buffer ({layout})</source>
-        <translation type="unfinished"></translation>
+        <translation>buffer ({layout})</translation>
     </message>
     <message>
         <source>bytes {start}–{end}: file_identifier, if the buffer has one</source>
-        <translation type="unfinished"></translation>
+        <translation>byte {start}–{end}: file_identifier, se il buffer ne ha uno</translation>
     </message>
     <message>
         <source>table</source>
-        <translation type="unfinished"></translation>
+        <translation>tabella</translation>
     </message>
     <message>
         <source>vtable</source>
-        <translation type="unfinished"></translation>
+        <translation>vtable</translation>
     </message>
     <message>
         <source>slot {slot}</source>
-        <translation type="unfinished"></translation>
+        <translation>slot {slot}</translation>
     </message>
     <message>
         <source>field {number}</source>
-        <translation type="unfinished"></translation>
+        <translation>campo {number}</translation>
     </message>
     <message>
         <source>table at {offset}, decoded where first reached (double-click to go there)</source>
-        <translation type="unfinished"></translation>
+        <translation>tabella a {offset}, decodificata dove raggiunta per la prima volta (doppio clic per andarci)</translation>
     </message>
     <message>
         <source>cycle: back to the table at {offset}, which contains it</source>
-        <translation type="unfinished"></translation>
+        <translation>ciclo: ritorno alla tabella a {offset}, che la contiene</translation>
     </message>
     <message>
         <source>unreferenced bytes</source>
-        <translation type="unfinished"></translation>
+        <translation>byte non referenziati</translation>
     </message>
     <message>
         <source>bytes after the size prefix&apos;s end</source>
-        <translation type="unfinished"></translation>
+        <translation>byte dopo la fine del prefisso di dimensione</translation>
     </message>
     <message>
         <source>true (stored byte {byte})</source>
-        <translation type="unfinished"></translation>
+        <translation>true (byte memorizzato {byte})</translation>
     </message>
     <message>
         <source>root table at {offset}</source>
-        <translation type="unfinished"></translation>
+        <translation>tabella radice a {offset}</translation>
     </message>
     <message>
         <source>{{ {stored} of {count} slot(s) stored }}</source>
-        <translation type="unfinished"></translation>
+        <translation>{{ {stored} di {count} slot memorizzati }}</translation>
     </message>
     <message>
         <source>at {offset} (soffset {soffset})</source>
-        <translation type="unfinished"></translation>
+        <translation>a {offset} (soffset {soffset})</translation>
     </message>
     <message>
         <source>0 (not stored)</source>
-        <translation type="unfinished"></translation>
+        <translation>0 (non memorizzato)</translation>
     </message>
     <message>
         <source>{count} × {width} B</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} × {width} B</translation>
     </message>
     <message>
         <source>{count} B</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} B</translation>
     </message>
     <message>
         <source>{count} element(s)</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} elemento/i</translation>
     </message>
     <message>
         <source>{bytes:,} B in {count} range(s)</source>
-        <translation type="unfinished"></translation>
+        <translation>{bytes:,} B in {count} intervallo/i</translation>
     </message>
     <message>
         <source>not valid UTF-8 ({length} B)</source>
-        <translation type="unfinished"></translation>
+        <translation>UTF-8 non valido ({length} B)</translation>
     </message>
     <message>
         <source>empty vector</source>
-        <translation type="unfinished"></translation>
+        <translation>vettore vuoto</translation>
     </message>
     <message>
         <source>table at {offset}</source>
-        <translation type="unfinished"></translation>
+        <translation>tabella a {offset}</translation>
     </message>
     <message>
         <source>not stored (absent, or equal to its default)</source>
-        <translation type="unfinished"></translation>
+        <translation>non memorizzato (assente, o uguale al suo valore predefinito)</translation>
     </message>
     <message>
         <source>{count} candidates (heuristic)</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} candidati (euristica)</translation>
     </message>
     <message>
         <source>{value} (default — not stored)</source>
-        <translation type="unfinished"></translation>
+        <translation>{value} (predefinito — non memorizzato)</translation>
     </message>
     <message>
         <source>[{count} × {type}]</source>
-        <translation type="unfinished"></translation>
+        <translation>[{count} × {type}]</translation>
     </message>
     <message>
         <source>struct {name}</source>
-        <translation type="unfinished"></translation>
+        <translation>struct {name}</translation>
     </message>
     <message>
         <source>[{count} element(s)]</source>
-        <translation type="unfinished"></translation>
+        <translation>[{count} elemento/i]</translation>
     </message>
     <message>
         <source>nested FlatBuffer</source>
-        <translation type="unfinished"></translation>
+        <translation>FlatBuffer annidato</translation>
     </message>
     <message>
         <source>{type} (deprecated)</source>
-        <translation type="unfinished"></translation>
+        <translation>{type} (deprecato)</translation>
     </message>
     <message>
         <source>slot +{offset}, {gap} B to the next</source>
-        <translation type="unfinished"></translation>
+        <translation>slot +{offset}, {gap} B fino al successivo</translation>
     </message>
     <message>
         <source>{width} B</source>
-        <translation type="unfinished"></translation>
+        <translation>{width} B</translation>
     </message>
     <message>
         <source>64-bit length</source>
-        <translation type="unfinished"></translation>
+        <translation>lunghezza a 64 bit</translation>
     </message>
     <message>
         <source>issue</source>
-        <translation type="unfinished"></translation>
+        <translation>problema</translation>
     </message>
     <message>
         <source>Seq</source>
-        <translation type="unfinished"></translation>
+        <translation>Seq</translation>
     </message>
     <message>
         <source>User Key (text)</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave utente (testo)</translation>
     </message>
     <message>
         <source>User Key (hex)</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave utente (hex)</translation>
     </message>
     <message>
         <source>Value (text)</source>
-        <translation type="unfinished"></translation>
+        <translation>Valore (testo)</translation>
     </message>
     <message>
         <source>Value (hex)</source>
-        <translation type="unfinished"></translation>
+        <translation>Valore (hex)</translation>
     </message>
     <message>
         <source>Compressed</source>
-        <translation type="unfinished"></translation>
+        <translation>Compresso</translation>
     </message>
     <message>
         <source>Checksum</source>
-        <translation type="unfinished"></translation>
+        <translation>Checksum</translation>
     </message>
     <message>
         <source>not checked</source>
-        <translation type="unfinished"></translation>
+        <translation>non verificato</translation>
     </message>
     <message>
         <source>doesn&apos;t match</source>
-        <translation type="unfinished"></translation>
+        <translation>non corrisponde</translation>
     </message>
     <message>
         <source>Live</source>
-        <translation type="unfinished"></translation>
+        <translation>Live</translation>
     </message>
     <message>
         <source>Deleted</source>
-        <translation type="unfinished"></translation>
+        <translation>Eliminato</translation>
     </message>
     <message>
         <source>Unknown</source>
-        <translation type="unfinished"></translation>
+        <translation>Sconosciuto</translation>
     </message>
     <message>
         <source>yes</source>
-        <translation type="unfinished"></translation>
+        <translation>sì</translation>
     </message>
     <message>
         <source>no</source>
-        <translation type="unfinished"></translation>
+        <translation>no</translation>
     </message>
     <message>
         <source>Level</source>
-        <translation type="unfinished"></translation>
+        <translation>Livello</translation>
     </message>
     <message>
         <source>Total</source>
-        <translation type="unfinished"></translation>
+        <translation>Totale</translation>
     </message>
     <message>
         <source>Smallest Key (text)</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave minima (testo)</translation>
     </message>
     <message>
         <source>Smallest Key (hex)</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave minima (hex)</translation>
     </message>
     <message>
         <source>Largest Key (text)</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave massima (testo)</translation>
     </message>
     <message>
         <source>Largest Key (hex)</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave massima (hex)</translation>
     </message>
     <message>
         <source>Index</source>
-        <translation type="unfinished"></translation>
+        <translation>Indice</translation>
     </message>
     <message>
         <source>Superseded</source>
-        <translation type="unfinished"></translation>
+        <translation>Sostituito</translation>
     </message>
     <message>
         <source>Removed</source>
-        <translation type="unfinished"></translation>
+        <translation>Rimosso</translation>
     </message>
     <message>
         <source>Timestamp</source>
-        <translation type="unfinished"></translation>
+        <translation>Timestamp</translation>
     </message>
     <message>
         <source>Process / Tag</source>
-        <translation type="unfinished"></translation>
+        <translation>Processo / tag</translation>
     </message>
     <message>
         <source>PID</source>
-        <translation type="unfinished"></translation>
+        <translation>PID</translation>
     </message>
     <message>
         <source>Subsystem</source>
-        <translation type="unfinished"></translation>
+        <translation>Sottosistema</translation>
     </message>
     <message>
         <source>Category</source>
-        <translation type="unfinished"></translation>
+        <translation>Categoria</translation>
     </message>
     <message>
         <source>Message</source>
-        <translation type="unfinished"></translation>
+        <translation>Messaggio</translation>
     </message>
     <message>
         <source>— (not decoded)</source>
-        <translation type="unfinished"></translation>
+        <translation>— (non decodificato)</translation>
     </message>
     <message>
         <source> (no zone)</source>
-        <translation type="unfinished"></translation>
+        <translation> (nessun fuso)</translation>
     </message>
     <message>
         <source>{level} (guessed)</source>
-        <translation type="unfinished"></translation>
+        <translation>{level} (ipotizzato)</translation>
     </message>
     <message>
         <source>candidate: as message</source>
-        <translation type="unfinished"></translation>
+        <translation>candidato: come messaggio</translation>
     </message>
     <message>
         <source>candidate: as string</source>
-        <translation type="unfinished"></translation>
+        <translation>candidato: come stringa</translation>
     </message>
     <message>
         <source>{{ {count} field(s) }}</source>
-        <translation type="unfinished"></translation>
+        <translation>{{ {count} campo/i }}</translation>
     </message>
     <message>
         <source>{count} character(s)</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} carattere/i</translation>
     </message>
     <message>
         <source>string (UTF-8)</source>
-        <translation type="unfinished"></translation>
+        <translation>stringa (UTF-8)</translation>
     </message>
     <message>
         <source>Realm file</source>
-        <translation type="unfinished"></translation>
+        <translation>File Realm</translation>
     </message>
     <message>
         <source>Realm file header</source>
-        <translation type="unfinished"></translation>
+        <translation>Intestazione del file Realm</translation>
     </message>
     <message>
         <source>streaming form footer</source>
-        <translation type="unfinished"></translation>
+        <translation>footer del formato streaming</translation>
     </message>
     <message>
         <source>array (active snapshot)</source>
-        <translation type="unfinished"></translation>
+        <translation>array (snapshot attivo)</translation>
     </message>
     <message>
         <source>array (inactive snapshot only)</source>
-        <translation type="unfinished"></translation>
+        <translation>array (solo snapshot inattivo)</translation>
     </message>
     <message>
         <source>freed block</source>
-        <translation type="unfinished"></translation>
+        <translation>blocco liberato</translation>
     </message>
     <message>
         <source>not reached from either top reference</source>
-        <translation type="unfinished"></translation>
+        <translation>non raggiunto da nessuno dei due riferimenti top</translation>
     </message>
     <message>
         <source>in a freed block</source>
-        <translation type="unfinished"></translation>
+        <translation>in un blocco liberato</translation>
     </message>
     <message>
         <source>in the inactive snapshot&apos;s free list only</source>
-        <translation type="unfinished"></translation>
+        <translation>solo nella free list dello snapshot inattivo</translation>
     </message>
     <message>
         <source>Size</source>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione</translation>
     </message>
     <message>
         <source>Strings / notes</source>
-        <translation type="unfinished"></translation>
+        <translation>Stringhe / note</translation>
     </message>
     <message>
         <source>inactive</source>
-        <translation type="unfinished"></translation>
+        <translation>inattivo</translation>
     </message>
     <message>
         <source>active</source>
-        <translation type="unfinished"></translation>
+        <translation>attivo</translation>
     </message>
     <message>
         <source>both</source>
-        <translation type="unfinished"></translation>
+        <translation>entrambi</translation>
     </message>
     <message>
         <source>raw data</source>
-        <translation type="unfinished"></translation>
+        <translation>dati grezzi</translation>
     </message>
     <message>
         <source>  (+{count} more)</source>
-        <translation type="unfinished"></translation>
+        <translation>  (+{count} altri)</translation>
     </message>
     <message>
         <source>(no printable strings)</source>
-        <translation type="unfinished"></translation>
+        <translation>(nessuna stringa stampabile)</translation>
     </message>
     <message>
         <source>row count estimated (file corruption)</source>
-        <translation type="unfinished"></translation>
+        <translation>numero di righe stimato (file danneggiato)</translation>
     </message>
     <message>
         <source>Summary</source>
-        <translation type="unfinished"></translation>
+        <translation>Riepilogo</translation>
     </message>
     <message>
         <source>Decoded cols</source>
-        <translation type="unfinished"></translation>
+        <translation>Colonne decodificate</translation>
     </message>
     <message>
         <source>Notes</source>
-        <translation type="unfinished"></translation>
+        <translation>Note</translation>
     </message>
     <message>
         <source>Active</source>
-        <translation type="unfinished"></translation>
+        <translation>Attivo</translation>
     </message>
     <message>
         <source>Uncommitted</source>
-        <translation type="unfinished"></translation>
+        <translation>Non confermato</translation>
     </message>
     <message>
         <source>Invalid</source>
-        <translation type="unfinished"></translation>
+        <translation>Non valido</translation>
     </message>
     <message>
         <source>WAL slack</source>
-        <translation type="unfinished"></translation>
+        <translation>Slack WAL</translation>
     </message>
     <message>
         <source>Live cell</source>
-        <translation type="unfinished"></translation>
+        <translation>Cella attiva</translation>
     </message>
     <message>
         <source>Freeblock (deleted)</source>
-        <translation type="unfinished"></translation>
+        <translation>Freeblock (eliminato)</translation>
     </message>
     <message>
         <source>Unallocated slack</source>
-        <translation type="unfinished"></translation>
+        <translation>Slack non allocato</translation>
     </message>
     <message>
         <source>{base} [{suffix}: none decodable]</source>
-        <translation type="unfinished"></translation>
+        <translation>{base} [{suffix}: nessuno decodificabile]</translation>
     </message>
     <message>
         <source>db file</source>
-        <translation type="unfinished"></translation>
+        <translation>file db</translation>
     </message>
     <message>
         <source>-wal file</source>
-        <translation type="unfinished"></translation>
+        <translation>file -wal</translation>
     </message>
     <message>
         <source>-journal file</source>
-        <translation type="unfinished"></translation>
+        <translation>file -journal</translation>
     </message>
     <message>
         <source>table leaf</source>
-        <translation type="unfinished"></translation>
+        <translation>foglia di tabella</translation>
     </message>
     <message>
         <source>table interior</source>
-        <translation type="unfinished"></translation>
+        <translation>interno di tabella</translation>
     </message>
     <message>
         <source>index leaf</source>
-        <translation type="unfinished"></translation>
+        <translation>foglia di indice</translation>
     </message>
     <message>
         <source>index interior</source>
-        <translation type="unfinished"></translation>
+        <translation>interno di indice</translation>
     </message>
     <message>
         <source>overflow</source>
-        <translation type="unfinished"></translation>
+        <translation>overflow</translation>
     </message>
     <message>
         <source>freelist trunk</source>
-        <translation type="unfinished"></translation>
+        <translation>trunk della freelist</translation>
     </message>
     <message>
         <source>freelist leaf</source>
-        <translation type="unfinished"></translation>
+        <translation>foglia della freelist</translation>
     </message>
     <message>
         <source>pointer map</source>
-        <translation type="unfinished"></translation>
+        <translation>pointer map</translation>
     </message>
     <message>
         <source>lock-byte page</source>
-        <translation type="unfinished"></translation>
+        <translation>pagina lock-byte</translation>
     </message>
     <message>
         <source>unattributed page</source>
-        <translation type="unfinished"></translation>
+        <translation>pagina non attribuita</translation>
     </message>
     <message>
         <source>partial page</source>
-        <translation type="unfinished"></translation>
+        <translation>pagina parziale</translation>
     </message>
     <message>
         <source>WAL header</source>
-        <translation type="unfinished"></translation>
+        <translation>Intestazione WAL</translation>
     </message>
     <message>
         <source>WAL frame header</source>
-        <translation type="unfinished"></translation>
+        <translation>Intestazione del frame WAL</translation>
     </message>
     <message>
         <source>after last WAL frame</source>
-        <translation type="unfinished"></translation>
+        <translation>dopo l&apos;ultimo frame WAL</translation>
     </message>
     <message>
         <source>journal header</source>
-        <translation type="unfinished"></translation>
+        <translation>intestazione del journal</translation>
     </message>
     <message>
         <source>journal record page number</source>
-        <translation type="unfinished"></translation>
+        <translation>numero di pagina del record del journal</translation>
     </message>
     <message>
         <source>journal record checksum</source>
-        <translation type="unfinished"></translation>
+        <translation>checksum del record del journal</translation>
     </message>
     <message>
         <source>after last journal record</source>
-        <translation type="unfinished"></translation>
+        <translation>dopo l&apos;ultimo record del journal</translation>
     </message>
     <message>
         <source>no structure read</source>
-        <translation type="unfinished"></translation>
+        <translation>nessuna struttura letta</translation>
     </message>
     <message>
         <source>database header</source>
-        <translation type="unfinished"></translation>
+        <translation>intestazione del database</translation>
     </message>
     <message>
         <source>page header</source>
-        <translation type="unfinished"></translation>
+        <translation>intestazione di pagina</translation>
     </message>
     <message>
         <source>cell pointer array</source>
-        <translation type="unfinished"></translation>
+        <translation>array dei puntatori alle celle</translation>
     </message>
     <message>
         <source>unallocated</source>
-        <translation type="unfinished"></translation>
+        <translation>non allocato</translation>
     </message>
     <message>
         <source>freeblock</source>
-        <translation type="unfinished"></translation>
+        <translation>freeblock</translation>
     </message>
     <message>
         <source>cell content area</source>
-        <translation type="unfinished"></translation>
+        <translation>area del contenuto delle celle</translation>
     </message>
     <message>
         <source>reserved bytes</source>
-        <translation type="unfinished"></translation>
+        <translation>byte riservati</translation>
     </message>
     <message>
         <source>page body (header values inconsistent)</source>
-        <translation type="unfinished"></translation>
+        <translation>corpo della pagina (valori dell&apos;intestazione incoerenti)</translation>
     </message>
     <message>
         <source>WAL frame {frame:,} ({status})</source>
-        <translation type="unfinished"></translation>
+        <translation>Frame WAL {frame:,} ({status})</translation>
     </message>
     <message>
         <source>journal record {segment}/{record}</source>
-        <translation type="unfinished"></translation>
+        <translation>record del journal {segment}/{record}</translation>
     </message>
     <message>
         <source>{kind} (type byte only)</source>
-        <translation type="unfinished"></translation>
+        <translation>{kind} (solo byte di tipo)</translation>
     </message>
     <message>
         <source>Offset (B)</source>
-        <translation type="unfinished"></translation>
+        <translation>Offset (B)</translation>
     </message>
     <message>
         <source>Length (B)</source>
-        <translation type="unfinished"></translation>
+        <translation>Lunghezza (B)</translation>
     </message>
     <message>
         <source>Encoding</source>
-        <translation type="unfinished"></translation>
+        <translation>Codifica</translation>
     </message>
     <message>
         <source>Page</source>
-        <translation type="unfinished"></translation>
+        <translation>Pagina</translation>
     </message>
     <message>
         <source>Region</source>
-        <translation type="unfinished"></translation>
+        <translation>Regione</translation>
     </message>
     <message>
         <source>db_path is None</source>
-        <translation type="unfinished"></translation>
+        <translation>db_path è None</translation>
     </message>
     <message>
         <source>WAL file not found at temp path (parser: {diag})</source>
-        <translation type="unfinished"></translation>
+        <translation>File WAL non trovato nel percorso temporaneo (parser: {diag})</translation>
     </message>
     <message>
         <source>WAL file not found at temp path</source>
-        <translation type="unfinished"></translation>
+        <translation>File WAL non trovato nel percorso temporaneo</translation>
     </message>
     <message>
         <source>WAL too small ({size} B) — parser: {diag}</source>
-        <translation type="unfinished"></translation>
+        <translation>WAL troppo piccolo ({size} B) — parser: {diag}</translation>
     </message>
     <message>
         <source>WAL too small ({size} B)</source>
-        <translation type="unfinished"></translation>
+        <translation>WAL troppo piccolo ({size} B)</translation>
     </message>
     <message>
         <source>read error: {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>errore di lettura: {error}</translation>
     </message>
     <message>
         <source>invalid magic 0x{magic:08x}</source>
-        <translation type="unfinished"></translation>
+        <translation>magic non valido 0x{magic:08x}</translation>
     </message>
     <message>
         <source>WAL ok (size={size} B, magic=0x{magic:08x}) — frames list empty</source>
-        <translation type="unfinished"></translation>
+        <translation>WAL ok (dimensione={size} B, magic=0x{magic:08x}) — elenco dei frame vuoto</translation>
     </message>
     <message>
         <source>Application ID</source>
-        <translation type="unfinished"></translation>
+        <translation>Application ID</translation>
     </message>
     <message>
         <source>32-bit magic number identifying the application that created this database</source>
-        <translation type="unfinished"></translation>
+        <translation>Magic number a 32 bit che identifica l&apos;applicazione che ha creato questo database</translation>
     </message>
     <message>
         <source>User version</source>
-        <translation type="unfinished"></translation>
+        <translation>User version</translation>
     </message>
     <message>
         <source>Application-defined schema version number</source>
-        <translation type="unfinished"></translation>
+        <translation>Numero di versione dello schema definito dall&apos;applicazione</translation>
     </message>
     <message>
         <source>Schema version</source>
-        <translation type="unfinished"></translation>
+        <translation>Versione dello schema</translation>
     </message>
     <message>
         <source>Internal counter incremented on every schema change</source>
-        <translation type="unfinished"></translation>
+        <translation>Contatore interno incrementato a ogni modifica dello schema</translation>
     </message>
     <message>
         <source>Text encoding for all string data in this database</source>
-        <translation type="unfinished"></translation>
+        <translation>Codifica del testo per tutti i dati stringa in questo database</translation>
     </message>
     <message>
         <source>Page size (B)</source>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione della pagina (B)</translation>
     </message>
     <message>
         <source>Size of each B-tree page; fixed at database creation time</source>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione di ogni pagina B-tree; fissata al momento della creazione del database</translation>
     </message>
     <message>
         <source>Page count</source>
-        <translation type="unfinished"></translation>
+        <translation>Numero di pagine</translation>
     </message>
     <message>
         <source>Total allocated pages; multiply by page_size to get expected file size</source>
-        <translation type="unfinished"></translation>
+        <translation>Totale delle pagine allocate; moltiplica per page_size per ottenere la dimensione attesa del file</translation>
     </message>
     <message>
         <source>Free pages</source>
-        <translation type="unfinished"></translation>
+        <translation>Pagine libere</translation>
     </message>
     <message>
         <source>Unallocated pages that may contain deleted data — forensically significant. See the &apos;Freelist Recovery&apos; tab to carve any leftover rows</source>
-        <translation type="unfinished"></translation>
+        <translation>Pagine non allocate che possono contenere dati eliminati — rilevanti a fini forensi. Vedi la scheda &apos;Recupero freelist&apos; per il carving delle righe residue</translation>
     </message>
     <message>
         <source>Journal mode</source>
-        <translation type="unfinished"></translation>
+        <translation>Modalità journal</translation>
     </message>
     <message>
         <source>Rollback journal strategy (delete / wal / truncate / persist / memory / off). Only the WAL/non-WAL distinction is stored in the file header — that part is reliable; any other value is this connection&apos;s default, not necessarily what was active historically (though the specific non-WAL sub-mode has no effect on recoverable data, only on journal file cleanup)</source>
-        <translation type="unfinished"></translation>
+        <translation>Strategia del rollback journal (delete / wal / truncate / persist / memory / off). Solo la distinzione WAL/non-WAL è memorizzata nell&apos;intestazione del file — quella parte è affidabile; qualsiasi altro valore è il predefinito di questa connessione, non necessariamente quello attivo in passato (anche se la specifica sotto-modalità non-WAL non ha effetto sui dati recuperabili, solo sulla pulizia del file di journal)</translation>
     </message>
     <message>
         <source>Auto vacuum</source>
-        <translation type="unfinished"></translation>
+        <translation>Auto vacuum</translation>
     </message>
     <message>
         <source>Automatic reclamation of free pages after DELETE</source>
-        <translation type="unfinished"></translation>
+        <translation>Recupero automatico delle pagine libere dopo DELETE</translation>
     </message>
     <message>
         <source>Summary (generated)</source>
-        <translation type="unfinished"></translation>
+        <translation>Riepilogo (generato)</translation>
     </message>
     <message>
         <source>DB Structure (generated)</source>
-        <translation type="unfinished"></translation>
+        <translation>Struttura DB (generato)</translation>
     </message>
     <message>
         <source>File Structure (generated)</source>
-        <translation type="unfinished"></translation>
+        <translation>Struttura del file (generato)</translation>
     </message>
     <message>
         <source>DB Info (generated)</source>
-        <translation type="unfinished"></translation>
+        <translation>Info DB (generato)</translation>
     </message>
     <message>
         <source>WAL Frames (generated)</source>
-        <translation type="unfinished"></translation>
+        <translation>Frame WAL (generato)</translation>
     </message>
     <message>
         <source>Rollback Journal (generated)</source>
-        <translation type="unfinished"></translation>
+        <translation>Rollback journal (generato)</translation>
     </message>
     <message>
         <source>Freelist Recovery (generated)</source>
-        <translation type="unfinished"></translation>
+        <translation>Recupero freelist (generato)</translation>
     </message>
     <message>
         <source>Freeblocks (generated)</source>
-        <translation type="unfinished"></translation>
+        <translation>Freeblock (generato)</translation>
     </message>
     <message>
         <source>Unallocated Space (generated)</source>
-        <translation type="unfinished"></translation>
+        <translation>Spazio non allocato (generato)</translation>
     </message>
     <message>
         <source>Strings (generated)</source>
-        <translation type="unfinished"></translation>
+        <translation>Stringhe (generato)</translation>
     </message>
     <message>
         <source>Core Data Entities (generated)</source>
-        <translation type="unfinished"></translation>
+        <translation>Entità Core Data (generato)</translation>
     </message>
     <message>
         <source>Core Data Store (generated)</source>
-        <translation type="unfinished"></translation>
+        <translation>Store Core Data (generato)</translation>
     </message>
     <message>
         <source>Core Data Model (generated)</source>
-        <translation type="unfinished"></translation>
+        <translation>Modello Core Data (generato)</translation>
     </message>
     <message>
         <source>Core Data History (generated)</source>
-        <translation type="unfinished"></translation>
+        <translation>Cronologia Core Data (generato)</translation>
     </message>
     <message>
         <source>Core Data Keys (generated)</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiavi Core Data (generato)</translation>
     </message>
     <message>
         <source>Core Data External Data (generated)</source>
-        <translation type="unfinished"></translation>
+        <translation>Dati esterni Core Data (generato)</translation>
     </message>
     <message>
         <source>Structure</source>
-        <translation type="unfinished"></translation>
+        <translation>Struttura</translation>
     </message>
     <message>
         <source>WAL Source</source>
-        <translation type="unfinished"></translation>
+        <translation>Sorgente WAL</translation>
     </message>
     <message>
         <source>Journal Source</source>
-        <translation type="unfinished"></translation>
+        <translation>Sorgente journal</translation>
     </message>
     <message>
         <source>added</source>
-        <translation type="unfinished"></translation>
+        <translation>aggiunto</translation>
     </message>
     <message>
         <source>WAL {status} (frame {frame})</source>
-        <translation type="unfinished"></translation>
+        <translation>WAL {status} (frame {frame})</translation>
     </message>
     <message>
         <source>As found (pre-rollback)</source>
-        <translation type="unfinished"></translation>
+        <translation>Come trovato (pre-rollback)</translation>
     </message>
     <message>
         <source>deleted</source>
-        <translation type="unfinished"></translation>
+        <translation>eliminato</translation>
     </message>
     <message>
         <source>prev version</source>
-        <translation type="unfinished"></translation>
+        <translation>versione prec.</translation>
     </message>
     <message>
         <source>Name (generated)</source>
-        <translation type="unfinished"></translation>
+        <translation>Nome (generato)</translation>
     </message>
     <message>
         <source>{count:,} row</source>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} riga</translation>
     </message>
     <message>
         <source>{count:,} rows</source>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} righe</translation>
     </message>
     <message>
         <source>Info</source>
-        <translation type="unfinished"></translation>
+        <translation>Info</translation>
     </message>
     <message>
         <source>(expression)</source>
-        <translation type="unfinished"></translation>
+        <translation>(espressione)</translation>
     </message>
     <message>
         <source>Frame</source>
-        <translation type="unfinished"></translation>
+        <translation>Frame</translation>
     </message>
     <message>
         <source>Transaction</source>
-        <translation type="unfinished"></translation>
+        <translation>Transazione</translation>
     </message>
     <message>
         <source>RowID</source>
-        <translation type="unfinished"></translation>
+        <translation>RowID</translation>
     </message>
     <message>
         <source>Content</source>
-        <translation type="unfinished"></translation>
+        <translation>Contenuto</translation>
     </message>
     <message>
         <source>No WAL file found or format not recognised — {diag}</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessun file WAL trovato o formato non riconosciuto — {diag}</translation>
     </message>
     <message>
         <source>(not a leaf page)</source>
-        <translation type="unfinished"></translation>
+        <translation>(non è una pagina foglia)</translation>
     </message>
     <message>
         <source>(empty leaf page)</source>
-        <translation type="unfinished"></translation>
+        <translation>(pagina foglia vuota)</translation>
     </message>
     <message>
         <source>Segment</source>
-        <translation type="unfinished"></translation>
+        <translation>Segmento</translation>
     </message>
     <message>
         <source>Record</source>
-        <translation type="unfinished"></translation>
+        <translation>Record</translation>
     </message>
     <message>
         <source>No -journal companion found or it could not be read</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessun file -journal associato trovato, oppure non è stato possibile leggerlo</translation>
     </message>
     <message>
         <source>Journal present but not a valid rollback journal -- {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>Journal presente ma non è un rollback journal valido -- {error}</translation>
     </message>
     <message>
         <source>(all zero — {size} B)</source>
-        <translation type="unfinished"></translation>
+        <translation>(tutto a zero — {size} B)</translation>
     </message>
     <message>
         <source>valid</source>
-        <translation type="unfinished"></translation>
+        <translation>valido</translation>
     </message>
     <message>
         <source>MISMATCH</source>
-        <translation type="unfinished"></translation>
+        <translation>MISMATCH</translation>
     </message>
     <message>
         <source>Database file or page size unavailable</source>
-        <translation type="unfinished"></translation>
+        <translation>File di database o dimensione della pagina non disponibile</translation>
     </message>
     <message>
         <source>No freelist pages found</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessuna pagina della freelist trovata</translation>
     </message>
     <message>
         <source>Match</source>
-        <translation type="unfinished"></translation>
+        <translation>Corrispondenza</translation>
     </message>
     <message>
         <source>Candidate Tables</source>
-        <translation type="unfinished"></translation>
+        <translation>Tabelle candidate</translation>
     </message>
     <message>
         <source>col{index}</source>
-        <translation type="unfinished"></translation>
+        <translation>col{index}</translation>
     </message>
     <message>
         <source>✓ types match</source>
-        <translation type="unfinished"></translation>
+        <translation>✓ i tipi corrispondono</translation>
     </message>
     <message>
         <source>count only</source>
-        <translation type="unfinished"></translation>
+        <translation>solo conteggio</translation>
     </message>
     <message>
         <source>No freeblocks found</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessun freeblock trovato</translation>
     </message>
     <message>
         <source>Data</source>
-        <translation type="unfinished"></translation>
+        <translation>Dati</translation>
     </message>
     <message>
         <source>Freelist</source>
-        <translation type="unfinished"></translation>
+        <translation>Freelist</translation>
     </message>
     <message>
         <source>No non-empty unallocated space found</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessuno spazio non allocato non vuoto trovato</translation>
     </message>
     <message>
         <source>Database file unavailable</source>
-        <translation type="unfinished"></translation>
+        <translation>File di database non disponibile</translation>
     </message>
     <message>
         <source>No strings of at least {count} characters found</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessuna stringa di almeno {count} caratteri trovata</translation>
     </message>
     <message>
         <source>No file could be read -- nothing was searched</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessun file è stato letto -- non è stata eseguita alcuna ricerca</translation>
     </message>
     <message>
         <source>database file unavailable</source>
-        <translation type="unfinished"></translation>
+        <translation>file di database non disponibile</translation>
     </message>
     <message>
         <source>page size unavailable</source>
-        <translation type="unfinished"></translation>
+        <translation>dimensione pagina non disponibile</translation>
     </message>
     <message>
         <source>structure parse failed: {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>analisi della struttura non riuscita: {error}</translation>
     </message>
     <message>
         <source>Loading…</source>
-        <translation type="unfinished"></translation>
+        <translation>Caricamento…</translation>
     </message>
     <message>
         <source>Error</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore</translation>
     </message>
     <message>
         <source>Item</source>
-        <translation type="unfinished"></translation>
+        <translation>Elemento</translation>
     </message>
     <message>
         <source>Detected by</source>
-        <translation type="unfinished"></translation>
+        <translation>Rilevato da</translation>
     </message>
     <message>
         <source>Model</source>
-        <translation type="unfinished"></translation>
+        <translation>Modello</translation>
     </message>
     <message>
         <source>Persistent history</source>
-        <translation type="unfinished"></translation>
+        <translation>Cronologia persistente</translation>
     </message>
     <message>
         <source>External data folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Cartella dati esterni</translation>
     </message>
     <message>
         <source>Missing keys below MAX(Z_PK)</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiavi mancanti sotto MAX(Z_PK)</translation>
     </message>
     <message>
         <source>Missing key values</source>
-        <translation type="unfinished"></translation>
+        <translation>Valori di chiave mancanti</translation>
     </message>
     <message>
         <source>Z_MAX − MAX(Z_PK)</source>
-        <translation type="unfinished"></translation>
+        <translation>Z_MAX − MAX(Z_PK)</translation>
     </message>
     <message>
         <source>UUID / file</source>
-        <translation type="unfinished"></translation>
+        <translation>UUID / file</translation>
     </message>
     <message>
         <source>Model flag</source>
-        <translation type="unfinished"></translation>
+        <translation>Flag del modello</translation>
     </message>
     <message>
         <source>Recognised by</source>
-        <translation type="unfinished"></translation>
+        <translation>Riconosciuto da</translation>
     </message>
     <message>
         <source>Raw</source>
-        <translation type="unfinished"></translation>
+        <translation>Grezzo</translation>
     </message>
     <message>
         <source>File status</source>
-        <translation type="unfinished"></translation>
+        <translation>Stato del file</translation>
     </message>
     <message>
         <source>Path</source>
-        <translation type="unfinished"></translation>
+        <translation>Percorso</translation>
     </message>
     <message>
         <source>Content (by its bytes)</source>
-        <translation type="unfinished"></translation>
+        <translation>Contenuto (in base ai byte)</translation>
     </message>
     <message>
         <source>Setting (generated)</source>
-        <translation type="unfinished"></translation>
+        <translation>Impostazione (generata)</translation>
     </message>
     <message>
         <source>Description</source>
-        <translation type="unfinished"></translation>
+        <translation>Descrizione</translation>
     </message>
     <message>
         <source>WAL file size (B)</source>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione file WAL (B)</translation>
     </message>
     <message>
         <source>Size of the -wal companion file on disk</source>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione su disco del file associato -wal</translation>
     </message>
     <message>
         <source>WAL total frames</source>
-        <translation type="unfinished"></translation>
+        <translation>Frame WAL totali</translation>
     </message>
     <message>
         <source>Total frames found in WAL file</source>
-        <translation type="unfinished"></translation>
+        <translation>Frame totali trovati nel file WAL</translation>
     </message>
     <message>
         <source>WAL active frames</source>
-        <translation type="unfinished"></translation>
+        <translation>Frame WAL attivi</translation>
     </message>
     <message>
         <source>Frames currently read by SQLite (newest per page)</source>
-        <translation type="unfinished"></translation>
+        <translation>Frame attualmente letti da SQLite (il più recente per pagina)</translation>
     </message>
     <message>
         <source>WAL superseded frames</source>
-        <translation type="unfinished"></translation>
+        <translation>Frame WAL sostituiti</translation>
     </message>
     <message>
         <source>Older versions of pages — may contain overwritten or deleted data</source>
-        <translation type="unfinished"></translation>
+        <translation>Versioni precedenti delle pagine — possono contenere dati sovrascritti o eliminati</translation>
     </message>
     <message>
         <source>WAL uncommitted frames</source>
-        <translation type="unfinished"></translation>
+        <translation>Frame WAL non confermati</translation>
     </message>
     <message>
         <source>Frames beyond the last commit marker — captured mid-transaction</source>
-        <translation type="unfinished"></translation>
+        <translation>Frame oltre l&apos;ultimo marcatore di commit — acquisiti a metà transazione</translation>
     </message>
     <message>
         <source>WAL invalid frames</source>
-        <translation type="unfinished"></translation>
+        <translation>Frame WAL non validi</translation>
     </message>
     <message>
         <source>Salt-valid frames outside the log SQLite reads — the frame&apos;s own checksum or an earlier frame&apos;s checksum or salts do not match, or the WAL header is not valid (checksum or page size). A transaction still open when the file was captured also leaves this: SQLite rewrites its frames in place and updates the checksums only at commit</source>
-        <translation type="unfinished"></translation>
+        <translation>Frame con salt valido al di fuori del log letto da SQLite — il checksum del frame stesso o il checksum o i salt di un frame precedente non corrispondono, oppure l&apos;intestazione WAL non è valida (checksum o dimensione pagina). Lo stesso effetto lo lascia anche una transazione ancora aperta al momento dell&apos;acquisizione del file: SQLite riscrive i suoi frame sul posto e aggiorna i checksum solo al commit</translation>
     </message>
     <message>
         <source>WAL slack frames</source>
-        <translation type="unfinished"></translation>
+        <translation>Frame WAL residui (slack)</translation>
     </message>
     <message>
         <source>Salt-mismatch frames from a previous WAL cycle — reused WAL space</source>
-        <translation type="unfinished"></translation>
+        <translation>Frame con salt non corrispondente da un ciclo WAL precedente — spazio WAL riutilizzato</translation>
     </message>
     <message>
         <source>WAL log end</source>
-        <translation type="unfinished"></translation>
+        <translation>Fine del log WAL</translation>
     </message>
     <message>
         <source>Where the log SQLite reads ends; frames from there on are not part of the current database state</source>
-        <translation type="unfinished"></translation>
+        <translation>Punto in cui termina il log letto da SQLite; i frame da lì in poi non fanno parte dello stato attuale del database</translation>
     </message>
     <message>
         <source>Journal file size (B)</source>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione file journal (B)</translation>
     </message>
     <message>
         <source>Size of the -journal companion file on disk</source>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione su disco del file associato -journal</translation>
     </message>
     <message>
         <source>Journal segments</source>
-        <translation type="unfinished"></translation>
+        <translation>Segmenti del journal</translation>
     </message>
     <message>
         <source>Header+records groups (SQLite starts a new one on each mid-transaction sync)</source>
-        <translation type="unfinished"></translation>
+        <translation>Gruppi intestazione+record (SQLite ne avvia uno nuovo a ogni sync a metà transazione)</translation>
     </message>
     <message>
         <source>Journal page records</source>
-        <translation type="unfinished"></translation>
+        <translation>Record di pagina del journal</translation>
     </message>
     <message>
         <source>Pre-transaction page images captured in this journal</source>
-        <translation type="unfinished"></translation>
+        <translation>Immagini delle pagine precedenti alla transazione acquisite in questo journal</translation>
     </message>
     <message>
         <source>Every segment&apos;s header and page checksum validated — the table grid, SQL bar, and PRAGMAs above already reflect the post-rollback state</source>
-        <translation type="unfinished"></translation>
+        <translation>Intestazione e checksum di pagina di ogni segmento convalidati — la griglia della tabella, la barra SQL e i PRAGMA sopra riflettono già lo stato successivo al rollback</translation>
     </message>
     <message>
         <source>One or more page checksums did not validate — see the &apos;Rollback Journal&apos; tab for the raw, unmerged record inventory</source>
-        <translation type="unfinished"></translation>
+        <translation>Uno o più checksum di pagina non sono stati convalidati — vedi la scheda &apos;Rollback Journal&apos; per l&apos;inventario grezzo dei record non uniti</translation>
     </message>
     <message>
         <source>Journal merged into current view</source>
-        <translation type="unfinished"></translation>
+        <translation>Journal unito nella vista corrente</translation>
     </message>
     <message>
         <source>Yes</source>
-        <translation type="unfinished"></translation>
+        <translation>Sì</translation>
     </message>
     <message>
         <source>No</source>
-        <translation type="unfinished"></translation>
+        <translation>No</translation>
     </message>
     <message>
         <source>Journal checksum mismatches</source>
-        <translation type="unfinished"></translation>
+        <translation>Checksum del journal non corrispondenti</translation>
     </message>
     <message>
         <source>Page records that failed checksum validation — not merged</source>
-        <translation type="unfinished"></translation>
+        <translation>Record di pagina che non hanno superato la convalida del checksum — non uniti</translation>
     </message>
     <message>
         <source>Integrity check</source>
-        <translation type="unfinished"></translation>
+        <translation>Controllo di integrità</translation>
     </message>
     <message>
         <source>→ run in SQL bar: PRAGMA integrity_check</source>
-        <translation type="unfinished"></translation>
+        <translation>→ esegui nella barra SQL: PRAGMA integrity_check</translation>
     </message>
     <message>
         <source>Scans database for corruption (can be slow on large files)</source>
-        <translation type="unfinished"></translation>
+        <translation>Analizza il database alla ricerca di danneggiamenti (può essere lento su file di grandi dimensioni)</translation>
     </message>
     <message>
         <source>({count} keys)</source>
-        <translation type="unfinished"></translation>
+        <translation>({count} chiavi)</translation>
     </message>
     <message>
         <source>({count} items)</source>
-        <translation type="unfinished"></translation>
+        <translation>({count} elementi)</translation>
     </message>
     <message>
         <source>&lt;BLOB {size:,} B&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;BLOB {size:,} B&gt;</translation>
     </message>
 </context>
 <context>
     <name>HashDialog</name>
     <message>
         <source>All</source>
-        <translation type="unfinished"></translation>
+        <translation>Tutti</translation>
     </message>
     <message>
         <source>Compute Hash</source>
-        <translation type="unfinished"></translation>
+        <translation>Calcola hash</translation>
     </message>
     <message>
         <source>Hashing file {done} of {total}
 {bytes_done} of {bytes_total}</source>
-        <translation type="unfinished"></translation>
+        <translation>Calcolo hash del file {done} di {total}
+{bytes_done} di {bytes_total}</translation>
     </message>
     <message>
         <source>Hashing…</source>
-        <translation type="unfinished"></translation>
+        <translation>Calcolo hash…</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="unfinished"></translation>
+        <translation>Annulla</translation>
     </message>
     <message>
         <source>Computed over the entry&apos;s content as Crush reads it (for an archive member: its unpacked content).</source>
-        <translation type="unfinished"></translation>
+        <translation>Calcolato sul contenuto della voce così come Crush lo legge (per un membro di un archivio: il suo contenuto estratto).</translation>
     </message>
     <message>
         <source>Hashed — differs from a value computed earlier</source>
-        <translation type="unfinished"></translation>
+        <translation>Hash calcolato — diverso da un valore calcolato in precedenza</translation>
     </message>
     <message>
         <source>Hashed</source>
-        <translation type="unfinished"></translation>
+        <translation>Hash calcolato</translation>
     </message>
     <message>
         <source>Not hashed: could not be read: {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>Hash non calcolato: impossibile leggere: {reason}</translation>
     </message>
     <message>
         <source>Not hashed: no content read (see Entry status)</source>
-        <translation type="unfinished"></translation>
+        <translation>Hash non calcolato: nessun contenuto letto (vedi Stato voce)</translation>
     </message>
     <message>
         <source>Folder with an entry status: see Entry status</source>
-        <translation type="unfinished"></translation>
+        <translation>Cartella con uno stato voce: vedi Stato voce</translation>
     </message>
     <message>
         <source>Source</source>
-        <translation type="unfinished"></translation>
+        <translation>Sorgente</translation>
     </message>
     <message>
         <source>Path</source>
-        <translation type="unfinished"></translation>
+        <translation>Percorso</translation>
     </message>
     <message>
         <source>Bytes read</source>
-        <translation type="unfinished"></translation>
+        <translation>Byte letti</translation>
     </message>
     <message>
         <source>Result</source>
-        <translation type="unfinished"></translation>
+        <translation>Risultato</translation>
     </message>
     <message>
         <source>Entry status</source>
-        <translation type="unfinished"></translation>
+        <translation>Stato voce</translation>
     </message>
     <message>
         <source>{hashed} of {total} files hashed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Hash calcolato per {hashed} file su {total}.</translation>
     </message>
     <message>
         <source>{n} could not be read.</source>
-        <translation type="unfinished"></translation>
+        <translation>{n} non leggibili.</translation>
     </message>
     <message>
         <source>{n} not hashed: no content is read or stored for them (see Entry status).</source>
-        <translation type="unfinished"></translation>
+        <translation>{n} senza hash: per questi non viene letto né memorizzato alcun contenuto (vedi Stato voce).</translation>
     </message>
     <message>
         <source>{n} folder(s) with an entry status (for one that couldn&apos;t be listed, its files are missing here).</source>
-        <translation type="unfinished"></translation>
+        <translation>{n} cartelle con uno stato voce (per una che non è stato possibile elencare, i suoi file mancano qui).</translation>
     </message>
     <message>
         <source>{n} differ from a value computed earlier for the same entry.</source>
-        <translation type="unfinished"></translation>
+        <translation>{n} differiscono da un valore calcolato in precedenza per la stessa voce.</translation>
     </message>
     <message>
         <source>Hashing was cancelled: this list is incomplete.</source>
-        <translation type="unfinished"></translation>
+        <translation>Il calcolo degli hash è stato annullato: questo elenco è incompleto.</translation>
     </message>
     <message>
         <source>Hashing stopped on an error: this list is incomplete. {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>Il calcolo degli hash si è interrotto per un errore: questo elenco è incompleto. {error}</translation>
     </message>
     <message>
         <source>Computed Hashes</source>
-        <translation type="unfinished"></translation>
+        <translation>Hash calcolati</translation>
     </message>
     <message>
         <source>Copy All</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia tutto</translation>
     </message>
     <message>
         <source>Save As…</source>
-        <translation type="unfinished"></translation>
+        <translation>Salva con nome…</translation>
     </message>
     <message>
         <source>Copy cell</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia cella</translation>
     </message>
     <message>
         <source>Copy row (TSV)</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia riga (TSV)</translation>
     </message>
     <message>
         <source>Copy selection (TSV)</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia selezione (TSV)</translation>
     </message>
     <message>
         <source>Preparing the list…</source>
-        <translation type="unfinished"></translation>
+        <translation>Preparazione dell&apos;elenco…</translation>
     </message>
     <message>
         <source>CSV (*.csv)</source>
-        <translation type="unfinished"></translation>
+        <translation>CSV (*.csv)</translation>
     </message>
     <message>
         <source>Tab-separated text (*.txt)</source>
-        <translation type="unfinished"></translation>
+        <translation>Testo separato da tabulazioni (*.txt)</translation>
     </message>
     <message>
         <source>Save Hashes</source>
-        <translation type="unfinished"></translation>
+        <translation>Salva hash</translation>
     </message>
     <message>
         <source>The list could not be saved:
 {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile salvare l&apos;elenco:
+{error}</translation>
     </message>
 </context>
 <context>
     <name>HexViewer</name>
     <message>
         <source>Search as:</source>
-        <translation type="unfinished"></translation>
+        <translation>Cerca come:</translation>
     </message>
     <message>
         <source>ASCII</source>
-        <translation type="unfinished"></translation>
+        <translation>ASCII</translation>
     </message>
     <message>
         <source>Hex</source>
-        <translation type="unfinished"></translation>
+        <translation>Hex</translation>
     </message>
     <message>
         <source>Search text…</source>
-        <translation type="unfinished"></translation>
+        <translation>Cerca testo…</translation>
     </message>
     <message>
         <source>Find</source>
-        <translation type="unfinished"></translation>
+        <translation>Trova</translation>
     </message>
     <message>
         <source>Previous match</source>
-        <translation type="unfinished"></translation>
+        <translation>Corrispondenza precedente</translation>
     </message>
     <message>
         <source>Next match</source>
-        <translation type="unfinished"></translation>
+        <translation>Corrispondenza successiva</translation>
     </message>
     <message>
         <source>Show all</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostra tutto</translation>
     </message>
     <message>
         <source>◀ Prev</source>
-        <translation type="unfinished"></translation>
+        <translation>◀ Prec.</translation>
     </message>
     <message>
         <source>Next ▶</source>
-        <translation type="unfinished"></translation>
+        <translation>Succ. ▶</translation>
     </message>
     <message>
         <source>Copy Hex</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia hex</translation>
     </message>
     <message>
         <source>Copy ASCII</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia ASCII</translation>
     </message>
     <message>
         <source>Copy All</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia tutto</translation>
     </message>
     <message>
         <source>Offset: Hex</source>
-        <translation type="unfinished"></translation>
+        <translation>Offset: hex</translation>
     </message>
     <message>
         <source>Switch the offset gutter between hex and decimal</source>
-        <translation type="unfinished"></translation>
+        <translation>Alterna la colonna degli offset tra esadecimale e decimale</translation>
     </message>
     <message>
         <source>Go to offset:</source>
-        <translation type="unfinished"></translation>
+        <translation>Vai all&apos;offset:</translation>
     </message>
     <message>
         <source>offset (hex)</source>
-        <translation type="unfinished"></translation>
+        <translation>offset (hex)</translation>
     </message>
     <message>
         <source>Length:</source>
-        <translation type="unfinished"></translation>
+        <translation>Lunghezza:</translation>
     </message>
     <message>
         <source>optional</source>
-        <translation type="unfinished"></translation>
+        <translation>facoltativa</translation>
     </message>
     <message>
         <source>Go</source>
-        <translation type="unfinished"></translation>
+        <translation>Vai</translation>
     </message>
     <message>
         <source>Offset</source>
-        <translation type="unfinished"></translation>
+        <translation>Offset</translation>
     </message>
     <message>
         <source>Page {page} / {pages}</source>
-        <translation type="unfinished"></translation>
+        <translation>Pagina {page} / {pages}</translation>
     </message>
     <message>
         <source>{start}–{end}  ({total:,} B total)</source>
-        <translation type="unfinished"></translation>
+        <translation>{start}–{end}  ({total:,} B in totale)</translation>
     </message>
     <message>
         <source>Offset: Dec</source>
-        <translation type="unfinished"></translation>
+        <translation>Offset: dec</translation>
     </message>
     <message>
         <source>offset (dec)</source>
-        <translation type="unfinished"></translation>
+        <translation>offset (dec)</translation>
     </message>
     <message>
         <source>Invalid offset</source>
-        <translation type="unfinished"></translation>
+        <translation>Offset non valido</translation>
     </message>
     <message>
         <source>Invalid length</source>
-        <translation type="unfinished"></translation>
+        <translation>Lunghezza non valida</translation>
     </message>
     <message>
         <source>Hex pattern… (e.g. de ad be ef)</source>
-        <translation type="unfinished"></translation>
+        <translation>Sequenza hex… (es. de ad be ef)</translation>
     </message>
     <message>
         <source>Invalid hex</source>
-        <translation type="unfinished"></translation>
+        <translation>Hex non valido</translation>
     </message>
     <message>
         <source>Searching…</source>
-        <translation type="unfinished"></translation>
+        <translation>Ricerca in corso…</translation>
     </message>
     <message>
         <source>Not found</source>
-        <translation type="unfinished"></translation>
+        <translation>Non trovato</translation>
     </message>
     <message>
         <source>{n} found</source>
-        <translation type="unfinished"></translation>
+        <translation>{n} trovati</translation>
     </message>
 </context>
 <context>
     <name>ImageViewer</name>
     <message>
         <source>Fit</source>
-        <translation type="unfinished"></translation>
+        <translation>Adatta</translation>
     </message>
     <message>
         <source>Rotate left 90°</source>
-        <translation type="unfinished"></translation>
+        <translation>Ruota a sinistra di 90°</translation>
     </message>
     <message>
         <source>Rotate right 90°</source>
-        <translation type="unfinished"></translation>
+        <translation>Ruota a destra di 90°</translation>
     </message>
     <message>
         <source>Magnifier</source>
-        <translation type="unfinished"></translation>
+        <translation>Lente d&apos;ingrandimento</translation>
     </message>
     <message>
         <source>Unable to decode image.
 {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile decodificare l&apos;immagine.
+{reason}</translation>
     </message>
 </context>
 <context>
     <name>KnowledgeText</name>
     <message>
         <source>Show English original</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostra originale inglese</translation>
     </message>
     <message>
         <source>Show format and analyzer descriptions in the English they were written in</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostra le descrizioni dei formati e degli analizzatori nell&apos;inglese in cui sono state scritte</translation>
     </message>
 </context>
 <context>
     <name>LargeOpen</name>
     <message>
         <source>Large file</source>
-        <translation type="unfinished"></translation>
+        <translation>File di grandi dimensioni</translation>
     </message>
     <message>
         <source>{free} of memory is free</source>
-        <translation type="unfinished"></translation>
+        <translation>{free} di memoria libera</translation>
     </message>
     <message>
         <source>the free memory could not be determined</source>
-        <translation type="unfinished"></translation>
+        <translation>non è stato possibile determinare la memoria libera</translation>
     </message>
     <message>
         <source>&apos;{name}&apos; is {size}, and {ram}.
 
 Opening it loads the whole file into memory, usually several times over, and can slow down or crash Crush and other programs.</source>
-        <translation type="unfinished"></translation>
+        <translation>&apos;{name}&apos; è di {size} e {ram}.
+
+Aprirlo carica l&apos;intero file in memoria, di solito più volte, e può rallentare o bloccare Crush e altri programmi.</translation>
     </message>
     <message>
         <source>&apos;{name}&apos; is {size}, and {ram}.
 
 It cannot be loaded into memory safely, so it is not offered here.</source>
-        <translation type="unfinished"></translation>
+        <translation>&apos;{name}&apos; è di {size} e {ram}.
+
+Non può essere caricato in memoria in modo sicuro, perciò qui non viene proposto.</translation>
     </message>
     <message>
         <source>Open anyway</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri comunque</translation>
     </message>
     <message>
         <source>Open in New Window</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri in una nuova finestra</translation>
     </message>
     <message>
         <source>Export…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta…</translation>
     </message>
 </context>
 <context>
     <name>LevelDbRecordsWidget</name>
     <message>
         <source>entry</source>
-        <translation type="unfinished"></translation>
+        <translation>voce</translation>
     </message>
     <message>
         <source>batch header (sequence, count)</source>
-        <translation type="unfinished"></translation>
+        <translation>intestazione del batch (sequenza, conteggio)</translation>
     </message>
     <message>
         <source>type</source>
-        <translation type="unfinished"></translation>
+        <translation>tipo</translation>
     </message>
     <message>
         <source>user key</source>
-        <translation type="unfinished"></translation>
+        <translation>chiave utente</translation>
     </message>
     <message>
         <source>tag (sequence, type)</source>
-        <translation type="unfinished"></translation>
+        <translation>tag (sequenza, tipo)</translation>
     </message>
     <message>
         <source>value</source>
-        <translation type="unfinished"></translation>
+        <translation>valore</translation>
     </message>
     <message>
         <source>value: none (0 bytes)</source>
-        <translation type="unfinished"></translation>
+        <translation>valore: nessuno (0 byte)</translation>
     </message>
     <message>
         <source>  Show: </source>
-        <translation type="unfinished"></translation>
+        <translation>  Mostra: </translation>
     </message>
     <message>
         <source>All</source>
-        <translation type="unfinished"></translation>
+        <translation>Tutti</translation>
     </message>
     <message>
         <source>  Search: </source>
-        <translation type="unfinished"></translation>
+        <translation>  Cerca: </translation>
     </message>
     <message>
         <source>Filter rows…</source>
-        <translation type="unfinished"></translation>
+        <translation>Filtra righe…</translation>
     </message>
     <message>
         <source>Export CSV…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta CSV…</translation>
     </message>
     <message>
         <source>Select a record.</source>
-        <translation type="unfinished"></translation>
+        <translation>Seleziona un record.</translation>
     </message>
     <message>
         <source>In file</source>
-        <translation type="unfinished"></translation>
+        <translation>Nel file</translation>
     </message>
     <message>
         <source>Decompressed block</source>
-        <translation type="unfinished"></translation>
+        <translation>Blocco decompresso</translation>
     </message>
     <message>
         <source>Key</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave</translation>
     </message>
     <message>
         <source>Value</source>
-        <translation type="unfinished"></translation>
+        <translation>Valore</translation>
     </message>
     <message>
         <source>Internal Key</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave interna</translation>
     </message>
     <message>
         <source>All ({total})</source>
-        <translation type="unfinished"></translation>
+        <translation>Tutti ({total})</translation>
     </message>
     <message>
         <source>The bytes of {file} weren&apos;t kept, so the record can&apos;t be shown in it.</source>
-        <translation type="unfinished"></translation>
+        <translation>I byte di {file} non sono stati conservati, quindi il record non può esservi mostrato.</translation>
     </message>
     <message>
         <source>{file}, highlighted:</source>
-        <translation type="unfinished"></translation>
+        <translation>{file}, evidenziato:</translation>
     </message>
     <message>
         <source>{file}, highlighted: the {compression}-compressed block at 0x{start:x}–0x{end:x} ({length:,} B and a {trailer} B trailer: compression type, checksum). {records:,} records were read from this block; this record&apos;s own bytes exist only after decompression and can&apos;t be pointed at in the file. See “Decompressed block”.</source>
-        <translation type="unfinished"></translation>
+        <translation>{file}, evidenziato: il blocco compresso con {compression} a 0x{start:x}–0x{end:x} ({length:,} B più un trailer di {trailer} B: tipo di compressione, checksum). Da questo blocco sono stati letti {records:,} record; i byte propri di questo record esistono solo dopo la decompressione e non possono essere indicati nel file. Vedi “Blocco decompresso”.</translation>
     </message>
     <message>
         <source>No location in the file was recorded for this record.</source>
-        <translation type="unfinished"></translation>
+        <translation>Per questo record non è stata registrata alcuna posizione nel file.</translation>
     </message>
     <message>
         <source>This record isn&apos;t from a compressed block; its bytes are shown in “In file”.</source>
-        <translation type="unfinished"></translation>
+        <translation>Questo record non proviene da un blocco compresso; i suoi byte sono mostrati in “Nel file”.</translation>
     </message>
     <message>
         <source>The bytes of {file} weren&apos;t kept.</source>
-        <translation type="unfinished"></translation>
+        <translation>I byte di {file} non sono stati conservati.</translation>
     </message>
     <message>
         <source>The block can&apos;t be decompressed: {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile decomprimere il blocco: {reason}</translation>
     </message>
     <message>
         <source>Derived: the block at 0x{offset:x} of {file}, {compression}-decompressed ({size:,} B). Offsets are in the decompressed block, not in the file. Highlighted:</source>
-        <translation type="unfinished"></translation>
+        <translation>Derivato: il blocco a 0x{offset:x} di {file}, decompresso con {compression} ({size:,} B). Gli offset si riferiscono al blocco decompresso, non al file. Evidenziato:</translation>
     </message>
     <message>
         <source>Export CSV</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta CSV</translation>
     </message>
     <message>
         <source>Inspect Key… ({uk_count} B)</source>
-        <translation type="unfinished"></translation>
+        <translation>Ispeziona chiave… ({uk_count} B)</translation>
     </message>
     <message>
         <source>Inspect Value… ({val_count} B)</source>
-        <translation type="unfinished"></translation>
+        <translation>Ispeziona valore… ({val_count} B)</translation>
     </message>
     <message>
         <source>Inspect Internal Key… ({ik_count} B)</source>
-        <translation type="unfinished"></translation>
+        <translation>Ispeziona chiave interna… ({ik_count} B)</translation>
     </message>
     <message>
         <source>the record&apos;s user key</source>
-        <translation type="unfinished"></translation>
+        <translation>la chiave utente del record</translation>
     </message>
     <message>
         <source>the record&apos;s value</source>
-        <translation type="unfinished"></translation>
+        <translation>il valore del record</translation>
     </message>
     <message>
         <source>the record&apos;s internal key</source>
-        <translation type="unfinished"></translation>
+        <translation>la chiave interna del record</translation>
     </message>
     <message>
         <source>Seq {seq} ({state}) in {file} at offset {offset}</source>
-        <translation type="unfinished"></translation>
+        <translation>Seq {seq} ({state}) in {file} all&apos;offset {offset}</translation>
     </message>
 </context>
 <context>
     <name>LevelDbViewer</name>
     <message>
         <source>Overview</source>
-        <translation type="unfinished"></translation>
+        <translation>Panoramica</translation>
     </message>
     <message>
         <source>No MANIFEST file found.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessun file MANIFEST trovato.</translation>
     </message>
     <message>
         <source>Files</source>
-        <translation type="unfinished"></translation>
+        <translation>File</translation>
     </message>
     <message>
         <source>Records ({total:,})</source>
-        <translation type="unfinished"></translation>
+        <translation>Record ({total:,})</translation>
     </message>
     <message>
         <source>  {line_count:,} lines   </source>
-        <translation type="unfinished"></translation>
+        <translation>  {line_count:,} righe   </translation>
     </message>
     <message>
         <source>  Find: </source>
-        <translation type="unfinished"></translation>
+        <translation>  Trova: </translation>
     </message>
     <message>
         <source>Find in log…</source>
-        <translation type="unfinished"></translation>
+        <translation>Trova nel log…</translation>
     </message>
     <message>
         <source>Next</source>
-        <translation type="unfinished"></translation>
+        <translation>Successivo</translation>
     </message>
 </context>
 <context>
     <name>LoadingDialog</name>
     <message>
         <source>Loading</source>
-        <translation type="unfinished"></translation>
+        <translation>Caricamento</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="unfinished"></translation>
+        <translation>Annulla</translation>
     </message>
     <message>
         <source>Cancelling…</source>
-        <translation type="unfinished"></translation>
+        <translation>Annullamento…</translation>
     </message>
     <message>
         <source>volume {step} of {steps}</source>
-        <translation type="unfinished"></translation>
+        <translation>volume {step} di {steps}</translation>
     </message>
     <message>
         <source>{count:,} entries listed</source>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} voci elencate</translation>
     </message>
     <message>
         <source>Opening disk image…</source>
-        <translation type="unfinished"></translation>
+        <translation>Apertura dell&apos;immagine disco…</translation>
     </message>
     <message>
         <source>Unlocking volumes…</source>
-        <translation type="unfinished"></translation>
+        <translation>Sblocco dei volumi…</translation>
     </message>
     <message>
         <source>Searching volumes…</source>
-        <translation type="unfinished"></translation>
+        <translation>Ricerca dei volumi…</translation>
     </message>
     <message>
         <source>Reading filesystems…</source>
-        <translation type="unfinished"></translation>
+        <translation>Lettura dei filesystem…</translation>
     </message>
     <message>
         <source>Listing deleted files…</source>
-        <translation type="unfinished"></translation>
+        <translation>Elenco dei file eliminati…</translation>
     </message>
     <message>
         <source>Hashing the source…</source>
-        <translation type="unfinished"></translation>
+        <translation>Calcolo dell&apos;hash della sorgente…</translation>
     </message>
 </context>
 <context>
     <name>MMKVKeyDialog</name>
     <message>
         <source>Incorrect Key</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave errata</translation>
     </message>
     <message>
         <source>MMKV Encryption Key</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave di cifratura MMKV</translation>
     </message>
     <message>
         <source>Incorrect key, or not a valid hex string. Try again:</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave errata o stringa esadecimale non valida. Riprova:</translation>
     </message>
     <message>
         <source>Key MMKV was given</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave fornita a MMKV</translation>
     </message>
     <message>
         <source>Key:</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave:</translation>
     </message>
     <message>
         <source>Hex (raw/derived binary key, not typed text)</source>
-        <translation type="unfinished"></translation>
+        <translation>Hex (chiave binaria grezza/derivata, non testo digitato)</translation>
     </message>
     <message>
         <source>AES-256 (MMKV&apos;s default is AES-128)</source>
-        <translation type="unfinished"></translation>
+        <translation>AES-256 (il predefinito di MMKV è AES-128)</translation>
     </message>
 </context>
 <context>
     <name>MMKVRecordsWidget</name>
     <message>
         <source>  Show: </source>
-        <translation type="unfinished"></translation>
+        <translation>  Mostra: </translation>
     </message>
     <message>
         <source>All ({total})</source>
-        <translation type="unfinished"></translation>
+        <translation>Tutti ({total})</translation>
     </message>
     <message>
         <source>Live</source>
-        <translation type="unfinished"></translation>
+        <translation>Live</translation>
     </message>
     <message>
         <source>Superseded</source>
-        <translation type="unfinished"></translation>
+        <translation>Sostituito</translation>
     </message>
     <message>
         <source>Removed</source>
-        <translation type="unfinished"></translation>
+        <translation>Rimosso</translation>
     </message>
     <message>
         <source>  Search: </source>
-        <translation type="unfinished"></translation>
+        <translation>  Cerca: </translation>
     </message>
     <message>
         <source>Filter rows…</source>
-        <translation type="unfinished"></translation>
+        <translation>Filtra righe…</translation>
     </message>
     <message>
         <source>Export CSV…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta CSV…</translation>
     </message>
     <message>
         <source>Value:</source>
-        <translation type="unfinished"></translation>
+        <translation>Valore:</translation>
     </message>
     <message>
         <source>Inspect Value… ({value_bytes_count} B)</source>
-        <translation type="unfinished"></translation>
+        <translation>Ispeziona valore… ({value_bytes_count} B)</translation>
     </message>
     <message>
         <source>Copy Key</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia chiave</translation>
     </message>
     <message>
         <source>Copy Value</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia valore</translation>
     </message>
     <message>
         <source>Index {index} ({state})</source>
-        <translation type="unfinished"></translation>
+        <translation>Indice {index} ({state})</translation>
     </message>
     <message>
         <source>the value&apos;s bytes (MMKV&apos;s length prefix removed)</source>
-        <translation type="unfinished"></translation>
+        <translation>i byte del valore (prefisso di lunghezza di MMKV rimosso)</translation>
     </message>
     <message>
         <source>Export CSV</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta CSV</translation>
     </message>
 </context>
 <context>
     <name>MMKVViewer</name>
     <message>
         <source>Overview</source>
-        <translation type="unfinished"></translation>
+        <translation>Panoramica</translation>
     </message>
     <message>
         <source>Records ({records_count:,})</source>
-        <translation type="unfinished"></translation>
+        <translation>Record ({records_count:,})</translation>
     </message>
     <message>
         <source>No entries found.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessuna voce trovata.</translation>
     </message>
     <message>
         <source>Records</source>
-        <translation type="unfinished"></translation>
+        <translation>Record</translation>
     </message>
 </context>
 <context>
     <name>MainWindow</name>
     <message>
         <source>(disk image)</source>
-        <translation type="unfinished"></translation>
+        <translation>(immagine disco)</translation>
     </message>
     <message>
         <source>{path} could not be read and was not exported: {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere {path}, quindi non è stato esportato: {reason}</translation>
     </message>
     <message>
         <source>{path} could not be replaced ({reason}); is it open in another program? The archive and its lists were left as they were.</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile sostituire {path} ({reason}); è aperto in un altro programma? L&apos;archivio e i suoi elenchi sono stati lasciati invariati.</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="unfinished"></translation>
+        <translation>Annulla</translation>
     </message>
     <message>
         <source>Cancelling…</source>
-        <translation type="unfinished"></translation>
+        <translation>Annullamento…</translation>
     </message>
     <message>
         <source>Show open tabs</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostra schede aperte</translation>
     </message>
     <message>
         <source>Open something to begin</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri qualcosa per iniziare</translation>
     </message>
     <message>
         <source>Choose a file, archive, folder, or disk image.</source>
-        <translation type="unfinished"></translation>
+        <translation>Scegli un file, un archivio, una cartella o un&apos;immagine disco.</translation>
     </message>
     <message>
         <source>Open File…</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri file…</translation>
     </message>
     <message>
         <source>Open Folder…</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri cartella…</translation>
     </message>
     <message>
         <source>Open Disk Image…</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri immagine disco…</translation>
     </message>
     <message>
         <source>Raw/dd image, split .001 set, acquisition (EWF .E01, SMART .s01, EWF2 .Ex01, AFF/AFD) or flash dump — a disk image is only read as one when opened this way or dropped on the window&apos;s Open as Disk Image zone</source>
-        <translation type="unfinished"></translation>
+        <translation>Immagine raw/dd, serie suddivisa .001, acquisizione (EWF .E01, SMART .s01, EWF2 .Ex01, AFF/AFD) o dump di memoria flash — un&apos;immagine disco viene letta come tale solo se aperta in questo modo o trascinata sulla zona Apri come immagine disco della finestra</translation>
     </message>
     <message>
         <source>Filesystem</source>
-        <translation type="unfinished"></translation>
+        <translation>Filesystem</translation>
     </message>
     <message>
         <source>Properties</source>
-        <translation type="unfinished"></translation>
+        <translation>Proprietà</translation>
     </message>
     <message>
         <source>Log</source>
-        <translation type="unfinished"></translation>
+        <translation>Log</translation>
     </message>
     <message>
         <source>Crush {version} — ready</source>
-        <translation type="unfinished"></translation>
+        <translation>Crush {version} — pronto</translation>
     </message>
     <message>
         <source> ⚖ INTEGRITY </source>
-        <translation type="unfinished"></translation>
+        <translation> ⚖ INTEGRITÀ </translation>
     </message>
     <message>
         <source>Integrity mode active — files are hashed on open</source>
-        <translation type="unfinished"></translation>
+        <translation>Integrity mode attivo — viene calcolato l&apos;hash dei file all&apos;apertura</translation>
     </message>
     <message>
         <source> NO INTEGRITY </source>
-        <translation type="unfinished"></translation>
+        <translation> INTEGRITÀ NON ATTIVA </translation>
     </message>
     <message>
         <source>Integrity mode is off</source>
-        <translation type="unfinished"></translation>
+        <translation>Integrity mode disattivato</translation>
     </message>
     <message>
         <source>⏸  Snapshot</source>
-        <translation type="unfinished"></translation>
+        <translation>⏸  Istantanea</translation>
     </message>
     <message>
         <source>Pause rainbow and save this colour as a custom theme</source>
-        <translation type="unfinished"></translation>
+        <translation>Metti in pausa l&apos;arcobaleno e salva questo colore come tema personalizzato</translation>
     </message>
     <message>
         <source>Replay the U-S-A theme show</source>
-        <translation type="unfinished"></translation>
+        <translation>Riproduci lo spettacolo del tema U-S-A</translation>
     </message>
     <message>
         <source>File</source>
-        <translation type="unfinished"></translation>
+        <translation>File</translation>
     </message>
     <message>
         <source>New Window</source>
-        <translation type="unfinished"></translation>
+        <translation>Nuova finestra</translation>
     </message>
     <message>
         <source>Open file…</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri file…</translation>
     </message>
     <message>
         <source>Open folder…</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri cartella…</translation>
     </message>
     <message>
         <source>Open disk image…</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri immagine disco…</translation>
     </message>
     <message>
         <source>Open Recent</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri recenti</translation>
     </message>
     <message>
         <source>Close Tab</source>
@@ -7135,429 +7163,447 @@ It cannot be loaded into memory safely, so it is not offered here.</source>
     </message>
     <message>
         <source>Close Window</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiudi finestra</translation>
     </message>
     <message>
         <source>Exit</source>
-        <translation type="unfinished"></translation>
+        <translation>Esci</translation>
     </message>
     <message>
         <source>View</source>
-        <translation type="unfinished"></translation>
+        <translation>Vista</translation>
     </message>
     <message>
         <source>Dock Filesystem Panel</source>
-        <translation type="unfinished"></translation>
+        <translation>Ancora pannello Filesystem</translation>
     </message>
     <message>
         <source>Dock Properties Panel</source>
-        <translation type="unfinished"></translation>
+        <translation>Ancora pannello Proprietà</translation>
     </message>
     <message>
         <source>Dock Log Panel</source>
-        <translation type="unfinished"></translation>
+        <translation>Ancora pannello Log</translation>
     </message>
     <message>
         <source>Reset Panel Layout</source>
-        <translation type="unfinished"></translation>
+        <translation>Ripristina disposizione pannelli</translation>
     </message>
     <message>
         <source>Always show Hex tab</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostra sempre la scheda Hex</translation>
     </message>
     <message>
         <source>Show iOS Container Identifiers</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostra identificatori dei container iOS</translation>
     </message>
     <message>
         <source>Show iOS container folders (apps, app groups, extensions, system containers) by the identifier of their owner in their metadata plist instead of their GUID folder name</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostra le cartelle dei container iOS (app, gruppi di app, estensioni, container di sistema) con l&apos;identificatore del loro proprietario indicato nel loro plist di metadati, invece del nome della cartella GUID</translation>
     </message>
     <message>
         <source>Close all tabs</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiudi tutte le schede</translation>
     </message>
     <message>
         <source>Theme</source>
-        <translation type="unfinished"></translation>
+        <translation>Tema</translation>
     </message>
     <message>
         <source>System default</source>
-        <translation type="unfinished"></translation>
+        <translation>Predefinito di sistema</translation>
     </message>
     <message>
         <source>Light</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiaro</translation>
     </message>
     <message>
         <source>Dark</source>
-        <translation type="unfinished"></translation>
+        <translation>Scuro</translation>
     </message>
     <message>
         <source>Geek</source>
-        <translation type="unfinished"></translation>
+        <translation>Geek</translation>
     </message>
     <message>
         <source>Purple</source>
-        <translation type="unfinished"></translation>
+        <translation>Viola</translation>
     </message>
     <message>
         <source>Ocean</source>
-        <translation type="unfinished"></translation>
+        <translation>Oceano</translation>
     </message>
     <message>
         <source>Rainbow</source>
-        <translation type="unfinished"></translation>
+        <translation>Arcobaleno</translation>
     </message>
     <message>
         <source>&apos;Merica</source>
-        <translation type="unfinished"></translation>
+        <translation>&apos;Merica</translation>
     </message>
     <message>
         <source>Tools</source>
-        <translation type="unfinished"></translation>
+        <translation>Strumenti</translation>
     </message>
     <message>
         <source>BLOB Inspector…</source>
-        <translation type="unfinished"></translation>
+        <translation>BLOB Inspector…</translation>
     </message>
     <message>
         <source>Value Inspector…</source>
-        <translation type="unfinished"></translation>
+        <translation>Value Inspector…</translation>
     </message>
     <message>
         <source>Export log…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta log…</translation>
     </message>
     <message>
         <source>Integrity Mode</source>
-        <translation type="unfinished"></translation>
+        <translation>Integrity mode</translation>
     </message>
     <message>
         <source>Hash every file on open and write hash to log</source>
-        <translation type="unfinished"></translation>
+        <translation>Calcola l&apos;hash di ogni file all&apos;apertura e scrivilo nel log</translation>
     </message>
     <message>
         <source>Indexing Threads…</source>
-        <translation type="unfinished"></translation>
+        <translation>Thread di indicizzazione…</translation>
     </message>
     <message>
         <source>Temp Directory…</source>
-        <translation type="unfinished"></translation>
+        <translation>Cartella temporanea…</translation>
     </message>
     <message>
         <source>Peach</source>
-        <translation type="unfinished"></translation>
+        <translation>Peach</translation>
     </message>
     <message>
         <source>Open Peach</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri Peach</translation>
     </message>
     <message>
         <source>Binary Path…</source>
-        <translation type="unfinished"></translation>
+        <translation>Percorso dell&apos;eseguibile…</translation>
     </message>
     <message>
         <source>Help</source>
-        <translation type="unfinished"></translation>
+        <translation>Aiuto</translation>
     </message>
     <message>
         <source>Format Reference…</source>
-        <translation type="unfinished"></translation>
+        <translation>Format Reference…</translation>
     </message>
     <message>
         <source>About Crush</source>
-        <translation type="unfinished"></translation>
+        <translation>Informazioni su Crush</translation>
     </message>
     <message>
         <source>Language</source>
-        <translation type="unfinished"></translation>
+        <translation>Lingua</translation>
     </message>
     <message>
         <source>The new language applies after Crush is restarted.</source>
-        <translation type="unfinished"></translation>
+        <translation>La nuova lingua verrà applicata al riavvio di Crush.</translation>
     </message>
     <message>
         <source>Restarting closes all Crush windows and everything open in them.</source>
-        <translation type="unfinished"></translation>
+        <translation>Il riavvio chiude tutte le finestre di Crush e tutto ciò che vi è aperto.</translation>
     </message>
     <message>
         <source>Restart now</source>
-        <translation type="unfinished"></translation>
+        <translation>Riavvia ora</translation>
     </message>
     <message>
         <source>Later</source>
-        <translation type="unfinished"></translation>
+        <translation>Più tardi</translation>
     </message>
     <message>
         <source>Crush could not be restarted ({error}). The new language applies the next time Crush is started.</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile riavviare Crush ({error}). La nuova lingua verrà applicata al prossimo avvio di Crush.</translation>
     </message>
     <message>
         <source>Open in New Window</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri in una nuova finestra</translation>
     </message>
     <message>
         <source>Unable to materialize {name!r} for a new window.</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile materializzare {name!r} per una nuova finestra.</translation>
     </message>
     <message>
         <source>Open folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri cartella</translation>
     </message>
     <message>
         <source>Open file</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri file</translation>
     </message>
     <message>
         <source>All files</source>
-        <translation type="unfinished"></translation>
+        <translation>Tutti i file</translation>
     </message>
     <message>
         <source>Open disk image</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri immagine disco</translation>
     </message>
     <message>
         <source>Queued source for loading…</source>
-        <translation type="unfinished"></translation>
+        <translation>Sorgente in coda per il caricamento…</translation>
     </message>
     <message>
         <source>Loading: {path}</source>
-        <translation type="unfinished"></translation>
+        <translation>Caricamento: {path}</translation>
     </message>
     <message>
         <source>Loading source…</source>
-        <translation type="unfinished"></translation>
+        <translation>Caricamento della sorgente…</translation>
     </message>
     <message>
         <source>Opening {path} cancelled: it was not opened</source>
-        <translation type="unfinished"></translation>
+        <translation>Apertura di {path} annullata: non è stato aperto</translation>
     </message>
     <message>
         <source>Building tree…</source>
-        <translation type="unfinished"></translation>
+        <translation>Costruzione dell&apos;albero…</translation>
     </message>
     <message>
         <source>Open {name}</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri {name}</translation>
     </message>
     <message>
         <source>Close the sources open in this window?</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiudere le sorgenti aperte in questa finestra?</translation>
     </message>
     <message>
         <source>Replace</source>
-        <translation type="unfinished"></translation>
+        <translation>Sostituisci</translation>
     </message>
     <message>
         <source>{path} opened in a new window</source>
-        <translation type="unfinished"></translation>
+        <translation>{path} aperto in una nuova finestra</translation>
     </message>
     <message>
         <source>{path} opened in a new window: this window shows another source opened with it</source>
-        <translation type="unfinished"></translation>
+        <translation>{path} aperto in una nuova finestra: questa finestra mostra un&apos;altra sorgente aperta insieme a esso</translation>
     </message>
     <message>
         <source>Error loading source: {message}</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore durante il caricamento della sorgente: {message}</translation>
     </message>
     <message>
         <source>Load error</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore di caricamento</translation>
     </message>
     <message>
         <source>Open as Hex</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri come Hex</translation>
     </message>
     <message>
         <source>Could not read {path!r}: {exc}</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere {path!r}: {exc}</translation>
     </message>
     <message>
         <source>{name} [Hex]</source>
-        <translation type="unfinished"></translation>
+        <translation>{name} [Hex]</translation>
     </message>
     <message>
         <source>not hashed: hashing was cancelled</source>
-        <translation type="unfinished"></translation>
+        <translation>hash non calcolato: il calcolo dell&apos;hash è stato annullato</translation>
     </message>
     <message>
         <source>Loaded: {loading_path}  — {text}</source>
-        <translation type="unfinished"></translation>
+        <translation>Caricato: {loading_path}  — {text}</translation>
     </message>
     <message>
         <source>Loaded: {loading_path}</source>
-        <translation type="unfinished"></translation>
+        <translation>Caricato: {loading_path}</translation>
     </message>
     <message>
         <source>Open Disk Image</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri immagine disco</translation>
     </message>
     <message>
         <source>{name} could not be read as a disk image and was opened as a folder instead.
 
 {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>Non è stato possibile leggere {name} come immagine disco, quindi è stato aperto come cartella.
+
+{reason}</translation>
     </message>
     <message>
         <source>{name} could not be read as a disk image and was opened as a single file instead.
 
 {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>Non è stato possibile leggere {name} come immagine disco, quindi è stato aperto come singolo file.
+
+{reason}</translation>
     </message>
     <message>
         <source>--focus ignored: {path!r} is a single file, not a folder/archive</source>
-        <translation type="unfinished"></translation>
+        <translation>--focus ignorato: {path!r} è un singolo file, non una cartella/un archivio</translation>
     </message>
     <message>
         <source>--focus: {focus!r} not found in {path!r}</source>
-        <translation type="unfinished"></translation>
+        <translation>--focus: {focus!r} non trovato in {path!r}</translation>
     </message>
     <message>
         <source>Export to folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta in una cartella</translation>
     </message>
     <message>
         <source>Overwrite?</source>
-        <translation type="unfinished"></translation>
+        <translation>Sovrascrivere?</translation>
     </message>
     <message>
         <source>{target_root} already exists. Overwrite?</source>
-        <translation type="unfinished"></translation>
+        <translation>{target_root} esiste già. Sovrascrivere?</translation>
     </message>
     <message>
         <source>Export</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta</translation>
     </message>
     <message>
         <source>An export is already running.</source>
-        <translation type="unfinished"></translation>
+        <translation>È già in corso un&apos;esportazione.</translation>
     </message>
     <message>
         <source>Exporting…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportazione…</translation>
     </message>
     <message>
         <source>The archive would be written into the folder of the open source {source}:
 {target}
 
 Write it there anyway?</source>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;archivio verrebbe scritto nella cartella della sorgente aperta {source}:
+{target}
+
+Scriverlo lì comunque?</translation>
     </message>
     <message>
         <source>The archive would be written into the folder that holds the open source {source}:
 {target}
 
 Write it there anyway?</source>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;archivio verrebbe scritto nella cartella che contiene la sorgente aperta {source}:
+{target}
+
+Scriverlo lì comunque?</translation>
     </message>
     <message>
         <source>Export to ZIP archive</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta in archivio ZIP</translation>
     </message>
     <message>
         <source>{path} is a folder, not a ZIP archive.</source>
-        <translation type="unfinished"></translation>
+        <translation>{path} è una cartella, non un archivio ZIP.</translation>
     </message>
     <message>
         <source>{path} already exists and is not a ZIP archive, so nothing can be added to it. Overwrite it with a new archive?</source>
-        <translation type="unfinished"></translation>
+        <translation>{path} esiste già e non è un archivio ZIP, quindi non vi si può aggiungere nulla. Sovrascriverlo con un nuovo archivio?</translation>
     </message>
     <message>
         <source>{path} already exists.</source>
-        <translation type="unfinished"></translation>
+        <translation>{path} esiste già.</translation>
     </message>
     <message>
         <source>Add the export to this archive (its other entries are kept), or replace the archive with a new one?</source>
-        <translation type="unfinished"></translation>
+        <translation>Aggiungere l&apos;esportazione a questo archivio (le sue altre voci vengono mantenute) o sostituire l&apos;archivio con uno nuovo?</translation>
     </message>
     <message>
         <source>Add to Archive</source>
-        <translation type="unfinished"></translation>
+        <translation>Aggiungi all&apos;archivio</translation>
     </message>
     <message>
         <source>Replace Archive</source>
-        <translation type="unfinished"></translation>
+        <translation>Sostituisci archivio</translation>
     </message>
     <message>
         <source>A part of a split archive by that name is already there:
 {first}
 
 Replace it with the new archive&apos;s parts?</source>
-        <translation type="unfinished"></translation>
+        <translation>Una parte di un archivio suddiviso con quel nome è già presente:
+{first}
+
+Sostituirla con le parti del nuovo archivio?</translation>
     </message>
     <message>
         <source>{n} parts of a split archive by that name are already there:
 {first} … {last}
 
 Replace them all with the new archive&apos;s parts?</source>
-        <translation type="unfinished"></translation>
+        <translation>{n} parti di un archivio suddiviso con quel nome sono già presenti:
+{first} … {last}
+
+Sostituirle tutte con le parti del nuovo archivio?</translation>
     </message>
     <message>
         <source>… and {n} more</source>
-        <translation type="unfinished"></translation>
+        <translation>… e altri {n}</translation>
     </message>
     <message>
         <source>1 entry is already in the archive:</source>
-        <translation type="unfinished"></translation>
+        <translation>1 voce è già nell&apos;archivio:</translation>
     </message>
     <message>
         <source>{n} entries are already in the archive:</source>
-        <translation type="unfinished"></translation>
+        <translation>{n} voci sono già nell&apos;archivio:</translation>
     </message>
     <message>
         <source>{names}
 
 Replace them (a folder with everything in it), or add the export beside them under a numbered name, e.g. &quot;name (2)&quot;?</source>
-        <translation type="unfinished"></translation>
+        <translation>{names}
+
+Sostituirle (una cartella con tutto il suo contenuto) o aggiungere l&apos;esportazione accanto a esse con un nome numerato, ad es. &quot;name (2)&quot;?</translation>
     </message>
     <message>
         <source>Add Beside</source>
-        <translation type="unfinished"></translation>
+        <translation>Aggiungi accanto</translation>
     </message>
     <message>
         <source>Exporting {n} entries…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportazione di {n} voci…</translation>
     </message>
     <message>
         <source>Export cancelled: {dest} was not written</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportazione annullata: {dest} non è stato scritto</translation>
     </message>
     <message>
         <source>Export cancelled: {dest} was left unchanged</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportazione annullata: {dest} è stato lasciato invariato</translation>
     </message>
     <message>
         <source>Export filtered results to folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta i risultati filtrati in una cartella</translation>
     </message>
     <message>
         <source>Exporting {n} file…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportazione di {n} file…</translation>
     </message>
     <message>
         <source>Exporting {n} files…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportazione di {n} file…</translation>
     </message>
     <message>
         <source>Export filtered results</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta i risultati filtrati</translation>
     </message>
     <message>
         <source>1 file could not be read and was not exported; it is listed with the reason in {name}.</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere 1 file, che non è stato esportato; è elencato con il motivo in {name}.</translation>
     </message>
     <message>
         <source>{n} files could not be read and were not exported; they are listed with the reason in {name}.</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere {n} file, che non sono stati esportati; sono elencati con il motivo in {name}.</translation>
     </message>
     <message>
         <source>Exported to: {dest} — {n} not exported</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportato in: {dest} — {n} non esportati</translation>
     </message>
     <message>
         <source>Export finished with files not exported</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportazione terminata con file non esportati</translation>
     </message>
     <message>
         <source>Export finished:
@@ -7566,460 +7612,478 @@ Replace them (a folder with everything in it), or add the export beside them und
 {missing}
 
 Open location?</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportazione terminata:
+{dest}
+
+{missing}
+
+Aprire la posizione?</translation>
     </message>
     <message>
         <source>Exported to: {dest}</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportato in: {dest}</translation>
     </message>
     <message>
         <source>Export complete</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportazione completata</translation>
     </message>
     <message>
         <source>Export finished:
 {dest}
 
 Open location?</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportazione terminata:
+{dest}
+
+Aprire la posizione?</translation>
     </message>
     <message>
         <source>Export cancelled: nothing exported</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportazione annullata: non è stato esportato nulla</translation>
     </message>
     <message>
         <source>Export cancelled: {dest} is incomplete ({n} files exported); marked in {name}.</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportazione annullata: {dest} è incompleto ({n} file esportati); indicato in {name}.</translation>
     </message>
     <message>
         <source>Export cancelled</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportazione annullata</translation>
     </message>
     <message>
         <source>{text}
 
 Open location?</source>
-        <translation type="unfinished"></translation>
+        <translation>{text}
+
+Aprire la posizione?</translation>
     </message>
     <message>
         <source>Export failed: {message}</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportazione non riuscita: {message}</translation>
     </message>
     <message>
         <source>Export failed</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportazione non riuscita</translation>
     </message>
     <message>
         <source>Save .logarchive to folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Salva .logarchive in una cartella</translation>
     </message>
     <message>
         <source>{dest_path} already exists. Overwrite?</source>
-        <translation type="unfinished"></translation>
+        <translation>{dest_path} esiste già. Sovrascrivere?</translation>
     </message>
     <message>
         <source>Building .logarchive…</source>
-        <translation type="unfinished"></translation>
+        <translation>Costruzione di .logarchive…</translation>
     </message>
     <message>
         <source>Export .logarchive</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta .logarchive</translation>
     </message>
     <message>
         <source>Saved: {dest}</source>
-        <translation type="unfinished"></translation>
+        <translation>Salvato: {dest}</translation>
     </message>
     <message>
         <source>.logarchive saved:
 {dest}
 
 Open location?</source>
-        <translation type="unfinished"></translation>
+        <translation>.logarchive salvato:
+{dest}
+
+Aprire la posizione?</translation>
     </message>
     <message>
         <source>Export cancelled: nothing saved; the earlier {dest} was already removed</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportazione annullata: non è stato salvato nulla; il precedente {dest} era già stato rimosso</translation>
     </message>
     <message>
         <source>Export cancelled: nothing saved</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportazione annullata: non è stato salvato nulla</translation>
     </message>
     <message>
         <source>Reading {name} from {source}…</source>
-        <translation type="unfinished"></translation>
+        <translation>Lettura di {name} da {source}…</translation>
     </message>
     <message>
         <source>Loading {name}…</source>
-        <translation type="unfinished"></translation>
+        <translation>Caricamento di {name}…</translation>
     </message>
     <message>
         <source>Parse error: {exc}</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore di analisi: {exc}</translation>
     </message>
     <message>
         <source>Parse error</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore di analisi</translation>
     </message>
     <message>
         <source>Hex view</source>
-        <translation type="unfinished"></translation>
+        <translation>Vista hex</translation>
     </message>
     <message>
         <source>Unable to load hex view: {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile caricare la vista hex: {reason}</translation>
     </message>
     <message>
         <source>{path}  [Multi-Log Studio — loading…]</source>
-        <translation type="unfinished"></translation>
+        <translation>{path}  [Multi-Log Studio — caricamento…]</translation>
     </message>
     <message>
         <source>Added to Multi-Log Studio: {path}</source>
-        <translation type="unfinished"></translation>
+        <translation>Aggiunto a Multi-Log Studio: {path}</translation>
     </message>
     <message>
         <source>Multi-Log Studio</source>
-        <translation type="unfinished"></translation>
+        <translation>Multi-Log Studio</translation>
     </message>
     <message>
         <source>No log files found in &apos;{name}&apos;.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessun file di log trovato in &apos;{name}&apos;.</translation>
     </message>
     <message>
         <source>{path}  [Multi-Log Studio — loading {selected_count} file(s)…]</source>
-        <translation type="unfinished"></translation>
+        <translation>{path}  [Multi-Log Studio — caricamento di {selected_count} file…]</translation>
     </message>
     <message>
         <source>Send to Peach</source>
-        <translation type="unfinished"></translation>
+        <translation>Invia a Peach</translation>
     </message>
     <message>
         <source>Send Logs to Peach</source>
-        <translation type="unfinished"></translation>
+        <translation>Invia i log a Peach</translation>
     </message>
     <message>
         <source>Send Biome Streams to Peach</source>
-        <translation type="unfinished"></translation>
+        <translation>Invia gli stream Biome a Peach</translation>
     </message>
     <message>
         <source>No SEGB files found in &apos;{name}&apos;.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessun file SEGB trovato in &apos;{name}&apos;.</translation>
     </message>
     <message>
         <source>Protobuf parse error: {exc}</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore di analisi Protobuf: {exc}</translation>
     </message>
     <message>
         <source>Protobuf parse error</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore di analisi Protobuf</translation>
     </message>
     <message>
         <source>FlatBuffers parse error: {exc}</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore di analisi FlatBuffers: {exc}</translation>
     </message>
     <message>
         <source>FlatBuffers parse error</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore di analisi FlatBuffers</translation>
     </message>
     <message>
         <source>MMKV parse error: {exc}</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore di analisi MMKV: {exc}</translation>
     </message>
     <message>
         <source>MMKV parse error</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore di analisi MMKV</translation>
     </message>
     <message>
         <source>Unlocking volumes…</source>
-        <translation type="unfinished"></translation>
+        <translation>Sblocco dei volumi…</translation>
     </message>
     <message>
         <source>Unlock cancelled: {name} is shown as before</source>
-        <translation type="unfinished"></translation>
+        <translation>Sblocco annullato: {name} è mostrato come prima</translation>
     </message>
     <message>
         <source>Unlock Volume</source>
-        <translation type="unfinished"></translation>
+        <translation>Sblocca volume</translation>
     </message>
     <message>
         <source>Unlocked: {volumes}</source>
-        <translation type="unfinished"></translation>
+        <translation>Sbloccati: {volumes}</translation>
     </message>
     <message>
         <source>No volume was opened.</source>
-        <translation type="unfinished"></translation>
+        <translation>Non è stato aperto alcun volume.</translation>
     </message>
     <message>
         <source>These tabs were closed: their file is not in the image as read again.
 
 {paths}</source>
-        <translation type="unfinished"></translation>
+        <translation>Queste schede sono state chiuse: il loro file non è presente nell&apos;immagine riletta.
+
+{paths}</translation>
     </message>
     <message>
         <source>Verify Acquisition Hash</source>
-        <translation type="unfinished"></translation>
+        <translation>Verifica hash di acquisizione</translation>
     </message>
     <message>
         <source>{count} listed extraction(s) could not be checked.</source>
-        <translation type="unfinished"></translation>
+        <translation>Non è stato possibile controllare {count} estrazioni elencate.</translation>
     </message>
     <message>
         <source>{count} file(s) do not match their recorded hash.</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} file non corrispondono al loro hash registrato.</translation>
     </message>
     <message>
         <source>{count} file(s) with a recorded hash were not found.</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} file con un hash registrato non sono stati trovati.</translation>
     </message>
     <message>
         <source>{path}  [verify: no stored hash]</source>
-        <translation type="unfinished"></translation>
+        <translation>{path}  [verifica: nessun hash memorizzato]</translation>
     </message>
     <message>
         <source>{path}  [verify: MATCH]</source>
-        <translation type="unfinished"></translation>
+        <translation>{path}  [verifica: MATCH]</translation>
     </message>
     <message>
         <source>{path}  [verify: MISMATCH]</source>
-        <translation type="unfinished"></translation>
+        <translation>{path}  [verifica: MISMATCH]</translation>
     </message>
     <message>
         <source>Could not verify: {message}</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile verificare: {message}</translation>
     </message>
     <message>
         <source>Verifying acquisition hash…</source>
-        <translation type="unfinished"></translation>
+        <translation>Verifica dell&apos;hash di acquisizione…</translation>
     </message>
     <message>
         <source>Load cancelled: password required</source>
-        <translation type="unfinished"></translation>
+        <translation>Caricamento annullato: password richiesta</translation>
     </message>
     <message>
         <source>SQLCipher decrypt error: {exc}</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore di decifratura SQLCipher: {exc}</translation>
     </message>
     <message>
         <source>SQLCipher decrypt error</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore di decifratura SQLCipher</translation>
     </message>
     <message>
         <source>{path}  [{DISPLAY_NAME} — decrypted]</source>
-        <translation type="unfinished"></translation>
+        <translation>{path}  [{DISPLAY_NAME} — decifrato]</translation>
     </message>
     <message>
         <source>Incorrect key. Please try again (64-byte key as a hex string):</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave errata. Riprova (chiave di 64 byte come stringa esadecimale):</translation>
     </message>
     <message>
         <source>Enter the 64-byte Realm encryption key as a hex string:</source>
-        <translation type="unfinished"></translation>
+        <translation>Inserisci la chiave di cifratura Realm di 64 byte come stringa esadecimale:</translation>
     </message>
     <message>
         <source>Load cancelled: encryption key required</source>
-        <translation type="unfinished"></translation>
+        <translation>Caricamento annullato: chiave di cifratura richiesta</translation>
     </message>
     <message>
         <source>Realm decrypt error: {exc}</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore di decifratura Realm: {exc}</translation>
     </message>
     <message>
         <source>Realm decrypt error</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore di decifratura Realm</translation>
     </message>
     <message>
         <source>MMKV decrypt error</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore di decifratura MMKV</translation>
     </message>
     <message>
         <source>Not a valid hex string.</source>
-        <translation type="unfinished"></translation>
+        <translation>Stringa esadecimale non valida.</translation>
     </message>
     <message>
         <source>MMKV decrypt error: {exc}</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore di decifratura MMKV: {exc}</translation>
     </message>
     <message>
         <source>Incorrect password. Please try again:</source>
-        <translation type="unfinished"></translation>
+        <translation>Password errata. Riprova:</translation>
     </message>
     <message>
         <source>Enter the PDF&apos;s password:</source>
-        <translation type="unfinished"></translation>
+        <translation>Inserisci la password del PDF:</translation>
     </message>
     <message>
         <source>PDF decrypt error: {exc}</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore di decifratura PDF: {exc}</translation>
     </message>
     <message>
         <source>PDF decrypt error</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore di decifratura PDF</translation>
     </message>
     <message>
         <source>Multi-Log Studio — {name}</source>
-        <translation type="unfinished"></translation>
+        <translation>Multi-Log Studio — {name}</translation>
     </message>
     <message>
         <source>Open External</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri con app esterna</translation>
     </message>
     <message>
         <source>Opening directories from archives is not supported yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;apertura di cartelle dagli archivi non è ancora supportata.</translation>
     </message>
     <message>
         <source>Unable to materialize file.</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile materializzare il file.</translation>
     </message>
     <message>
         <source>Opened artifact: {filename_hint}  [Hex]</source>
-        <translation type="unfinished"></translation>
+        <translation>Artefatto aperto: {filename_hint}  [Hex]</translation>
     </message>
     <message>
         <source>Opened artifact: {filename_hint}  [Text]</source>
-        <translation type="unfinished"></translation>
+        <translation>Artefatto aperto: {filename_hint}  [Testo]</translation>
     </message>
     <message>
         <source>No parser found</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessun parser trovato</translation>
     </message>
     <message>
         <source>No parser could handle this data as {filename_hint!r}.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessun parser è riuscito a gestire questi dati come {filename_hint!r}.</translation>
     </message>
     <message>
         <source>Opened pasted data  [{DISPLAY_NAME}]</source>
-        <translation type="unfinished"></translation>
+        <translation>Dati incollati aperti  [{DISPLAY_NAME}]</translation>
     </message>
     <message>
         <source>Opened artifact: {name}  [{DISPLAY_NAME}]</source>
-        <translation type="unfinished"></translation>
+        <translation>Artefatto aperto: {name}  [{DISPLAY_NAME}]</translation>
     </message>
     <message>
         <source>Artifact parse error: {exc}</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore di analisi dell&apos;artefatto: {exc}</translation>
     </message>
     <message>
         <source>Opened view: {title}</source>
-        <translation type="unfinished"></translation>
+        <translation>Vista aperta: {title}</translation>
     </message>
     <message>
         <source>Extracting file</source>
-        <translation type="unfinished"></translation>
+        <translation>Estrazione del file</translation>
     </message>
     <message>
         <source>Unable to materialize source for Peach.</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile materializzare la sorgente per Peach.</translation>
     </message>
     <message>
         <source>Sent to Peach: {path}</source>
-        <translation type="unfinished"></translation>
+        <translation>Inviato a Peach: {path}</translation>
     </message>
     <message>
         <source>Run Analyzer</source>
-        <translation type="unfinished"></translation>
+        <translation>Run Analyzer</translation>
     </message>
     <message>
         <source>Could not list analyzer modules:
 {message}</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile elencare i moduli di analisi:
+{message}</translation>
     </message>
     <message>
         <source>Loading analyzer modules…</source>
-        <translation type="unfinished"></translation>
+        <translation>Caricamento dei moduli di analisi…</translation>
     </message>
     <message>
         <source>{path}  [Analyzer: {title} — {status}]</source>
-        <translation type="unfinished"></translation>
+        <translation>{path}  [Analizzatore: {title} — {status}]</translation>
     </message>
     <message>
         <source>No analyzer modules are available.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessun modulo di analisi disponibile.</translation>
     </message>
     <message>
         <source>Module:</source>
-        <translation type="unfinished"></translation>
+        <translation>Modulo:</translation>
     </message>
     <message>
         <source>Unable to materialize source for the analyzer.</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile materializzare la sorgente per l&apos;analizzatore.</translation>
     </message>
     <message>
         <source>Analyzer failed:
 {message}</source>
-        <translation type="unfinished"></translation>
+        <translation>Analizzatore non riuscito:
+{message}</translation>
     </message>
     <message>
         <source>Running {label}…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esecuzione di {label}…</translation>
     </message>
     <message>
         <source>Unable to materialize any of the selected sources for Peach.</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile materializzare per Peach alcuna delle sorgenti selezionate.</translation>
     </message>
     <message>
         <source>Sent {count} source(s) to Peach</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} sorgenti inviate a Peach</translation>
     </message>
     <message>
         <source>  ({count} skipped)</source>
-        <translation type="unfinished"></translation>
+        <translation>  ({count} saltate)</translation>
     </message>
     <message>
         <source>Some sources could not be materialized and were skipped:</source>
-        <translation type="unfinished"></translation>
+        <translation>Alcune sorgenti non sono state materializzate e sono state saltate:</translation>
     </message>
     <message>
         <source>Unable to materialize files for Peach: {exc}</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile materializzare i file per Peach: {exc}</translation>
     </message>
     <message>
         <source>Sent {selected_count} Biome file(s) to Peach: {path}</source>
-        <translation type="unfinished"></translation>
+        <translation>{selected_count} file Biome inviati a Peach: {path}</translation>
     </message>
     <message>
         <source>Temp Directory</source>
-        <translation type="unfinished"></translation>
+        <translation>Cartella temporanea</translation>
     </message>
     <message>
         <source>Directory for temporary files: extracted archive members, database copies, log conversion, ... Point this at a disk with plenty of free space — the OS default (often /tmp) may be RAM-backed.
 Leave blank to use the OS default:</source>
-        <translation type="unfinished"></translation>
+        <translation>Cartella per i file temporanei: membri di archivi estratti, copie di database, conversione dei log, ... Indica un disco con molto spazio libero — il predefinito del sistema operativo (spesso /tmp) può risiedere in RAM.
+Lascia vuoto per usare il predefinito del sistema operativo:</translation>
     </message>
     <message>
         <source>Peach Binary Path</source>
-        <translation type="unfinished"></translation>
+        <translation>Percorso dell&apos;eseguibile Peach</translation>
     </message>
     <message>
         <source>Path to a peach-forensics executable to use instead of the version bundled with Crush (leave blank to use the bundled one):</source>
-        <translation type="unfinished"></translation>
+        <translation>Percorso di un eseguibile peach-forensics da usare al posto della versione inclusa in Crush (lascia vuoto per usare quella inclusa):</translation>
     </message>
     <message>
         <source>Opened Peach</source>
-        <translation type="unfinished"></translation>
+        <translation>Peach aperto</translation>
     </message>
     <message>
         <source>Choose application</source>
-        <translation type="unfinished"></translation>
+        <translation>Scegli applicazione</translation>
     </message>
     <message>
         <source>Applications</source>
-        <translation type="unfinished"></translation>
+        <translation>Applicazioni</translation>
     </message>
     <message>
         <source>🔒 This file appears to be encrypted. {hint}</source>
-        <translation type="unfinished"></translation>
+        <translation>🔒 Questo file sembra cifrato. {hint}</translation>
     </message>
     <message>
         <source>Open as Disk Image</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri come immagine disco</translation>
     </message>
     <message>
         <source>Open the ZIP Archive</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri l&apos;archivio ZIP</translation>
     </message>
     <message>
         <source>Hex</source>
-        <translation type="unfinished"></translation>
+        <translation>Hex</translation>
     </message>
     <message>
         <source>Close Window?</source>
@@ -8039,144 +8103,153 @@ Leave blank to use the OS default:</source>
     </message>
     <message>
         <source>Text</source>
-        <translation type="unfinished"></translation>
+        <translation>Testo</translation>
     </message>
     <message>
         <source>Protobuf (schema-less)</source>
-        <translation type="unfinished"></translation>
+        <translation>Protobuf (senza schema)</translation>
     </message>
     <message>
         <source>Image</source>
-        <translation type="unfinished"></translation>
+        <translation>Immagine</translation>
     </message>
     <message>
         <source>Media</source>
-        <translation type="unfinished"></translation>
+        <translation>Media</translation>
     </message>
     <message>
         <source>Table</source>
-        <translation type="unfinished"></translation>
+        <translation>Tabella</translation>
     </message>
     <message>
         <source>Tree</source>
-        <translation type="unfinished"></translation>
+        <translation>Albero</translation>
     </message>
     <message>
         <source>Tree/Text</source>
-        <translation type="unfinished"></translation>
+        <translation>Albero/Testo</translation>
     </message>
     <message>
         <source>Close</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiudi</translation>
     </message>
     <message>
         <source>Close Others</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiudi le altre</translation>
     </message>
     <message>
         <source>Close All</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiudi tutte</translation>
     </message>
     <message>
         <source>Closed source: {name} ({closed_tabs} tabs closed)</source>
-        <translation type="unfinished"></translation>
+        <translation>Sorgente chiusa: {name} ({closed_tabs} schede chiuse)</translation>
     </message>
     <message>
         <source>Recently opened: </source>
-        <translation type="unfinished"></translation>
+        <translation>Aperti di recente: </translation>
     </message>
     <message>
         <source>{source_name}  [from {origin}] — {app_title}</source>
-        <translation type="unfinished"></translation>
+        <translation>{source_name}  [da {origin}] — {app_title}</translation>
     </message>
     <message>
         <source>Supported</source>
-        <translation type="unfinished"></translation>
+        <translation>Supportato</translation>
     </message>
     <message>
         <source>Not yet supported</source>
-        <translation type="unfinished"></translation>
+        <translation>Non ancora supportato</translation>
     </message>
     <message>
         <source>Format info error: {exc}</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore di Format Info: {exc}</translation>
     </message>
     <message>
         <source>Closing…</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiusura…</translation>
     </message>
     <message>
         <source>Stop type indexing</source>
-        <translation type="unfinished"></translation>
+        <translation>Interrompi indicizzazione dei tipi</translation>
     </message>
     <message>
         <source>Resume type indexing</source>
-        <translation type="unfinished"></translation>
+        <translation>Riprendi indicizzazione dei tipi</translation>
     </message>
     <message>
         <source>This backup is password-protected. Enter the backup password:</source>
-        <translation type="unfinished"></translation>
+        <translation>Questo backup è protetto da password. Inserisci la password del backup:</translation>
     </message>
     <message>
         <source>iTunes Backup Detected</source>
-        <translation type="unfinished"></translation>
+        <translation>Rilevato backup iTunes</translation>
     </message>
     <message>
         <source>An iTunes backup structure was detected inside this ZIP file.
 
 Open it as an iTunes backup (reconstructed filesystem tree)? Everything else the ZIP holds is shown too.
 Choosing &quot;No&quot; opens the file as a regular ZIP archive instead, the backup as its stored files.</source>
-        <translation type="unfinished"></translation>
+        <translation>In questo file ZIP è stata rilevata una struttura di backup iTunes.
+
+Aprirlo come backup iTunes (albero del filesystem ricostruito)? Viene mostrato anche tutto il resto contenuto nello ZIP.
+Scegliendo &quot;No&quot; il file viene invece aperto come normale archivio ZIP, con il backup come file così come memorizzati.</translation>
     </message>
     <message>
         <source>AFF4 Container Detected</source>
-        <translation type="unfinished"></translation>
+        <translation>Rilevato container AFF4</translation>
     </message>
     <message>
         <source>This ZIP file is an AFF4 forensic container.
 
 Open it as a disk image (the acquired disk it holds)?
 Choosing &quot;No&quot; opens it as a regular ZIP archive instead, showing the container&apos;s own parts (streams, maps, metadata).</source>
-        <translation type="unfinished"></translation>
+        <translation>Questo file ZIP è un container forense AFF4.
+
+Aprirlo come immagine disco (il disco acquisito che contiene)?
+Scegliendo &quot;No&quot; viene invece aperto come normale archivio ZIP, mostrando le parti proprie del container (stream, mappe, metadati).</translation>
     </message>
     <message>
         <source>Apple Sparse Bundle Detected</source>
-        <translation type="unfinished"></translation>
+        <translation>Rilevato Apple sparse bundle</translation>
     </message>
     <message>
         <source>This folder is an Apple sparse bundle, a disk image whose band files together hold the disk.
 
 Open it as a disk image (the disk it holds)?
 Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle&apos;s own files (Info.plist, token, bands).</source>
-        <translation type="unfinished"></translation>
+        <translation>Questa cartella è un Apple sparse bundle, un&apos;immagine disco i cui file band contengono insieme il disco.
+
+Aprirla come immagine disco (il disco che contiene)?
+Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i file propri del bundle (Info.plist, token, bands).</translation>
     </message>
     <message>
         <source>Load cancelled: password or private key required</source>
-        <translation type="unfinished"></translation>
+        <translation>Caricamento annullato: password o chiave privata richiesta</translation>
     </message>
     <message>
         <source>Logging to: {path}</source>
-        <translation type="unfinished"></translation>
+        <translation>Log scritto in: {path}</translation>
     </message>
     <message>
         <source>Export log</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta log</translation>
     </message>
     <message>
         <source>No log file yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessun file di log ancora.</translation>
     </message>
     <message>
         <source>Log files</source>
-        <translation type="unfinished"></translation>
+        <translation>File di log</translation>
     </message>
     <message>
         <source>Log exported to: {dest_path}</source>
-        <translation type="unfinished"></translation>
+        <translation>Log esportato in: {dest_path}</translation>
     </message>
     <message>
         <source>Export log failed</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportazione del log non riuscita</translation>
     </message>
     <message>
         <source>Integrity mode does the following:
@@ -8185,1068 +8258,1074 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
 - Writes those hashes to the log.
 - Creates a crush-export-hashes.txt file next to exported data.
 - You can turn it off for faster opening of large ZIP/TAR sources and faster browsing.</source>
-        <translation type="unfinished"></translation>
+        <translation>Integrity mode esegue le seguenti operazioni:
+- Registra gli hash SHA-256 quando i file vengono aperti o esportati.
+- Calcola l&apos;hash delle sorgenti ZIP/TAR/file all&apos;apertura (l&apos;hash delle cartelle non viene calcolato).
+- Scrive tali hash nel log.
+- Crea un file crush-export-hashes.txt accanto ai dati esportati.
+- Puoi disattivarlo per aprire più rapidamente sorgenti ZIP/TAR di grandi dimensioni e navigare più velocemente.</translation>
     </message>
     <message>
         <source>Toggle Integrity Mode</source>
-        <translation type="unfinished"></translation>
+        <translation>Attiva/disattiva Integrity mode</translation>
     </message>
     <message>
         <source>What is Integrity Mode?</source>
-        <translation type="unfinished"></translation>
+        <translation>Che cos&apos;è Integrity mode?</translation>
     </message>
     <message>
         <source>Hashing {name}…</source>
-        <translation type="unfinished"></translation>
+        <translation>Calcolo dell&apos;hash di {name}…</translation>
     </message>
     <message>
         <source>{path} not hashed: hashing was cancelled</source>
-        <translation type="unfinished"></translation>
+        <translation>{path} senza hash: il calcolo dell&apos;hash è stato annullato</translation>
     </message>
     <message>
         <source>Cannot open file</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile aprire il file</translation>
     </message>
     <message>
         <source>No viewer recognises the folder {path!r} by its files; open a file or subfolder inside it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessun visualizzatore riconosce la cartella {path!r} dai suoi file; apri un file o una sottocartella al suo interno.</translation>
     </message>
     <message>
         <source>Cannot open folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile aprire la cartella</translation>
     </message>
     <message>
         <source>{path}  (disk image)</source>
-        <translation type="unfinished"></translation>
+        <translation>{path}  (immagine disco)</translation>
     </message>
     <message>
         <source>(empty)</source>
-        <translation type="unfinished"></translation>
+        <translation>(vuoto)</translation>
     </message>
     <message>
         <source>Clear Recent</source>
-        <translation type="unfinished"></translation>
+        <translation>Cancella recenti</translation>
     </message>
     <message>
         <source>Indexing Threads</source>
-        <translation type="unfinished"></translation>
+        <translation>Thread di indicizzazione</translation>
     </message>
     <message>
         <source>Number of parallel threads for file type indexing
 (CPU cores: {cores}):</source>
-        <translation type="unfinished"></translation>
+        <translation>Numero di thread paralleli per l&apos;indicizzazione dei tipi di file
+(core CPU: {cores}):</translation>
     </message>
     <message>
         <source> ★  &apos;MERICA  ★ </source>
-        <translation type="unfinished"></translation>
+        <translation> ★  &apos;MERICA  ★ </translation>
     </message>
     <message>
         <source> ★  Replay Show  ★ </source>
-        <translation type="unfinished"></translation>
+        <translation> ★  Riproduci lo spettacolo  ★ </translation>
     </message>
     <message>
         <source>Save Custom Theme</source>
-        <translation type="unfinished"></translation>
+        <translation>Salva tema personalizzato</translation>
     </message>
     <message>
         <source>Name for your theme:</source>
-        <translation type="unfinished"></translation>
+        <translation>Nome del tema:</translation>
     </message>
     <message>
         <source>My Theme</source>
-        <translation type="unfinished"></translation>
+        <translation>Il mio tema</translation>
     </message>
     <message>
         <source>right-click → Open in New Window to browse its contents</source>
-        <translation type="unfinished"></translation>
+        <translation>clic destro → Apri in una nuova finestra per sfogliarne il contenuto</translation>
     </message>
     <message>
         <source>contains a ZIP archive after {leading:,} leading bytes — right-click → Open in New Window to browse it</source>
-        <translation type="unfinished"></translation>
+        <translation>contiene un archivio ZIP dopo {leading:,} byte iniziali — clic destro → Apri in una nuova finestra per sfogliarlo</translation>
     </message>
     <message>
         <source>{count} chunk(s) fail their own checksum.</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} chunk non superano il proprio checksum.</translation>
     </message>
     <message>
         <source>{count} chunk(s) hold less data than the bytes they cover; zeros are read in their place.</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} chunk contengono meno dati dei byte che coprono; al loro posto vengono letti degli zeri.</translation>
     </message>
     <message>
         <source>{count} page(s) are not in the acquisition&apos;s files; they read as the bad-sector marker.</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} pagine non sono presenti nei file dell&apos;acquisizione; vengono lette come marcatore di settore danneggiato.</translation>
     </message>
     <message>
         <source>{count} of the container&apos;s own checks do not match.</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} dei controlli propri del container non corrispondono.</translation>
     </message>
     <message>
         <source>{path}  [verify: no stored hash, file hash MISMATCH]</source>
-        <translation type="unfinished"></translation>
+        <translation>{path}  [verifica: nessun hash memorizzato, hash dei file MISMATCH]</translation>
     </message>
     <message>
         <source>{path}  [verify: no stored hash, file hashes match]</source>
-        <translation type="unfinished"></translation>
+        <translation>{path}  [verifica: nessun hash memorizzato, gli hash dei file corrispondono]</translation>
     </message>
     <message>
         <source>{path}  [verify: MATCH, file hash MISMATCH]</source>
-        <translation type="unfinished"></translation>
+        <translation>{path}  [verifica: MATCH, hash dei file MISMATCH]</translation>
     </message>
     <message>
         <source>{path}  [verify: MATCH, file hashes match]</source>
-        <translation type="unfinished"></translation>
+        <translation>{path}  [verifica: MATCH, gli hash dei file corrispondono]</translation>
     </message>
     <message>
         <source>{path}  [verify: no stored hash, container check MISMATCH]</source>
-        <translation type="unfinished"></translation>
+        <translation>{path}  [verifica: nessun hash memorizzato, controllo del container MISMATCH]</translation>
     </message>
     <message>
         <source>{path}  [verify: no stored hash, container checks match]</source>
-        <translation type="unfinished"></translation>
+        <translation>{path}  [verifica: nessun hash memorizzato, i controlli del container corrispondono]</translation>
     </message>
     <message>
         <source>{path}  [verify: MATCH, container check MISMATCH]</source>
-        <translation type="unfinished"></translation>
+        <translation>{path}  [verifica: MATCH, controllo del container MISMATCH]</translation>
     </message>
     <message>
         <source>{tag} [{count} file(s) without a recorded MD5, not checked]</source>
-        <translation type="unfinished"></translation>
+        <translation>{tag} [{count} file senza un MD5 registrato, non controllati]</translation>
     </message>
     <message>
         <source>{tag} [{count} file(s) without a recorded SHA-1, not checked]</source>
-        <translation type="unfinished"></translation>
+        <translation>{tag} [{count} file senza uno SHA-1 registrato, non controllati]</translation>
     </message>
     <message>
         <source>{tag} [{count} file(s) whose content was not collected, not checked]</source>
-        <translation type="unfinished"></translation>
+        <translation>{tag} [{count} file il cui contenuto non è stato raccolto, non controllati]</translation>
     </message>
     <message>
         <source>{tag} [damage found]</source>
-        <translation type="unfinished"></translation>
+        <translation>{tag} [danni rilevati]</translation>
     </message>
     <message>
         <source>EnCase Lx01 logical evidence — holds copies of files, not a disk; Crush doesn&apos;t read Lx01</source>
-        <translation type="unfinished"></translation>
+        <translation>Evidenza logica EnCase Lx01 — contiene copie di file, non un disco; Crush non legge Lx01</translation>
     </message>
     <message>
         <source>FTK Imager AD-encrypted — holds a disk image or AD1 logical evidence; right-click → Open Disk Image in New Window to open it with its password or key</source>
-        <translation type="unfinished"></translation>
+        <translation>FTK Imager con cifratura AD — contiene un&apos;immagine disco o un&apos;evidenza logica AD1; clic destro → Apri immagine disco in una nuova finestra per aprirla con la sua password o chiave</translation>
     </message>
     <message>
         <source>looks like a disk image — right-click → Open Disk Image in New Window to read it</source>
-        <translation type="unfinished"></translation>
+        <translation>sembra un&apos;immagine disco — clic destro → Apri immagine disco in una nuova finestra per leggerla</translation>
     </message>
 </context>
 <context>
     <name>MediaViewer</name>
     <message>
         <source>Play</source>
-        <translation type="unfinished"></translation>
+        <translation>Riproduci</translation>
     </message>
     <message>
         <source>Pause</source>
-        <translation type="unfinished"></translation>
+        <translation>Pausa</translation>
     </message>
 </context>
 <context>
     <name>MetadataLabel</name>
     <message>
         <source>AD1 item type</source>
-        <translation type="unfinished"></translation>
+        <translation>Tipo di elemento AD1</translation>
     </message>
     <message>
         <source>AD1 type record</source>
-        <translation type="unfinished"></translation>
+        <translation>Record di tipo AD1</translation>
     </message>
     <message>
         <source>ATX warnings</source>
-        <translation type="unfinished"></translation>
+        <translation>Avvisi ATX</translation>
     </message>
     <message>
         <source>Acquired (L01)</source>
-        <translation type="unfinished"></translation>
+        <translation>Acquisito (L01)</translation>
     </message>
     <message>
         <source>Active</source>
-        <translation type="unfinished"></translation>
+        <translation>Attivo</translation>
     </message>
     <message>
         <source>Active top ref</source>
-        <translation type="unfinished"></translation>
+        <translation>Top ref attivo</translation>
     </message>
     <message>
         <source>Ambiguous fields</source>
-        <translation type="unfinished"></translation>
+        <translation>Campi ambigui</translation>
     </message>
     <message>
         <source>Array layers</source>
-        <translation type="unfinished"></translation>
+        <translation>Livelli dell&apos;array</translation>
     </message>
     <message>
         <source>Attachments</source>
-        <translation type="unfinished"></translation>
+        <translation>Allegati</translation>
     </message>
     <message>
         <source>Base format</source>
-        <translation type="unfinished"></translation>
+        <translation>Formato di base</translation>
     </message>
     <message>
         <source>Base format relevance</source>
-        <translation type="unfinished"></translation>
+        <translation>Rilevanza del formato di base</translation>
     </message>
     <message>
         <source>Block order</source>
-        <translation type="unfinished"></translation>
+        <translation>Ordine dei blocchi</translation>
     </message>
     <message>
         <source>Byte order</source>
-        <translation type="unfinished"></translation>
+        <translation>Ordine dei byte</translation>
     </message>
     <message>
         <source>C2PA</source>
-        <translation type="unfinished"></translation>
+        <translation>C2PA</translation>
     </message>
     <message>
         <source>Cache kind</source>
-        <translation type="unfinished"></translation>
+        <translation>Tipo di cache</translation>
     </message>
     <message>
         <source>Carved</source>
-        <translation type="unfinished"></translation>
+        <translation>Ottenuto da carving</translation>
     </message>
     <message>
         <source>Category</source>
-        <translation type="unfinished"></translation>
+        <translation>Categoria</translation>
     </message>
     <message>
         <source>Category (Tag)</source>
-        <translation type="unfinished"></translation>
+        <translation>Categoria (Tag)</translation>
     </message>
     <message>
         <source>Cellebrite MD5</source>
-        <translation type="unfinished"></translation>
+        <translation>MD5 Cellebrite</translation>
     </message>
     <message>
         <source>Cellebrite SHA-256</source>
-        <translation type="unfinished"></translation>
+        <translation>SHA-256 Cellebrite</translation>
     </message>
     <message>
         <source>Channels</source>
-        <translation type="unfinished"></translation>
+        <translation>Canali</translation>
     </message>
     <message>
         <source>Chunks</source>
-        <translation type="unfinished"></translation>
+        <translation>Chunk</translation>
     </message>
     <message>
         <source>Cipher parameters</source>
-        <translation type="unfinished"></translation>
+        <translation>Parametri di cifratura</translation>
     </message>
     <message>
         <source>Codec</source>
-        <translation type="unfinished"></translation>
+        <translation>Codec</translation>
     </message>
     <message>
         <source>Companion files</source>
-        <translation type="unfinished"></translation>
+        <translation>File associati</translation>
     </message>
     <message>
         <source>Companion files not loaded</source>
-        <translation type="unfinished"></translation>
+        <translation>File associati non caricati</translation>
     </message>
     <message>
         <source>Created</source>
-        <translation type="unfinished"></translation>
+        <translation>Creato</translation>
     </message>
     <message>
         <source>Cycles</source>
-        <translation type="unfinished"></translation>
+        <translation>Cicli</translation>
     </message>
     <message>
         <source>Database state</source>
-        <translation type="unfinished"></translation>
+        <translation>Stato del database</translation>
     </message>
     <message>
         <source>Declared payload bytes</source>
-        <translation type="unfinished"></translation>
+        <translation>Byte di payload dichiarati</translation>
     </message>
     <message>
         <source>Content status</source>
-        <translation type="unfinished"></translation>
+        <translation>Stato del contenuto</translation>
     </message>
     <message>
         <source>Copy read</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia letta</translation>
     </message>
     <message>
         <source>Core Data</source>
-        <translation type="unfinished"></translation>
+        <translation>Core Data</translation>
     </message>
     <message>
         <source>Core Data entity</source>
-        <translation type="unfinished"></translation>
+        <translation>Entità Core Data</translation>
     </message>
     <message>
         <source>Core Data model</source>
-        <translation type="unfinished"></translation>
+        <translation>Modello Core Data</translation>
     </message>
     <message>
         <source>Core Data model issues</source>
-        <translation type="unfinished"></translation>
+        <translation>Problemi del modello Core Data</translation>
     </message>
     <message>
         <source>Core Data store</source>
-        <translation type="unfinished"></translation>
+        <translation>Store Core Data</translation>
     </message>
     <message>
         <source>Decode pipeline</source>
-        <translation type="unfinished"></translation>
+        <translation>Pipeline di decodifica</translation>
     </message>
     <message>
         <source>Decode status</source>
-        <translation type="unfinished"></translation>
+        <translation>Stato della decodifica</translation>
     </message>
     <message>
         <source>Decrypted size</source>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione decifrata</translation>
     </message>
     <message>
         <source>Deleted</source>
-        <translation type="unfinished"></translation>
+        <translation>Eliminato</translation>
     </message>
     <message>
         <source>Deleted (L01)</source>
-        <translation type="unfinished"></translation>
+        <translation>Eliminato (L01)</translation>
     </message>
     <message>
         <source>Depth</source>
-        <translation type="unfinished"></translation>
+        <translation>Profondità</translation>
     </message>
     <message>
         <source>Derived from</source>
-        <translation type="unfinished"></translation>
+        <translation>Derivato da</translation>
     </message>
     <message>
         <source>Derived reading</source>
-        <translation type="unfinished"></translation>
+        <translation>Lettura derivata</translation>
     </message>
     <message>
         <source>Detection rule</source>
-        <translation type="unfinished"></translation>
+        <translation>Regola di rilevamento</translation>
     </message>
     <message>
         <source>Display format</source>
-        <translation type="unfinished"></translation>
+        <translation>Formato di visualizzazione</translation>
     </message>
     <message>
         <source>Duration</source>
-        <translation type="unfinished"></translation>
+        <translation>Durata</translation>
     </message>
     <message>
         <source>Encoding</source>
-        <translation type="unfinished"></translation>
+        <translation>Codifica</translation>
     </message>
     <message>
         <source>Encrypted</source>
-        <translation type="unfinished"></translation>
+        <translation>Cifrato</translation>
     </message>
     <message>
         <source>Encryption</source>
-        <translation type="unfinished"></translation>
+        <translation>Cifratura</translation>
     </message>
     <message>
         <source>Entries</source>
-        <translation type="unfinished"></translation>
+        <translation>Voci</translation>
     </message>
     <message>
         <source>Entries with timestamp</source>
-        <translation type="unfinished"></translation>
+        <translation>Voci con timestamp</translation>
     </message>
     <message>
         <source>Entry status</source>
-        <translation type="unfinished"></translation>
+        <translation>Stato voce</translation>
     </message>
     <message>
         <source>Extension</source>
-        <translation type="unfinished"></translation>
+        <translation>Estensione</translation>
     </message>
     <message>
         <source>External file</source>
-        <translation type="unfinished"></translation>
+        <translation>File esterno</translation>
     </message>
     <message>
         <source>External value reference</source>
-        <translation type="unfinished"></translation>
+        <translation>Riferimento a valore esterno</translation>
     </message>
     <message>
         <source>Extraction files (Cellebrite count)</source>
-        <translation type="unfinished"></translation>
+        <translation>File di estrazione (conteggio Cellebrite)</translation>
     </message>
     <message>
         <source>Extraction files in this UFDR</source>
-        <translation type="unfinished"></translation>
+        <translation>File di estrazione in questo UFDR</translation>
     </message>
     <message>
         <source>Faces</source>
-        <translation type="unfinished"></translation>
+        <translation>Facce</translation>
     </message>
     <message>
         <source>Field widths</source>
-        <translation type="unfinished"></translation>
+        <translation>Larghezze dei campi</translation>
     </message>
     <message>
         <source>File format</source>
-        <translation type="unfinished"></translation>
+        <translation>Formato del file</translation>
     </message>
     <message>
         <source>File size</source>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione del file</translation>
     </message>
     <message>
         <source>Files</source>
-        <translation type="unfinished"></translation>
+        <translation>File</translation>
     </message>
     <message>
         <source>Filesystem</source>
-        <translation type="unfinished"></translation>
+        <translation>Filesystem</translation>
     </message>
     <message>
         <source>Forensic relevance</source>
-        <translation type="unfinished"></translation>
+        <translation>Rilevanza forense</translation>
     </message>
     <message>
         <source>Format</source>
-        <translation type="unfinished"></translation>
+        <translation>Formato</translation>
     </message>
     <message>
         <source>Format (identified)</source>
-        <translation type="unfinished"></translation>
+        <translation>Formato (identificato)</translation>
     </message>
     <message>
         <source>Format (specific)</source>
-        <translation type="unfinished"></translation>
+        <translation>Formato (specifico)</translation>
     </message>
     <message>
         <source>Format candidates</source>
-        <translation type="unfinished"></translation>
+        <translation>Formati candidati</translation>
     </message>
     <message>
         <source>Frames</source>
-        <translation type="unfinished"></translation>
+        <translation>Frame</translation>
     </message>
     <message>
         <source>Header</source>
-        <translation type="unfinished"></translation>
+        <translation>Intestazione</translation>
     </message>
     <message>
         <source>Header mnemonic</source>
-        <translation type="unfinished"></translation>
+        <translation>Mnemonico dell&apos;intestazione</translation>
     </message>
     <message>
         <source>Grid column</source>
-        <translation type="unfinished"></translation>
+        <translation>Colonna della griglia</translation>
     </message>
     <message>
         <source>Header values</source>
-        <translation type="unfinished"></translation>
+        <translation>Valori dell&apos;intestazione</translation>
     </message>
     <message>
         <source>Height</source>
-        <translation type="unfinished"></translation>
+        <translation>Altezza</translation>
     </message>
     <message>
         <source>Hex offsets</source>
-        <translation type="unfinished"></translation>
+        <translation>Offset hex</translation>
     </message>
     <message>
         <source>Image offset</source>
-        <translation type="unfinished"></translation>
+        <translation>Offset dell&apos;immagine</translation>
     </message>
     <message>
         <source>Inspected bytes</source>
-        <translation type="unfinished"></translation>
+        <translation>Byte ispezionati</translation>
     </message>
     <message>
         <source>Invalid</source>
-        <translation type="unfinished"></translation>
+        <translation>Non valido</translation>
     </message>
     <message>
         <source>JavaScript</source>
-        <translation type="unfinished"></translation>
+        <translation>JavaScript</translation>
     </message>
     <message>
         <source>Journal mode</source>
-        <translation type="unfinished"></translation>
+        <translation>Modalità journal</translation>
     </message>
     <message>
         <source>KTX warnings</source>
-        <translation type="unfinished"></translation>
+        <translation>Avvisi KTX</translation>
     </message>
     <message>
         <source>Key derivation</source>
-        <translation type="unfinished"></translation>
+        <translation>Derivazione della chiave</translation>
     </message>
     <message>
         <source>Key/value entries</source>
-        <translation type="unfinished"></translation>
+        <translation>Voci chiave/valore</translation>
     </message>
     <message>
         <source>LVM report</source>
-        <translation type="unfinished"></translation>
+        <translation>Report LVM</translation>
     </message>
     <message>
         <source>Layout</source>
-        <translation type="unfinished"></translation>
+        <translation>Layout</translation>
     </message>
     <message>
         <source>Level</source>
-        <translation type="unfinished"></translation>
+        <translation>Livello</translation>
     </message>
     <message>
         <source>Lines not matching the format</source>
-        <translation type="unfinished"></translation>
+        <translation>Righe non conformi al formato</translation>
     </message>
     <message>
         <source>Live</source>
-        <translation type="unfinished"></translation>
+        <translation>Live</translation>
     </message>
     <message>
         <source>Log end</source>
-        <translation type="unfinished"></translation>
+        <translation>Fine del log</translation>
     </message>
     <message>
         <source>Log format</source>
-        <translation type="unfinished"></translation>
+        <translation>Formato del log</translation>
     </message>
     <message>
         <source>Meta file</source>
-        <translation type="unfinished"></translation>
+        <translation>Meta file</translation>
     </message>
     <message>
         <source>Missing from this UFDR</source>
-        <translation type="unfinished"></translation>
+        <translation>Mancanti da questo UFDR</translation>
     </message>
     <message>
         <source>Missing references</source>
-        <translation type="unfinished"></translation>
+        <translation>Riferimenti mancanti</translation>
     </message>
     <message>
         <source>Meta version</source>
-        <translation type="unfinished"></translation>
+        <translation>Versione meta</translation>
     </message>
     <message>
         <source>Metadata</source>
-        <translation type="unfinished"></translation>
+        <translation>Metadati</translation>
     </message>
     <message>
         <source>Mipmaps</source>
-        <translation type="unfinished"></translation>
+        <translation>Mipmap</translation>
     </message>
     <message>
         <source>NSDate kept as stored</source>
-        <translation type="unfinished"></translation>
+        <translation>NSDate mantenuto come memorizzato</translation>
     </message>
     <message>
         <source>Nesting</source>
-        <translation type="unfinished"></translation>
+        <translation>Annidamento</translation>
     </message>
     <message>
         <source>Not decoded</source>
-        <translation type="unfinished"></translation>
+        <translation>Non decodificato</translation>
     </message>
     <message>
         <source>Note</source>
-        <translation type="unfinished"></translation>
+        <translation>Nota</translation>
     </message>
     <message>
         <source>Objects</source>
-        <translation type="unfinished"></translation>
+        <translation>Oggetti</translation>
     </message>
     <message>
         <source>Opened bytes</source>
-        <translation type="unfinished"></translation>
+        <translation>Byte aperti</translation>
     </message>
     <message>
         <source>Plist format</source>
-        <translation type="unfinished"></translation>
+        <translation>Formato plist</translation>
     </message>
     <message>
         <source>Recognised by</source>
-        <translation type="unfinished"></translation>
+        <translation>Riconosciuto da</translation>
     </message>
     <message>
         <source>Original folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Cartella originale</translation>
     </message>
     <message>
         <source>PDF Version</source>
-        <translation type="unfinished"></translation>
+        <translation>Versione PDF</translation>
     </message>
     <message>
         <source>PNG text</source>
-        <translation type="unfinished"></translation>
+        <translation>Testo PNG</translation>
     </message>
     <message>
         <source>Page records</source>
-        <translation type="unfinished"></translation>
+        <translation>Record di pagina</translation>
     </message>
     <message>
         <source>Page size</source>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione pagina</translation>
     </message>
     <message>
         <source>Pages</source>
-        <translation type="unfinished"></translation>
+        <translation>Pagine</translation>
     </message>
     <message>
         <source>Parse error</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore di analisi</translation>
     </message>
     <message>
         <source>Parse warning</source>
-        <translation type="unfinished"></translation>
+        <translation>Avviso di analisi</translation>
     </message>
     <message>
         <source>Parser support</source>
-        <translation type="unfinished"></translation>
+        <translation>Supporto del parser</translation>
     </message>
     <message>
         <source>Partly decoded</source>
-        <translation type="unfinished"></translation>
+        <translation>Parzialmente decodificato</translation>
     </message>
     <message>
         <source>Past image end</source>
-        <translation type="unfinished"></translation>
+        <translation>Oltre la fine dell&apos;immagine</translation>
     </message>
     <message>
         <source>Payload</source>
-        <translation type="unfinished"></translation>
+        <translation>Payload</translation>
     </message>
     <message>
         <source>Payload bytes</source>
-        <translation type="unfinished"></translation>
+        <translation>Byte di payload</translation>
     </message>
     <message>
         <source>Payload decoding</source>
-        <translation type="unfinished"></translation>
+        <translation>Decodifica del payload</translation>
     </message>
     <message>
         <source>Payload rendering</source>
-        <translation type="unfinished"></translation>
+        <translation>Resa del payload</translation>
     </message>
     <message>
         <source>Pixel format</source>
-        <translation type="unfinished"></translation>
+        <translation>Formato pixel</translation>
     </message>
     <message>
         <source>Platforms</source>
-        <translation type="unfinished"></translation>
+        <translation>Piattaforme</translation>
     </message>
     <message>
         <source>Possibly Encrypted</source>
-        <translation type="unfinished"></translation>
+        <translation>Possibilmente cifrato</translation>
     </message>
     <message>
         <source>Read error</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore di lettura</translation>
     </message>
     <message>
         <source>Reader detail</source>
-        <translation type="unfinished"></translation>
+        <translation>Dettagli del lettore</translation>
     </message>
     <message>
         <source>Recorded MD5</source>
-        <translation type="unfinished"></translation>
+        <translation>MD5 registrato</translation>
     </message>
     <message>
         <source>Recorded SHA-1</source>
-        <translation type="unfinished"></translation>
+        <translation>SHA-1 registrato</translation>
     </message>
     <message>
         <source>Records</source>
-        <translation type="unfinished"></translation>
+        <translation>Record</translation>
     </message>
     <message>
         <source>Recovered entries</source>
-        <translation type="unfinished"></translation>
+        <translation>Voci recuperate</translation>
     </message>
     <message>
         <source>Reference</source>
-        <translation type="unfinished"></translation>
+        <translation>Riferimento</translation>
     </message>
     <message>
         <source>Region</source>
-        <translation type="unfinished"></translation>
+        <translation>Regione</translation>
     </message>
     <message>
         <source>Removed</source>
-        <translation type="unfinished"></translation>
+        <translation>Rimosso</translation>
     </message>
     <message>
         <source>Revision chain</source>
-        <translation type="unfinished"></translation>
+        <translation>Catena delle revisioni</translation>
     </message>
     <message>
         <source>Revisions</source>
-        <translation type="unfinished"></translation>
+        <translation>Revisioni</translation>
     </message>
     <message>
         <source>Rollback journal</source>
-        <translation type="unfinished"></translation>
+        <translation>Rollback journal</translation>
     </message>
     <message>
         <source>Root</source>
-        <translation type="unfinished"></translation>
+        <translation>Radice</translation>
     </message>
     <message>
         <source>Root class</source>
-        <translation type="unfinished"></translation>
+        <translation>Classe radice</translation>
     </message>
     <message>
         <source>Root layouts not valid</source>
-        <translation type="unfinished"></translation>
+        <translation>Layout radice non validi</translation>
     </message>
     <message>
         <source>Row data</source>
-        <translation type="unfinished"></translation>
+        <translation>Dati della riga</translation>
     </message>
     <message>
         <source>Row limit</source>
-        <translation type="unfinished"></translation>
+        <translation>Limite di righe</translation>
     </message>
     <message>
         <source>Schema</source>
-        <translation type="unfinished"></translation>
+        <translation>Schema</translation>
     </message>
     <message>
         <source>Schema mismatches</source>
-        <translation type="unfinished"></translation>
+        <translation>Discrepanze di schema</translation>
     </message>
     <message>
         <source>Source field</source>
-        <translation type="unfinished"></translation>
+        <translation>Campo di origine</translation>
     </message>
     <message>
         <source>Source key</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave di origine</translation>
     </message>
     <message>
         <source>Source record</source>
-        <translation type="unfinished"></translation>
+        <translation>Record di origine</translation>
     </message>
     <message>
         <source>SQL</source>
-        <translation type="unfinished"></translation>
+        <translation>SQL</translation>
     </message>
     <message>
         <source>Sample rate</source>
-        <translation type="unfinished"></translation>
+        <translation>Frequenza di campionamento</translation>
     </message>
     <message>
         <source>Segments</source>
-        <translation type="unfinished"></translation>
+        <translation>Segmenti</translation>
     </message>
     <message>
         <source>Sequence</source>
-        <translation type="unfinished"></translation>
+        <translation>Sequenza</translation>
     </message>
     <message>
         <source>Shared objects</source>
-        <translation type="unfinished"></translation>
+        <translation>Oggetti condivisi</translation>
     </message>
     <message>
         <source>Shown as</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostrato come</translation>
     </message>
     <message>
         <source>Signatures</source>
-        <translation type="unfinished"></translation>
+        <translation>Firme</translation>
     </message>
     <message>
         <source>Size</source>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione</translation>
     </message>
     <message>
         <source>Source column</source>
-        <translation type="unfinished"></translation>
+        <translation>Colonna di origine</translation>
     </message>
     <message>
         <source>Source file</source>
-        <translation type="unfinished"></translation>
+        <translation>File di origine</translation>
     </message>
     <message>
         <source>Source query</source>
-        <translation type="unfinished"></translation>
+        <translation>Query di origine</translation>
     </message>
     <message>
         <source>Source row</source>
-        <translation type="unfinished"></translation>
+        <translation>Riga di origine</translation>
     </message>
     <message>
         <source>Source table</source>
-        <translation type="unfinished"></translation>
+        <translation>Tabella di origine</translation>
     </message>
     <message>
         <source>Status</source>
-        <translation type="unfinished"></translation>
+        <translation>Stato</translation>
     </message>
     <message>
         <source>Stream</source>
-        <translation type="unfinished"></translation>
+        <translation>Stream</translation>
     </message>
     <message>
         <source>Streaming form</source>
-        <translation type="unfinished"></translation>
+        <translation>Forma in streaming</translation>
     </message>
     <message>
         <source>Superseded</source>
-        <translation type="unfinished"></translation>
+        <translation>Sostituito</translation>
     </message>
     <message>
         <source>Tables</source>
-        <translation type="unfinished"></translation>
+        <translation>Tabelle</translation>
     </message>
     <message>
         <source>Tables found</source>
-        <translation type="unfinished"></translation>
+        <translation>Tabelle trovate</translation>
     </message>
     <message>
         <source>Text extraction</source>
-        <translation type="unfinished"></translation>
+        <translation>Estrazione del testo</translation>
     </message>
     <message>
         <source>Texture UUID</source>
-        <translation type="unfinished"></translation>
+        <translation>UUID della texture</translation>
     </message>
     <message>
         <source>Timestamp notes</source>
-        <translation type="unfinished"></translation>
+        <translation>Note sui timestamp</translation>
     </message>
     <message>
         <source>Top keys</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiavi top</translation>
     </message>
     <message>
         <source>Total entries</source>
-        <translation type="unfinished"></translation>
+        <translation>Voci totali</translation>
     </message>
     <message>
         <source>Total size</source>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione totale</translation>
     </message>
     <message>
         <source>Type</source>
-        <translation type="unfinished"></translation>
+        <translation>Tipo</translation>
     </message>
     <message>
         <source>UFD lines not read</source>
-        <translation type="unfinished"></translation>
+        <translation>Righe UFD non lette</translation>
     </message>
     <message>
         <source>Uncommitted</source>
-        <translation type="unfinished"></translation>
+        <translation>Non confermato</translation>
     </message>
     <message>
         <source>Unreachable objects</source>
-        <translation type="unfinished"></translation>
+        <translation>Oggetti irraggiungibili</translation>
     </message>
     <message>
         <source>Unreferenced bytes</source>
-        <translation type="unfinished"></translation>
+        <translation>Byte non referenziati</translation>
     </message>
     <message>
         <source>Version</source>
-        <translation type="unfinished"></translation>
+        <translation>Versione</translation>
     </message>
     <message>
         <source>WAL slack</source>
-        <translation type="unfinished"></translation>
+        <translation>Slack WAL</translation>
     </message>
     <message>
         <source>Warnings</source>
-        <translation type="unfinished"></translation>
+        <translation>Avvisi</translation>
     </message>
     <message>
         <source>Width</source>
-        <translation type="unfinished"></translation>
+        <translation>Larghezza</translation>
     </message>
     <message>
         <source>XMP</source>
-        <translation type="unfinished"></translation>
+        <translation>XMP</translation>
     </message>
 </context>
 <context>
     <name>MultiLogViewer</name>
     <message>
         <source>The log records no time zone: shown as recorded, not converted to the display zone. Sorting and the time filter treat it as UTC.</source>
-        <translation type="unfinished"></translation>
+        <translation>Il log non registra alcun fuso orario: mostrato come registrato, non convertito nel fuso di visualizzazione. L&apos;ordinamento e il filtro temporale lo trattano come UTC.</translation>
     </message>
     <message>
         <source>The log records no year: shown as ????. Sorting uses a placeholder year, so its order against other sources is not meaningful.</source>
-        <translation type="unfinished"></translation>
+        <translation>Il log non registra l&apos;anno: mostrato come ????. L&apos;ordinamento usa un anno segnaposto, quindi il suo ordine rispetto ad altre sorgenti non è significativo.</translation>
     </message>
     <message>
         <source>The line has a timestamp that couldn&apos;t be decoded — see the raw line.</source>
-        <translation type="unfinished"></translation>
+        <translation>La riga ha un timestamp che non è stato possibile decodificare — vedi la riga grezza.</translation>
     </message>
     <message>
         <source>[{count} more line]</source>
-        <translation type="unfinished"></translation>
+        <translation>[ancora {count} riga]</translation>
     </message>
     <message>
         <source>[{count} more lines]</source>
-        <translation type="unfinished"></translation>
+        <translation>[ancora {count} righe]</translation>
     </message>
     <message>
         <source>This format has no level field. Guessed from keyword(s) in the message: {keywords} (the first one is used).</source>
-        <translation type="unfinished"></translation>
+        <translation>Questo formato non ha un campo livello. Dedotto da parole chiave nel messaggio: {keywords} (viene usata la prima).</translation>
     </message>
     <message>
         <source>Select a row to see the original line…</source>
-        <translation type="unfinished"></translation>
+        <translation>Seleziona una riga per vedere la riga originale…</translation>
     </message>
     <message>
         <source>Level:</source>
-        <translation type="unfinished"></translation>
+        <translation>Livello:</translation>
     </message>
     <message>
         <source>Search:</source>
-        <translation type="unfinished"></translation>
+        <translation>Cerca:</translation>
     </message>
     <message>
         <source>Filter message / process / extra…</source>
-        <translation type="unfinished"></translation>
+        <translation>Filtra messaggio / processo / extra…</translation>
     </message>
     <message>
         <source>Format</source>
-        <translation type="unfinished"></translation>
+        <translation>Formato</translation>
     </message>
     <message>
         <source>Re-parse a source as another built-in format, or define a custom one</source>
-        <translation type="unfinished"></translation>
+        <translation>Rianalizza una sorgente come un altro formato integrato o definiscine uno personalizzato</translation>
     </message>
     <message>
         <source>+ Add Source</source>
-        <translation type="unfinished"></translation>
+        <translation>+ Aggiungi sorgente</translation>
     </message>
     <message>
         <source>Time range:</source>
-        <translation type="unfinished"></translation>
+        <translation>Intervallo di tempo:</translation>
     </message>
     <message>
         <source>Reset</source>
-        <translation type="unfinished"></translation>
+        <translation>Reimposta</translation>
     </message>
     <message>
         <source>Display TZ:</source>
-        <translation type="unfinished"></translation>
+        <translation>Fuso orario visualizzato:</translation>
     </message>
     <message>
         <source>UTC</source>
-        <translation type="unfinished"></translation>
+        <translation>UTC</translation>
     </message>
     <message>
         <source>Local</source>
-        <translation type="unfinished"></translation>
+        <translation>Locale</translation>
     </message>
     <message>
         <source>Active filters:</source>
-        <translation type="unfinished"></translation>
+        <translation>Filtri attivi:</translation>
     </message>
     <message>
         <source>Clear all</source>
-        <translation type="unfinished"></translation>
+        <translation>Cancella tutto</translation>
     </message>
     <message>
         <source>✕  {label}</source>
-        <translation type="unfinished"></translation>
+        <translation>✕  {label}</translation>
     </message>
     <message>
         <source>Remove filter: {label}</source>
-        <translation type="unfinished"></translation>
+        <translation>Rimuovi filtro: {label}</translation>
     </message>
     <message>
         <source>Error: {message}</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore: {message}</translation>
     </message>
     <message>
         <source>Log source details</source>
-        <translation type="unfinished"></translation>
+        <translation>Dettagli della sorgente di log</translation>
     </message>
     <message>
         <source>Re-parse {name} as</source>
-        <translation type="unfinished"></translation>
+        <translation>Rianalizza {name} come</translation>
     </message>
     <message>
         <source>Define custom format…</source>
-        <translation type="unfinished"></translation>
+        <translation>Definisci formato personalizzato…</translation>
     </message>
     <message>
         <source>Add Log Source</source>
-        <translation type="unfinished"></translation>
+        <translation>Aggiungi sorgente di log</translation>
     </message>
     <message>
         <source>Log files</source>
-        <translation type="unfinished"></translation>
+        <translation>File di log</translation>
     </message>
     <message>
         <source>All files</source>
-        <translation type="unfinished"></translation>
+        <translation>Tutti i file</translation>
     </message>
     <message>
         <source>Copy message</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia messaggio</translation>
     </message>
     <message>
         <source>Copy raw line</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia riga grezza</translation>
     </message>
     <message>
         <source>Copy selection (TSV)</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia selezione (TSV)</translation>
     </message>
     <message>
         <source>Filter: {display_label} = {cell_val!r}</source>
-        <translation type="unfinished"></translation>
+        <translation>Filtro: {display_label} = {cell_val!r}</translation>
     </message>
     <message>
         <source>Loading… {total:,} entry</source>
-        <translation type="unfinished"></translation>
+        <translation>Caricamento… {total:,} voce</translation>
     </message>
     <message>
         <source>Loading… {total:,} entries</source>
-        <translation type="unfinished"></translation>
+        <translation>Caricamento… {total:,} voci</translation>
     </message>
     <message>
         <source>{total:,} entry</source>
-        <translation type="unfinished"></translation>
+        <translation>{total:,} voce</translation>
     </message>
     <message>
         <source>{total:,} entries</source>
-        <translation type="unfinished"></translation>
+        <translation>{total:,} voci</translation>
     </message>
     <message>
         <source>{visible:,} of {total:,} entries</source>
-        <translation type="unfinished"></translation>
+        <translation>{visible:,} di {total:,} voci</translation>
     </message>
 </context>
 <context>
     <name>PDFViewer</name>
     <message>
         <source>Pages</source>
-        <translation type="unfinished"></translation>
+        <translation>Pagine</translation>
     </message>
     <message>
         <source>Text</source>
-        <translation type="unfinished"></translation>
+        <translation>Testo</translation>
     </message>
     <message>
         <source>Attachments ({attachments_count})</source>
-        <translation type="unfinished"></translation>
+        <translation>Allegati ({attachments_count})</translation>
     </message>
     <message>
         <source>History ({revisions_count})</source>
-        <translation type="unfinished"></translation>
+        <translation>Cronologia ({revisions_count})</translation>
     </message>
 </context>
 <context>
@@ -9254,5570 +9333,5574 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
     <message>
         <source>{detail}</source>
         <comment>common.library_error</comment>
-        <translation type="unfinished"></translation>
+        <translation>{detail}</translation>
     </message>
     <message>
         <source>Not valid JSON: {detail}. The tree shows only an excerpt around the error position; full content: Open as → Text / Hex</source>
         <comment>json.syntax_error</comment>
-        <translation type="unfinished"></translation>
+        <translation>JSON non valido: {detail}. L&apos;albero mostra solo un estratto intorno alla posizione dell&apos;errore; contenuto completo: Apri come → Testo / Hex</translation>
     </message>
     <message>
         <source>Not valid UTF-8 (first invalid byte at offset {offset:,}: {detail}); invalid bytes are shown as U+FFFD — Open as → Hex for the original bytes</source>
         <comment>json.not_utf8</comment>
-        <translation type="unfinished"></translation>
+        <translation>UTF-8 non valido (primo byte non valido all&apos;offset {offset:,}: {detail}); i byte non validi sono mostrati come U+FFFD — Apri come → Hex per i byte originali</translation>
     </message>
     <message>
         <source>{name} (heuristic)</source>
         <comment>log.format_detected</comment>
-        <translation type="unfinished"></translation>
+        <translation>{name} (euristico)</translation>
     </message>
     <message>
         <source>{name} (selected by analyst)</source>
         <comment>log.format_selected</comment>
-        <translation type="unfinished"></translation>
+        <translation>{name} (scelto dall&apos;analista)</translation>
     </message>
     <message>
         <source>Custom: {name}</source>
         <comment>log.format_custom</comment>
-        <translation type="unfinished"></translation>
+        <translation>Personalizzato: {name}</translation>
     </message>
     <message>
         <source>{name} {hits:,}/{total:,}</source>
         <comment>log.format_score</comment>
-        <translation type="unfinished"></translation>
+        <translation>{name} {hits:,}/{total:,}</translation>
     </message>
     <message>
         <source>Plain-text logs have no format marker. The first of JSON Lines (≥ 60 % of lines), Android logcat (≥ 50 %), Syslog (≥ 50 %) and Generic (≥ 2 lines) that reaches its threshold is used, otherwise plain text. Another format can be chosen via Format → Re-parse as</source>
         <comment>log.detection_rule</comment>
-        <translation type="unfinished"></translation>
+        <translation>I log in testo semplice non hanno un marcatore di formato. Si usa il primo tra JSON Lines (≥ 60 % delle righe), Android logcat (≥ 50 %), Syslog (≥ 50 %) e Generico (≥ 2 righe) che raggiunge la propria soglia, altrimenti testo semplice. Si può scegliere un altro formato con Formato → Rianalizza come</translation>
     </message>
     <message>
         <source>{count:,} line(s) kept as separate entries with level UNKNOWN</source>
         <comment>log.lines_unmatched</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} riga/e mantenuta/e come voci separate con livello UNKNOWN</translation>
     </message>
     <message>
         <source>{count:,} entries: no time zone in the log — shown as recorded, never converted</source>
         <comment>log.ts_no_zone</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} voci: nessun fuso orario nel log — mostrate come registrate, mai convertite</translation>
     </message>
     <message>
         <source>{count:,} entries: this format has no level field — level guessed from a keyword in the message (marked &quot;guessed&quot;)</source>
         <comment>log.level_guessed</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} voci: questo formato non ha un campo livello — livello dedotto da una parola chiave nel messaggio (contrassegnato &quot;guessed&quot;)</translation>
     </message>
     <message>
         <source>{count:,} entries: no year in the log — shown as ????</source>
         <comment>log.ts_no_year</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} voci: nessun anno nel log — mostrato come ????</translation>
     </message>
     <message>
         <source>{count:,} entries: timestamp present but not decodable — see the raw line</source>
         <comment>log.ts_unparsed</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} voci: timestamp presente ma non decodificabile — vedere la riga grezza</translation>
     </message>
     <message>
         <source>Not valid UTF-8 (first invalid byte at offset {offset:,}: {detail}); invalid bytes are shown as U+FFFD — Open as → Hex for the original bytes</source>
         <comment>log.not_utf8</comment>
-        <translation type="unfinished"></translation>
+        <translation>UTF-8 non valido (primo byte non valido all&apos;offset {offset:,}: {detail}); i byte non validi sono mostrati come U+FFFD — Apri come → Hex per i byte originali</translation>
     </message>
     <message>
         <source>{detail}</source>
         <comment>sqlite.parse_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>{detail}</translation>
     </message>
     <message>
         <source>Not a valid hex key: {detail}</source>
         <comment>sqlite.invalid_hex_key</comment>
-        <translation type="unfinished"></translation>
+        <translation>Chiave esadecimale non valida: {detail}</translation>
     </message>
     <message>
         <source>Incorrect key, or the given parameters don&apos;t match this file</source>
         <comment>sqlite.custom_params_rejected</comment>
-        <translation type="unfinished"></translation>
+        <translation>Chiave errata, oppure i parametri indicati non corrispondono a questo file</translation>
     </message>
     <message>
         <source>Incorrect password, or an unsupported SQLCipher version/parameters</source>
         <comment>sqlite.password_rejected</comment>
-        <translation type="unfinished"></translation>
+        <translation>Password errata, oppure versione/parametri di SQLCipher non supportati</translation>
     </message>
     <message>
         <source>Yes (SQLCipher, password supplied)</source>
         <comment>sqlite.encrypted_password</comment>
-        <translation type="unfinished"></translation>
+        <translation>Sì (SQLCipher, password fornita)</translation>
     </message>
     <message>
         <source>Yes (SQLCipher, raw key supplied)</source>
         <comment>sqlite.encrypted_raw_key</comment>
-        <translation type="unfinished"></translation>
+        <translation>Sì (SQLCipher, chiave grezza fornita)</translation>
     </message>
     <message>
         <source>Page size, journal mode and encoding could not be read: {detail}</source>
         <comment>sqlite.pragma_read_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere dimensione pagina, modalità journal e codifica: {detail}</translation>
     </message>
     <message>
         <source>Rollback journal (the file doesn&apos;t record which variant: delete/truncate/persist)</source>
         <comment>sqlite.journal_mode_rollback</comment>
-        <translation type="unfinished"></translation>
+        <translation>Rollback journal (il file non registra quale variante: delete/truncate/persist)</translation>
     </message>
     <message>
         <source>First {limit:,} rows shown for: {tables}</source>
         <comment>sqlite.row_limit</comment>
-        <translation type="unfinished"></translation>
+        <translation>Prime {limit:,} righe mostrate per: {tables}</translation>
     </message>
     <message>
         <source>VFS found {name} (path={path}, vfs_size={size} B) but read returned 0 bytes — ZIP entry may be empty in the archive</source>
         <comment>sqlite.companion_empty</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il VFS ha trovato {name} (path={path}, vfs_size={size} B) ma la lettura ha restituito 0 byte — la voce ZIP potrebbe essere vuota nell&apos;archivio</translation>
     </message>
     <message>
         <source>Copied {name} ({size:,} B) from {path}</source>
         <comment>sqlite.companion_copied</comment>
-        <translation type="unfinished"></translation>
+        <translation>Copiato {name} ({size:,} B) da {path}</translation>
     </message>
     <message>
         <source>Loaded filesystem companion {name} ({size:,} B)</source>
         <comment>sqlite.companion_loaded_fs</comment>
-        <translation type="unfinished"></translation>
+        <translation>Caricato file associato dal filesystem {name} ({size:,} B)</translation>
     </message>
     <message>
         <source>find_sibling returned None for db_node.path={path}</source>
         <comment>sqlite.companion_not_in_vfs</comment>
-        <translation type="unfinished"></translation>
+        <translation>find_sibling ha restituito None per db_node.path={path}</translation>
     </message>
     <message>
         <source>VFS found {name} but read raised: {detail}</source>
         <comment>sqlite.companion_read_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il VFS ha trovato {name} ma la lettura ha sollevato: {detail}</translation>
     </message>
     <message>
         <source>{name} could not be read from disk: {detail}</source>
         <comment>sqlite.companion_fs_read_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere {name} dal disco: {detail}</translation>
     </message>
     <message>
         <source>present, {size:,} B, {status}</source>
         <comment>sqlite.journal_present</comment>
-        <translation type="unfinished"></translation>
+        <translation>presente, {size:,} B, {status}</translation>
     </message>
     <message>
         <source>valid/hot, {segments} segment(s), {records} page record(s) -- merged into current view (see &apos;Show pre-rollback state&apos; toggle and the &apos;Rollback Journal&apos; tab)</source>
         <comment>sqlite.journal_merged</comment>
-        <translation type="unfinished"></translation>
+        <translation>valido/hot, {segments} segmento/i, {records} record di pagina -- uniti alla vista corrente (vedere l&apos;opzione &apos;Show pre-rollback state&apos; e la scheda &apos;Rollback Journal&apos;)</translation>
     </message>
     <message>
         <source>valid/hot, {segments} segment(s), {records} page record(s) -- NOT merged, {reason} (see the &apos;Rollback Journal&apos; tab for the raw, unmerged record inventory)</source>
         <comment>sqlite.journal_valid_not_merged</comment>
-        <translation type="unfinished"></translation>
+        <translation>valido/hot, {segments} segmento/i, {records} record di pagina -- NON uniti, {reason} (vedere la scheda &apos;Rollback Journal&apos; per l&apos;inventario grezzo dei record non uniti)</translation>
     </message>
     <message>
         <source>NOT merged -- {reason} (see the &apos;Rollback Journal&apos; tab for the raw, unmerged record inventory)</source>
         <comment>sqlite.journal_not_merged</comment>
-        <translation type="unfinished"></translation>
+        <translation>NON unito -- {reason} (vedere la scheda &apos;Rollback Journal&apos; per l&apos;inventario grezzo dei record non uniti)</translation>
     </message>
     <message>
         <source>one or more page checksums did not validate</source>
         <comment>sqlite.journal_checksum_mismatch</comment>
-        <translation type="unfinished"></translation>
+        <translation>uno o più checksum di pagina non sono stati convalidati</translation>
     </message>
     <message>
         <source>the database&apos;s own header shows WAL mode is active, so this -journal predates the switch to WAL and is stale, not &quot;hot&quot;</source>
         <comment>sqlite.journal_stale_wal_mode</comment>
-        <translation type="unfinished"></translation>
+        <translation>l&apos;intestazione del database stesso indica che la modalità WAL è attiva, quindi questo -journal è anteriore al passaggio a WAL ed è obsoleto, non &quot;hot&quot;</translation>
     </message>
     <message>
         <source>Not a valid rollback journal</source>
         <comment>sqlite_journal.invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>Rollback journal non valido</translation>
     </message>
     <message>
         <source>No valid rollback-journal header found at the start of this file (magic mismatch) -- likely a stale/invalidated PERSIST-mode journal, a truncated/corrupt journal, or not a SQLite rollback journal at all</source>
         <comment>sqlite_journal.no_valid_header</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessuna intestazione di rollback journal valida all&apos;inizio di questo file (magic non corrispondente) -- probabilmente un journal in modalità PERSIST obsoleto/invalidato, un journal troncato/corrotto, oppure non è affatto un rollback journal SQLite</translation>
     </message>
     <message>
         <source>Valid / hot — every segment header and page checksum validated</source>
         <comment>sqlite_journal.valid_hot</comment>
-        <translation type="unfinished"></translation>
+        <translation>Valido / hot — ogni intestazione di segmento e ogni checksum di pagina sono stati convalidati</translation>
     </message>
     <message>
         <source>NOT fully valid — {mismatches} checksum mismatch(es); shown raw, unmerged</source>
         <comment>sqlite_journal.not_fully_valid</comment>
-        <translation type="unfinished"></translation>
+        <translation>NON pienamente valido — {mismatches} checksum non corrispondente/i; mostrato grezzo, non unito</translation>
     </message>
     <message>
         <source>This is the journal&apos;s own pre-transaction page content, shown standalone (no companion database opened alongside it). Open the companion database normally instead to see this same inventory in its own &apos;Rollback Journal&apos; tab, with a valid journal&apos;s content automatically merged into the database&apos;s default table view (never applied to any file on disk).</source>
         <comment>sqlite_journal.standalone</comment>
-        <translation type="unfinished"></translation>
+        <translation>Questo è il contenuto delle pagine precedente alla transazione conservato nel journal stesso, mostrato da solo (nessun database associato aperto insieme). Aprire invece normalmente il database associato per vedere questo stesso inventario nella sua scheda &apos;Rollback Journal&apos;, con il contenuto di un journal valido unito automaticamente nella vista tabella predefinita del database (mai applicato a nessun file su disco).</translation>
     </message>
     <message>
         <source>Not a valid WAL file (magic mismatch or file too short)</source>
         <comment>sqlite_wal.invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>File WAL non valido (magic non corrispondente o file troppo corto)</translation>
     </message>
     <message>
         <source>Shown standalone (no companion database opened alongside it), so rows are raw decoded values, not resolved to real column names. Open the companion database normally instead to see this content with column names, table attribution, and (for Active frames) merged transparently into the live table view, plus this same per-frame inventory in its own &apos;WAL Frames&apos; tab.</source>
         <comment>sqlite_wal.standalone</comment>
-        <translation type="unfinished"></translation>
+        <translation>Mostrato da solo (nessun database associato aperto insieme), quindi le righe sono valori grezzi decodificati, non ricondotti ai veri nomi di colonna. Aprire invece normalmente il database associato per vedere questo contenuto con i nomi di colonna, l&apos;attribuzione alle tabelle e (per i frame Attivi) unito in modo trasparente nella vista tabella live, più questo stesso inventario per frame nella sua scheda &apos;WAL Frames&apos;.</translation>
     </message>
     <message>
         <source>The WAL header checksum does not match, so SQLite ignores the whole file: no frame is part of the current database state</source>
         <comment>sqlite_wal.header_checksum_mismatch</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il checksum dell&apos;intestazione WAL non corrisponde, quindi SQLite ignora l&apos;intero file: nessun frame fa parte dello stato corrente del database</translation>
     </message>
     <message>
         <source>The WAL header declares a page size of {page_size:,} B, not a power of two from 512 to 65,536, so SQLite ignores the whole file: no frame is part of the current database state</source>
         <comment>sqlite_wal.header_page_size_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;intestazione WAL dichiara una dimensione di pagina di {page_size:,} B, non una potenza di due tra 512 e 65.536, quindi SQLite ignora l&apos;intero file: nessun frame fa parte dello stato corrente del database</translation>
     </message>
     <message>
         <source>Frame checksum does not match; SQLite stops reading the log before this frame. A transaction still open when the file was captured also leaves this: SQLite rewrites its frames in place and updates the checksums only at commit</source>
         <comment>sqlite_wal.frame_checksum_mismatch</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il checksum del frame non corrisponde; SQLite smette di leggere il log prima di questo frame. Anche una transazione ancora aperta al momento dell&apos;acquisizione del file lascia questa situazione: SQLite riscrive i propri frame sul posto e aggiorna i checksum solo al commit</translation>
     </message>
     <message>
         <source>After the checksum mismatch at frame {frame:,}; SQLite stops reading the log there</source>
         <comment>sqlite_wal.frame_after_checksum_mismatch</comment>
-        <translation type="unfinished"></translation>
+        <translation>Dopo la mancata corrispondenza del checksum al frame {frame:,}; SQLite smette di leggere il log lì</translation>
     </message>
     <message>
         <source>After the salt mismatch at frame {frame:,}; SQLite stops reading the log there</source>
         <comment>sqlite_wal.frame_after_salt_mismatch</comment>
-        <translation type="unfinished"></translation>
+        <translation>Dopo la mancata corrispondenza del salt al frame {frame:,}; SQLite smette di leggere il log lì</translation>
     </message>
     <message>
         <source>The WAL header is not valid; SQLite ignores the whole file</source>
         <comment>sqlite_wal.frame_after_header_mismatch</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;intestazione WAL non è valida; SQLite ignora l&apos;intero file</translation>
     </message>
     <message>
         <source>At frame {frame:,}: its salts do not match the WAL header; SQLite reads no frame from there on</source>
         <comment>sqlite_wal.log_end_salt</comment>
-        <translation type="unfinished"></translation>
+        <translation>Al frame {frame:,}: i suoi salt non corrispondono all&apos;intestazione WAL; SQLite non legge alcun frame da lì in poi</translation>
     </message>
     <message>
         <source>At frame {frame:,}: its checksum does not match; SQLite reads no frame from there on. A transaction still open when the file was captured also leaves this: SQLite rewrites its frames in place and updates the checksums only at commit</source>
         <comment>sqlite_wal.log_end_checksum</comment>
-        <translation type="unfinished"></translation>
+        <translation>Al frame {frame:,}: il suo checksum non corrisponde; SQLite non legge alcun frame da lì in poi. Anche una transazione ancora aperta al momento dell&apos;acquisizione del file lascia questa situazione: SQLite riscrive i propri frame sul posto e aggiorna i checksum solo al commit</translation>
     </message>
     <message>
         <source>At the last full frame: every frame&apos;s salts and checksum match</source>
         <comment>sqlite_wal.log_end_file</comment>
-        <translation type="unfinished"></translation>
+        <translation>All&apos;ultimo frame completo: salt e checksum di ogni frame corrispondono</translation>
     </message>
     <message>
         <source>Before frame 1: the WAL header is not valid, so SQLite reads no frame</source>
         <comment>sqlite_wal.log_end_header</comment>
-        <translation type="unfinished"></translation>
+        <translation>Prima del frame 1: l&apos;intestazione WAL non è valida, quindi SQLite non legge alcun frame</translation>
     </message>
     <message>
         <source>Core Data store, {entities:,} entities; model: {model}</source>
         <comment>coredata.detected</comment>
-        <translation type="unfinished"></translation>
+        <translation>Archivio Core Data, {entities:,} entità; modello: {model}</translation>
     </message>
     <message>
         <source>Only part of the Core Data tables is present (missing: {missing}); shown as plain SQLite</source>
         <comment>coredata.detection_incomplete</comment>
-        <translation type="unfinished"></translation>
+        <translation>È presente solo una parte delle tabelle Core Data (mancanti: {missing}); mostrato come SQLite semplice</translation>
     </message>
     <message>
         <source>Core Data views not available: {detail}</source>
         <comment>coredata.failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Viste Core Data non disponibili: {detail}</translation>
     </message>
     <message>
         <source>Table {table} could not be read: {detail}</source>
         <comment>coredata.table_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere la tabella {table}: {detail}</translation>
     </message>
     <message>
         <source>Z_METADATA could not be read: {detail}</source>
         <comment>coredata.metadata_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere Z_METADATA: {detail}</translation>
     </message>
     <message>
         <source>Z_PRIMARYKEY could not be read: {detail}</source>
         <comment>coredata.primarykey_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere Z_PRIMARYKEY: {detail}</translation>
     </message>
     <message>
         <source>Z_PLIST is not a readable plist: {detail}</source>
         <comment>coredata.plist_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Z_PLIST non è un plist leggibile: {detail}</translation>
     </message>
     <message>
         <source>Z_PLIST is NULL</source>
         <comment>coredata.plist_null</comment>
-        <translation type="unfinished"></translation>
+        <translation>Z_PLIST è NULL</translation>
     </message>
     <message>
         <source>Z_PLIST is stored as {type}, not as a BLOB</source>
         <comment>coredata.plist_not_blob</comment>
-        <translation type="unfinished"></translation>
+        <translation>Z_PLIST è memorizzato come {type}, non come BLOB</translation>
     </message>
     <message>
         <source>read from Z_MODELCACHE ({entities:,} entities, {properties:,} properties)</source>
         <comment>coredata.model_read</comment>
-        <translation type="unfinished"></translation>
+        <translation>letto da Z_MODELCACHE ({entities:,} entità, {properties:,} proprietà)</translation>
     </message>
     <message>
         <source>no model in the file (no Z_MODELCACHE table): column names only</source>
         <comment>coredata.model_cache_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>nessun modello nel file (nessuna tabella Z_MODELCACHE): solo nomi di colonna</translation>
     </message>
     <message>
         <source>no model in the file (Z_MODELCACHE has no content, {rows:,} rows): column names only</source>
         <comment>coredata.model_cache_empty</comment>
-        <translation type="unfinished"></translation>
+        <translation>nessun modello nel file (Z_MODELCACHE non ha contenuto, {rows:,} righe): solo nomi di colonna</translation>
     </message>
     <message>
         <source>Z_MODELCACHE could not be read: {detail}</source>
         <comment>coredata.model_cache_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere Z_MODELCACHE: {detail}</translation>
     </message>
     <message>
         <source>Z_MODELCACHE.Z_CONTENT is stored as {type}, not as a BLOB: no model</source>
         <comment>coredata.model_cache_not_blob</comment>
-        <translation type="unfinished"></translation>
+        <translation>Z_MODELCACHE.Z_CONTENT è memorizzato come {type}, non come BLOB: nessun modello</translation>
     </message>
     <message>
         <source>Z_MODELCACHE has {rows:,} rows with content; the model is read from the first</source>
         <comment>coredata.model_cache_rows</comment>
-        <translation type="unfinished"></translation>
+        <translation>Z_MODELCACHE ha {rows:,} righe con contenuto; il modello viene letto dalla prima</translation>
     </message>
     <message>
         <source>Z_MODELCACHE.Z_CONTENT ({size:,} B, starts {head}) could not be decompressed: {detail}</source>
         <comment>coredata.model_not_decompressible</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile decomprimere Z_MODELCACHE.Z_CONTENT ({size:,} B, inizia con {head}): {detail}</translation>
     </message>
     <message>
         <source>The model is not a readable plist: {detail}</source>
         <comment>coredata.model_plist_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il modello non è un plist leggibile: {detail}</translation>
     </message>
     <message>
         <source>The model plist is not an NSKeyedArchiver archive</source>
         <comment>coredata.model_not_keyed_archive</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il plist del modello non è un archivio NSKeyedArchiver</translation>
     </message>
     <message>
         <source>The archive&apos;s root object is {found}, not NSManagedObjectModel</source>
         <comment>coredata.model_root_class</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;oggetto radice dell&apos;archivio è {found}, non NSManagedObjectModel</translation>
     </message>
     <message>
         <source>{count:,} entity descriptions are not in the model&apos;s entity list; shown too</source>
         <comment>coredata.model_entities_unlisted</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} descrizioni di entità non sono nell&apos;elenco delle entità del modello; mostrate comunque</translation>
     </message>
     <message>
         <source>Entity name {name} occurs more than once in the model</source>
         <comment>coredata.model_duplicate_entity</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il nome di entità {name} compare più di una volta nel modello</translation>
     </message>
     <message>
         <source>{entity}.{property}: unknown class {class_name}</source>
         <comment>coredata.model_unknown_class</comment>
-        <translation type="unfinished"></translation>
+        <translation>{entity}.{property}: classe sconosciuta {class_name}</translation>
     </message>
     <message>
         <source>{entity}.{property}: unknown NSAttributeType {type}; shown as stored</source>
         <comment>coredata.unknown_attribute_type</comment>
-        <translation type="unfinished"></translation>
+        <translation>{entity}.{property}: NSAttributeType sconosciuto {type}; mostrato come memorizzato</translation>
     </message>
     <message>
         <source>no table {tables}: no rows shown</source>
         <comment>coredata.no_table</comment>
-        <translation type="unfinished"></translation>
+        <translation>nessuna tabella {tables}: nessuna riga mostrata</translation>
     </message>
     <message>
         <source>no table {tables}: no rows shown; {other} exists as a plain table</source>
         <comment>coredata.no_table_other_exists</comment>
-        <translation type="unfinished"></translation>
+        <translation>nessuna tabella {tables}: nessuna riga mostrata; {other} esiste come tabella semplice</translation>
     </message>
     <message>
         <source>rows of {table} not counted</source>
         <comment>coredata.count_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>righe di {table} non contate</translation>
     </message>
     <message>
         <source>rows not counted: {detail}</source>
         <comment>coredata.count_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>righe non contate: {detail}</translation>
     </message>
     <message>
         <source>Z_ENT of the target of {relationship}</source>
         <comment>coredata.column_rel_entity</comment>
-        <translation type="unfinished"></translation>
+        <translation>Z_ENT della destinazione di {relationship}</translation>
     </message>
     <message>
         <source>not in the model: column names only</source>
         <comment>coredata.entity_not_in_model</comment>
-        <translation type="unfinished"></translation>
+        <translation>non presente nel modello: solo nomi di colonna</translation>
     </message>
     <message>
         <source>Z_ENT {ent} is no entity in Z_PRIMARYKEY</source>
         <comment>coredata.ent_unknown</comment>
-        <translation type="unfinished"></translation>
+        <translation>Z_ENT {ent} non è un&apos;entità in Z_PRIMARYKEY</translation>
     </message>
     <message>
         <source>ambiguous: {columns}</source>
         <comment>coredata.mapping_ambiguous</comment>
-        <translation type="unfinished"></translation>
+        <translation>ambiguo: {columns}</translation>
     </message>
     <message>
         <source>no column found ({column})</source>
         <comment>coredata.mapping_no_column</comment>
-        <translation type="unfinished"></translation>
+        <translation>nessuna colonna trovata ({column})</translation>
     </message>
     <message>
         <source>no property linked</source>
         <comment>coredata.column_unassigned</comment>
-        <translation type="unfinished"></translation>
+        <translation>nessuna proprietà collegata</translation>
     </message>
     <message>
         <source>stored as {type}: not decoded</source>
         <comment>coredata.value_not_date</comment>
-        <translation type="unfinished"></translation>
+        <translation>memorizzato come {type}: non decodificato</translation>
     </message>
     <message>
         <source>stored value 0, the reference date itself</source>
         <comment>coredata.date_zero</comment>
-        <translation type="unfinished"></translation>
+        <translation>valore memorizzato 0, la data di riferimento stessa</translation>
     </message>
     <message>
         <source>{value} is neither 0 nor 1: not decoded</source>
         <comment>coredata.value_not_boolean</comment>
-        <translation type="unfinished"></translation>
+        <translation>{value} non è né 0 né 1: non decodificato</translation>
     </message>
     <message>
         <source>BLOB of {length:,} B, not 16: not decoded</source>
         <comment>coredata.value_not_uuid</comment>
-        <translation type="unfinished"></translation>
+        <translation>BLOB di {length:,} B, non 16: non decodificato</translation>
     </message>
     <message>
         <source>not resolved: no model</source>
         <comment>coredata.rel_no_model</comment>
-        <translation type="unfinished"></translation>
+        <translation>non risolto: nessun modello</translation>
     </message>
     <message>
         <source>not resolved: no table for {destination}</source>
         <comment>coredata.rel_no_table</comment>
-        <translation type="unfinished"></translation>
+        <translation>non risolto: nessuna tabella per {destination}</translation>
     </message>
     <message>
         <source>not resolved: the model stores no destination entity</source>
         <comment>coredata.rel_no_destination</comment>
-        <translation type="unfinished"></translation>
+        <translation>non risolto: il modello non memorizza alcuna entità di destinazione</translation>
     </message>
     <message>
         <source>ordered in the model, but no order column found: the order shown is not the stored one</source>
         <comment>coredata.rel_order_unknown</comment>
-        <translation type="unfinished"></translation>
+        <translation>ordinato nel modello, ma nessuna colonna di ordinamento trovata: l&apos;ordine mostrato non è quello memorizzato</translation>
     </message>
     <message>
         <source>not resolved: {found} of the join tables {tables} exist</source>
         <comment>coredata.rel_join_table</comment>
-        <translation type="unfinished"></translation>
+        <translation>non risolto: esistono {found} delle tabelle di join {tables}</translation>
     </message>
     <message>
         <source>not resolved: unexpected columns in join table {table}</source>
         <comment>coredata.rel_join_columns</comment>
-        <translation type="unfinished"></translation>
+        <translation>non risolto: colonne inattese nella tabella di join {table}</translation>
     </message>
     <message>
         <source>not resolved: reflexive join table {table}</source>
         <comment>coredata.rel_reflexive</comment>
-        <translation type="unfinished"></translation>
+        <translation>non risolto: tabella di join riflessiva {table}</translation>
     </message>
     <message>
         <source>not resolved: no single column {column} in {table}</source>
         <comment>coredata.rel_destination_column</comment>
-        <translation type="unfinished"></translation>
+        <translation>non risolto: nessuna colonna univoca {column} in {table}</translation>
     </message>
     <message>
         <source>reading the related rows failed: {detail}</source>
         <comment>coredata.rel_query_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>lettura delle righe correlate non riuscita: {detail}</translation>
     </message>
     <message>
         <source>{count:,} target row(s) not in the current database state</source>
         <comment>coredata.rel_target_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} riga/e di destinazione non presente/i nello stato corrente del database</translation>
     </message>
     <message>
         <source>{count:,} changes in {table}</source>
         <comment>coredata.history_present</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} modifiche in {table}</translation>
     </message>
     <message>
         <source>no persistent history in this store; changes may still have happened</source>
         <comment>coredata.history_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>nessuna cronologia persistente in questo archivio; possono comunque esserci state modifiche</translation>
     </message>
     <message>
         <source>persistent history {table} is empty; changes may still have happened</source>
         <comment>coredata.history_empty</comment>
-        <translation type="unfinished"></translation>
+        <translation>la cronologia persistente {table} è vuota; possono comunque esserci state modifiche</translation>
     </message>
     <message>
         <source>persistent history could not be read: {detail}</source>
         <comment>coredata.history_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>impossibile leggere la cronologia persistente: {detail}</translation>
     </message>
     <message>
         <source>{table} has no column {column}</source>
         <comment>coredata.history_column_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>{table} non ha la colonna {column}</translation>
     </message>
     <message>
         <source>no transaction table: no times, authors or processes</source>
         <comment>coredata.history_no_transactions</comment>
-        <translation type="unfinished"></translation>
+        <translation>nessuna tabella delle transazioni: nessun orario, autore o processo</translation>
     </message>
     <message>
         <source>no row Z_PK {id} in {table}: no time or names</source>
         <comment>coredata.history_transaction_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>nessuna riga Z_PK {id} in {table}: nessun orario né nome</translation>
     </message>
     <message>
         <source>no transaction string table: name not resolved</source>
         <comment>coredata.history_no_strings</comment>
-        <translation type="unfinished"></translation>
+        <translation>nessuna tabella delle stringhe di transazione: nome non risolto</translation>
     </message>
     <message>
         <source>no row Z_PK {ref} in {table}</source>
         <comment>coredata.history_string_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>nessuna riga Z_PK {ref} in {table}</translation>
     </message>
     <message>
         <source>row Z_PK {ref} in {table} has ZNAME NULL</source>
         <comment>coredata.history_string_null</comment>
-        <translation type="unfinished"></translation>
+        <translation>la riga Z_PK {ref} in {table} ha ZNAME NULL</translation>
     </message>
     <message>
         <source>ZCHANGETYPE {value} is none of 0 (insert), 1 (update), 2 (delete)</source>
         <comment>coredata.history_change_type_unknown</comment>
-        <translation type="unfinished"></translation>
+        <translation>ZCHANGETYPE {value} non è nessuno tra 0 (insert), 1 (update), 2 (delete)</translation>
     </message>
     <message>
         <source>{entity} Z_PK {pk} exists in the current database state</source>
         <comment>coredata.history_object_exists</comment>
-        <translation type="unfinished"></translation>
+        <translation>{entity} Z_PK {pk} esiste nello stato corrente del database</translation>
     </message>
     <message>
         <source>{entity} Z_PK {pk}: no such row in the current database state</source>
         <comment>coredata.history_object_gone</comment>
-        <translation type="unfinished"></translation>
+        <translation>{entity} Z_PK {pk}: nessuna riga corrispondente nello stato corrente del database</translation>
     </message>
     <message>
         <source>{entity} Z_PK {pk}: whether the row exists is unknown ({reason})</source>
         <comment>coredata.history_object_unknown</comment>
-        <translation type="unfinished"></translation>
+        <translation>{entity} Z_PK {pk}: non è noto se la riga esista ({reason})</translation>
     </message>
     <message>
         <source>slot {slot} unassigned: only {count} attributes flagged for tombstones</source>
         <comment>coredata.tombstone_beyond</comment>
-        <translation type="unfinished"></translation>
+        <translation>slot {slot} non assegnato: solo {count} attributi contrassegnati per i tombstone</translation>
     </message>
     <message>
         <source>slot {slot} unassigned: {stored} doesn&apos;t fit {attribute} ({type})</source>
         <comment>coredata.tombstone_type</comment>
-        <translation type="unfinished"></translation>
+        <translation>slot {slot} non assegnato: {stored} non è compatibile con {attribute} ({type})</translation>
     </message>
     <message>
         <source>unassigned: the entity is not in the model</source>
         <comment>coredata.tombstone_no_model</comment>
-        <translation type="unfinished"></translation>
+        <translation>non assegnato: l&apos;entità non è nel modello</translation>
     </message>
     <message>
         <source>external file {name} (heuristic: byte pattern)</source>
         <comment>coredata.external_reference</comment>
-        <translation type="unfinished"></translation>
+        <translation>file esterno {name} (euristico: schema di byte)</translation>
     </message>
     <message>
         <source>unrecognised shape ({length:,} B): not a reference</source>
         <comment>coredata.external_unrecognised</comment>
-        <translation type="unfinished"></translation>
+        <translation>forma non riconosciuta ({length:,} B): non è un riferimento</translation>
     </message>
     <message>
         <source>found ({size:,} B)</source>
         <comment>coredata.external_file_found</comment>
-        <translation type="unfinished"></translation>
+        <translation>trovato ({size:,} B)</translation>
     </message>
     <message>
         <source>not found: no file {name} in {path}/_EXTERNAL_DATA</source>
         <comment>coredata.external_file_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>non trovato: nessun file {name} in {path}/_EXTERNAL_DATA</translation>
     </message>
     <message>
         <source>file {name} not readable: {reason}</source>
         <comment>coredata.external_file_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>file {name} non leggibile: {reason}</translation>
     </message>
     <message>
         <source>unknown whether file {name} exists: the folder could not be listed ({reason})</source>
         <comment>coredata.external_file_unknown</comment>
-        <translation type="unfinished"></translation>
+        <translation>non è noto se il file {name} esista: impossibile elencare il contenuto della cartella ({reason})</translation>
     </message>
     <message>
         <source>no reference in the current database state</source>
         <comment>coredata.external_unreferenced</comment>
-        <translation type="unfinished"></translation>
+        <translation>nessun riferimento nello stato corrente del database</translation>
     </message>
     <message>
         <source>outside _EXTERNAL_DATA; content not interpreted</source>
         <comment>coredata.support_other_file</comment>
-        <translation type="unfinished"></translation>
+        <translation>fuori da _EXTERNAL_DATA; contenuto non interpretato</translation>
     </message>
     <message>
         <source>folder {path}: {count:,} files</source>
         <comment>coredata.support_found</comment>
-        <translation type="unfinished"></translation>
+        <translation>cartella {path}: {count:,} file</translation>
     </message>
     <message>
         <source>no folder {path} next to the store in this source</source>
         <comment>coredata.support_not_found</comment>
-        <translation type="unfinished"></translation>
+        <translation>nessuna cartella {path} accanto all&apos;archivio in questa sorgente</translation>
     </message>
     <message>
         <source>folder not available in this source ({reason}); the files may still exist</source>
         <comment>coredata.support_unavailable</comment>
-        <translation type="unfinished"></translation>
+        <translation>cartella non disponibile in questa sorgente ({reason}); i file potrebbero comunque esistere</translation>
     </message>
     <message>
         <source>the store was opened without the folder it sits in</source>
         <comment>coredata.support_no_parent</comment>
-        <translation type="unfinished"></translation>
+        <translation>l&apos;archivio è stato aperto senza la cartella che lo contiene</translation>
     </message>
     <message>
         <source>the store file was opened on its own; {path} is not next to it on disk</source>
         <comment>coredata.support_not_on_disk</comment>
-        <translation type="unfinished"></translation>
+        <translation>il file dell&apos;archivio è stato aperto da solo; {path} non si trova accanto a esso sul disco</translation>
     </message>
     <message>
         <source>folder could not be listed: {reason}</source>
         <comment>coredata.support_folder_unlisted</comment>
-        <translation type="unfinished"></translation>
+        <translation>impossibile elencare il contenuto della cartella: {reason}</translation>
     </message>
     <message>
         <source>column ambiguous: {properties}</source>
         <comment>coredata.inline_ambiguous</comment>
-        <translation type="unfinished"></translation>
+        <translation>colonna ambigua: {properties}</translation>
     </message>
     <message>
         <source>the cell&apos;s bytes without their first byte 0x01, removed by Crush (heuristic: byte pattern); the cell itself is unchanged</source>
         <comment>coredata.inline_provenance</comment>
-        <translation type="unfinished"></translation>
+        <translation>i byte della cella senza il loro primo byte 0x01, rimosso da Crush (euristico: schema di byte); la cella stessa non è modificata</translation>
     </message>
     <message>
         <source>{count:,} rows have a Z_PK that is not an integer; counted as rows, not as keys</source>
         <comment>coredata.keys_non_integer</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} righe hanno uno Z_PK che non è un intero; contate come righe, non come chiavi</translation>
     </message>
     <message>
         <source>Core Data model, {entities:,} entities</source>
         <comment>coredata.mom_model</comment>
-        <translation type="unfinished"></translation>
+        <translation>Modello Core Data, {entities:,} entità</translation>
     </message>
     <message>
         <source>Core Data model read in part: {issues}</source>
         <comment>coredata.mom_incomplete</comment>
-        <translation type="unfinished"></translation>
+        <translation>Modello Core Data letto in parte: {issues}</translation>
     </message>
     <message>
         <source>Optimized Core Data model (starts with &quot;momv2$sr&quot;): not decoded, shown as hex</source>
         <comment>coredata.omo_not_decoded</comment>
-        <translation type="unfinished"></translation>
+        <translation>Modello Core Data ottimizzato (inizia con &quot;momv2$sr&quot;): non decodificato, mostrato in esadecimale</translation>
     </message>
     <message>
         <source>Yes (AES-256, key supplied)</source>
         <comment>realm.encrypted_key_supplied</comment>
-        <translation type="unfinished"></translation>
+        <translation>Sì (AES-256, chiave fornita)</translation>
     </message>
     <message>
         <source>Not detected (corrupt or non-standard)</source>
         <comment>realm.header_not_detected</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non rilevato (corrotto o non standard)</translation>
     </message>
     <message>
         <source>Try Open as → Realm DB (Encrypted)…</source>
         <comment>realm.try_encrypted</comment>
-        <translation type="unfinished"></translation>
+        <translation>Provare Apri come → Realm DB (cifrato)…</translation>
     </message>
     <message>
         <source>Yes — top ref resolved from end-of-file footer (offset {top_ref})</source>
         <comment>realm.streaming_footer_ok</comment>
-        <translation type="unfinished"></translation>
+        <translation>Sì — top ref risolto dal footer di fine file (offset {top_ref})</translation>
     </message>
     <message>
         <source>Yes — but the footer is missing or its magic cookie doesn&apos;t match; top ref could not be resolved (truncated or corrupt file)</source>
         <comment>realm.streaming_footer_bad</comment>
-        <translation type="unfinished"></translation>
+        <translation>Sì — ma il footer manca o il suo magic cookie non corrisponde; impossibile risolvere il top ref (file troncato o corrotto)</translation>
     </message>
     <message>
         <source>Unresolved (see Streaming form)</source>
         <comment>realm.tables_unresolved</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non risolto (vedere Streaming form)</translation>
     </message>
     <message>
         <source>Decoded via legacy pre-Cluster layout</source>
         <comment>realm.pre_cluster_decoded</comment>
-        <translation type="unfinished"></translation>
+        <translation>Decodificato tramite il vecchio layout pre-Cluster</translation>
     </message>
     <message>
         <source>Pre-Cluster layout — {reasons}</source>
         <comment>realm.pre_cluster_partial</comment>
-        <translation type="unfinished"></translation>
+        <translation>Layout pre-Cluster — {reasons}</translation>
     </message>
     <message>
         <source>{columns} column(s) across {tables} table(s) not yet decoded (unimplemented old column type)</source>
         <comment>realm.pre_cluster_undecoded_columns</comment>
-        <translation type="unfinished"></translation>
+        <translation>{columns} colonna/e in {tables} tabella/e non ancora decodificata/e (vecchio tipo di colonna non implementato)</translation>
     </message>
     <message>
         <source>{table}: {reason}</source>
         <comment>realm.table_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>{table}: {reason}</translation>
     </message>
     <message>
         <source>Group top array is malformed or has no references</source>
         <comment>realm.group_top_malformed</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;array top del Group è malformato o non ha riferimenti</translation>
     </message>
     <message>
         <source>Group top array has no table-refs slot (fewer than 2 children)</source>
         <comment>realm.group_no_table_refs_slot</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;array top del Group non ha lo slot table-refs (meno di 2 figli)</translation>
     </message>
     <message>
         <source>Table-refs reference is invalid or points outside the file</source>
         <comment>realm.table_refs_ref_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il riferimento table-refs non è valido o punta fuori dal file</translation>
     </message>
     <message>
         <source>Table-refs array is malformed or has no references</source>
         <comment>realm.table_refs_malformed</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;array table-refs è malformato o non ha riferimenti</translation>
     </message>
     <message>
         <source>Table-refs array has 0 entries, but {classes} class name(s) in schema</source>
         <comment>realm.table_refs_empty</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;array table-refs ha 0 voci, ma ci sono {classes} nome/i di classe nello schema</translation>
     </message>
     <message>
         <source>table reference is invalid or points outside the file</source>
         <comment>realm.table_ref_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>il riferimento alla tabella non è valido o punta fuori dal file</translation>
     </message>
     <message>
         <source>Table top array is malformed or missing its ClusterTree slot</source>
         <comment>realm.table_top_no_cluster_tree_slot</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;array top della tabella è malformato o manca dello slot ClusterTree</translation>
     </message>
     <message>
         <source>ClusterTree reference is invalid or points outside the file</source>
         <comment>realm.cluster_tree_ref_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il riferimento ClusterTree non è valido o punta fuori dal file</translation>
     </message>
     <message>
         <source>Spec/colkeys array has no columns (empty or malformed)</source>
         <comment>realm.colkeys_empty</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;array spec/colkeys non ha colonne (vuoto o malformato)</translation>
     </message>
     <message>
         <source>ClusterTree root is malformed or has no leaves</source>
         <comment>realm.cluster_tree_root_malformed</comment>
-        <translation type="unfinished"></translation>
+        <translation>La radice del ClusterTree è malformata o non ha foglie</translation>
     </message>
     <message>
         <source>Table top array is malformed or missing its spec/columns slots</source>
         <comment>realm.table_top_no_spec_slots</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;array top della tabella è malformato o mancano i suoi slot spec/columns</translation>
     </message>
     <message>
         <source>Table top array has a zero element width</source>
         <comment>realm.table_top_zero_width</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;array top della tabella ha una larghezza di elemento pari a zero</translation>
     </message>
     <message>
         <source>Spec reference is invalid or points outside the file</source>
         <comment>realm.spec_ref_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il riferimento spec non è valido o punta fuori dal file</translation>
     </message>
     <message>
         <source>Spec array has no columns (empty or malformed)</source>
         <comment>realm.spec_no_columns</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;array spec non ha colonne (vuoto o malformato)</translation>
     </message>
     <message>
         <source>Not recognised by content (file extension: {ext})</source>
         <comment>image.format_unrecognised</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non riconosciuto dal contenuto (estensione del file: {ext})</translation>
     </message>
     <message>
         <source>{count:,} frames/pages/images in the file; only the first is shown</source>
         <comment>image.frames_first_only</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} frame/pagine/immagini nel file; viene mostrato solo il primo</translation>
     </message>
     <message>
         <source>Detection failed: {detail}</source>
         <comment>image.c2pa_detection_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Rilevamento non riuscito: {detail}</translation>
     </message>
     <message>
         <source>Present</source>
         <comment>exif.present</comment>
-        <translation type="unfinished"></translation>
+        <translation>Presente</translation>
     </message>
     <message>
         <source>Present, but none of the fields shown here are set</source>
         <comment>exif.present_no_listed_fields</comment>
-        <translation type="unfinished"></translation>
+        <translation>Presente, ma nessuno dei campi mostrati qui è valorizzato</translation>
     </message>
     <message>
         <source>Not present</source>
         <comment>exif.not_present</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non presente</translation>
     </message>
     <message>
         <source>Not checked for this format yet</source>
         <comment>exif.not_checked</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non ancora verificato per questo formato</translation>
     </message>
     <message>
         <source>PNG eXIf chunk not checked yet; tEXt chunks are shown under PNG text, zTXt and iTXt chunks are not read</source>
         <comment>exif.png_not_checked</comment>
-        <translation type="unfinished"></translation>
+        <translation>Chunk PNG eXIf non ancora verificato; i chunk tEXt sono mostrati in Testo PNG, i chunk zTXt e iTXt non vengono letti</translation>
     </message>
     <message>
         <source>Not defined for this format</source>
         <comment>exif.not_defined</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non definito per questo formato</translation>
     </message>
     <message>
         <source>Not checked (pillow-heif is not installed)</source>
         <comment>exif.heif_plugin_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non verificato (pillow-heif non è installato)</translation>
     </message>
     <message>
         <source>Present, but could not be parsed: {reason}</source>
         <comment>exif.parse_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Presente, ma impossibile da analizzare: {reason}</translation>
     </message>
     <message>
         <source>TIFF header is not valid</source>
         <comment>exif.bad_tiff_header</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;intestazione TIFF non è valida</translation>
     </message>
     <message>
         <source>IFD offset {offset} lies outside the EXIF data</source>
         <comment>exif.ifd_out_of_range</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;offset IFD {offset} è fuori dai dati EXIF</translation>
     </message>
     <message>
         <source>IFD at offset {offset} declares {count} entries, only {read} fit in the data</source>
         <comment>exif.ifd_truncated</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;IFD all&apos;offset {offset} dichiara {count} voci, solo {read} rientrano nei dati</translation>
     </message>
     <message>
         <source>{tag}: value offset {offset} lies outside the EXIF data</source>
         <comment>exif.value_out_of_range</comment>
-        <translation type="unfinished"></translation>
+        <translation>{tag}: l&apos;offset del valore {offset} è fuori dai dati EXIF</translation>
     </message>
     <message>
         <source>{tag}: TIFF type {dtype} is not decoded</source>
         <comment>exif.unknown_type</comment>
-        <translation type="unfinished"></translation>
+        <translation>{tag}: il tipo TIFF {dtype} non viene decodificato</translation>
     </message>
     <message>
         <source>Invalid (rational {value}, denominator 0)</source>
         <comment>exif.invalid_rational</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non valido (razionale {value}, denominatore 0)</translation>
     </message>
     <message>
         <source>Invalid (a rational has denominator 0): latitude {lat}, longitude {lon}</source>
         <comment>exif.gps_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non valido (un razionale ha denominatore 0): latitudine {lat}, longitudine {lon}</translation>
     </message>
     <message>
         <source>Latitude {lat} recorded, longitude missing</source>
         <comment>exif.gps_latitude_only</comment>
-        <translation type="unfinished"></translation>
+        <translation>Latitudine {lat} registrata, longitudine mancante</translation>
     </message>
     <message>
         <source>Longitude {lon} recorded, latitude missing</source>
         <comment>exif.gps_longitude_only</comment>
-        <translation type="unfinished"></translation>
+        <translation>Longitudine {lon} registrata, latitudine mancante</translation>
     </message>
     <message>
         <source>Present</source>
         <comment>xmp.present</comment>
-        <translation type="unfinished"></translation>
+        <translation>Presente</translation>
     </message>
     <message>
         <source>Present ({count} packets; fields shown are from the first)</source>
         <comment>xmp.present_multiple</comment>
-        <translation type="unfinished"></translation>
+        <translation>Presente ({count} pacchetti; i campi mostrati provengono dal primo)</translation>
     </message>
     <message>
         <source>Present, but none of the fields shown here are set</source>
         <comment>xmp.present_no_listed_fields</comment>
-        <translation type="unfinished"></translation>
+        <translation>Presente, ma nessuno dei campi mostrati qui è valorizzato</translation>
     </message>
     <message>
         <source>Not present</source>
         <comment>xmp.not_present</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non presente</translation>
     </message>
     <message>
         <source>Packet start found at offset {offset:,}, but no closing tag</source>
         <comment>xmp.unclosed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Inizio del pacchetto trovato all&apos;offset {offset:,}, ma nessun tag di chiusura</translation>
     </message>
     <message>
         <source>Present, but not parseable as XML: {detail}</source>
         <comment>xmp.parse_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Presente, ma non analizzabile come XML: {detail}</translation>
     </message>
     <message>
         <source>Not present</source>
         <comment>c2pa.not_present</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non presente</translation>
     </message>
     <message>
         <source>Not defined by the C2PA spec for this format</source>
         <comment>c2pa.not_defined</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non definito dalla specifica C2PA per questo formato</translation>
     </message>
     <message>
         <source>Not checked: no C2PA embedding is read for this container</source>
         <comment>c2pa.not_checked</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non verificato: per questo contenitore non viene letto alcun incorporamento C2PA</translation>
     </message>
     <message>
         <source>No Manifest Store found before offset {offset:,}; the structure is truncated there</source>
         <comment>c2pa.not_found_truncated</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessun Manifest Store trovato prima dell&apos;offset {offset:,}; la struttura è troncata in quel punto</translation>
     </message>
     <message>
         <source>No Manifest Store found before offset {offset:,}; the structure is not valid there</source>
         <comment>c2pa.not_found_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessun Manifest Store trovato prima dell&apos;offset {offset:,}; la struttura non è valida in quel punto</translation>
     </message>
     <message>
         <source>No Manifest Store evaluated; {count} findings under C2PA scan notes</source>
         <comment>c2pa.not_found_see_notes</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessun Manifest Store valutato; {count} rilievi nelle note della scansione C2PA</translation>
     </message>
     <message>
         <source>Structure truncated at offset {offset:,}; not scanned past it</source>
         <comment>c2pa.scan_truncated</comment>
-        <translation type="unfinished"></translation>
+        <translation>Struttura troncata all&apos;offset {offset:,}; non analizzata oltre</translation>
     </message>
     <message>
         <source>Structure not valid at offset {offset:,}; not scanned past it</source>
         <comment>c2pa.scan_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>Struttura non valida all&apos;offset {offset:,}; non analizzata oltre</translation>
     </message>
     <message>
         <source>{count:,} bytes after the first RIFF chunk (from offset {offset:,}) not scanned; the spec places the C2PA chunk in the first RIFF chunk</source>
         <comment>c2pa.riff_trailing_data</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} byte dopo il primo chunk RIFF (dall&apos;offset {offset:,}) non analizzati; la specifica colloca il chunk C2PA nel primo chunk RIFF</translation>
     </message>
     <message>
         <source>{item} at offset {offset:,} does not start with a JUMBF superbox; not evaluated</source>
         <comment>c2pa.item_not_jumbf</comment>
-        <translation type="unfinished"></translation>
+        <translation>{item} all&apos;offset {offset:,} non inizia con una superbox JUMBF; non valutato</translation>
     </message>
     <message>
         <source>{item} at offset {offset:,}: the JUMBF superbox in it is longer than the data it holds; not evaluated</source>
         <comment>c2pa.store_exceeds_item</comment>
-        <translation type="unfinished"></translation>
+        <translation>{item} all&apos;offset {offset:,}: la superbox JUMBF contenuta è più lunga dei dati che contiene; non valutato</translation>
     </message>
     <message>
         <source>{item} at offset {offset:,}: its data runs past the end of the file; not evaluated</source>
         <comment>c2pa.item_truncated</comment>
-        <translation type="unfinished"></translation>
+        <translation>{item} all&apos;offset {offset:,}: i suoi dati proseguono oltre la fine del file; non valutato</translation>
     </message>
     <message>
         <source>{item} at offset {offset:,} is compressed; not checked for a C2PA Manifest Store</source>
         <comment>c2pa.item_compressed</comment>
-        <translation type="unfinished"></translation>
+        <translation>{item} all&apos;offset {offset:,} è compresso; non verificata la presenza di un C2PA Manifest Store</translation>
     </message>
     <message>
         <source>{item} at offset {offset:,} is encrypted; not checked for a C2PA Manifest Store</source>
         <comment>c2pa.item_encrypted</comment>
-        <translation type="unfinished"></translation>
+        <translation>{item} all&apos;offset {offset:,} è cifrato; non verificata la presenza di un C2PA Manifest Store</translation>
     </message>
     <message>
         <source>JUMBF APP11 segments from offset {offset:,} have missing or repeated sequence numbers; not reassembled, not checked for a C2PA Manifest Store</source>
         <comment>c2pa.jpeg_sequence_gap</comment>
-        <translation type="unfinished"></translation>
+        <translation>I segmenti JUMBF APP11 dall&apos;offset {offset:,} hanno numeri di sequenza mancanti o ripetuti; non riassemblati, non verificata la presenza di un C2PA Manifest Store</translation>
     </message>
     <message>
         <source>GIF C2PA Application Extension at offset {offset:,} has block version {version}; the spec defines 1.0; not evaluated</source>
         <comment>c2pa.gif_block_version</comment>
-        <translation type="unfinished"></translation>
+        <translation>La GIF C2PA Application Extension all&apos;offset {offset:,} ha versione di blocco {version}; la specifica definisce 1.0; non valutata</translation>
     </message>
     <message>
         <source>TIFF tag 0xCD41 at offset {offset:,} has field type {type}; the spec defines type 7 (UNDEFINED); not evaluated</source>
         <comment>c2pa.tiff_tag_type</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il tag TIFF 0xCD41 all&apos;offset {offset:,} ha tipo di campo {type}; la specifica definisce il tipo 7 (UNDEFINED); non valutato</translation>
     </message>
     <message>
         <source>BMFF C2PA &apos;uuid&apos; box at offset {offset:,} has no terminated box_purpose; not evaluated</source>
         <comment>c2pa.bmff_no_purpose</comment>
-        <translation type="unfinished"></translation>
+        <translation>La box BMFF C2PA &apos;uuid&apos; all&apos;offset {offset:,} non ha un box_purpose terminato; non valutata</translation>
     </message>
     <message>
         <source>BMFF C2PA &apos;uuid&apos; box at offset {offset:,} has box_purpose &apos;{purpose}&apos;, which the spec does not define; not evaluated</source>
         <comment>c2pa.bmff_unknown_purpose</comment>
-        <translation type="unfinished"></translation>
+        <translation>La box BMFF C2PA &apos;uuid&apos; all&apos;offset {offset:,} ha box_purpose &apos;{purpose}&apos;, che la specifica non definisce; non valutata</translation>
     </message>
     <message>
         <source>BMFF C2PA &apos;uuid&apos; box with box_purpose &apos;merkle&apos; at offset {offset:,}: Merkle tree hash data, not a Manifest Store</source>
         <comment>c2pa.bmff_merkle</comment>
-        <translation type="unfinished"></translation>
+        <translation>Box BMFF C2PA &apos;uuid&apos; con box_purpose &apos;merkle&apos; all&apos;offset {offset:,}: dati hash di un albero di Merkle, non un Manifest Store</translation>
     </message>
     <message>
         <source>{count:,} BMFF C2PA &apos;uuid&apos; boxes with box_purpose &apos;merkle&apos; at offsets {first:,} to {last:,}: Merkle tree hash data, not Manifest Stores</source>
         <comment>c2pa.bmff_merkle_boxes</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} box BMFF C2PA &apos;uuid&apos; con box_purpose &apos;merkle&apos; agli offset da {first:,} a {last:,}: dati hash di un albero di Merkle, non Manifest Store</translation>
     </message>
     <message>
         <source>Manifest Store with box_purpose &apos;{purpose}&apos; at offset {offset:,}; the spec pairs it with a box with box_purpose &apos;{missing}&apos;, none found</source>
         <comment>c2pa.bmff_unpaired</comment>
-        <translation type="unfinished"></translation>
+        <translation>Manifest Store con box_purpose &apos;{purpose}&apos; all&apos;offset {offset:,}; la specifica lo abbina a una box con box_purpose &apos;{missing}&apos;, non trovata</translation>
     </message>
     <message>
         <source>ID3v2.{version} tag; ID3v2.2 to 2.4 are read; not checked</source>
         <comment>c2pa.id3_version_unsupported</comment>
-        <translation type="unfinished"></translation>
+        <translation>Tag ID3v2.{version}; vengono letti ID3v2.2–2.4; non verificato</translation>
     </message>
     <message>
         <source>ID3v2.2 tag with the compression flag set (ID3v2.2 defines no compression scheme); not checked</source>
         <comment>c2pa.id3_tag_compressed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Tag ID3v2.2 con il flag di compressione impostato (ID3v2.2 non definisce alcuno schema di compressione); non verificato</translation>
     </message>
     <message>
         <source>{item} at offset {offset:,}: text encoding or field terminators not valid; not checked for a C2PA Manifest Store</source>
         <comment>c2pa.id3_geob_malformed</comment>
-        <translation type="unfinished"></translation>
+        <translation>{item} all&apos;offset {offset:,}: codifica del testo o terminatori di campo non validi; non verificata la presenza di un C2PA Manifest Store</translation>
     </message>
     <message>
         <source>{count} C2PA Manifest Stores found (offsets {offsets}); the spec allows one</source>
         <comment>c2pa.stores_multiple</comment>
-        <translation type="unfinished"></translation>
+        <translation>Trovati {count} C2PA Manifest Store (offset {offsets}); la specifica ne consente uno</translation>
     </message>
     <message>
         <source>Original Manifest Store (#{original}, offset {original_offset:,}) and update Manifest Store (#{update}, offset {update_offset:,})</source>
         <comment>c2pa.stores_original_update</comment>
-        <translation type="unfinished"></translation>
+        <translation>Manifest Store originale (#{original}, offset {original_offset:,}) e Manifest Store di aggiornamento (#{update}, offset {update_offset:,})</translation>
     </message>
     <message>
         <source>Manifest found, but could not be parsed</source>
         <comment>c2pa.unparseable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Manifest trovato, ma impossibile da analizzare</translation>
     </message>
     <message>
         <source>Manifest found, but could not be parsed: {detail}</source>
         <comment>c2pa.parse_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Manifest trovato, ma impossibile da analizzare: {detail}</translation>
     </message>
     <message>
         <source>Manifest Store found, but contains no manifest</source>
         <comment>c2pa.store_empty</comment>
-        <translation type="unfinished"></translation>
+        <translation>Manifest Store trovato, ma non contiene alcun manifest</translation>
     </message>
     <message>
         <source>Manifest found</source>
         <comment>c2pa.manifest_found</comment>
-        <translation type="unfinished"></translation>
+        <translation>Manifest trovato</translation>
     </message>
     <message>
         <source>{count} manifest(s) found</source>
         <comment>c2pa.manifests_found</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count} manifest trovato/i</translation>
     </message>
     <message>
         <source>(untitled)</source>
         <comment>c2pa.ingredient_untitled</comment>
-        <translation type="unfinished"></translation>
+        <translation>(senza titolo)</translation>
     </message>
     <message>
         <source>Present (structure parsed, not cryptographically verified)</source>
         <comment>c2pa.signature_present</comment>
-        <translation type="unfinished"></translation>
+        <translation>Presente (struttura analizzata, non verificata crittograficamente)</translation>
     </message>
     <message>
         <source>Present, but not parseable as X.509: {detail}</source>
         <comment>c2pa.cert_unparseable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Presente, ma non analizzabile come X.509: {detail}</translation>
     </message>
     <message>
         <source>Not an AAPL ATX container</source>
         <comment>atx.not_atx</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non è un contenitore AAPL ATX</translation>
     </message>
     <message>
         <source>unexpected end of ATX data</source>
         <comment>atx.unexpected_eof</comment>
-        <translation type="unfinished"></translation>
+        <translation>fine inattesa dei dati ATX</translation>
     </message>
     <message>
         <source>Chunk {tag} at offset {offset} extends beyond EOF</source>
         <comment>atx.chunk_beyond_eof</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il chunk {tag} all&apos;offset {offset} si estende oltre la fine del file</translation>
     </message>
     <message>
         <source>{count} trailing byte(s) after last complete chunk</source>
         <comment>atx.trailing_bytes</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count} byte in coda dopo l&apos;ultimo chunk completo</translation>
     </message>
     <message>
         <source>No HEAD chunk found</source>
         <comment>atx.no_head</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessun chunk HEAD trovato</translation>
     </message>
     <message>
         <source>HEAD chunk too small for documented ATX header: {size} bytes</source>
         <comment>atx.head_too_small</comment>
-        <translation type="unfinished"></translation>
+        <translation>Chunk HEAD troppo piccolo per l&apos;intestazione ATX documentata: {size} byte</translation>
     </message>
     <message>
         <source>No astc, ASTC, or LZFS texture payload chunk found</source>
         <comment>atx.no_payload</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessun chunk di payload texture astc, ASTC o LZFS trovato</translation>
     </message>
     <message>
         <source>{tag} chunk is too small to include an inner size</source>
         <comment>atx.payload_no_inner_size</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il chunk {tag} è troppo piccolo per contenere una dimensione interna</translation>
     </message>
     <message>
         <source>Inferred ASTC 4x4 ({a}, {b})</source>
         <comment>atx.pixel_format_inferred_label</comment>
-        <translation type="unfinished"></translation>
+        <translation>ASTC 4x4 dedotto ({a}, {b})</translation>
     </message>
     <message>
         <source>Inferred ASTC 4x4 ({a}, {b}) from GL internal format 0x{gl:04X}</source>
         <comment>atx.pixel_format_gl_inferred_label</comment>
-        <translation type="unfinished"></translation>
+        <translation>ASTC 4x4 dedotto ({a}, {b}) dal formato interno GL 0x{gl:04X}</translation>
     </message>
     <message>
         <source>Unknown ({a}, {b})</source>
         <comment>atx.pixel_format_unknown</comment>
-        <translation type="unfinished"></translation>
+        <translation>Sconosciuto ({a}, {b})</translation>
     </message>
     <message>
         <source>invalid ATX dimensions: {width}x{height}</source>
         <comment>atx.invalid_dimensions</comment>
-        <translation type="unfinished"></translation>
+        <translation>dimensioni ATX non valide: {width}x{height}</translation>
     </message>
     <message>
         <source>ATX image dimensions are too large: {width}x{height}</source>
         <comment>atx.too_large</comment>
-        <translation type="unfinished"></translation>
+        <translation>Dimensioni dell&apos;immagine ATX troppo grandi: {width}x{height}</translation>
     </message>
     <message>
         <source>Unexpected ATX depth {depth}; attempting 2D decode</source>
         <comment>atx.unexpected_depth</comment>
-        <translation type="unfinished"></translation>
+        <translation>Profondità ATX inattesa {depth}; tentativo di decodifica 2D</translation>
     </message>
     <message>
         <source>Unexpected ATX array layer count {count}; attempting first image decode</source>
         <comment>atx.unexpected_layers</comment>
-        <translation type="unfinished"></translation>
+        <translation>Numero di layer dell&apos;array ATX inatteso {count}; tentativo di decodifica della prima immagine</translation>
     </message>
     <message>
         <source>Unexpected ATX mipmap count {count}; attempting first image decode</source>
         <comment>atx.unexpected_mipmaps</comment>
-        <translation type="unfinished"></translation>
+        <translation>Numero di mipmap ATX inatteso {count}; tentativo di decodifica della prima immagine</translation>
     </message>
     <message>
         <source>unsupported ATX pixel format {format}</source>
         <comment>atx.unsupported_pixel_format</comment>
-        <translation type="unfinished"></translation>
+        <translation>formato pixel ATX non supportato {format}</translation>
     </message>
     <message>
         <source>ATX pixel format {format} inferred as ASTC 4x4</source>
         <comment>atx.pixel_format_inferred</comment>
-        <translation type="unfinished"></translation>
+        <translation>formato pixel ATX {format} dedotto come ASTC 4x4</translation>
     </message>
     <message>
         <source>LZFS payload decompressed to {size} bytes; expected at least {expected}</source>
         <comment>atx.lzfs_too_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>Payload LZFS decompresso in {size} byte; attesi almeno {expected}</translation>
     </message>
     <message>
         <source>ASTC payload is {size} bytes; expected at least {expected}</source>
         <comment>atx.astc_too_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il payload ASTC è di {size} byte; attesi almeno {expected}</translation>
     </message>
     <message>
         <source>ATX image decode failed: {reason}</source>
         <comment>atx.decode_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Decodifica dell&apos;immagine ATX non riuscita: {reason}</translation>
     </message>
     <message>
         <source>Decoded ATX to PNG</source>
         <comment>atx.decoded</comment>
-        <translation type="unfinished"></translation>
+        <translation>ATX decodificato in PNG</translation>
     </message>
     <message>
         <source>ATX metadata parsed; image decode unavailable</source>
         <comment>atx.decode_unavailable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Metadati ATX analizzati; decodifica dell&apos;immagine non disponibile</translation>
     </message>
     <message>
         <source>Heuristic — the file does not record it. Used: Morton X/Y {chosen} (seam score {chosen_score:.2f}); other candidate: Morton X/Y {other} (seam score {other_score:.2f}). Lower score = smaller brightness jumps at the 128-pixel macro-tile boundaries</source>
         <comment>atx.block_order_heuristic</comment>
-        <translation type="unfinished"></translation>
+        <translation>Euristico — il file non lo registra. Usato: Morton X/Y {chosen} (punteggio di giunzione {chosen_score:.2f}); altro candidato: Morton X/Y {other} (punteggio di giunzione {other_score:.2f}). Punteggio più basso = salti di luminosità più piccoli ai bordi dei macro-tile da 128 pixel</translation>
     </message>
     <message>
         <source>Raster order, derived from the payload size — the file does not record it: {size:,} B is one block per 4x4 pixels; 128-pixel macro tiles would need {tiled:,} B</source>
         <comment>atx.block_order_raster</comment>
-        <translation type="unfinished"></translation>
+        <translation>Ordine raster, ricavato dalla dimensione del payload — il file non lo registra: {size:,} B corrispondono a un blocco ogni 4x4 pixel; macro-tile da 128 pixel richiederebbero {tiled:,} B</translation>
     </message>
     <message>
         <source>as stored</source>
         <comment>atx.morton_as_stored</comment>
-        <translation type="unfinished"></translation>
+        <translation>come memorizzato</translation>
     </message>
     <message>
         <source>swapped</source>
         <comment>atx.morton_swapped</comment>
-        <translation type="unfinished"></translation>
+        <translation>scambiato</translation>
     </message>
     <message>
         <source>Unsupported KTX version</source>
         <comment>ktx.unsupported_version</comment>
-        <translation type="unfinished"></translation>
+        <translation>Versione KTX non supportata</translation>
     </message>
     <message>
         <source>Not a KTX 1.1 file</source>
         <comment>ktx.not_ktx</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non è un file KTX 1.1</translation>
     </message>
     <message>
         <source>File is {size} bytes; a KTX header needs {needed}</source>
         <comment>ktx.header_too_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il file è di {size} byte; un&apos;intestazione KTX ne richiede {needed}</translation>
     </message>
     <message>
         <source>Key/value block claims {size} bytes but the file ends first</source>
         <comment>ktx.kv_beyond_eof</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il blocco chiave/valore dichiara {size} byte ma il file termina prima</translation>
     </message>
     <message>
         <source>Key/value entry extends beyond the key/value block</source>
         <comment>ktx.kv_entry_overflow</comment>
-        <translation type="unfinished"></translation>
+        <translation>La voce chiave/valore si estende oltre il blocco chiave/valore</translation>
     </message>
     <message>
         <source>No texture payload after the key/value block</source>
         <comment>ktx.no_payload</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessun payload texture dopo il blocco chiave/valore</translation>
     </message>
     <message>
         <source>Key/value block declares Compression_APPLE but no LZFS marker follows imageSize</source>
         <comment>ktx.no_lzfs_marker</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il blocco chiave/valore dichiara Compression_APPLE ma nessun marcatore LZFS segue imageSize</translation>
     </message>
     <message>
         <source>LZFS marker is present but the block that follows is not LZFSE</source>
         <comment>ktx.not_lzfse</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il marcatore LZFS è presente ma il blocco che segue non è LZFSE</translation>
     </message>
     <message>
         <source>LZFSE block declares {declared:,} bytes but only {present:,} are present</source>
         <comment>ktx.lzfse_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il blocco LZFSE dichiara {declared:,} byte ma ne sono presenti solo {present:,}</translation>
     </message>
     <message>
         <source>Unsupported (glInternalFormat 0x{fmt:04X})</source>
         <comment>ktx.pixel_format_unsupported_label</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non supportato (glInternalFormat 0x{fmt:04X})</translation>
     </message>
     <message>
         <source>unsupported KTX pixel format {format}</source>
         <comment>ktx.unsupported_pixel_format</comment>
-        <translation type="unfinished"></translation>
+        <translation>formato pixel KTX non supportato {format}</translation>
     </message>
     <message>
         <source>invalid KTX dimensions: {width}x{height}</source>
         <comment>ktx.invalid_dimensions</comment>
-        <translation type="unfinished"></translation>
+        <translation>dimensioni KTX non valide: {width}x{height}</translation>
     </message>
     <message>
         <source>KTX image dimensions are too large: {width}x{height}</source>
         <comment>ktx.too_large</comment>
-        <translation type="unfinished"></translation>
+        <translation>Dimensioni dell&apos;immagine KTX troppo grandi: {width}x{height}</translation>
     </message>
     <message>
         <source>Unexpected KTX depth {depth}; attempting 2D decode</source>
         <comment>ktx.unexpected_depth</comment>
-        <translation type="unfinished"></translation>
+        <translation>Profondità KTX inattesa {depth}; tentativo di decodifica 2D</translation>
     </message>
     <message>
         <source>Unexpected KTX array layer count {count}; decoding first</source>
         <comment>ktx.unexpected_layers</comment>
-        <translation type="unfinished"></translation>
+        <translation>Numero di layer dell&apos;array KTX inatteso {count}; viene decodificato il primo</translation>
     </message>
     <message>
         <source>Unexpected KTX face count {count}; decoding first face</source>
         <comment>ktx.unexpected_faces</comment>
-        <translation type="unfinished"></translation>
+        <translation>Numero di facce KTX inatteso {count}; viene decodificata la prima faccia</translation>
     </message>
     <message>
         <source>Unexpected KTX mipmap count {count}; decoding first level</source>
         <comment>ktx.unexpected_mipmaps</comment>
-        <translation type="unfinished"></translation>
+        <translation>Numero di mipmap KTX inatteso {count}; viene decodificato il primo livello</translation>
     </message>
     <message>
         <source>Texture data is {present} bytes; a {width}x{height} image needs {needed}</source>
         <comment>ktx.payload_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>I dati della texture sono {present} byte; un&apos;immagine {width}x{height} ne richiede {needed}</translation>
     </message>
     <message>
         <source>Alpha values shown as greyscale: black is transparent, white is opaque</source>
         <comment>ktx.alpha_as_greyscale</comment>
-        <translation type="unfinished"></translation>
+        <translation>Valori alfa mostrati in scala di grigi: nero è trasparente, bianco è opaco</translation>
     </message>
     <message>
         <source>The {format} decoder rejected the texture data: {detail}</source>
         <comment>ktx.decoder_rejected</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il decodificatore {format} ha rifiutato i dati della texture: {detail}</translation>
     </message>
     <message>
         <source>LZFSE decompression failed: {detail}</source>
         <comment>ktx.lzfse_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Decompressione LZFSE non riuscita: {detail}</translation>
     </message>
     <message>
         <source>KTX image decode failed: {reason}</source>
         <comment>ktx.decode_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Decodifica dell&apos;immagine KTX non riuscita: {reason}</translation>
     </message>
     <message>
         <source>Decoded KTX to PNG</source>
         <comment>ktx.decoded</comment>
-        <translation type="unfinished"></translation>
+        <translation>KTX decodificato in PNG</translation>
     </message>
     <message>
         <source>KTX metadata parsed; image decode unavailable</source>
         <comment>ktx.decode_unavailable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Metadati KTX analizzati; decodifica dell&apos;immagine non disponibile</translation>
     </message>
     <message>
         <source>Install pypdf for text extraction: pip install pypdf</source>
         <comment>pdf.pypdf_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>Installare pypdf per l&apos;estrazione del testo: pip install pypdf</translation>
     </message>
     <message>
         <source>Try Open as → PDF (Encrypted)…</source>
         <comment>pdf.try_encrypted</comment>
-        <translation type="unfinished"></translation>
+        <translation>Provare Apri come → PDF (cifrato)…</translation>
     </message>
     <message>
         <source>Wrong password for encrypted PDF: {path}</source>
         <comment>pdf.wrong_password</comment>
-        <translation type="unfinished"></translation>
+        <translation>Password errata per il PDF cifrato: {path}</translation>
     </message>
     <message>
         <source>Yes (password supplied)</source>
         <comment>pdf.encrypted_password</comment>
-        <translation type="unfinished"></translation>
+        <translation>Sì (password fornita)</translation>
     </message>
     <message>
         <source>{detail}</source>
         <comment>pdf.parse_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>{detail}</translation>
     </message>
     <message>
         <source>PDF (parse failed)</source>
         <comment>pdf.format_parse_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>PDF (analisi non riuscita)</translation>
     </message>
     <message>
         <source>Present</source>
         <comment>pdf.js_present</comment>
-        <translation type="unfinished"></translation>
+        <translation>Presente</translation>
     </message>
     <message>
         <source>Not present (checked: document-level /Names/JavaScript and /OpenAction; not checked: annotation and form-field actions)</source>
         <comment>pdf.js_not_present</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non presente (verificati: /Names/JavaScript e /OpenAction a livello di documento; non verificate: azioni di annotazioni e campi modulo)</translation>
     </message>
     <message>
         <source>Could not be checked: {detail}</source>
         <comment>pdf.js_check_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile verificare: {detail}</translation>
     </message>
     <message>
         <source>{signed}/{total} signature field(s) signed</source>
         <comment>pdf.signatures_signed</comment>
-        <translation type="unfinished"></translation>
+        <translation>{signed}/{total} campo/i firma firmato/i</translation>
     </message>
     <message>
         <source>None (checked: top-level AcroForm fields; not checked: fields nested in /Kids)</source>
         <comment>pdf.signatures_none</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessuno (verificati: campi AcroForm di primo livello; non verificati: campi annidati in /Kids)</translation>
     </message>
     <message>
         <source>Could not be checked: {detail}</source>
         <comment>pdf.signatures_check_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile verificare: {detail}</translation>
     </message>
     <message>
         <source>{count} file(s)</source>
         <comment>pdf.attachments</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count} file</translation>
     </message>
     <message>
         <source>{count} file(s) read, then reading failed: {detail}</source>
         <comment>pdf.attachments_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count} file letto/i, poi lettura non riuscita: {detail}</translation>
     </message>
     <message>
         <source>No extractable text in this PDF</source>
         <comment>pdf.no_text</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessun testo estraibile in questo PDF</translation>
     </message>
     <message>
         <source>Text extraction failed on {count} page(s): {failures}</source>
         <comment>pdf.text_pages_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Estrazione del testo non riuscita su {count} pagina/e: {failures}</translation>
     </message>
     <message>
         <source>page {page}: {detail}</source>
         <comment>pdf.text_page_failure</comment>
-        <translation type="unfinished"></translation>
+        <translation>pagina {page}: {detail}</translation>
     </message>
     <message>
         <source>Present</source>
         <comment>pdf.xmp_present</comment>
-        <translation type="unfinished"></translation>
+        <translation>Presente</translation>
     </message>
     <message>
         <source>Not present</source>
         <comment>pdf.xmp_not_present</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non presente</translation>
     </message>
     <message>
         <source>Could not be read: {detail}</source>
         <comment>pdf.xmp_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere: {detail}</translation>
     </message>
     <message>
         <source>This revision could not be opened: {detail}</source>
         <comment>pdf.revision_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile aprire questa revisione: {detail}</translation>
     </message>
     <message>
         <source>Stopped after {count} revision(s): the trailer of the oldest one found could not be read: {detail}</source>
         <comment>pdf.revchain_parse_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Interrotto dopo {count} revisione/i: impossibile leggere il trailer della più vecchia trovata: {detail}</translation>
     </message>
     <message>
         <source>Stopped after {count} revision(s): the trailer&apos;s /Prev value is not a byte offset: {detail}</source>
         <comment>pdf.revchain_bad_prev</comment>
-        <translation type="unfinished"></translation>
+        <translation>Interrotto dopo {count} revisione/i: il valore /Prev del trailer non è un offset in byte: {detail}</translation>
     </message>
     <message>
         <source>Stopped after {count} revision(s): no %%EOF after /Prev offset {offset:,}</source>
         <comment>pdf.revchain_no_eof</comment>
-        <translation type="unfinished"></translation>
+        <translation>Interrotto dopo {count} revisione/i: nessun %%EOF dopo l&apos;offset /Prev {offset:,}</translation>
     </message>
     <message>
         <source>Stopped after {count} revision(s): /Prev offset {offset:,} repeats (cyclic chain)</source>
         <comment>pdf.revchain_cycle</comment>
-        <translation type="unfinished"></translation>
+        <translation>Interrotto dopo {count} revisione/i: l&apos;offset /Prev {offset:,} si ripete (catena ciclica)</translation>
     </message>
     <message>
         <source>Codec/tag metadata is read for OGG/Opus/AMR only so far</source>
         <comment>media.metadata_not_checked</comment>
-        <translation type="unfinished"></translation>
+        <translation>Per ora i metadati di codec/tag vengono letti solo per OGG/Opus/AMR</translation>
     </message>
     <message>
         <source>Not read (PyAV is not installed)</source>
         <comment>media.pyav_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non letto (PyAV non è installato)</translation>
     </message>
     <message>
         <source>No audio stream found</source>
         <comment>media.no_audio_stream</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessun flusso audio trovato</translation>
     </message>
     <message>
         <source>Could not be read: {detail}</source>
         <comment>media.metadata_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere: {detail}</translation>
     </message>
     <message>
         <source>Detection failed: {detail}</source>
         <comment>media.c2pa_detection_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Rilevamento non riuscito: {detail}</translation>
     </message>
     <message>
         <source>{detail}</source>
         <comment>plist.parse_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>{detail}</translation>
     </message>
     <message>
         <source>No byte offsets for Show Hex: the object table can&apos;t be read ({detail})</source>
         <comment>plist.offsets_unavailable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessun offset in byte per Mostra Hex: impossibile leggere la tabella degli oggetti ({detail})</translation>
     </message>
     <message>
         <source>No byte offsets for Show Hex: the object table doesn&apos;t match the decoded value at {path}</source>
         <comment>plist.offsets_mismatch</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessun offset in byte per Mostra Hex: la tabella degli oggetti non corrisponde al valore decodificato in {path}</translation>
     </message>
     <message>
         <source>plist (parse failed)</source>
         <comment>plist.format_parse_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>plist (analisi non riuscita)</translation>
     </message>
     <message>
         <source>binary (NSKeyedArchiver — deserialization failed)</source>
         <comment>plist.format_nska_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>binario (NSKeyedArchiver — deserializzazione non riuscita)</translation>
     </message>
     <message>
         <source>NSKeyedArchiver deserialization failed, so the tree shows the archive&apos;s undecoded object table: {detail}</source>
         <comment>plist.nska_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Deserializzazione NSKeyedArchiver non riuscita, quindi l&apos;albero mostra la tabella degli oggetti non decodificata dell&apos;archivio: {detail}</translation>
     </message>
     <message>
         <source>NSKeyedArchiver deserialization failed, so below is the archive&apos;s undecoded object table: {detail}</source>
         <comment>plist.nska_failed_text</comment>
-        <translation type="unfinished"></translation>
+        <translation>Deserializzazione NSKeyedArchiver non riuscita, quindi di seguito è riportata la tabella degli oggetti non decodificata dell&apos;archivio: {detail}</translation>
     </message>
     <message>
         <source>XML (NSKeyedArchiver — not resolved)</source>
         <comment>plist.format_nska_xml</comment>
-        <translation type="unfinished"></translation>
+        <translation>XML (NSKeyedArchiver — non risolto)</translation>
     </message>
     <message>
         <source>XML (NSKeyedArchiver — deserialization failed)</source>
         <comment>plist.format_nska_xml_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>XML (NSKeyedArchiver — deserializzazione non riuscita)</translation>
     </message>
     <message>
         <source>{count:,} (NS.time is not a representable date, so the NSDate is shown as stored)</source>
         <comment>plist.nska_dates_kept</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} (NS.time non è una data rappresentabile, quindi l&apos;NSDate è mostrato come memorizzato)</translation>
     </message>
     <message>
         <source>Not decoded: the bytes start like a plist but can&apos;t be read as one: {detail}</source>
         <comment>plist.embedded_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non decodificato: i byte iniziano come un plist ma non possono essere letti come tale: {detail}</translation>
     </message>
     <message>
         <source>NSKeyedArchiver deserialization failed: {detail}. Inspect BLOB on the bytes shows the archive as stored</source>
         <comment>plist.embedded_nska_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Deserializzazione NSKeyedArchiver non riuscita: {detail}. Inspect BLOB sui byte mostra l&apos;archivio come memorizzato</translation>
     </message>
     <message>
         <source>Not resolved: {count:,} reference(s) point past the end of $objects. Inspect BLOB on the bytes shows the archive as stored</source>
         <comment>plist.embedded_nska_missing_refs</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non risolto: {count:,} riferimento/i puntano oltre la fine di $objects. Inspect BLOB sui byte mostra l&apos;archivio come memorizzato</translation>
     </message>
     <message>
         <source>Not resolved: an object reaches itself through its references (a cycle). Inspect BLOB on the bytes shows the archive as stored</source>
         <comment>plist.embedded_nska_cycle</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non risolto: un oggetto raggiunge se stesso tramite i propri riferimenti (un ciclo). Inspect BLOB sui byte mostra l&apos;archivio come memorizzato</translation>
     </message>
     <message>
         <source>Not resolved: {count:,} reference(s) point past the end of $objects, so below is the archive&apos;s undecoded object table</source>
         <comment>plist.nska_missing_refs_text</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non risolto: {count:,} riferimento/i puntano oltre la fine di $objects, quindi di seguito è riportata la tabella degli oggetti non decodificata dell&apos;archivio</translation>
     </message>
     <message>
         <source>Not resolved: an object reaches itself through its references (a cycle), so below is the archive&apos;s undecoded object table</source>
         <comment>plist.nska_cycle_text</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non risolto: un oggetto raggiunge se stesso tramite i propri riferimenti (un ciclo), quindi di seguito è riportata la tabella degli oggetti non decodificata dell&apos;archivio</translation>
     </message>
     <message>
         <source>{count:,} (plus {classes:,} class definitions)</source>
         <comment>plist.nska_shared</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} (più {classes:,} definizioni di classe)</translation>
     </message>
     <message>
         <source>binary (NSKeyedArchiver — not resolved)</source>
         <comment>plist.format_nska_unresolved</comment>
-        <translation type="unfinished"></translation>
+        <translation>binario (NSKeyedArchiver — non risolto)</translation>
     </message>
     <message>
         <source>Not resolved: {count:,} reference(s) point past the end of $objects, so the tree shows the archive&apos;s undecoded object table</source>
         <comment>plist.nska_missing_refs</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non risolto: {count:,} riferimento/i puntano oltre la fine di $objects, quindi l&apos;albero mostra la tabella degli oggetti non decodificata dell&apos;archivio</translation>
     </message>
     <message>
         <source>Not resolved: an object reaches itself through its references (a cycle), so the tree shows the archive&apos;s undecoded object table</source>
         <comment>plist.nska_cycle</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non risolto: un oggetto raggiunge se stesso tramite i propri riferimenti (un ciclo), quindi l&apos;albero mostra la tabella degli oggetti non decodificata dell&apos;archivio</translation>
     </message>
     <message>
         <source>none ($top has no root key)</source>
         <comment>plist.nska_root_none</comment>
-        <translation type="unfinished"></translation>
+        <translation>nessuna ($top non ha una chiave root)</translation>
     </message>
     <message>
         <source>none (root is a plain {type} value)</source>
         <comment>plist.nska_root_plain</comment>
-        <translation type="unfinished"></translation>
+        <translation>nessuna (la radice è un semplice valore {type})</translation>
     </message>
     <message>
         <source>unknown (root or its class points past the end of $objects)</source>
         <comment>plist.nska_root_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>sconosciuta (la radice o la sua classe puntano oltre la fine di $objects)</translation>
     </message>
     <message>
         <source>unknown (the root object&apos;s class definition has no $classname)</source>
         <comment>plist.nska_root_no_classname</comment>
-        <translation type="unfinished"></translation>
+        <translation>sconosciuta (la definizione di classe dell&apos;oggetto radice non ha $classname)</translation>
     </message>
     <message>
         <source>none ($top is empty)</source>
         <comment>plist.nska_top_empty</comment>
-        <translation type="unfinished"></translation>
+        <translation>nessuna ($top è vuoto)</translation>
     </message>
     <message>
         <source>Not counted: $objects is not a list or $top is not a dictionary</source>
         <comment>plist.nska_no_graph</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non contato: $objects non è una lista o $top non è un dizionario</translation>
     </message>
     <message>
         <source>Not well-formed XML: {detail}. The tree shows only an excerpt around the error position; full content: Open as → Text / Hex</source>
         <comment>xml.syntax_error</comment>
-        <translation type="unfinished"></translation>
+        <translation>XML non ben formato: {detail}. L&apos;albero mostra solo un estratto intorno alla posizione dell&apos;errore; contenuto completo: Apri come → Testo / Hex</translation>
     </message>
     <message>
         <source>XML (parse error)</source>
         <comment>xml.format_parse_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>XML (errore di analisi)</translation>
     </message>
     <message>
         <source>TRUNCATED: decode error at offset {offset} (0x{offset:x}): {detail} — {remaining} of {total} bytes not decoded</source>
         <comment>abx.truncated</comment>
-        <translation type="unfinished"></translation>
+        <translation>TRONCATO: errore di decodifica all&apos;offset {offset} (0x{offset:x}): {detail} — {remaining} di {total} byte non decodificati</translation>
     </message>
     <message>
         <source>Missing ABX magic header</source>
         <comment>abx.no_magic</comment>
-        <translation type="unfinished"></translation>
+        <translation>Intestazione magic ABX mancante</translation>
     </message>
     <message>
         <source>Empty start tag name</source>
         <comment>abx.empty_start_tag</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nome del tag di apertura vuoto</translation>
     </message>
     <message>
         <source>Unsupported {token} token encountered (rare/unverified format)</source>
         <comment>abx.unsupported_token</comment>
-        <translation type="unfinished"></translation>
+        <translation>Incontrato token {token} non supportato (formato raro/non verificato)</translation>
     </message>
     <message>
         <source>Dangling attribute token</source>
         <comment>abx.dangling_attribute</comment>
-        <translation type="unfinished"></translation>
+        <translation>Token di attributo senza elemento</translation>
     </message>
     <message>
         <source>Unknown token: {token}</source>
         <comment>abx.unknown_token</comment>
-        <translation type="unfinished"></translation>
+        <translation>Token sconosciuto: {token}</translation>
     </message>
     <message>
         <source>Raw XML-illegal control character(s) found in decoded value(s); re-encoded as \xHH to keep the XML well-formed</source>
         <comment>abx.control_chars</comment>
-        <translation type="unfinished"></translation>
+        <translation>Trovati caratteri di controllo non ammessi in XML nei valori decodificati; ricodificati come \xHH per mantenere l&apos;XML ben formato</translation>
     </message>
     <message>
         <source>Multiple root elements ({count}) found; wrapped in synthetic &lt;abx-root&gt; for well-formed XML</source>
         <comment>abx.multiple_roots</comment>
-        <translation type="unfinished"></translation>
+        <translation>Trovati più elementi radice ({count}); racchiusi in un &lt;abx-root&gt; sintetico per avere un XML ben formato</translation>
     </message>
     <message>
         <source>{detail}</source>
         <comment>abx.xml_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>{detail}</translation>
     </message>
     <message>
         <source>No byte offsets for Show Hex: the reconstructed XML can&apos;t be parsed into a tree</source>
         <comment>abx.offsets_unavailable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessun offset in byte per Mostra Hex: l&apos;XML ricostruito non può essere analizzato in un albero</translation>
     </message>
     <message>
         <source>No byte offsets for Show Hex: node {index:,} of the reconstructed XML is {parsed}, but the decoded file has {decoded} there</source>
         <comment>abx.offsets_mismatch</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessun offset in byte per Mostra Hex: il nodo {index:,} dell&apos;XML ricostruito è {parsed}, ma nel file decodificato in quella posizione c&apos;è {decoded}</translation>
     </message>
     <message>
         <source>No byte offsets for Show Hex: the reconstructed XML has {parsed:,} nodes, the decoded file {decoded:,}</source>
         <comment>abx.offsets_count</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessun offset in byte per Mostra Hex: l&apos;XML ricostruito ha {parsed:,} nodi, il file decodificato {decoded:,}</translation>
     </message>
     <message>
         <source>XML reconstruction failed; see right pane</source>
         <comment>abx.xml_failed_hint</comment>
-        <translation type="unfinished"></translation>
+        <translation>Ricostruzione XML non riuscita; vedere il riquadro a destra</translation>
     </message>
     <message>
         <source>{detail}</source>
         <comment>abx.parse_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>{detail}</translation>
     </message>
     <message>
         <source>File may be a newer ABX version</source>
         <comment>abx.parse_failed_hint</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il file potrebbe essere di una versione ABX più recente</translation>
     </message>
     <message>
         <source>ABX (parse error)</source>
         <comment>abx.format_parse_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>ABX (errore di analisi)</translation>
     </message>
     <message>
         <source>Truncated varint key</source>
         <comment>protobuf.truncated_key</comment>
-        <translation type="unfinished"></translation>
+        <translation>Chiave varint troncata</translation>
     </message>
     <message>
         <source>Truncated varint value</source>
         <comment>protobuf.truncated_varint</comment>
-        <translation type="unfinished"></translation>
+        <translation>Valore varint troncato</translation>
     </message>
     <message>
         <source>Truncated 64-bit value</source>
         <comment>protobuf.truncated_fixed64</comment>
-        <translation type="unfinished"></translation>
+        <translation>Valore a 64 bit troncato</translation>
     </message>
     <message>
         <source>Truncated 32-bit value</source>
         <comment>protobuf.truncated_fixed32</comment>
-        <translation type="unfinished"></translation>
+        <translation>Valore a 32 bit troncato</translation>
     </message>
     <message>
         <source>Truncated length-delimited size</source>
         <comment>protobuf.truncated_length</comment>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione length-delimited troncata</translation>
     </message>
     <message>
         <source>Truncated length-delimited payload</source>
         <comment>protobuf.truncated_payload</comment>
-        <translation type="unfinished"></translation>
+        <translation>Payload length-delimited troncato</translation>
     </message>
     <message>
         <source>Truncated group field {field}</source>
         <comment>protobuf.truncated_group</comment>
-        <translation type="unfinished"></translation>
+        <translation>Campo group {field} troncato</translation>
     </message>
     <message>
         <source>Unexpected end-group tag for field {field}</source>
         <comment>protobuf.unexpected_end_group</comment>
-        <translation type="unfinished"></translation>
+        <translation>Tag end-group inatteso per il campo {field}</translation>
     </message>
     <message>
         <source>Unknown wire type: {wire_type}</source>
         <comment>protobuf.unknown_wire_type</comment>
-        <translation type="unfinished"></translation>
+        <translation>Wire type sconosciuto: {wire_type}</translation>
     </message>
     <message>
         <source>Decode error: {detail}</source>
         <comment>protobuf.decode_error</comment>
-        <translation type="unfinished"></translation>
+        <translation>Errore di decodifica: {detail}</translation>
     </message>
     <message>
         <source>{count:,} length-delimited field(s) at nesting depth {limit} were not tried as nested messages (depth limit, the protobuf libraries&apos; default); shown as string/bytes</source>
         <comment>protobuf.depth_limit</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} campo/i length-delimited alla profondità di annidamento {limit} non sono stati provati come messaggi annidati (limite di profondità, il valore predefinito delle librerie protobuf); mostrati come string/bytes</translation>
     </message>
     <message>
         <source>{count:,} length-delimited field(s) decode both as a nested message and as UTF-8 text; wire type 2 doesn&apos;t record which it is. Both readings are shown as candidates (heuristic), neither as the field&apos;s value</source>
         <comment>protobuf.ambiguous_payloads</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} campo/i length-delimited si decodificano sia come messaggio annidato sia come testo UTF-8; il wire type 2 non registra quale dei due sia. Entrambe le letture sono mostrate come candidate (euristico), nessuna come valore del campo</translation>
     </message>
     <message>
         <source>Not read as a FlatBuffer: no root layout validates ({reasons})</source>
         <comment>flatbuffers.no_root</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non letto come FlatBuffer: nessun layout radice viene convalidato ({reasons})</translation>
     </message>
     <message>
         <source>{layout} buffer (the other root layout doesn&apos;t validate)</source>
         <comment>flatbuffers.root_layout</comment>
-        <translation type="unfinished"></translation>
+        <translation>Buffer {layout} (l&apos;altro layout radice non viene convalidato)</translation>
     </message>
     <message>
         <source>Both root layouts validate (plain and size-prefixed); the bytes don&apos;t record which one was written. Both are shown</source>
         <comment>flatbuffers.root_both_layouts</comment>
-        <translation type="unfinished"></translation>
+        <translation>Entrambi i layout radice vengono convalidati (semplice e con prefisso di dimensione); i byte non registrano quale sia stato scritto. Vengono mostrati entrambi</translation>
     </message>
     <message>
         <source>plain</source>
         <comment>flatbuffers.layout_plain</comment>
-        <translation type="unfinished"></translation>
+        <translation>semplice</translation>
     </message>
     <message>
         <source>size-prefixed</source>
         <comment>flatbuffers.layout_size_prefixed</comment>
-        <translation type="unfinished"></translation>
+        <translation>con prefisso di dimensione</translation>
     </message>
     <message>
         <source>{layout}: {reason}</source>
         <comment>flatbuffers.layout_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>{layout}: {reason}</translation>
     </message>
     <message>
         <source>A field&apos;s width and type are not recorded without a schema: each width is inferred from the gap to the next stored slot (heuristic; padding makes it ambiguous), every width that fits is offered, and the whole gap as an inline struct when it&apos;s 2 bytes or more. Vectors are read with 1-, 2-, 4- and 8-byte elements and as offsets to strings or tables; elements of other sizes (structs) aren&apos;t listed as readings</source>
         <comment>flatbuffers.widths_heuristic</comment>
-        <translation type="unfinished"></translation>
+        <translation>Senza uno schema, larghezza e tipo di un campo non sono registrati: ogni larghezza è dedotta dallo spazio fino al successivo slot memorizzato (euristico; il padding la rende ambigua), viene proposta ogni larghezza compatibile, e l&apos;intero spazio come struct inline quando è di 2 byte o più. I vettori sono letti con elementi da 1, 2, 4 e 8 byte e come offset a stringhe o tabelle; elementi di altre dimensioni (struct) non sono elencati come letture</translation>
     </message>
     <message>
         <source>{count:,} field(s) or vector(s) have more than one structurally consistent reading. All are shown as candidates (heuristic), none as the value</source>
         <comment>flatbuffers.ambiguous_fields</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} campo/i o vettore/i hanno più di una lettura strutturalmente coerente. Tutte sono mostrate come candidate (euristico), nessuna come valore</translation>
     </message>
     <message>
         <source>{count:,} offset(s) lead back into a table or vector that contains them; shown as a cycle, not followed again</source>
         <comment>flatbuffers.cycles</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} offset riconducono a una tabella o a un vettore che li contiene; mostrati come ciclo, non seguiti di nuovo</translation>
     </message>
     <message>
         <source>{bytes:,} B in {ranges:,} range(s) not covered by any structure or reading (padding, or remnants of earlier data); listed under &quot;unreferenced bytes&quot;</source>
         <comment>flatbuffers.unreferenced</comment>
-        <translation type="unfinished"></translation>
+        <translation>{bytes:,} B in {ranges:,} intervallo/i non coperti da alcuna struttura o lettura (padding, o residui di dati precedenti); elencati in &quot;byte non referenziati&quot;</translation>
     </message>
     <message>
         <source>{size:,} B is too short for a root offset and a table</source>
         <comment>flatbuffers.too_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>{size:,} B sono troppo pochi per un offset radice e una tabella</translation>
     </message>
     <message>
         <source>the size prefix ({size:,} B) is larger than the {available:,} B after it</source>
         <comment>flatbuffers.prefix_too_large</comment>
-        <translation type="unfinished"></translation>
+        <translation>il prefisso di dimensione ({size:,} B) è maggiore dei {available:,} B che lo seguono</translation>
     </message>
     <message>
         <source>root offset {offset:,} is 0 or negative</source>
         <comment>flatbuffers.root_offset_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>l&apos;offset radice {offset:,} è 0 o negativo</translation>
     </message>
     <message>
         <source>the root table at {table:#x} lies outside the {size:,}-byte buffer</source>
         <comment>flatbuffers.root_out_of_bounds</comment>
-        <translation type="unfinished"></translation>
+        <translation>la tabella radice a {table:#x} si trova fuori dal buffer di {size:,} byte</translation>
     </message>
     <message>
         <source>the table at {table:#x} isn&apos;t 4-byte aligned</source>
         <comment>flatbuffers.table_unaligned</comment>
-        <translation type="unfinished"></translation>
+        <translation>la tabella a {table:#x} non è allineata a 4 byte</translation>
     </message>
     <message>
         <source>the table at {table:#x} lies outside the buffer</source>
         <comment>flatbuffers.table_out_of_bounds</comment>
-        <translation type="unfinished"></translation>
+        <translation>la tabella a {table:#x} si trova fuori dal buffer</translation>
     </message>
     <message>
         <source>the vtable of the table at {table:#x} ({vtable:#x}) lies outside the buffer</source>
         <comment>flatbuffers.vtable_out_of_bounds</comment>
-        <translation type="unfinished"></translation>
+        <translation>la vtable della tabella a {table:#x} ({vtable:#x}) si trova fuori dal buffer</translation>
     </message>
     <message>
         <source>the vtable of the table at {table:#x} ({vtable:#x}) isn&apos;t 2-byte aligned</source>
         <comment>flatbuffers.vtable_unaligned</comment>
-        <translation type="unfinished"></translation>
+        <translation>la vtable della tabella a {table:#x} ({vtable:#x}) non è allineata a 2 byte</translation>
     </message>
     <message>
         <source>the vtable at {vtable:#x} states {size} B (must be even and at least 4)</source>
         <comment>flatbuffers.vtable_size_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>la vtable a {vtable:#x} dichiara {size} B (deve essere pari e almeno 4)</translation>
     </message>
     <message>
         <source>the table at {table:#x} states {size} B of inline data, which doesn&apos;t fit the buffer</source>
         <comment>flatbuffers.table_inline_out_of_bounds</comment>
-        <translation type="unfinished"></translation>
+        <translation>la tabella a {table:#x} dichiara {size} B di dati inline, che non rientrano nel buffer</translation>
     </message>
     <message>
         <source>slot {slot} of the table at {table:#x} points to offset {offset}, outside its {size} B of inline data</source>
         <comment>flatbuffers.slot_outside_table</comment>
-        <translation type="unfinished"></translation>
+        <translation>lo slot {slot} della tabella a {table:#x} punta all&apos;offset {offset}, fuori dai suoi {size} B di dati inline</translation>
     </message>
     <message>
         <source>The schema file couldn&apos;t be read: {detail}</source>
         <comment>flatbuffers.schema.unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere il file di schema: {detail}</translation>
     </message>
     <message>
         <source>Not a binary schema: bytes 4-7 aren&apos;t the BFBS identifier</source>
         <comment>flatbuffers.schema.not_bfbs</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non è uno schema binario: i byte 4-7 non sono l&apos;identificatore BFBS</translation>
     </message>
     <message>
         <source>The binary schema is damaged or not a reflection schema: {detail}</source>
         <comment>flatbuffers.schema.bfbs_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>Lo schema binario è danneggiato o non è uno schema di reflection: {detail}</translation>
     </message>
     <message>
         <source>The schema declares no table that could be a buffer&apos;s root</source>
         <comment>flatbuffers.schema.no_tables</comment>
-        <translation type="unfinished"></translation>
+        <translation>Lo schema non dichiara alcuna tabella che possa essere la radice di un buffer</translation>
     </message>
     <message>
         <source>A .fbs schema needs flatc, and Crush bundles none for {platform}; load a .bfbs instead (flatc -b --schema)</source>
         <comment>flatbuffers.schema.flatc_no_platform</comment>
-        <translation type="unfinished"></translation>
+        <translation>Uno schema .fbs richiede flatc, e Crush non ne include alcuno per {platform}; caricare invece un .bfbs (flatc -b --schema)</translation>
     </message>
     <message>
         <source>A .fbs schema needs the bundled flatc, which isn&apos;t there ({path}); when running from source, run scripts/download_flatc_binaries.py, or load a .bfbs</source>
         <comment>flatbuffers.schema.flatc_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>Uno schema .fbs richiede il flatc incluso, che non è presente ({path}); se si esegue dai sorgenti, eseguire scripts/download_flatc_binaries.py, oppure caricare un .bfbs</translation>
     </message>
     <message>
         <source>flatc couldn&apos;t be started: {detail}</source>
         <comment>flatbuffers.schema.flatc_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile avviare flatc: {detail}</translation>
     </message>
     <message>
         <source>flatc couldn&apos;t compile the schema (exit code {code}): {detail}</source>
         <comment>flatbuffers.schema.fbs_compile_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>flatc non è riuscito a compilare lo schema (codice di uscita {code}): {detail}</translation>
     </message>
     <message>
         <source>bytes 4-7 are &quot;{stored}&quot;, not the schema&apos;s file_identifier &quot;{expected}&quot; (the identifier is optional; the bytes may also be other data)</source>
         <comment>flatbuffers.schema.identifier_differs</comment>
-        <translation type="unfinished"></translation>
+        <translation>i byte 4-7 sono &quot;{stored}&quot;, non il file_identifier dello schema &quot;{expected}&quot; (l&apos;identificatore è facoltativo; i byte possono anche essere altri dati)</translation>
     </message>
     <message>
         <source>the offset leads back to the table at {offset:#x}, which contains it (cycle); not followed again</source>
         <comment>flatbuffers.schema.cycle</comment>
-        <translation type="unfinished"></translation>
+        <translation>l&apos;offset riconduce alla tabella a {offset:#x}, che lo contiene (ciclo); non seguito di nuovo</translation>
     </message>
     <message>
         <source>slot {slot} is stored (at {offset:#x}) but the schema has no field for it; its width isn&apos;t known, the {gap} B up to the next stored slot are shown</source>
         <comment>flatbuffers.schema.slot_not_in_schema</comment>
-        <translation type="unfinished"></translation>
+        <translation>lo slot {slot} è memorizzato (a {offset:#x}) ma lo schema non ha alcun campo per esso; la sua larghezza non è nota, vengono mostrati i {gap} B fino al successivo slot memorizzato</translation>
     </message>
     <message>
         <source>{field} is required by the schema but not stored</source>
         <comment>flatbuffers.schema.required_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>{field} è obbligatorio secondo lo schema ma non è memorizzato</translation>
     </message>
     <message>
         <source>{size} B at {offset:#x} lie outside the buffer</source>
         <comment>flatbuffers.schema.out_of_bounds</comment>
-        <translation type="unfinished"></translation>
+        <translation>{size} B a {offset:#x} si trovano fuori dal buffer</translation>
     </message>
     <message>
         <source>the offset at {offset:#x} is 0, negative or points outside the buffer</source>
         <comment>flatbuffers.schema.offset_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>l&apos;offset a {offset:#x} è 0, negativo o punta fuori dal buffer</translation>
     </message>
     <message>
         <source>type {type} isn&apos;t decoded here</source>
         <comment>flatbuffers.schema.type_unsupported</comment>
-        <translation type="unfinished"></translation>
+        <translation>il tipo {type} non viene decodificato qui</translation>
     </message>
     <message>
         <source>bits {bits:#x} are set but not declared in {enum}</source>
         <comment>flatbuffers.schema.flags_undeclared</comment>
-        <translation type="unfinished"></translation>
+        <translation>i bit {bits:#x} sono impostati ma non dichiarati in {enum}</translation>
     </message>
     <message>
         <source>{value} is not a value {enum} declares (if {enum} is a bit_flags enum, a .bfbs written without --bfbs-builtins doesn&apos;t record that, and a combination of flags shows here too)</source>
         <comment>flatbuffers.schema.enum_undeclared</comment>
-        <translation type="unfinished"></translation>
+        <translation>{value} non è un valore dichiarato da {enum} (se {enum} è un enum bit_flags, un .bfbs scritto senza --bfbs-builtins non lo registra, e anche una combinazione di flag compare qui)</translation>
     </message>
     <message>
         <source>union type {value} is not a member {enum} declares</source>
         <comment>flatbuffers.schema.union_member_undeclared</comment>
-        <translation type="unfinished"></translation>
+        <translation>il tipo di union {value} non è un membro dichiarato da {enum}</translation>
     </message>
     <message>
         <source>the string at {offset:#x} doesn&apos;t fit the buffer or lacks its 0 terminator</source>
         <comment>flatbuffers.schema.string_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>la stringa a {offset:#x} non rientra nel buffer o manca del terminatore 0</translation>
     </message>
     <message>
         <source>the string isn&apos;t valid UTF-8 (first invalid byte at {offset:#x}); its bytes are shown</source>
         <comment>flatbuffers.schema.string_not_utf8</comment>
-        <translation type="unfinished"></translation>
+        <translation>la stringa non è UTF-8 valido (primo byte non valido a {offset:#x}); vengono mostrati i suoi byte</translation>
     </message>
     <message>
         <source>the vector at {offset:#x} doesn&apos;t fit the buffer</source>
         <comment>flatbuffers.schema.vector_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>il vettore a {offset:#x} non rientra nel buffer</translation>
     </message>
     <message>
         <source>declared as FlexBuffers content, which isn&apos;t decoded; its bytes are shown</source>
         <comment>flatbuffers.schema.flexbuffer_not_decoded</comment>
-        <translation type="unfinished"></translation>
+        <translation>dichiarato come contenuto FlexBuffers, che non viene decodificato; vengono mostrati i suoi byte</translation>
     </message>
     <message>
         <source>the union&apos;s type field ({field}_type) isn&apos;t stored, so its member is unknown</source>
         <comment>flatbuffers.schema.union_type_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>il campo tipo della union ({field}_type) non è memorizzato, quindi il suo membro è sconosciuto</translation>
     </message>
     <message>
         <source>the union vector holds {values:,} value(s), its type vector ({field}_type) {types:,} type(s); the format pairs them one to one</source>
         <comment>flatbuffers.schema.union_type_count_mismatch</comment>
-        <translation type="unfinished"></translation>
+        <translation>il vettore union contiene {values:,} valore/i, il suo vettore dei tipi ({field}_type) {types:,} tipo/i; il formato li abbina uno a uno</translation>
     </message>
     <message>
         <source>declared as a nested FlatBuffer of {type}, which the schema doesn&apos;t define as a table</source>
         <comment>flatbuffers.schema.nested_type_unknown</comment>
-        <translation type="unfinished"></translation>
+        <translation>dichiarato come FlatBuffer annidato di {type}, che lo schema non definisce come tabella</translation>
     </message>
     <message>
         <source>declared as a nested FlatBuffer, but no root layout validates ({reasons})</source>
         <comment>flatbuffers.schema.nested_no_root</comment>
-        <translation type="unfinished"></translation>
+        <translation>dichiarato come FlatBuffer annidato, ma nessun layout radice viene convalidato ({reasons})</translation>
     </message>
     <message>
         <source>{count:,} field(s) disagree with the schema (marked on each field)</source>
         <comment>flatbuffers.schema.mismatches</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} campo/i non concordano con lo schema (segnalato su ciascun campo)</translation>
     </message>
     <message>
         <source>Could not be read: {detail}</source>
         <comment>chromium_cache.file_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere: {detail}</translation>
     </message>
     <message>
         <source>{count:,} file(s) couldn&apos;t be read; see Read problems in the Overview</source>
         <comment>chromium_cache.files_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere {count:,} file; vedere Problemi di lettura nella Panoramica</translation>
     </message>
     <message>
         <source>Not a file of the cache&apos;s format (no Simple or Blockfile magic, not addressed by an entry)</source>
         <comment>chromium_cache.file_not_recognised</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non è un file del formato della cache (nessun magic Simple o Blockfile, non indirizzato da alcuna voce)</translation>
     </message>
     <message>
         <source>{name} is addressed by the cache but not in the folder</source>
         <comment>chromium_cache.file_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>{name} è indirizzato dalla cache ma non è nella cartella</translation>
     </message>
     <message>
         <source>File too short for its header ({size:,} B)</source>
         <comment>chromium_cache.file_too_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>File troppo corto per la sua intestazione ({size:,} B)</translation>
     </message>
     <message>
         <source>The folder holds files of both cache formats (Simple and Blockfile); both are read</source>
         <comment>chromium_cache.both_formats</comment>
-        <translation type="unfinished"></translation>
+        <translation>La cartella contiene file di entrambi i formati di cache (Simple e Blockfile); vengono letti entrambi</translation>
     </message>
     <message>
         <source>A further index file ({name}) wasn&apos;t used: one index is read per format</source>
         <comment>chromium_cache.second_index</comment>
-        <translation type="unfinished"></translation>
+        <translation>Un ulteriore file di indice ({name}) non è stato usato: viene letto un indice per formato</translation>
     </message>
     <message>
         <source>No entries: the folder holds no entry file, and the index reaches no entry record</source>
         <comment>chromium_cache.no_entries</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessuna voce: la cartella non contiene alcun file di voce, e l&apos;indice non raggiunge alcun record di voce</translation>
     </message>
     <message>
         <source>None found: every hash the index lists has an entry file here (or there is no index)</source>
         <comment>chromium_cache.no_orphans_simple</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessuno trovato: ogni hash elencato dall&apos;indice ha qui un file di voce (oppure non c&apos;è alcun indice)</translation>
     </message>
     <message>
         <source>None found: no block the allocation bitmaps mark free holds an entry record whose stored key hash matches its key</source>
         <comment>chromium_cache.no_orphans_blockfile</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessuno trovato: nessun blocco che le bitmap di allocazione segnano come libero contiene un record di voce il cui hash della chiave memorizzato corrisponde alla sua chiave</translation>
     </message>
     <message>
         <source>Entry file opened on its own: the cache&apos;s other files of this entry, its index record and the cache kind from the folder aren&apos;t read -- open the cache folder for those</source>
         <comment>chromium_cache.entry_alone</comment>
-        <translation type="unfinished"></translation>
+        <translation>File di voce aperto da solo: gli altri file della cache di questa voce, il suo record di indice e il tipo di cache ricavato dalla cartella non vengono letti -- aprire la cartella della cache per questi</translation>
     </message>
     <message>
         <source>Index opened on its own: its records are listed, the entry files aren&apos;t checked -- open the cache folder for those</source>
         <comment>chromium_cache.index_alone</comment>
-        <translation type="unfinished"></translation>
+        <translation>Indice aperto da solo: i suoi record vengono elencati, i file di voce non vengono verificati -- aprire la cartella della cache per questi</translation>
     </message>
     <message>
         <source>Backend marker of a Simple cache (holds only magic and version) -- open the cache folder</source>
         <comment>chromium_cache.marker_alone</comment>
-        <translation type="unfinished"></translation>
+        <translation>Marcatore di backend di una cache Simple (contiene solo magic e versione) -- aprire la cartella della cache</translation>
     </message>
     <message>
         <source>Version {version}, Chromium writes version {expected}; read with that version&apos;s layout</source>
         <comment>chromium_cache.version_unexpected</comment>
-        <translation type="unfinished"></translation>
+        <translation>Versione {version}, Chromium scrive la versione {expected}; letto con il layout di quella versione</translation>
     </message>
     <message>
         <source>Backend marker version {version}: outside the versions Chromium opens (8 and 9)</source>
         <comment>chromium_cache.fake_index_version</comment>
-        <translation type="unfinished"></translation>
+        <translation>Versione del marcatore di backend {version}: fuori dalle versioni che Chromium apre (8 e 9)</translation>
     </message>
     <message>
         <source>Key length {length:,} reaches past the file&apos;s end ({size:,} B); the entry isn&apos;t read</source>
         <comment>chromium_cache.key_past_end</comment>
-        <translation type="unfinished"></translation>
+        <translation>La lunghezza della chiave {length:,} va oltre la fine del file ({size:,} B); la voce non viene letta</translation>
     </message>
     <message>
         <source>The file holds only the header and the key (version {version}): no EOF record, no streams</source>
         <comment>chromium_cache.header_and_key_only</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il file contiene solo l&apos;intestazione e la chiave (versione {version}): nessun record EOF, nessuno stream</translation>
     </message>
     <message>
         <source>No EOF record at the file&apos;s end: the streams&apos; sizes aren&apos;t known, the streams aren&apos;t read</source>
         <comment>chromium_cache.eof_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessun record EOF alla fine del file: le dimensioni degli stream non sono note, gli stream non vengono letti</translation>
     </message>
     <message>
         <source>Final magic doesn&apos;t match</source>
         <comment>chromium_cache.eof_magic_wrong</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il magic finale non corrisponde</translation>
     </message>
     <message>
         <source>No EOF record for stream 1 where stream 0&apos;s size ({stream0:,} B) puts it; the streams aren&apos;t read</source>
         <comment>chromium_cache.stream1_eof_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessun record EOF per lo stream 1 dove lo colloca la dimensione dello stream 0 ({stream0:,} B); gli stream non vengono letti</translation>
     </message>
     <message>
         <source>The stored SHA-256 of the key doesn&apos;t match the key in the header</source>
         <comment>chromium_cache.key_sha256_mismatch</comment>
-        <translation type="unfinished"></translation>
+        <translation>Lo SHA-256 memorizzato della chiave non corrisponde alla chiave nell&apos;intestazione</translation>
     </message>
     <message>
         <source>doesn&apos;t match (stored {stored})</source>
         <comment>chromium_cache.crc_mismatch</comment>
-        <translation type="unfinished"></translation>
+        <translation>non corrisponde (memorizzato {stored})</translation>
     </message>
     <message>
         <source>Sparse range at offset {offset:,} is cut off by the file&apos;s end</source>
         <comment>chromium_cache.sparse_cut_off</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;intervallo sparse all&apos;offset {offset:,} è troncato dalla fine del file</translation>
     </message>
     <message>
         <source>No sparse range header at offset {offset:,}; reading the ranges stopped there</source>
         <comment>chromium_cache.sparse_magic_wrong</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessuna intestazione di intervallo sparse all&apos;offset {offset:,}; la lettura degli intervalli si è fermata lì</translation>
     </message>
     <message>
         <source>File name {name} doesn&apos;t carry the hash of the key the file holds</source>
         <comment>chromium_cache.name_hash_mismatch</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il nome del file {name} non riporta l&apos;hash della chiave contenuta nel file</translation>
     </message>
     <message>
         <source>{name} holds the same key and the same kind of file as another file of this entry; it is listed in the Overview, not read into the entry</source>
         <comment>chromium_cache.duplicate_role</comment>
-        <translation type="unfinished"></translation>
+        <translation>{name} contiene la stessa chiave e lo stesso tipo di file di un altro file di questa voce; è elencato nella Panoramica, non letto nella voce</translation>
     </message>
     <message>
         <source>Doomed: Chromium renamed the file to todelete_… to delete it</source>
         <comment>chromium_cache.doomed_simple_file</comment>
-        <translation type="unfinished"></translation>
+        <translation>Doomed: Chromium ha rinominato il file in todelete_… per eliminarlo</translation>
     </message>
     <message>
         <source>Not listed in the index (index written before the entry, or the entry not yet flushed)</source>
         <comment>chromium_cache.not_in_index</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non elencato nell&apos;indice (indice scritto prima della voce, oppure voce non ancora scaricata su disco)</translation>
     </message>
     <message>
         <source>doesn&apos;t match: Chromium discards such an index and rebuilds it from the files; its records are shown as stored</source>
         <comment>chromium_cache.index_crc_mismatch</comment>
-        <translation type="unfinished"></translation>
+        <translation>non corrisponde: Chromium scarta un indice di questo tipo e lo ricostruisce dai file; i suoi record sono mostrati come memorizzati</translation>
     </message>
     <message>
         <source>Record(s) {records}: the packed entry size field doesn&apos;t fit in 38 bits -- Chromium rejects the whole index on reading such a record and rebuilds it from the files; all records are shown as stored</source>
         <comment>chromium_cache.index_entry_size_rejected</comment>
-        <translation type="unfinished"></translation>
+        <translation>Record {records}: il campo compresso della dimensione della voce non rientra in 38 bit -- Chromium rifiuta l&apos;intero indice quando legge un record di questo tipo e lo ricostruisce dai file; tutti i record sono mostrati come memorizzati</translation>
     </message>
     <message>
         <source>The packed entry size field doesn&apos;t fit in 38 bits: Chromium rejects the whole index because of this record</source>
         <comment>chromium_cache.index_record_size_rejected</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il campo compresso della dimensione della voce non rientra in 38 bit: Chromium rifiuta l&apos;intero indice a causa di questo record</translation>
     </message>
     <message>
         <source>The index lies in the opened folder itself, not in an index-dir subfolder: records are matched to the entry files in this folder by key hash; a record without one is listed with its entry files not checked, since Chromium keeps them in the folder above index-dir -- open that cache folder for those</source>
         <comment>chromium_cache.index_in_opened_folder</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;indice si trova nella cartella aperta stessa, non in una sottocartella index-dir: i record vengono abbinati ai file di voce di questa cartella tramite hash della chiave; un record senza corrispondenza è elencato senza verificare i suoi file di voce, poiché Chromium li tiene nella cartella sopra index-dir -- aprire quella cartella della cache per questi</translation>
     </message>
     <message>
         <source>Index version {version}: outside the versions Chromium reads (8 and 9)</source>
         <comment>chromium_cache.index_version</comment>
-        <translation type="unfinished"></translation>
+        <translation>Versione dell&apos;indice {version}: fuori dalle versioni che Chromium legge (8 e 9)</translation>
     </message>
     <message>
         <source>Heuristic: the cache type isn&apos;t known from the entries (no HTTP or Code Cache key, no CacheStorage index.txt), so the index&apos;s first record field is shown both ways -- as the last-used time (most cache types) and as the trailer prefetch size (net::APP_CACHE: CacheStorage, Service Worker scripts)</source>
         <comment>chromium_cache.index_field_both</comment>
-        <translation type="unfinished"></translation>
+        <translation>Euristico: il tipo di cache non è noto dalle voci (nessuna chiave HTTP o Code Cache, nessun index.txt di CacheStorage), quindi il primo campo di record dell&apos;indice è mostrato in entrambi i modi -- come ora dell&apos;ultimo utilizzo (la maggior parte dei tipi di cache) e come dimensione di prefetch del trailer (net::APP_CACHE: CacheStorage, script dei Service Worker)</translation>
     </message>
     <message>
         <source>Too short for a pickle header ({size} B)</source>
         <comment>chromium_cache.pickle_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>Troppo corto per un&apos;intestazione pickle ({size} B)</translation>
     </message>
     <message>
         <source>Reading {what} ({size:,} B at offset {offset:,}) runs past the pickle&apos;s end; read up to there</source>
         <comment>chromium_cache.pickle_past_end</comment>
-        <translation type="unfinished"></translation>
+        <translation>La lettura di {what} ({size:,} B all&apos;offset {offset:,}) va oltre la fine del pickle; letto fino a lì</translation>
     </message>
     <message>
         <source>Negative length for {what} at offset {offset:,}; read up to there</source>
         <comment>chromium_cache.pickle_negative_length</comment>
-        <translation type="unfinished"></translation>
+        <translation>Lunghezza negativa per {what} all&apos;offset {offset:,}; letto fino a lì</translation>
     </message>
     <message>
         <source>The pickle&apos;s stored payload size ({payload:,} B) isn&apos;t the stream&apos;s ({size:,} B)</source>
         <comment>chromium_cache.pickle_size_mismatch</comment>
-        <translation type="unfinished"></translation>
+        <translation>La dimensione del payload memorizzata nel pickle ({payload:,} B) non è quella dello stream ({size:,} B)</translation>
     </message>
     <message>
         <source>Response info version {version}; Chromium reads version {supported} only</source>
         <comment>chromium_cache.response_info_version</comment>
-        <translation type="unfinished"></translation>
+        <translation>Versione delle informazioni di risposta {version}; Chromium legge solo la versione {supported}</translation>
     </message>
     <message>
         <source>The stored status line doesn&apos;t start with HTTP/</source>
         <comment>chromium_cache.status_line_not_http</comment>
-        <translation type="unfinished"></translation>
+        <translation>La riga di stato memorizzata non inizia con HTTP/</translation>
     </message>
     <message>
         <source>{count} signed certificate timestamp(s) in an earlier layout that isn&apos;t decoded; the fields after them aren&apos;t read</source>
         <comment>chromium_cache.scts_not_decoded</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count} signed certificate timestamp in un layout precedente non decodificato; i campi successivi non vengono letti</translation>
     </message>
     <message>
         <source>Earlier layout: the 16-byte MD5 digest without a hash type</source>
         <comment>chromium_cache.vary_earlier_layout</comment>
-        <translation type="unfinished"></translation>
+        <translation>Layout precedente: il digest MD5 di 16 byte senza tipo di hash</translation>
     </message>
     <message>
         <source>The cache stored the body zstd-compressed itself (independent of Content-Encoding)</source>
         <comment>chromium_cache.body_zstd_by_cache</comment>
-        <translation type="unfinished"></translation>
+        <translation>La cache ha memorizzato il body compresso con zstd per conto proprio (indipendentemente da Content-Encoding)</translation>
     </message>
     <message>
         <source>Stream 0 ({size} B) is shorter than the Code Cache header (12 B)</source>
         <comment>chromium_cache.code_header_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>Lo stream 0 ({size} B) è più corto dell&apos;intestazione Code Cache (12 B)</translation>
     </message>
     <message>
         <source>Stream 0 is {size:,} B, the header&apos;s code size calls for {expected:,} B (Chromium treats such an entry as invalid)</source>
         <comment>chromium_cache.code_header_size</comment>
-        <translation type="unfinished"></translation>
+        <translation>Lo stream 0 è di {size:,} B, la dimensione del codice nell&apos;intestazione richiede {expected:,} B (Chromium considera non valida una voce di questo tipo)</translation>
     </message>
     <message>
         <source>The key isn&apos;t the SHA-256 of the entry&apos;s data</source>
         <comment>chromium_cache.sha_key_mismatch</comment>
-        <translation type="unfinished"></translation>
+        <translation>La chiave non è lo SHA-256 dei dati della voce</translation>
     </message>
     <message>
         <source>Not decodable as {message}: {detail}</source>
         <comment>chromium_cache.proto_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non decodificabile come {message}: {detail}</translation>
     </message>
     <message>
         <source>Required fields missing: {fields}</source>
         <comment>chromium_cache.proto_missing_required</comment>
-        <translation type="unfinished"></translation>
+        <translation>Campi obbligatori mancanti: {fields}</translation>
     </message>
     <message>
         <source>Fields the schema doesn&apos;t define: {numbers}</source>
         <comment>chromium_cache.proto_unknown_fields</comment>
-        <translation type="unfinished"></translation>
+        <translation>Campi che lo schema non definisce: {numbers}</translation>
     </message>
     <message>
         <source>index.txt in the parent folder couldn&apos;t be read: {detail}</source>
         <comment>chromium_cache.cs_index_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere index.txt nella cartella superiore: {detail}</translation>
     </message>
     <message>
         <source>index.txt in the parent folder isn&apos;t a CacheStorage index: {detail}</source>
         <comment>chromium_cache.cs_index_not_decoded</comment>
-        <translation type="unfinished"></translation>
+        <translation>index.txt nella cartella superiore non è un indice CacheStorage: {detail}</translation>
     </message>
     <message>
         <source>index.txt in the parent folder is a CacheStorage index but doesn&apos;t name this folder ({name})</source>
         <comment>chromium_cache.cs_index_other_dir</comment>
-        <translation type="unfinished"></translation>
+        <translation>index.txt nella cartella superiore è un indice CacheStorage ma non nomina questa cartella ({name})</translation>
     </message>
     <message>
         <source>Heuristic: the key shows no cache kind; stream 0 is read as {readings} because it is a complete, valid record of that type</source>
         <comment>chromium_cache.heuristic_reading</comment>
-        <translation type="unfinished"></translation>
+        <translation>Euristico: la chiave non indica alcun tipo di cache; lo stream 0 è letto come {readings} perché è un record completo e valido di quel tipo</translation>
     </message>
     <message>
         <source>Content not decoded: the cache kind isn&apos;t determined from the key (e.g. GPU/shader caches); streams shown as stored</source>
         <comment>chromium_cache.content_kind_undetermined</comment>
-        <translation type="unfinished"></translation>
+        <translation>Contenuto non decodificato: il tipo di cache non è determinabile dalla chiave (es. cache GPU/shader); stream mostrati come memorizzati</translation>
     </message>
     <message>
         <source>V8 bytecode – not decoded</source>
         <comment>chromium_cache.body_v8_not_decoded</comment>
-        <translation type="unfinished"></translation>
+        <translation>Bytecode V8 – non decodificato</translation>
     </message>
     <message>
         <source>Body as the page received it: the network stack removes the transfer encoding before fetch() hands the response over, CacheStorage keeps the response&apos;s headers -- the Content-Encoding header ({coding}) doesn&apos;t describe these bytes; not decompressed</source>
         <comment>chromium_cache.cs_body_stored_decoded</comment>
-        <translation type="unfinished"></translation>
+        <translation>Body come ricevuto dalla pagina: lo stack di rete rimuove la codifica di trasferimento prima che fetch() consegni la risposta, CacheStorage conserva le intestazioni della risposta -- l&apos;intestazione Content-Encoding ({coding}) non descrive questi byte; non decompresso</translation>
     </message>
     <message>
         <source>Not decompressed: the HTTP cache stores bodies as transferred, other caches holding a response info (Service Worker scripts) store them decoded -- which kind this is isn&apos;t known, so the Content-Encoding header ({coding}) may not describe these bytes</source>
         <comment>chromium_cache.heuristic_body_not_decoded</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non decompresso: la cache HTTP memorizza i body come trasferiti, altre cache che contengono informazioni di risposta (script dei Service Worker) li memorizzano decodificati -- non è noto di quale tipo si tratti, quindi l&apos;intestazione Content-Encoding ({coding}) potrebbe non descrivere questi byte</translation>
     </message>
     <message>
         <source>Heuristic: stream 0 is read as {readings} because it is a complete, valid record of that type; the key, a URL alone, is written both by the HTTP cache before Chromium 95 and by CacheStorage</source>
         <comment>chromium_cache.url_key_reading</comment>
-        <translation type="unfinished"></translation>
+        <translation>Euristico: lo stream 0 è letto come {readings} perché è un record completo e valido di quel tipo; la chiave, costituita solo da un URL, è scritta sia dalla cache HTTP prima di Chromium 95 sia da CacheStorage</translation>
     </message>
     <message>
         <source>Heuristic: the key, a URL alone, is written both by the HTTP cache before Chromium 95 and by CacheStorage; no reading of stream 0 tells which (none stored, or none valid) -- the content is shown as stored</source>
         <comment>chromium_cache.url_key_no_reading</comment>
-        <translation type="unfinished"></translation>
+        <translation>Euristico: la chiave, costituita solo da un URL, è scritta sia dalla cache HTTP prima di Chromium 95 sia da CacheStorage; nessuna lettura dello stream 0 indica quale (nessuna memorizzata, o nessuna valida) -- il contenuto è mostrato come memorizzato</translation>
     </message>
     <message>
         <source>Heuristic: the derived body is a candidate that holds under the HTTP cache reading of the key (the HTTP cache stores bodies as transferred, {coding} applied); under the CacheStorage reading the body was stored decoded and the Content-Encoding header doesn&apos;t describe these bytes</source>
         <comment>chromium_cache.url_key_body_candidate</comment>
-        <translation type="unfinished"></translation>
+        <translation>Euristico: il body derivato è un candidato valido secondo la lettura della chiave come cache HTTP (la cache HTTP memorizza i body come trasferiti, con {coding} applicato); secondo la lettura come CacheStorage il body è stato memorizzato decodificato e l&apos;intestazione Content-Encoding non descrive questi byte</translation>
     </message>
     <message>
         <source>Heuristic: under the HTTP cache reading of the key the body is stored as transferred ({coding} applied), under the CacheStorage reading it was stored decoded; no derived body could be made</source>
         <comment>chromium_cache.url_key_body_no_candidate</comment>
-        <translation type="unfinished"></translation>
+        <translation>Euristico: secondo la lettura della chiave come cache HTTP il body è memorizzato come trasferito (con {coding} applicato), secondo la lettura come CacheStorage è stato memorizzato decodificato; non è stato possibile ottenere alcun body derivato</translation>
     </message>
     <message>
         <source>Content-Encoding {coding} isn&apos;t supported; the body is shown as stored only</source>
         <comment>chromium_cache.coding_unsupported</comment>
-        <translation type="unfinished"></translation>
+        <translation>Content-Encoding {coding} non è supportato; il body è mostrato solo come memorizzato</translation>
     </message>
     <message>
         <source>The body doesn&apos;t decode as the declared Content-Encoding {coding}: {detail}</source>
         <comment>chromium_cache.coding_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il body non si decodifica secondo il Content-Encoding dichiarato {coding}: {detail}</translation>
     </message>
     <message>
         <source>The body the cache stored zstd-compressed doesn&apos;t decompress: {detail}</source>
         <comment>chromium_cache.cache_zstd_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il body che la cache ha memorizzato compresso con zstd non si decomprime: {detail}</translation>
     </message>
     <message>
         <source>Partial: the body doesn&apos;t decode completely as the declared Content-Encoding {coding} ({detail}); the derived body holds the {size:,} B decoded before that point (input {input:,} B)</source>
         <comment>chromium_cache.coding_partial</comment>
-        <translation type="unfinished"></translation>
+        <translation>Parziale: il body non si decodifica completamente secondo il Content-Encoding dichiarato {coding} ({detail}); il body derivato contiene i {size:,} B decodificati prima di quel punto (input {input:,} B)</translation>
     </message>
     <message>
         <source>Partial: the body the cache stored zstd-compressed doesn&apos;t decompress completely ({detail}); the derived body holds the {size:,} B decompressed before that point (input {input:,} B)</source>
         <comment>chromium_cache.cache_zstd_partial</comment>
-        <translation type="unfinished"></translation>
+        <translation>Parziale: il body che la cache ha memorizzato compresso con zstd non si decomprime completamente ({detail}); il body derivato contiene i {size:,} B decompressi prima di quel punto (input {input:,} B)</translation>
     </message>
     <message>
         <source>Partial: the body&apos;s {input:,} B end before the end of the declared Content-Encoding {coding} stream; the derived body holds the {size:,} B decoded from them</source>
         <comment>chromium_cache.coding_partial_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>Parziale: i {input:,} B del body terminano prima della fine dello stream del Content-Encoding dichiarato {coding}; il body derivato contiene i {size:,} B decodificati da essi</translation>
     </message>
     <message>
         <source>Partial: the body the cache stored zstd-compressed ({input:,} B) ends before the end of its zstd frame; the derived body holds the {size:,} B decompressed from it</source>
         <comment>chromium_cache.cache_zstd_partial_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>Parziale: il body che la cache ha memorizzato compresso con zstd ({input:,} B) termina prima della fine del suo frame zstd; il body derivato contiene i {size:,} B decompressi da esso</translation>
     </message>
     <message>
         <source>The body&apos;s {input:,} B end before the declared Content-Encoding {coding} gives a single decoded byte; no derived body</source>
         <comment>chromium_cache.coding_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>I {input:,} B del body terminano prima che il Content-Encoding dichiarato {coding} produca un singolo byte decodificato; nessun body derivato</translation>
     </message>
     <message>
         <source>The body the cache stored zstd-compressed ({input:,} B) ends before a single byte decompresses; no derived body</source>
         <comment>chromium_cache.cache_zstd_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il body che la cache ha memorizzato compresso con zstd ({input:,} B) termina prima che un singolo byte venga decompresso; nessun body derivato</translation>
     </message>
     <message>
         <source>{count:,} B follow the end of the {coding} stream (from offset {offset:,} of its input): Chromium ignores them, so they aren&apos;t in the derived body; RAW holds them</source>
         <comment>chromium_cache.coding_trailing_ignored</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} B seguono la fine dello stream {coding} (dall&apos;offset {offset:,} del suo input): Chromium li ignora, quindi non sono nel body derivato; RAW li contiene</translation>
     </message>
     <message>
         <source>The response info marks this entry TRUNCATED: the download didn&apos;t finish, the body holds only the part received</source>
         <comment>chromium_cache.body_truncated_flag</comment>
-        <translation type="unfinished"></translation>
+        <translation>Le informazioni di risposta segnano questa voce come TRUNCATED: il download non è terminato, il body contiene solo la parte ricevuta</translation>
     </message>
     <message>
         <source>The entry has a body that couldn&apos;t be read: {reason}</source>
         <comment>chromium_cache.body_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>La voce ha un body che non è stato possibile leggere: {reason}</translation>
     </message>
     <message>
         <source>No body stored for this entry</source>
         <comment>chromium_cache.no_body</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessun body memorizzato per questa voce</translation>
     </message>
     <message>
         <source>Certificate not decodable: {detail}</source>
         <comment>chromium_cache.certificate_not_decoded</comment>
-        <translation type="unfinished"></translation>
+        <translation>Certificato non decodificabile: {detail}</translation>
     </message>
     <message>
         <source>Blockfile version {version} isn&apos;t one Chromium writes (2.0, 2.1, 3.0); read with the 3.0 layout</source>
         <comment>chromium_cache.blockfile_version</comment>
-        <translation type="unfinished"></translation>
+        <translation>La versione Blockfile {version} non è tra quelle che Chromium scrive (2.0, 2.1, 3.0); letto con il layout 3.0</translation>
     </message>
     <message>
         <source>The hash table has {length:,} buckets, the file holds {available:,}; those are read</source>
         <comment>chromium_cache.index_table_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>La tabella hash ha {length:,} bucket, il file ne contiene {available:,}; vengono letti questi</translation>
     </message>
     <message>
         <source>The header says block file {stored}, the file is named {name}</source>
         <comment>chromium_cache.block_file_number</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;intestazione indica il block file {stored}, il file si chiama {name}</translation>
     </message>
     <message>
         <source>Block file not named data_&lt;number&gt;: the cache&apos;s addresses can&apos;t point into it</source>
         <comment>chromium_cache.block_file_not_addressed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Block file non denominato data_&lt;number&gt;: gli indirizzi della cache non possono puntare al suo interno</translation>
     </message>
     <message>
         <source>Address not initialized</source>
         <comment>chromium_cache.addr_not_initialized</comment>
-        <translation type="unfinished"></translation>
+        <translation>Indirizzo non inizializzato</translation>
     </message>
     <message>
         <source>Invalid address {addr}</source>
         <comment>chromium_cache.addr_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>Indirizzo non valido {addr}</translation>
     </message>
     <message>
         <source>Only {size:,} of {expected:,} B are in the file</source>
         <comment>chromium_cache.data_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>Solo {size:,} di {expected:,} B sono nel file</translation>
     </message>
     <message>
         <source>Stored size {size:,} B is larger than the address&apos;s blocks ({capacity:,} B); the blocks are shown</source>
         <comment>chromium_cache.data_exceeds_blocks</comment>
-        <translation type="unfinished"></translation>
+        <translation>La dimensione memorizzata {size:,} B è maggiore dei blocchi dell&apos;indirizzo ({capacity:,} B); vengono mostrati i blocchi</translation>
     </message>
     <message>
         <source>The entry record&apos;s self hash doesn&apos;t match its bytes</source>
         <comment>chromium_cache.entry_self_hash</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;hash interno del record di voce non corrisponde ai suoi byte</translation>
     </message>
     <message>
         <source>The rankings node&apos;s self hash doesn&apos;t match its bytes</source>
         <comment>chromium_cache.rankings_self_hash</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;hash interno del nodo rankings non corrisponde ai suoi byte</translation>
     </message>
     <message>
         <source>Key length {length} isn&apos;t valid; no key read</source>
         <comment>chromium_cache.key_length_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>La lunghezza della chiave {length} non è valida; nessuna chiave letta</translation>
     </message>
     <message>
         <source>Key length {length:,} is longer than the entry&apos;s blocks hold ({span:,} B); the key is cut there</source>
         <comment>chromium_cache.key_past_blocks</comment>
-        <translation type="unfinished"></translation>
+        <translation>La lunghezza della chiave {length:,} supera quanto contengono i blocchi della voce ({span:,} B); la chiave è troncata lì</translation>
     </message>
     <message>
         <source>The key stored outside the entry couldn&apos;t be read</source>
         <comment>chromium_cache.key_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere la chiave memorizzata fuori dalla voce</translation>
     </message>
     <message>
         <source>The stored key hash isn&apos;t the hash of the key</source>
         <comment>chromium_cache.key_hash_mismatch</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;hash della chiave memorizzato non è l&apos;hash della chiave</translation>
     </message>
     <message>
         <source>Entry state {state} isn&apos;t one Chromium defines</source>
         <comment>chromium_cache.state_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>Lo stato della voce {state} non è tra quelli definiti da Chromium</translation>
     </message>
     <message>
         <source>Marked dirty by run {dirty} (the index&apos;s current run is {current}): the entry wasn&apos;t closed properly and Chromium would discard it</source>
         <comment>chromium_cache.entry_dirty</comment>
-        <translation type="unfinished"></translation>
+        <translation>Contrassegnata come dirty dall&apos;esecuzione {dirty} (l&apos;esecuzione corrente dell&apos;indice è {current}): la voce non è stata chiusa correttamente e Chromium la scarterebbe</translation>
     </message>
     <message>
         <source>Hash bucket {bucket}: the entry chain loops; followed up to the repeat</source>
         <comment>chromium_cache.chain_loop</comment>
-        <translation type="unfinished"></translation>
+        <translation>Bucket hash {bucket}: la catena di voci forma un ciclo; seguita fino alla ripetizione</translation>
     </message>
     <message>
         <source>Hash bucket {bucket}: address {addr} doesn&apos;t point to an entry record; the chain ends there</source>
         <comment>chromium_cache.chain_bad_addr</comment>
-        <translation type="unfinished"></translation>
+        <translation>Bucket hash {bucket}: l&apos;indirizzo {addr} non punta a un record di voce; la catena termina lì</translation>
     </message>
     <message>
         <source>LRU list {list} loops; followed up to the repeat</source>
         <comment>chromium_cache.list_loop</comment>
-        <translation type="unfinished"></translation>
+        <translation>La lista LRU {list} forma un ciclo; seguita fino alla ripetizione</translation>
     </message>
     <message>
         <source>LRU list {list}: address {addr} doesn&apos;t point to a rankings node; the list ends there</source>
         <comment>chromium_cache.list_bad_addr</comment>
-        <translation type="unfinished"></translation>
+        <translation>Lista LRU {list}: l&apos;indirizzo {addr} non punta a un nodo rankings; la lista termina lì</translation>
     </message>
     <message>
         <source>Heuristic: block {block} of {file} is free in the allocation bitmap and holds an entry record whose stored key hash is the hash of the key read there</source>
         <comment>chromium_cache.carved_key_hash</comment>
-        <translation type="unfinished"></translation>
+        <translation>Euristico: il blocco {block} di {file} è libero nella bitmap di allocazione e contiene un record di voce il cui hash della chiave memorizzato è l&apos;hash della chiave letta lì</translation>
     </message>
     <message>
         <source>record self hash matches</source>
         <comment>chromium_cache.carved_self_hash_ok</comment>
-        <translation type="unfinished"></translation>
+        <translation>l&apos;hash interno del record corrisponde</translation>
     </message>
     <message>
         <source>record self hash doesn&apos;t match</source>
         <comment>chromium_cache.carved_self_hash_bad</comment>
-        <translation type="unfinished"></translation>
+        <translation>l&apos;hash interno del record non corrisponde</translation>
     </message>
     <message>
         <source>its rankings node points back to it</source>
         <comment>chromium_cache.carved_rankings_back</comment>
-        <translation type="unfinished"></translation>
+        <translation>il suo nodo rankings punta a esso</translation>
     </message>
     <message>
         <source>no rankings node points back to it (no last-used time)</source>
         <comment>chromium_cache.carved_rankings_not_back</comment>
-        <translation type="unfinished"></translation>
+        <translation>nessun nodo rankings punta a esso (nessuna ora di ultimo utilizzo)</translation>
     </message>
     <message>
         <source>the same block is also reached from the index</source>
         <comment>chromium_cache.carved_also_listed</comment>
-        <translation type="unfinished"></translation>
+        <translation>lo stesso blocco è raggiunto anche dall&apos;indice</translation>
     </message>
     <message>
         <source>Heuristic: block {block} of {file} is free in the allocation bitmap and holds an entry record whose key, stored outside the record at {addr}, has the stored key hash</source>
         <comment>chromium_cache.carved_long_key</comment>
-        <translation type="unfinished"></translation>
+        <translation>Euristico: il blocco {block} di {file} è libero nella bitmap di allocazione e contiene un record di voce la cui chiave, memorizzata fuori dal record a {addr}, ha l&apos;hash della chiave memorizzato</translation>
     </message>
     <message>
         <source>Heuristic, weak: block {block} of {file} is free in the allocation bitmap and holds an entry record whose key is stored outside it at {addr}; that key couldn&apos;t be read ({reason}), so the key hash isn&apos;t checked</source>
         <comment>chromium_cache.carved_long_key_unread</comment>
-        <translation type="unfinished"></translation>
+        <translation>Euristico, debole: il blocco {block} di {file} è libero nella bitmap di allocazione e contiene un record di voce la cui chiave è memorizzata fuori da esso a {addr}; impossibile leggere quella chiave ({reason}), quindi l&apos;hash della chiave non viene verificato</translation>
     </message>
     <message>
         <source>Not part of the parent&apos;s data (Chromium checks a child so before reading it): {reasons}</source>
         <comment>chromium_cache.sparse_child_rejected</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non fa parte dei dati del padre (Chromium verifica così un figlio prima di leggerlo): {reasons}</translation>
     </message>
     <message>
         <source>The parent&apos;s sparse header isn&apos;t one Chromium opens ({reasons}); no child is used for the body, every child is listed apart</source>
         <comment>chromium_cache.sparse_parent_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;intestazione sparse del padre non è tra quelle che Chromium apre ({reasons}); nessun figlio viene usato per il body, ogni figlio è elencato a parte</translation>
     </message>
     <message>
         <source>{count:,} sparse child entr(ies) not part of the body: listed apart with why</source>
         <comment>chromium_cache.sparse_children_apart</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} voce/i figlie sparse non fanno parte del body: elencate a parte con il motivo</translation>
     </message>
     <message>
         <source>Sparse child #{child}: its header names block {block} as partly written with length {length}, outside 0–1,023 -- Chromium resets that to no partly written block, so that block isn&apos;t part of the data</source>
         <comment>chromium_cache.sparse_last_block_reset</comment>
-        <translation type="unfinished"></translation>
+        <translation>Figlio sparse #{child}: la sua intestazione indica il blocco {block} come scritto parzialmente con lunghezza {length}, fuori da 0–1.023 -- Chromium lo reimposta a nessun blocco scritto parzialmente, quindi quel blocco non fa parte dei dati</translation>
     </message>
     <message>
         <source>its key doesn&apos;t end in a signature and a child number in hex, each after a colon</source>
         <comment>chromium_cache.sparse_key_id</comment>
-        <translation type="unfinished"></translation>
+        <translation>la sua chiave non termina con una firma e un numero di figlio in esadecimale, ciascuno preceduto da due punti</translation>
     </message>
     <message>
         <source>the signature in its key ({key}) isn&apos;t the parent&apos;s ({parent}), so Chromium never looks it up</source>
         <comment>chromium_cache.sparse_key_signature</comment>
-        <translation type="unfinished"></translation>
+        <translation>la firma nella sua chiave ({key}) non è quella del padre ({parent}), quindi Chromium non la cerca mai</translation>
     </message>
     <message>
         <source>the parent&apos;s child bitmap doesn&apos;t mark child {child}</source>
         <comment>chromium_cache.sparse_not_in_map</comment>
-        <translation type="unfinished"></translation>
+        <translation>la bitmap dei figli del padre non segna il figlio {child}</translation>
     </message>
     <message>
         <source>the entry isn&apos;t flagged CHILD_ENTRY</source>
         <comment>chromium_cache.sparse_no_child_flag</comment>
-        <translation type="unfinished"></translation>
+        <translation>la voce non ha il flag CHILD_ENTRY</translation>
     </message>
     <message>
         <source>its stream 2 ({size:,} B) is shorter than the sparse header and block bitmap ({expected:,} B)</source>
         <comment>chromium_cache.sparse_child_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>il suo stream 2 ({size:,} B) è più corto dell&apos;intestazione sparse e della bitmap dei blocchi ({expected:,} B)</translation>
     </message>
     <message>
         <source>the signature in its sparse header ({child}) isn&apos;t the parent&apos;s ({parent})</source>
         <comment>chromium_cache.sparse_signature</comment>
-        <translation type="unfinished"></translation>
+        <translation>la firma nella sua intestazione sparse ({child}) non è quella del padre ({parent})</translation>
     </message>
     <message>
         <source>the magic in its sparse header ({magic}) isn&apos;t {expected}</source>
         <comment>chromium_cache.sparse_magic</comment>
-        <translation type="unfinished"></translation>
+        <translation>il magic nella sua intestazione sparse ({magic}) non è {expected}</translation>
     </message>
     <message>
         <source>its data stream couldn&apos;t be read, so its blocks aren&apos;t known</source>
         <comment>chromium_cache.sparse_no_data</comment>
-        <translation type="unfinished"></translation>
+        <translation>impossibile leggere il suo stream di dati, quindi i suoi blocchi non sono noti</translation>
     </message>
     <message>
         <source>stream 2 ({size:,} B) is shorter than the sparse header and bitmap ({expected:,} B)</source>
         <comment>chromium_cache.sparse_parent_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>lo stream 2 ({size:,} B) è più corto dell&apos;intestazione sparse e della bitmap ({expected:,} B)</translation>
     </message>
     <message>
         <source>stream 1 isn&apos;t empty</source>
         <comment>chromium_cache.sparse_parent_has_data</comment>
-        <translation type="unfinished"></translation>
+        <translation>lo stream 1 non è vuoto</translation>
     </message>
     <message>
         <source>the child bitmap is {size:,} B (at most 8,192 B and a multiple of 4)</source>
         <comment>chromium_cache.sparse_parent_map_size</comment>
-        <translation type="unfinished"></translation>
+        <translation>la bitmap dei figli è di {size:,} B (al massimo 8.192 B e multiplo di 4)</translation>
     </message>
     <message>
         <source>the header&apos;s parent key length ({stored}) isn&apos;t the key&apos;s ({actual})</source>
         <comment>chromium_cache.sparse_parent_key_len</comment>
-        <translation type="unfinished"></translation>
+        <translation>la lunghezza della chiave del padre nell&apos;intestazione ({stored}) non è quella della chiave ({actual})</translation>
     </message>
     <message>
         <source>The record&apos;s streams point to blocks that may have been reused since it was freed</source>
         <comment>chromium_cache.carved_blocks_reused</comment>
-        <translation type="unfinished"></translation>
+        <translation>Gli stream del record puntano a blocchi che potrebbero essere stati riutilizzati da quando è stato liberato</translation>
     </message>
     <message>
         <source>{count:,} of {total:,} data files could not be read whole; Overview → Read problems says why</source>
         <comment>leveldb.data_files_not_read</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} di {total:,} file di dati non sono stati letti per intero; Panoramica → Problemi di lettura indica il motivo</translation>
     </message>
     <message>
         <source>Smallest key is {length} bytes, shorter than the 8-byte sequence/type tag an internal key ends with, so it isn&apos;t a valid internal key; shown as stored</source>
         <comment>leveldb.smallest_key_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>La chiave più piccola è di {length} byte, più corta del tag sequenza/tipo di 8 byte con cui termina una chiave interna, quindi non è una chiave interna valida; mostrata come memorizzata</translation>
     </message>
     <message>
         <source>Largest key is {length} bytes, shorter than the 8-byte sequence/type tag an internal key ends with, so it isn&apos;t a valid internal key; shown as stored</source>
         <comment>leveldb.largest_key_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>La chiave più grande è di {length} byte, più corta del tag sequenza/tipo di 8 byte con cui termina una chiave interna, quindi non è una chiave interna valida; mostrata come memorizzata</translation>
     </message>
     <message>
         <source>{count:,} record(s) whose stored checksum doesn&apos;t match; shown, marked in the Records tab (LevelDB doesn&apos;t apply them)</source>
         <comment>leveldb.records_checksum</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} record il cui checksum memorizzato non corrisponde; mostrati, segnalati nella scheda Record (LevelDB non li applica)</translation>
     </message>
     <message>
         <source>{count:,} record(s) whose stored checksum doesn&apos;t match; Overview → Read problems says where</source>
         <comment>leveldb.records_checksum_total</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} record il cui checksum memorizzato non corrisponde; Panoramica → Problemi di lettura indica dove</translation>
     </message>
     <message>
         <source>{count:,} edit(s) whose stored checksum doesn&apos;t match, read and counted here (LevelDB doesn&apos;t apply them); at offsets {offsets}</source>
         <comment>leveldb.manifest_checksum</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} modifica/e il cui checksum memorizzato non corrisponde, lette e contate qui (LevelDB non le applica); agli offset {offsets}</translation>
     </message>
     <message>
         <source>{count:,} damaged part(s) skipped, reading on after each as LevelDB does: {detail}</source>
         <comment>leveldb.parts_skipped</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} parte/i danneggiata/e saltata/e, proseguendo la lettura dopo ciascuna come fa LevelDB: {detail}</translation>
     </message>
     <message>
         <source>No CURRENT file: no MANIFEST is taken as the current one, and files have no level</source>
         <comment>leveldb.current_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessun file CURRENT: nessun MANIFEST viene considerato quello corrente, e i file non hanno livello</translation>
     </message>
     <message>
         <source>CURRENT could not be read ({detail}): no MANIFEST is taken as the current one, and files have no level</source>
         <comment>leveldb.current_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere CURRENT ({detail}): nessun MANIFEST viene considerato quello corrente, e i file non hanno livello</translation>
     </message>
     <message>
         <source>CURRENT does not name a MANIFEST: no MANIFEST is taken as the current one, and files have no level</source>
         <comment>leveldb.current_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>CURRENT non indica alcun MANIFEST: nessun MANIFEST viene considerato quello corrente, e i file non hanno livello</translation>
     </message>
     <message>
         <source>{name} is not in the directory: no MANIFEST is taken as the current one, and files have no level</source>
         <comment>leveldb.current_target_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>{name} non è nella cartella: nessun MANIFEST viene considerato quello corrente, e i file non hanno livello</translation>
     </message>
     <message>
         <source>{name} could not be read (Read problems says why): no MANIFEST is taken as the current one, and files have no level</source>
         <comment>leveldb.current_target_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere {name} (Problemi di lettura indica il motivo): nessun MANIFEST viene considerato quello corrente, e i file non hanno livello</translation>
     </message>
     <message>
         <source>Does not end with a line break: LevelDB treats this CURRENT as corrupt and would not open the database. The MANIFEST it names is still used here for the files&apos; levels</source>
         <comment>leveldb.current_no_newline</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non termina con un a capo: LevelDB considera corrotto questo CURRENT e non aprirebbe il database. Il MANIFEST che indica viene comunque usato qui per i livelli dei file</translation>
     </message>
     <message>
         <source>Named by a CURRENT that LevelDB treats as corrupt (no line break at its end)</source>
         <comment>leveldb.named_by_invalid_current</comment>
-        <translation type="unfinished"></translation>
+        <translation>Indicato da un CURRENT che LevelDB considera corrotto (nessun a capo alla fine)</translation>
     </message>
     <message>
         <source>RocksDB (not supported)</source>
         <comment>leveldb.rocksdb_format</comment>
-        <translation type="unfinished"></translation>
+        <translation>RocksDB (non supportato)</translation>
     </message>
     <message>
         <source>RocksDB database, not read: RocksDB uses LevelDB&apos;s file names, but its table, log and MANIFEST formats differ, and read as LevelDB parts of it would come out wrong</source>
         <comment>leveldb.rocksdb_not_read</comment>
-        <translation type="unfinished"></translation>
+        <translation>Database RocksDB, non letto: RocksDB usa i nomi di file di LevelDB, ma i suoi formati di tabella, log e MANIFEST sono diversi, e letto come LevelDB parti di esso risulterebbero errate</translation>
     </message>
     <message>
         <source>OPTIONS file naming a RocksDB version (rocksdb_version=)</source>
         <comment>leveldb.rocksdb_options</comment>
-        <translation type="unfinished"></translation>
+        <translation>File OPTIONS che indica una versione di RocksDB (rocksdb_version=)</translation>
     </message>
     <message>
         <source>Table file ending in RocksDB&apos;s {kind} magic {magic}</source>
         <comment>leveldb.rocksdb_table</comment>
-        <translation type="unfinished"></translation>
+        <translation>File di tabella che termina con il magic {kind} di RocksDB {magic}</translation>
     </message>
     <message>
         <source>Tag {tag}, which RocksDB writes and LevelDB doesn&apos;t define</source>
         <comment>leveldb.rocksdb_manifest_tag</comment>
-        <translation type="unfinished"></translation>
+        <translation>Tag {tag}, che RocksDB scrive e LevelDB non definisce</translation>
     </message>
     <message>
         <source>Empty file (0 bytes)</source>
         <comment>leveldb.manifest_empty</comment>
-        <translation type="unfinished"></translation>
+        <translation>File vuoto (0 byte)</translation>
     </message>
     <message>
         <source>Records no comparator, log or sequence numbers, or files</source>
         <comment>leveldb.manifest_nothing_shown</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non registra comparatore, numeri di log o di sequenza, né file</translation>
     </message>
     <message>
         <source>Higher-numbered than the MANIFEST named by CURRENT</source>
         <comment>leveldb.manifest_after_current</comment>
-        <translation type="unfinished"></translation>
+        <translation>Numero più alto del MANIFEST indicato da CURRENT</translation>
     </message>
     <message>
         <source>Reading stopped after {count:,} records: {detail}</source>
         <comment>leveldb.read_stopped</comment>
-        <translation type="unfinished"></translation>
+        <translation>Lettura interrotta dopo {count:,} record: {detail}</translation>
     </message>
     <message>
         <source>Could not be parsed: {detail}</source>
         <comment>leveldb.manifest_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile analizzare: {detail}</translation>
     </message>
     <message>
         <source>Read only up to an error: {detail}</source>
         <comment>leveldb.manifest_partial</comment>
-        <translation type="unfinished"></translation>
+        <translation>Letto solo fino a un errore: {detail}</translation>
     </message>
     <message>
         <source>Could not be read: {detail}</source>
         <comment>leveldb.file_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere: {detail}</translation>
     </message>
     <message>
         <source>This MMKV store doesn&apos;t read as plaintext and its .crc meta file holds an AES vector: it is encrypted or damaged.</source>
         <comment>mmkv.encrypted_error</comment>
-        <translation type="unfinished"></translation>
+        <translation>Questo archivio MMKV non si legge come testo in chiaro e il suo file meta .crc contiene un vettore AES: è cifrato o danneggiato.</translation>
     </message>
     <message>
         <source>Use &quot;Open as -&gt; MMKV (Encrypted)...&quot; and supply the key.</source>
         <comment>mmkv.encrypted_hint</comment>
-        <translation type="unfinished"></translation>
+        <translation>Usare &quot;Apri come -&gt; MMKV (cifrato)...&quot; e fornire la chiave.</translation>
     </message>
     <message>
         <source>MMKV Key-Value Store (encrypted or damaged)</source>
         <comment>mmkv.format_encrypted</comment>
-        <translation type="unfinished"></translation>
+        <translation>Archivio chiave-valore MMKV (cifrato o danneggiato)</translation>
     </message>
     <message>
         <source>yes, or the store is damaged</source>
         <comment>mmkv.encrypted_yes</comment>
-        <translation type="unfinished"></translation>
+        <translation>sì, oppure l&apos;archivio è danneggiato</translation>
     </message>
     <message>
         <source>{detail}</source>
         <comment>mmkv.read_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>{detail}</translation>
     </message>
     <message>
         <source>MMKV store could not be read</source>
         <comment>mmkv.read_failed_hint</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere l&apos;archivio MMKV</translation>
     </message>
     <message>
         <source>MMKV Key-Value Store (parse failed)</source>
         <comment>mmkv.format_parse_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Archivio chiave-valore MMKV (analisi non riuscita)</translation>
     </message>
     <message>
         <source>{detail}</source>
         <comment>mmkv.wrong_key</comment>
-        <translation type="unfinished"></translation>
+        <translation>{detail}</translation>
     </message>
     <message>
         <source>not found (.crc companion missing) — encryption status unverified</source>
         <comment>mmkv.meta_not_found</comment>
-        <translation type="unfinished"></translation>
+        <translation>non trovato (file associato .crc mancante) — stato di cifratura non verificato</translation>
     </message>
     <message>
         <source>found, but could not be read ({detail}) — encryption status unverified</source>
         <comment>mmkv.meta_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>trovato, ma impossibile da leggere ({detail}) — stato di cifratura non verificato</translation>
     </message>
     <message>
         <source>not found (.crc companion missing)</source>
         <comment>mmkv.meta_not_found_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>non trovato (file associato .crc mancante)</translation>
     </message>
     <message>
         <source>found, but only {size} B — too short for the meta layout ({needed} B) — encryption status unverified</source>
         <comment>mmkv.meta_too_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>trovato, ma solo {size} B — troppo corto per il layout meta ({needed} B) — stato di cifratura non verificato</translation>
     </message>
     <message>
         <source>found, but only {size} B — too short for the meta layout ({needed} B)</source>
         <comment>mmkv.meta_too_short_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>trovato, ma solo {size} B — troppo corto per il layout meta ({needed} B)</translation>
     </message>
     <message>
         <source>found, but could not be read ({detail})</source>
         <comment>mmkv.meta_unreadable_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>trovato, ma impossibile da leggere ({detail})</translation>
     </message>
     <message>
         <source>yes (decrypted)</source>
         <comment>mmkv.encrypted_decrypted</comment>
-        <translation type="unfinished"></translation>
+        <translation>sì (decifrato)</translation>
     </message>
     <message>
         <source>unverified — a key was supplied but ignored: no .crc meta file was found, so there is no AES vector to decrypt with and the store was read as plaintext</source>
         <comment>mmkv.key_ignored_no_meta</comment>
-        <translation type="unfinished"></translation>
+        <translation>non verificato — è stata fornita una chiave ma è stata ignorata: non è stato trovato alcun file meta .crc, quindi non c&apos;è un vettore AES con cui decifrare e l&apos;archivio è stato letto come testo in chiaro</translation>
     </message>
     <message>
         <source>unverified — a key was supplied but ignored: the .crc meta file was {meta}, so there is no AES vector to decrypt with and the store was read as plaintext</source>
         <comment>mmkv.key_ignored_bad_meta</comment>
-        <translation type="unfinished"></translation>
+        <translation>non verificato — è stata fornita una chiave ma è stata ignorata: il file meta .crc era {meta}, quindi non c&apos;è un vettore AES con cui decifrare e l&apos;archivio è stato letto come testo in chiaro</translation>
     </message>
     <message>
         <source>no — a key was supplied but ignored: the .crc meta file&apos;s AES vector is zero, so the store is not encrypted</source>
         <comment>mmkv.key_ignored_zero_vector</comment>
-        <translation type="unfinished"></translation>
+        <translation>no — è stata fornita una chiave ma è stata ignorata: il vettore AES del file meta .crc è zero, quindi l&apos;archivio non è cifrato</translation>
     </message>
     <message>
         <source>unknown — {note}</source>
         <comment>mmkv.encrypted_unknown</comment>
-        <translation type="unfinished"></translation>
+        <translation>sconosciuto — {note}</translation>
     </message>
     <message>
         <source>the recorded data size is 0, so there are no records to tell it by; the .crc meta file&apos;s AES vector is non-zero, which MMKV also writes when it clears a store</source>
         <comment>mmkv.nothing_recorded_note</comment>
-        <translation type="unfinished"></translation>
+        <translation>la dimensione dei dati registrata è 0, quindi non ci sono record da cui dedurlo; il vettore AES del file meta .crc è diverso da zero, cosa che MMKV scrive anche quando svuota un archivio</translation>
     </message>
     <message>
         <source>no — a key was supplied but ignored: {note}</source>
         <comment>mmkv.key_ignored_plaintext</comment>
-        <translation type="unfinished"></translation>
+        <translation>no — è stata fornita una chiave ma è stata ignorata: {note}</translation>
     </message>
     <message>
         <source>no — {note}</source>
         <comment>mmkv.encrypted_false_positive</comment>
-        <translation type="unfinished"></translation>
+        <translation>no — {note}</translation>
     </message>
     <message>
         <source>the store reads as plaintext; the .crc meta file&apos;s AES vector is non-zero, which MMKV also writes when it clears a store</source>
         <comment>mmkv.false_positive_note</comment>
-        <translation type="unfinished"></translation>
+        <translation>l&apos;archivio si legge come testo in chiaro; il vettore AES del file meta .crc è diverso da zero, cosa che MMKV scrive anche quando svuota un archivio</translation>
     </message>
     <message>
         <source>Entry byte offsets could not be derived; Locate in Hex is unavailable</source>
         <comment>mmkv.offsets_unavailable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile ricavare gli offset in byte delle voci; Individua in Hex non è disponibile</translation>
     </message>
     <message>
         <source>Entry byte offsets found for {found:,} of {total:,} entries; Locate in Hex is unavailable</source>
         <comment>mmkv.offsets_mismatch</comment>
-        <translation type="unfinished"></translation>
+        <translation>Offset in byte trovati per {found:,} di {total:,} voci; Individua in Hex non è disponibile</translation>
     </message>
     <message>
         <source>Not an ESE database: no file header signature 0x89ABCDEF at offset 4</source>
         <comment>ese.not_ese</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non è un database ESE: nessuna firma di intestazione del file 0x89ABCDEF all&apos;offset 4</translation>
     </message>
     <message>
         <source>The file header gives a page size of {size:,} B, which ESE does not use</source>
         <comment>ese.bad_page_size</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;intestazione del file indica una dimensione di pagina di {size:,} B, che ESE non usa</translation>
     </message>
     <message>
         <source>ESE streaming file (.stm), not a database: its content is not decoded</source>
         <comment>ese.streaming_file</comment>
-        <translation type="unfinished"></translation>
+        <translation>File di streaming ESE (.stm), non un database: il suo contenuto non viene decodificato</translation>
     </message>
     <message>
         <source>The ESE database could not be read: {detail}</source>
         <comment>ese.parse_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere il database ESE: {detail}</translation>
     </message>
     <message>
         <source>Page {page:,} is referenced but lies outside the file</source>
         <comment>ese.page_out_of_range</comment>
-        <translation type="unfinished"></translation>
+        <translation>La pagina {page:,} è referenziata ma si trova fuori dal file</translation>
     </message>
     <message>
         <source>Page {page:,}: its tag array points outside the page; the page is skipped (on a branch page, with the pages below it)</source>
         <comment>ese.bad_page_tags</comment>
-        <translation type="unfinished"></translation>
+        <translation>Pagina {page:,}: il suo array di tag punta fuori dalla pagina; la pagina viene saltata (se è una pagina branch, insieme alle pagine sottostanti)</translation>
     </message>
     <message>
         <source>Page {page:,}, tag {tag}: the node&apos;s key sizes run past its data; the page is skipped (on a branch page, with the pages below it)</source>
         <comment>ese.bad_node</comment>
-        <translation type="unfinished"></translation>
+        <translation>Pagina {page:,}, tag {tag}: le dimensioni della chiave del nodo vanno oltre i suoi dati; la pagina viene saltata (se è una pagina branch, insieme alle pagine sottostanti)</translation>
     </message>
     <message>
         <source>Page {page:,}, tag {tag}: the branch node holds no child page number; the pages below it are skipped</source>
         <comment>ese.bad_branch_node</comment>
-        <translation type="unfinished"></translation>
+        <translation>Pagina {page:,}, tag {tag}: il nodo branch non contiene alcun numero di pagina figlia; le pagine sottostanti vengono saltate</translation>
     </message>
     <message>
         <source>Page {page:,}, tag {tag}: the record could not be decoded and is skipped ({detail})</source>
         <comment>ese.record_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Pagina {page:,}, tag {tag}: impossibile decodificare il record, che viene saltato ({detail})</translation>
     </message>
     <message>
         <source>Format revision 0x{revision:x} stores tagged columns in the layout used before Windows XP SP3, which is not supported: they are read with the current layout and may be wrong</source>
         <comment>ese.old_format</comment>
-        <translation type="unfinished"></translation>
+        <translation>La revisione di formato 0x{revision:x} memorizza le colonne tagged nel layout usato prima di Windows XP SP3, che non è supportato: vengono lette con il layout attuale e potrebbero essere errate</translation>
     </message>
     <message>
         <source>First {limit:,} rows shown for: {tables}</source>
         <comment>ese.row_limit</comment>
-        <translation type="unfinished"></translation>
+        <translation>Prime {limit:,} righe mostrate per: {tables}</translation>
     </message>
     <message>
         <source>Page {page:,} is referenced a second time in the same B+-tree; not read again</source>
         <comment>ese.page_loop</comment>
-        <translation type="unfinished"></translation>
+        <translation>La pagina {page:,} è referenziata una seconda volta nello stesso B+-tree; non viene riletta</translation>
     </message>
     <message>
         <source>The catalog gives no root page for table {table}</source>
         <comment>ese.no_fdp</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il catalogo non indica alcuna pagina radice per la tabella {table}</translation>
     </message>
     <message>
         <source>Table {table} is derived from template table {template}, which is not in the catalog: the template&apos;s columns are not decoded</source>
         <comment>ese.template_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>La tabella {table} deriva dalla tabella modello {template}, che non è nel catalogo: le colonne del modello non vengono decodificate</translation>
     </message>
     <message>
         <source>Table {table}: {problem}</source>
         <comment>ese.table_problem</comment>
-        <translation type="unfinished"></translation>
+        <translation>Tabella {table}: {problem}</translation>
     </message>
     <message>
         <source>DateTime value {value} is outside the range of dates that can be shown</source>
         <comment>ese.date_out_of_range</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il valore DateTime {value} è fuori dall&apos;intervallo di date visualizzabili</translation>
     </message>
     <message>
         <source>A {type} value is only {size} B long</source>
         <comment>ese.value_too_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>Un valore {type} è lungo solo {size} B</translation>
     </message>
     <message>
         <source>Text column with codepage {codepage}, which is not decoded</source>
         <comment>ese.codepage_unsupported</comment>
-        <translation type="unfinished"></translation>
+        <translation>Colonna di testo con codepage {codepage}, che non viene decodificata</translation>
     </message>
     <message>
         <source>Text is not valid in its declared codepage {codepage}: {detail}</source>
         <comment>ese.text_decode_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il testo non è valido nella codepage dichiarata {codepage}: {detail}</translation>
     </message>
     <message>
         <source>Text ends in {count} byte(s) that are not a complete character in codepage {codepage} ({hex}); shown up to them, all stored bytes kept</source>
         <comment>ese.text_cut</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il testo termina con {count} byte che non formano un carattere completo nella codepage {codepage} ({hex}); mostrato fino a essi, tutti i byte memorizzati conservati</translation>
     </message>
     <message>
         <source>Table {table}: {count:,} text value(s) end in an incomplete character and are shown up to it, e.g. {reason}</source>
         <comment>ese.partly_decoded</comment>
-        <translation type="unfinished"></translation>
+        <translation>Tabella {table}: {count:,} valore/i di testo terminano con un carattere incompleto e sono mostrati fino a esso, es. {reason}</translation>
     </message>
     <message>
         <source>Compressed value could not be decompressed: {detail}</source>
         <comment>ese.decompress_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile decomprimere il valore compresso: {detail}</translation>
     </message>
     <message>
         <source>Value compressed with {scheme}, which is not supported</source>
         <comment>ese.compression_unsupported</comment>
-        <translation type="unfinished"></translation>
+        <translation>Valore compresso con {scheme}, che non è supportato</translation>
     </message>
     <message>
         <source>Value was scrubbed (overwritten) by ESE; it holds no data</source>
         <comment>ese.scrubbed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il valore è stato cancellato (sovrascritto) da ESE; non contiene dati</translation>
     </message>
     <message>
         <source>Value is encrypted by ESE; it is not decrypted</source>
         <comment>ese.encrypted</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il valore è cifrato da ESE; non viene decifrato</translation>
     </message>
     <message>
         <source>Fixed column {column}: its catalog offset lies outside the record</source>
         <comment>ese.fixed_out_of_record</comment>
-        <translation type="unfinished"></translation>
+        <translation>Colonna fissa {column}: il suo offset di catalogo si trova fuori dal record</translation>
     </message>
     <message>
         <source>Tagged column id {id} is not in the catalog</source>
         <comment>ese.unknown_column</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;id di colonna tagged {id} non è nel catalogo</translation>
     </message>
     <message>
         <source>Multi-valued column {column}: the value list is cut off</source>
         <comment>ese.bad_multi_value</comment>
-        <translation type="unfinished"></translation>
+        <translation>Colonna multivalore {column}: l&apos;elenco dei valori è troncato</translation>
     </message>
     <message>
         <source>Text declared as codepage {codepage} (UTF-16) has an odd length of {size:,} B, so it is not UTF-16; the stored bytes are shown</source>
         <comment>ese.text_odd_length</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il testo dichiarato con codepage {codepage} (UTF-16) ha una lunghezza dispari di {size:,} B, quindi non è UTF-16; vengono mostrati i byte memorizzati</translation>
     </message>
     <message>
         <source>Long value reference of {size} B (expected 4 or 8)</source>
         <comment>ese.bad_lv_reference</comment>
-        <translation type="unfinished"></translation>
+        <translation>Riferimento a long value di {size} B (attesi 4 o 8)</translation>
     </message>
     <message>
         <source>Long value {lid} is not in the table&apos;s long-value tree</source>
         <comment>ese.lv_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il long value {lid} non è nell&apos;albero dei long value della tabella</translation>
     </message>
     <message>
         <source>Long value {lid}: its chunks are present but its root (total size) is not</source>
         <comment>ese.lv_no_root</comment>
-        <translation type="unfinished"></translation>
+        <translation>Long value {lid}: i suoi chunk sono presenti ma la sua radice (dimensione totale) no</translation>
     </message>
     <message>
         <source>Long value {lid}: no chunk before offset {offset:,}</source>
         <comment>ese.lv_gap</comment>
-        <translation type="unfinished"></translation>
+        <translation>Long value {lid}: nessun chunk prima dell&apos;offset {offset:,}</translation>
     </message>
     <message>
         <source>Long value {lid}: its chunks give {actual:,} B, its root says {size:,} B</source>
         <comment>ese.lv_size_mismatch</comment>
-        <translation type="unfinished"></translation>
+        <translation>Long value {lid}: i suoi chunk danno {actual:,} B, la sua radice indica {size:,} B</translation>
     </message>
     <message>
         <source>Table {table}: {count:,} value(s) shown as raw bytes, e.g. {reason}</source>
         <comment>ese.not_decoded</comment>
-        <translation type="unfinished"></translation>
+        <translation>Tabella {table}: {count:,} valore/i mostrati come byte grezzi, es. {reason}</translation>
     </message>
     <message>
         <source>{count:,} record(s) are flagged deleted but still stored; shown with record state Deleted</source>
         <comment>ese.deleted_records</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} record sono contrassegnati come eliminati ma ancora memorizzati; mostrati con stato del record Eliminato</translation>
     </message>
     <message>
         <source>Dirty shutdown: changes may still be only in the transaction logs (.log), which are not applied here</source>
         <comment>ese.dirty_shutdown</comment>
-        <translation type="unfinished"></translation>
+        <translation>Arresto non pulito (dirty shutdown): le modifiche potrebbero trovarsi ancora solo nei log delle transazioni (.log), che qui non vengono applicati</translation>
     </message>
     <message>
         <source>Header times are the writing system&apos;s local time, without a time zone; DateTime columns are shown as stored (OLE Automation dates, time zone not recorded)</source>
         <comment>ese.times_local</comment>
-        <translation type="unfinished"></translation>
+        <translation>Gli orari dell&apos;intestazione sono nell&apos;ora locale del sistema che ha scritto il file, senza fuso orario; le colonne DateTime sono mostrate come memorizzate (date OLE Automation, fuso orario non registrato)</translation>
     </message>
     <message>
         <source>Page checksums are not verified</source>
         <comment>ese.checksums_not_verified</comment>
-        <translation type="unfinished"></translation>
+        <translation>I checksum delle pagine non vengono verificati</translation>
     </message>
     <message>
         <source>The SQL copy of the tables could not be written: {detail}</source>
         <comment>ese.sql_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile scrivere la copia SQL delle tabelle: {detail}</translation>
     </message>
     <message>
         <source>{table}: not in the SQL copy ({reason}): SQL queries can&apos;t reach it, only the rows shown</source>
         <comment>ese.sql_table_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>{table}: non presente nella copia SQL ({reason}): le query SQL non possono raggiungerla, solo le righe mostrate</translation>
     </message>
     <message>
         <source>{count:,} columns, more than the {limit:,} SQLite allows</source>
         <comment>ese.sql_too_many_columns</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} colonne, più delle {limit:,} consentite da SQLite</translation>
     </message>
     <message>
         <source>SQLite refused the table: {detail}</source>
         <comment>ese.sql_create_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>SQLite ha rifiutato la tabella: {detail}</translation>
     </message>
     <message>
         <source>Not a recognized SEGB v1/v2 file</source>
         <comment>segb.unrecognized</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non è un file SEGB v1/v2 riconosciuto</translation>
     </message>
     <message>
         <source>SEGB (unrecognized)</source>
         <comment>segb.format_unrecognized</comment>
-        <translation type="unfinished"></translation>
+        <translation>SEGB (non riconosciuto)</translation>
     </message>
     <message>
         <source>{detail}</source>
         <comment>segb.parse_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>{detail}</translation>
     </message>
     <message>
         <source>SEGB (parse failed)</source>
         <comment>segb.format_parse_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>SEGB (analisi non riuscita)</translation>
     </message>
     <message>
         <source>Reading stopped at record {index}: {detail}; later records not read</source>
         <comment>segb.record_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Lettura interrotta al record {index}: {detail}; i record successivi non sono stati letti</translation>
     </message>
     <message>
         <source>Reading stopped after {count:,} records: {detail}</source>
         <comment>segb.stream_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Lettura interrotta dopo {count:,} record: {detail}</translation>
     </message>
     <message>
         <source>Payload column: schema-less rendering (heuristic), valid UTF-8 shown as text and 64/32-bit fields as double/float. The selected record&apos;s payload is shown below the table with every candidate reading of each field</source>
         <comment>segb.payload_heuristic</comment>
-        <translation type="unfinished"></translation>
+        <translation>Colonna payload: rappresentazione senza schema (euristico), UTF-8 valido mostrato come testo e campi a 64/32 bit come double/float. Il payload del record selezionato è mostrato sotto la tabella con tutte le letture candidate di ciascun campo</translation>
     </message>
     <message>
         <source>This record&apos;s payload offsets could not be read ({reason}): no payload bytes to decode</source>
         <comment>segb.detail_no_payload</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere gli offset del payload di questo record ({reason}): nessun byte di payload da decodificare</translation>
     </message>
     <message>
         <source>The record states 0 bytes of payload</source>
         <comment>segb.detail_payload_empty</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il record dichiara 0 byte di payload</translation>
     </message>
     <message>
         <source>Only {present} of the {stated} bytes the record states for its payload are in the file; the bytes there are decoded</source>
         <comment>segb.detail_payload_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nel file ci sono solo {present} dei {stated} byte che il record dichiara per il suo payload; vengono decodificati i byte presenti</translation>
     </message>
     <message>
         <source>{count:,} record(s): payload decoded only up to the byte shown in the cell</source>
         <comment>segb.payload_partial</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} record: payload decodificato solo fino al byte mostrato nella cella</translation>
     </message>
     <message>
         <source>[not decoded from byte {offset:,} on]</source>
         <comment>segb.payload_stopped_marker</comment>
-        <translation type="unfinished"></translation>
+        <translation>[non decodificato dal byte {offset:,} in poi]</translation>
     </message>
     <message>
         <source>SQL view unavailable: the temporary database could not be created: {detail}</source>
         <comment>segb.sql_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Vista SQL non disponibile: impossibile creare il database temporaneo: {detail}</translation>
     </message>
     <message>
         <source>the record&apos;s position in the order the reader returned the records</source>
         <comment>segb.derived_index</comment>
-        <translation type="unfinished"></translation>
+        <translation>la posizione del record nell&apos;ordine in cui il lettore ha restituito i record</translation>
     </message>
     <message>
         <source>file offset of the record&apos;s payload, right after its 32-byte record header</source>
         <comment>segb.derived_offset_v1</comment>
-        <translation type="unfinished"></translation>
+        <translation>offset nel file del payload del record, subito dopo la sua intestazione di record di 32 byte</translation>
     </message>
     <message>
         <source>file offset of the record&apos;s entry, i.e. of its stored CRC</source>
         <comment>segb.derived_offset_v2</comment>
-        <translation type="unfinished"></translation>
+        <translation>offset nel file della voce del record, cioè del suo CRC memorizzato</translation>
     </message>
     <message>
         <source>file offset of the record&apos;s trailer entry</source>
         <comment>segb.derived_trailer_offset</comment>
-        <translation type="unfinished"></translation>
+        <translation>offset nel file della voce di trailer del record</translation>
     </message>
     <message>
         <source>CRC32 that Crush computed over the payload</source>
         <comment>segb.derived_crc_calc</comment>
-        <translation type="unfinished"></translation>
+        <translation>CRC32 calcolato da Crush sul payload</translation>
     </message>
     <message>
         <source>whether CRC Stored equals CRC Calc</source>
         <comment>segb.derived_crc_passed</comment>
-        <translation type="unfinished"></translation>
+        <translation>se CRC Stored è uguale a CRC Calc</translation>
     </message>
     <message>
         <source>SEGB v2 stores no payload length; computed from the trailer&apos;s entry end offsets</source>
         <comment>segb.derived_payload_size_v2</comment>
-        <translation type="unfinished"></translation>
+        <translation>SEGB v2 non memorizza la lunghezza del payload; calcolata dagli offset di fine delle voci del trailer</translation>
     </message>
     <message>
         <source>{detail}</source>
         <comment>hexfallback.read_error</comment>
-        <translation type="unfinished"></translation>
+        <translation>{detail}</translation>
     </message>
     <message>
         <source>Not identified (no signature in the format database matched)</source>
         <comment>hexfallback.not_identified</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non identificato (nessuna firma del database dei formati corrisponde)</translation>
     </message>
     <message>
         <source>Identification failed: {detail}</source>
         <comment>hexfallback.identify_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Identificazione non riuscita: {detail}</translation>
     </message>
     <message>
         <source>Supported — not detected from content; use Open as → {name}</source>
         <comment>hexfallback.parser_open_as</comment>
-        <translation type="unfinished"></translation>
+        <translation>Supportato — non rilevato dal contenuto; usare Apri come → {name}</translation>
     </message>
     <message>
         <source>Supported as a browsable source — right-click → Open in New Window</source>
         <comment>hexfallback.parser_source</comment>
-        <translation type="unfinished"></translation>
+        <translation>Supportato come sorgente esplorabile — clic destro → Apri in una nuova finestra</translation>
     </message>
     <message>
         <source>Supported for the whole LevelDB folder — select the folder, not a single file</source>
         <comment>hexfallback.parser_folder</comment>
-        <translation type="unfinished"></translation>
+        <translation>Supportato per l&apos;intera cartella LevelDB — selezionare la cartella, non un singolo file</translation>
     </message>
     <message>
         <source>Part of a Chromium Blockfile cache — open the folder holding index and data_ files, not a single file</source>
         <comment>hexfallback.parser_folder_chromium_cache</comment>
-        <translation type="unfinished"></translation>
+        <translation>Parte di una cache Chromium Blockfile — aprire la cartella che contiene index e i file data_, non un singolo file</translation>
     </message>
     <message>
         <source>Supported in Multi-Log Studio — right-click → Open in Multi-Log Studio</source>
         <comment>hexfallback.parser_logs</comment>
-        <translation type="unfinished"></translation>
+        <translation>Supportato in Multi-Log Studio — clic destro → Apri in Multi-Log Studio</translation>
     </message>
     <message>
         <source>A parser exists for this format, but this file&apos;s content did not match it</source>
         <comment>hexfallback.parser_mismatch</comment>
-        <translation type="unfinished"></translation>
+        <translation>Esiste un parser per questo formato, ma il contenuto di questo file non corrisponde</translation>
     </message>
     <message>
         <source>Not yet supported</source>
         <comment>hexfallback.parser_none</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non ancora supportato</translation>
     </message>
     <message>
         <source>The database file could not be read: {detail}</source>
         <comment>sqlite_scan.file_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere il file del database: {detail}</translation>
     </message>
     <message>
         <source>Reading stopped at page {page:,}: {detail}; later pages were not scanned</source>
         <comment>sqlite_scan.read_stopped</comment>
-        <translation type="unfinished"></translation>
+        <translation>Lettura interrotta alla pagina {page:,}: {detail}; le pagine successive non sono state analizzate</translation>
     </message>
     <message>
         <source>Page {page:,} holds only {size:,} of {page_size:,} bytes (file ends) and was not scanned</source>
         <comment>sqlite_scan.page_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>La pagina {page:,} contiene solo {size:,} di {page_size:,} byte (il file termina) e non è stata analizzata</translation>
     </message>
     <message>
         <source>Page {page}: {count:,} of {total:,} cell(s) could not be decoded and are not shown</source>
         <comment>sqlite_page.cells_skipped</comment>
-        <translation type="unfinished"></translation>
+        <translation>Pagina {page}: impossibile decodificare {count:,} di {total:,} celle, che non vengono mostrate</translation>
     </message>
     <message>
         <source>Page 1 (the database header) could not be read, so the freelist could not be located</source>
         <comment>freelist.header_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere la pagina 1 (l&apos;intestazione del database), quindi non è stato possibile individuare la freelist</translation>
     </message>
     <message>
         <source>The database header records no freelist pages</source>
         <comment>freelist.none</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;intestazione del database non registra pagine nella freelist</translation>
     </message>
     <message>
         <source>Freelist trunk page {page:,} could not be read; the rest of the chain was not followed</source>
         <comment>freelist.trunk_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere la pagina trunk della freelist {page:,}; il resto della catena non è stato seguito</translation>
     </message>
     <message>
         <source>The freelist chain returns to page {page:,} (a cycle); stopped there</source>
         <comment>freelist.cycle</comment>
-        <translation type="unfinished"></translation>
+        <translation>La catena della freelist torna alla pagina {page:,} (un ciclo); interrotta lì</translation>
     </message>
     <message>
         <source>The freelist chain holds more pages than the {declared:,} the header declares; stopped there</source>
         <comment>freelist.over_count</comment>
-        <translation type="unfinished"></translation>
+        <translation>La catena della freelist contiene più pagine delle {declared:,} dichiarate dall&apos;intestazione; interrotta lì</translation>
     </message>
     <message>
         <source>Trunk page {page:,} declares {declared:,} leaf pages, but only {fits:,} fit on a page; {fits:,} were read</source>
         <comment>freelist.leaf_count_clamped</comment>
-        <translation type="unfinished"></translation>
+        <translation>La pagina trunk {page:,} dichiara {declared:,} pagine leaf, ma in una pagina ne entrano solo {fits:,}; ne sono state lette {fits:,}</translation>
     </message>
     <message>
         <source>{pages:,} freelist page(s) walked ({trunks:,} trunk, {leaves:,} leaf): {carved:,} still hold table rows, {empty:,} are table-leaf pages without cells, {not_leaf:,} no longer hold a table-leaf page (zeroed or reused), {unreadable:,} could not be read</source>
         <comment>freelist.summary</comment>
-        <translation type="unfinished"></translation>
+        <translation>{pages:,} pagina/e della freelist percorse ({trunks:,} trunk, {leaves:,} leaf): {carved:,} contengono ancora righe di tabella, {empty:,} sono pagine table-leaf senza celle, {not_leaf:,} non contengono più una pagina table-leaf (azzerate o riutilizzate), {unreadable:,} non è stato possibile leggerle</translation>
     </message>
     <message>
         <source>Page {page:,}: the freeblock chain points to offset {offset:,}, outside the page; stopped there</source>
         <comment>freeblock.ptr_outside</comment>
-        <translation type="unfinished"></translation>
+        <translation>Pagina {page:,}: la catena dei freeblock punta all&apos;offset {offset:,}, fuori dalla pagina; interrotta lì</translation>
     </message>
     <message>
         <source>Page {page:,}: freeblock at offset {offset:,} declares {size} B, below the 4-byte minimum; the chain stopped there</source>
         <comment>freeblock.too_small</comment>
-        <translation type="unfinished"></translation>
+        <translation>Pagina {page:,}: il freeblock all&apos;offset {offset:,} dichiara {size} B, sotto il minimo di 4 byte; la catena si è interrotta lì</translation>
     </message>
     <message>
         <source>Page {page:,}: freeblock at offset {offset:,} declares {size:,} B, but only {available:,} fit on the page; shown up to the page end</source>
         <comment>freeblock.overruns_page</comment>
-        <translation type="unfinished"></translation>
+        <translation>Pagina {page:,}: il freeblock all&apos;offset {offset:,} dichiara {size:,} B, ma nella pagina ne entrano solo {available:,}; mostrato fino alla fine della pagina</translation>
     </message>
     <message>
         <source>Page {page:,}: the cell content area starts at {start:,}, beyond the page; its unallocated gap was not read</source>
         <comment>unallocated.bad_content_start</comment>
-        <translation type="unfinished"></translation>
+        <translation>Pagina {page:,}: l&apos;area del contenuto delle celle inizia a {start:,}, oltre la pagina; il suo spazio non allocato non è stato letto</translation>
     </message>
     <message>
         <source>Table attribution unavailable: the schema could not be read: {detail}</source>
         <comment>sqlite_wal.table_map_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Attribuzione alle tabelle non disponibile: impossibile leggere lo schema: {detail}</translation>
     </message>
     <message>
         <source>Table attribution incomplete: the database file could not be read ({detail}); only pages in the -wal file were attributed</source>
         <comment>sqlite_wal.table_map_no_file</comment>
-        <translation type="unfinished"></translation>
+        <translation>Attribuzione alle tabelle incompleta: impossibile leggere il file del database ({detail}); sono state attribuite solo le pagine nel file -wal</translation>
     </message>
     <message>
         <source>The {file} could not be read; its strings are not listed: {detail}</source>
         <comment>strings.file_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere il {file}; le sue stringhe non sono elencate: {detail}</translation>
     </message>
     <message>
         <source>No Realm file header: the strings are listed, but no region is attributed</source>
         <comment>realm_strings.header_not_detected</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessuna intestazione di file Realm: le stringhe sono elencate, ma nessuna regione viene attribuita</translation>
     </message>
     <message>
         <source>The file is in streaming form, but its footer doesn&apos;t resolve a top reference: no array is attributed</source>
         <comment>realm_strings.footer_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il file è in forma streaming, ma il suo footer non risolve un riferimento top: nessun array viene attribuito</translation>
     </message>
     <message>
         <source>{count} reference(s) lead to no array and were not followed; what they would reach is listed as not reached</source>
         <comment>realm_strings.refs_not_followed</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count} riferimento/i non portano ad alcun array e non sono stati seguiti; ciò che raggiungerebbero è elencato come non raggiunto</translation>
     </message>
     <message>
         <source>The {file} is empty (0 B)</source>
         <comment>strings.file_empty</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il {file} è vuoto (0 B)</translation>
     </message>
     <message>
         <source>The db file has no valid SQLite header page size; its strings are listed without page attribution</source>
         <comment>strings.no_page_size</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il file db non ha una dimensione di pagina valida nell&apos;intestazione SQLite; le sue stringhe sono elencate senza attribuzione alle pagine</translation>
     </message>
     <message>
         <source>The -wal file has no valid WAL header; its strings are listed without frame attribution</source>
         <comment>strings.wal_no_header</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il file -wal non ha un&apos;intestazione WAL valida; le sue stringhe sono elencate senza attribuzione ai frame</translation>
     </message>
     <message>
         <source>The -journal file has no valid journal header ({reason}); its strings are listed without record attribution</source>
         <comment>strings.journal_no_header</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il file -journal non ha un&apos;intestazione di journal valida ({reason}); le sue stringhe sono elencate senza attribuzione ai record</translation>
     </message>
     <message>
         <source>{file}: a b-tree points to page {page:,}, outside the {pages:,} pages; not followed</source>
         <comment>strings.child_out_of_range</comment>
-        <translation type="unfinished"></translation>
+        <translation>{file}: un b-tree punta alla pagina {page:,}, fuori dalle {pages:,} pagine; non seguito</translation>
     </message>
     <message>
         <source>{file}: an overflow chain from page {page:,} leads to page {target:,}, outside the database or already part of a chain; not followed further, later pages of that chain are not labelled as overflow</source>
         <comment>strings.overflow_chain_stopped</comment>
-        <translation type="unfinished"></translation>
+        <translation>{file}: una catena di overflow dalla pagina {page:,} porta alla pagina {target:,}, fuori dal database o già parte di una catena; non seguita oltre, le pagine successive di quella catena non sono etichettate come overflow</translation>
     </message>
     <message>
         <source>{file}, page {page:,}: the freeblock chain is inconsistent at offset {offset:,}; later freeblocks on this page are labelled as cell content area</source>
         <comment>strings.freeblock_chain_stopped</comment>
-        <translation type="unfinished"></translation>
+        <translation>{file}, pagina {page:,}: la catena dei freeblock è incoerente all&apos;offset {offset:,}; i freeblock successivi in questa pagina sono etichettati come area del contenuto delle celle</translation>
     </message>
     <message>
         <source>page size unavailable</source>
         <comment>sqlite_structure.page_size_unavailable</comment>
-        <translation type="unfinished"></translation>
+        <translation>dimensione pagina non disponibile</translation>
     </message>
     <message>
         <source>file unavailable</source>
         <comment>sqlite_structure.file_unavailable</comment>
-        <translation type="unfinished"></translation>
+        <translation>file non disponibile</translation>
     </message>
     <message>
         <source>none/non-empty bytes not found</source>
         <comment>sqlite_structure.no_unallocated</comment>
-        <translation type="unfinished"></translation>
+        <translation>nessun byte / nessun byte non vuoto trovato</translation>
     </message>
     <message>
         <source>could not be read (read error or file ends)</source>
         <comment>sqlite_structure.page_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>impossibile leggere (errore di lettura o fine del file)</translation>
     </message>
     <message>
         <source>{problems}</source>
         <comment>sqlite_structure.cells_not_shown</comment>
-        <translation type="unfinished"></translation>
+        <translation>{problems}</translation>
     </message>
     <message>
         <source>Not detected (possibly encrypted or non-standard)</source>
         <comment>realm_structure.header_not_detected</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non rilevato (forse cifrato o non standard)</translation>
     </message>
     <message>
         <source>Unresolved -- no valid active top reference</source>
         <comment>realm_structure.top_unresolved</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non risolto -- nessun riferimento top attivo valido</translation>
     </message>
     <message>
         <source>Unreadable at offset 0x{offset:x}</source>
         <comment>realm_structure.top_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Illeggibile all&apos;offset 0x{offset:x}</translation>
     </message>
     <message>
         <source>unresolved</source>
         <comment>realm_structure.ref_unresolved</comment>
-        <translation type="unfinished"></translation>
+        <translation>non risolto</translation>
     </message>
     <message>
         <source>Table reference is invalid or points outside the file</source>
         <comment>realm_structure.table_ref_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il riferimento alla tabella non è valido o punta fuori dal file</translation>
     </message>
     <message>
         <source>Table top array is malformed or unreadable</source>
         <comment>realm_structure.table_top_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;array top della tabella è malformato o illeggibile</translation>
     </message>
     <message>
         <source>(no columns)</source>
         <comment>realm_structure.no_columns</comment>
-        <translation type="unfinished"></translation>
+        <translation>(nessuna colonna)</translation>
     </message>
     <message>
         <source>Table top array is missing its ClusterTree slot</source>
         <comment>realm_structure.no_cluster_tree_slot</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nell&apos;array top della tabella manca lo slot ClusterTree</translation>
     </message>
     <message>
         <source>ClusterTree reference is invalid or points outside the file</source>
         <comment>realm_structure.cluster_tree_ref_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il riferimento ClusterTree non è valido o punta fuori dal file</translation>
     </message>
     <message>
         <source>No byte range for this cell: {reason}</source>
         <comment>locate.no_range</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessun intervallo di byte per questa cella: {reason}</translation>
     </message>
     <message>
         <source>the decoder recorded none for it</source>
         <comment>locate.not_recorded</comment>
-        <translation type="unfinished"></translation>
+        <translation>il decodificatore non ne ha registrato alcuno</translation>
     </message>
     <message>
         <source>the record&apos;s offsets could not be read ({detail})</source>
         <comment>locate.segb_record_offsets</comment>
-        <translation type="unfinished"></translation>
+        <translation>impossibile leggere gli offset del record ({detail})</translation>
     </message>
     <message>
         <source>its node (page {page}, tag {tag}) could not be read again</source>
         <comment>locate.ese_node_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>impossibile rileggere il suo nodo (pagina {page}, tag {tag})</translation>
     </message>
     <message>
         <source>{notes}</source>
         <comment>common.notes</comment>
-        <translation type="unfinished"></translation>
+        <translation>{notes}</translation>
     </message>
     <message>
         <source>ZIP archive is password-protected: {path}</source>
         <comment>password.zip_required</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;archivio ZIP è protetto da password: {path}</translation>
     </message>
     <message>
         <source>Incorrect ZIP archive password</source>
         <comment>password.zip_wrong</comment>
-        <translation type="unfinished"></translation>
+        <translation>Password dell&apos;archivio ZIP errata</translation>
     </message>
     <message>
         <source>7z archive is password-protected: {path}</source>
         <comment>password.7z_required</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;archivio 7z è protetto da password: {path}</translation>
     </message>
     <message>
         <source>Incorrect 7z archive password</source>
         <comment>password.7z_wrong</comment>
-        <translation type="unfinished"></translation>
+        <translation>Password dell&apos;archivio 7z errata</translation>
     </message>
     <message>
         <source>Android backup is password-protected: {path}</source>
         <comment>password.ab_required</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il backup Android è protetto da password: {path}</translation>
     </message>
     <message>
         <source>Incorrect Android backup password</source>
         <comment>password.ab_wrong</comment>
-        <translation type="unfinished"></translation>
+        <translation>Password del backup Android errata</translation>
     </message>
     <message>
         <source>Payload padding invalid after decryption (wrong password?)</source>
         <comment>password.ab_padding</comment>
-        <translation type="unfinished"></translation>
+        <translation>Padding del payload non valido dopo la decifratura (password errata?)</translation>
     </message>
     <message>
         <source>iTunes backup is password-protected: {path}</source>
         <comment>password.itunes_required</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il backup iTunes è protetto da password: {path}</translation>
     </message>
     <message>
         <source>Incorrect backup password</source>
         <comment>password.itunes_wrong</comment>
-        <translation type="unfinished"></translation>
+        <translation>Password del backup errata</translation>
     </message>
     <message>
         <source>Padding invalid after decryption (wrong password?)</source>
         <comment>password.itunes_padding</comment>
-        <translation type="unfinished"></translation>
+        <translation>Padding non valido dopo la decifratura (password errata?)</translation>
     </message>
     <message>
         <source>Backup keybag has no usable class key for class {class_num}</source>
         <comment>password.itunes_no_class_key</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il keybag del backup non ha una chiave di classe utilizzabile per la classe {class_num}</translation>
     </message>
     <message>
         <source>UFDR is password-protected: {path}</source>
         <comment>password.ufdr_required</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;UFDR è protetto da password: {path}</translation>
     </message>
     <message>
         <source>Incorrect UFDR password</source>
         <comment>password.ufdr_wrong</comment>
-        <translation type="unfinished"></translation>
+        <translation>Password UFDR errata</translation>
     </message>
     <message>
         <source>WinZip AES-encrypted members in a split ZIP set are not supported</source>
         <comment>password.zip_aes_split</comment>
-        <translation type="unfinished"></translation>
+        <translation>I membri cifrati WinZip AES in un set ZIP suddiviso non sono supportati</translation>
     </message>
     <message>
         <source>Disk image is encrypted: {path} — {detail}</source>
         <comment>password.image_required</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;immagine disco è cifrata: {path} — {detail}</translation>
     </message>
     <message>
         <source>The password does not open this disk image — {detail}</source>
         <comment>password.image_wrong</comment>
-        <translation type="unfinished"></translation>
+        <translation>La password non apre questa immagine disco — {detail}</translation>
     </message>
     <message>
         <source>Disk image is sealed to a certificate and opens with its private key: {path} — {detail}</source>
         <comment>password.image_key_required</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;immagine disco è sigillata con un certificato e si apre con la sua chiave privata: {path} — {detail}</translation>
     </message>
     <message>
         <source>The private key does not open this disk image — {detail}</source>
         <comment>password.image_wrong_key</comment>
-        <translation type="unfinished"></translation>
+        <translation>La chiave privata non apre questa immagine disco — {detail}</translation>
     </message>
     <message>
         <source>Not a valid hex key: {detail}</source>
         <comment>password.realm_not_hex</comment>
-        <translation type="unfinished"></translation>
+        <translation>Chiave esadecimale non valida: {detail}</translation>
     </message>
     <message>
         <source>Realm encryption key must be {size} bytes ({hex_chars} hex characters) — got {got} bytes</source>
         <comment>password.realm_key_length</comment>
-        <translation type="unfinished"></translation>
+        <translation>La chiave di cifratura Realm deve essere di {size} byte ({hex_chars} caratteri esadecimali) — ricevuti {got} byte</translation>
     </message>
     <message>
         <source>Realm encryption key must be {size} bytes</source>
         <comment>password.realm_key_size</comment>
-        <translation type="unfinished"></translation>
+        <translation>La chiave di cifratura Realm deve essere di {size} byte</translation>
     </message>
     <message>
         <source>HMAC mismatch decrypting Realm file (wrong key, or the file is corrupt)</source>
         <comment>password.realm_hmac</comment>
-        <translation type="unfinished"></translation>
+        <translation>HMAC non corrispondente nella decifratura del file Realm (chiave errata o file danneggiato)</translation>
     </message>
     <message>
         <source>Unsupported Android backup encryption: {value}</source>
         <comment>vfs.ab_unsupported_encryption</comment>
-        <translation type="unfinished"></translation>
+        <translation>Cifratura del backup Android non supportata: {value}</translation>
     </message>
     <message>
         <source>Not an Android backup: {path}</source>
         <comment>vfs.ab_not_backup</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non è un backup Android: {path}</translation>
     </message>
     <message>
         <source>Named {suffix}, but no {label} signature found</source>
         <comment>vfs.named_but_not</comment>
-        <translation type="unfinished"></translation>
+        <translation>Denominato {suffix}, ma nessuna firma {label} trovata</translation>
     </message>
     <message>
         <source>Contains a ZIP archive after {leading:,} leading bytes — right-click → Open in New Window to browse it</source>
         <comment>vfs.contains_zip_after</comment>
-        <translation type="unfinished"></translation>
+        <translation>Contiene un archivio ZIP dopo {leading:,} byte iniziali — clic destro → Apri in nuova finestra per sfogliarlo</translation>
     </message>
     <message>
         <source>ZIP archive opened after {leading:,} leading bytes</source>
         <comment>vfs.zip_opened_after</comment>
-        <translation type="unfinished"></translation>
+        <translation>Archivio ZIP aperto dopo {leading:,} byte iniziali</translation>
     </message>
     <message>
         <source>UFDR layout found, but not opened as UFDR ({detail}); shown as plain ZIP</source>
         <comment>vfs.ufdr_as_zip</comment>
-        <translation type="unfinished"></translation>
+        <translation>Struttura UFDR trovata, ma non aperta come UFDR ({detail}); mostrata come semplice ZIP</translation>
     </message>
     <message>
         <source>ZIP signature found, but not opened as ZIP — {detail}</source>
         <comment>vfs.zip_not_opened</comment>
-        <translation type="unfinished"></translation>
+        <translation>Firma ZIP trovata, ma non aperto come ZIP — {detail}</translation>
     </message>
     <message>
         <source>Split ZIP set cannot be assembled — {detail}</source>
         <comment>vfs.split_zip_incomplete</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il set ZIP diviso non può essere ricomposto — {detail}</translation>
     </message>
     <message>
         <source>No final segment (.zip/.ufdr with the central directory) found for {stem}</source>
         <comment>splitzip.no_final</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessun segmento finale (.zip/.ufdr con la central directory) trovato per {stem}</translation>
     </message>
     <message>
         <source>Split set {stem} is missing segment(s): {missing}</source>
         <comment>splitzip.missing_segment</comment>
-        <translation type="unfinished"></translation>
+        <translation>Al set diviso {stem} mancano segmenti: {missing}</translation>
     </message>
     <message>
         <source>Split ZIP directory has {found} entries but the end record declares {declared}</source>
         <comment>splitzip.entry_count</comment>
-        <translation type="unfinished"></translation>
+        <translation>La directory dello ZIP diviso ha {found} voci, ma il record finale ne dichiara {declared}</translation>
     </message>
     <message>
         <source>7z signature found, but not opened as 7z — {detail}</source>
         <comment>vfs.7z_not_opened</comment>
-        <translation type="unfinished"></translation>
+        <translation>Firma 7z trovata, ma non aperto come 7z — {detail}</translation>
     </message>
     <message>
         <source>TAR signature found</source>
         <comment>vfs.tar_signature_found</comment>
-        <translation type="unfinished"></translation>
+        <translation>Firma TAR trovata</translation>
     </message>
     <message>
         <source>Compressed TAR found</source>
         <comment>vfs.compressed_tar_found</comment>
-        <translation type="unfinished"></translation>
+        <translation>TAR compresso trovato</translation>
     </message>
     <message>
         <source>Named {suffix}</source>
         <comment>vfs.named_as</comment>
-        <translation type="unfinished"></translation>
+        <translation>Denominato {suffix}</translation>
     </message>
     <message>
         <source>{what}, but not opened as TAR — {detail}</source>
         <comment>vfs.tar_not_opened</comment>
-        <translation type="unfinished"></translation>
+        <translation>{what}, ma non aperto come TAR — {detail}</translation>
     </message>
     <message>
         <source>Not opened as a disk image — {detail}</source>
         <comment>vfs.not_disk_image</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non aperto come immagine disco — {detail}</translation>
     </message>
     <message>
         <source>Opened as a single file; its {what} suggests a disk image — use Open Disk Image… to read it as one</source>
         <comment>vfs.disk_image_hint</comment>
-        <translation type="unfinished"></translation>
+        <translation>Aperto come singolo file; il suo {what} fa pensare a un&apos;immagine disco — usa Apri immagine disco… per leggerlo come tale</translation>
     </message>
     <message>
         <source>name</source>
         <comment>vfs.disk_image_hint_name</comment>
-        <translation type="unfinished"></translation>
+        <translation>nome</translation>
     </message>
     <message>
         <source>signature of a disk image container (forensic acquisition, Apple disk image or virtual disk)</source>
         <comment>vfs.disk_image_hint_acquisition</comment>
-        <translation type="unfinished"></translation>
+        <translation>firma di un contenitore di immagine disco (acquisizione forense, immagine disco Apple o disco virtuale)</translation>
     </message>
     <message>
         <source>content ({label} container)</source>
         <comment>vfs.disk_image_hint_container</comment>
-        <translation type="unfinished"></translation>
+        <translation>contenuto (contenitore {label})</translation>
     </message>
     <message>
         <source>content (FTK Imager AD-encrypted: a disk image or AD1 logical evidence)</source>
         <comment>vfs.disk_image_hint_ad_encrypted</comment>
-        <translation type="unfinished"></translation>
+        <translation>contenuto (cifratura AD di FTK Imager: un&apos;immagine disco o un&apos;evidenza logica AD1)</translation>
     </message>
     <message>
         <source>Opened as a single file: it is encrypted with FTK Imager&apos;s AD encryption and holds a disk image or AD1 logical evidence, which shows once it is opened — use Open Disk Image… to open it with its password or key</source>
         <comment>vfs.ad_encrypted_hint</comment>
-        <translation type="unfinished"></translation>
+        <translation>Aperto come singolo file: è cifrato con la cifratura AD di FTK Imager e contiene un&apos;immagine disco o un&apos;evidenza logica AD1, visibile una volta aperto — usa Apri immagine disco… per aprirlo con la sua password o chiave</translation>
     </message>
     <message>
         <source>folder (a file of the Apple sparse bundle {bundle})</source>
         <comment>vfs.disk_image_hint_bundle</comment>
-        <translation type="unfinished"></translation>
+        <translation>cartella (un file dello sparse bundle Apple {bundle})</translation>
     </message>
     <message>
         <source>Opened as a single file: it is EnCase Lx01 logical evidence, which Crush doesn&apos;t read (L01 and FTK Imager AD1 logical evidence open as sources of their own)</source>
         <comment>vfs.logical_evidence</comment>
-        <translation type="unfinished"></translation>
+        <translation>Aperto come singolo file: è un&apos;evidenza logica EnCase Lx01, che Crush non legge (le evidenze logiche L01 e FTK Imager AD1 si aprono come sorgenti a sé)</translation>
     </message>
     <message>
         <source>Logical evidence (L01/AD1) signature found, but not opened as logical evidence — {detail}</source>
         <comment>vfs.logical_not_opened</comment>
-        <translation type="unfinished"></translation>
+        <translation>Firma di evidenza logica (L01/AD1) trovata, ma non aperta come evidenza logica — {detail}</translation>
     </message>
     <message>
         <source>Apple sparse bundle shown as the folder it is stored in (its band files and bookkeeping) — open it as a disk image, or use Open Disk Image… on any of its files, to read the disk it holds</source>
         <comment>vfs.sparse_bundle_folder</comment>
-        <translation type="unfinished"></translation>
+        <translation>Sparse bundle Apple mostrato come la cartella in cui è memorizzato (i suoi file band e di gestione) — aprilo come immagine disco, oppure usa Apri immagine disco… su uno qualsiasi dei suoi file, per leggere il disco che contiene</translation>
     </message>
     <message>
         <source>{file} is a file of the Apple sparse bundle {bundle}: the whole bundle was opened</source>
         <comment>vfs.sparse_bundle_from_member</comment>
-        <translation type="unfinished"></translation>
+        <translation>{file} è un file dello sparse bundle Apple {bundle}: è stato aperto l&apos;intero bundle</translation>
     </message>
     <message>
         <source>AFF4 container shown as the ZIP archive it is stored in (its streams, maps and metadata) — use Open Disk Image… to read the disk it holds</source>
         <comment>vfs.aff4_as_zip</comment>
-        <translation type="unfinished"></translation>
+        <translation>Contenitore AFF4 mostrato come l&apos;archivio ZIP in cui è memorizzato (i suoi stream, mappe e metadati) — usa Apri immagine disco… per leggere il disco che contiene</translation>
     </message>
     <message>
         <source>Read as {detail}</source>
         <comment>vfs.image_container</comment>
-        <translation type="unfinished"></translation>
+        <translation>Letto come {detail}</translation>
     </message>
     <message>
         <source>{count} pages of this acquisition are not in its files; they read as the image&apos;s bad-sector marker, not as data from the device</source>
         <comment>vfs.acquisition_missing_pages</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count} pagine di questa acquisizione non sono nei suoi file; vengono lette come il marcatore di settore danneggiato dell&apos;immagine, non come dati del dispositivo</translation>
     </message>
     <message>
         <source>{count} {unit}(s) of this acquisition read so far hold less data than the bytes they cover; the reader reads {zeros} zero bytes in their place, so what is listed or read from them can hold those zeros</source>
         <comment>vfs.acquisition_padded_chunks</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count} {unit} di questa acquisizione letti finora contengono meno dati dei byte che coprono; il lettore legge al loro posto {zeros} byte a zero, quindi ciò che ne viene elencato o letto può contenere quegli zeri</translation>
     </message>
     <message>
         <source>Crush does not prevent access-time updates on this platform; mount the evidence read-only to prevent them</source>
         <comment>vfs.atime_platform</comment>
-        <translation type="unfinished"></translation>
+        <translation>Su questa piattaforma Crush non impedisce l&apos;aggiornamento dell&apos;ora di accesso; monta l&apos;evidenza in sola lettura per impedirlo</translation>
     </message>
     <message>
         <source>{count:,} file(s) are not owned by the current user, so Crush can&apos;t read them with O_NOATIME: reading them may update their access time (mount the evidence read-only to prevent this)</source>
         <comment>vfs.atime_not_owned</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} file non appartengono all&apos;utente corrente, quindi Crush non può leggerli con O_NOATIME: leggerli può aggiornarne l&apos;ora di accesso (monta l&apos;evidenza in sola lettura per impedirlo)</translation>
     </message>
     <message>
         <source>ZIP DOS date/time (central directory)</source>
         <comment>time.zip_dos_central</comment>
-        <translation type="unfinished"></translation>
+        <translation>Data/ora DOS dello ZIP (central directory)</translation>
     </message>
     <message>
         <source>ZIP DOS date/time (local header)</source>
         <comment>time.zip_dos_local</comment>
-        <translation type="unfinished"></translation>
+        <translation>Data/ora DOS dello ZIP (intestazione locale)</translation>
     </message>
     <message>
         <source>ZIP extra field {name} ({id}, central directory)</source>
         <comment>time.zip_extra_central</comment>
-        <translation type="unfinished"></translation>
+        <translation>Campo extra ZIP {name} ({id}, central directory)</translation>
     </message>
     <message>
         <source>ZIP extra field {name} ({id}, local header)</source>
         <comment>time.zip_extra_local</comment>
-        <translation type="unfinished"></translation>
+        <translation>Campo extra ZIP {name} ({id}, intestazione locale)</translation>
     </message>
     <message>
         <source>the field holds {size} bytes, too few for its layout; no time read from it</source>
         <comment>time.zip_extra_short</comment>
-        <translation type="unfinished"></translation>
+        <translation>il campo contiene {size} byte, troppo pochi per la sua struttura; nessuna ora letta</translation>
     </message>
     <message>
         <source>The local header&apos;s times were not read: no local file header at offset {offset}</source>
         <comment>time.zip_local_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>Le ore dell&apos;intestazione locale non sono state lette: nessuna intestazione di file locale all&apos;offset {offset}</translation>
     </message>
     <message>
         <source>The local header&apos;s times were not read: {detail}</source>
         <comment>time.zip_local_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Le ore dell&apos;intestazione locale non sono state lette: {detail}</translation>
     </message>
     <message>
         <source>not a valid date/time; stored words: date {date}, time {time}</source>
         <comment>time.dos_invalid</comment>
-        <translation type="unfinished"></translation>
+        <translation>data/ora non valida; word memorizzate: data {date}, ora {time}</translation>
     </message>
     <message>
         <source>AD1 &quot;{name}&quot; record</source>
         <comment>time.ad1_record</comment>
-        <translation type="unfinished"></translation>
+        <translation>Record AD1 &quot;{name}&quot;</translation>
     </message>
     <message>
         <source>L01 entry column &quot;{name}&quot;</source>
         <comment>time.l01_column</comment>
-        <translation type="unfinished"></translation>
+        <translation>Colonna &quot;{name}&quot; della voce L01</translation>
     </message>
     <message>
         <source>FAT directory entry</source>
         <comment>time.fat_entry</comment>
-        <translation type="unfinished"></translation>
+        <translation>Voce di directory FAT</translation>
     </message>
     <message>
         <source>exFAT directory entry</source>
         <comment>time.exfat_entry</comment>
-        <translation type="unfinished"></translation>
+        <translation>Voce di directory exFAT</translation>
     </message>
     <message>
         <source>gzip header MTIME</source>
         <comment>time.gzip_header</comment>
-        <translation type="unfinished"></translation>
+        <translation>MTIME dell&apos;intestazione gzip</translation>
     </message>
     <message>
         <source>stored as 0, which the gzip format (RFC 1952) defines as no time stamp</source>
         <comment>time.gzip_mtime_zero</comment>
-        <translation type="unfinished"></translation>
+        <translation>memorizzato come 0, che il formato gzip (RFC 1952) definisce come assenza di timestamp</translation>
     </message>
     <message>
         <source>UTC offset {offset} stored beside it, not applied</source>
         <comment>time.offset_not_applied</comment>
-        <translation type="unfinished"></translation>
+        <translation>Offset UTC {offset} memorizzato accanto, non applicato</translation>
     </message>
     <message>
         <source>ext inode</source>
         <comment>time.ext_inode</comment>
-        <translation type="unfinished"></translation>
+        <translation>inode ext</translation>
     </message>
     <message>
         <source>APFS inode record</source>
         <comment>time.apfs_inode</comment>
-        <translation type="unfinished"></translation>
+        <translation>Record inode APFS</translation>
     </message>
     <message>
         <source>HFS+ catalog record</source>
         <comment>time.hfsplus_catalog</comment>
-        <translation type="unfinished"></translation>
+        <translation>Record del catalogo HFS+</translation>
     </message>
     <message>
         <source>Btrfs inode item</source>
         <comment>time.btrfs_inode</comment>
-        <translation type="unfinished"></translation>
+        <translation>Inode item Btrfs</translation>
     </message>
     <message>
         <source>The times stored for this entry could not be read: {detail}</source>
         <comment>time.raw_times_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non è stato possibile leggere le ore memorizzate per questa voce: {detail}</translation>
     </message>
     <message>
         <source>Stored {count} times in this archive under this name; this is occurrence {k} of {count} (archive order)</source>
         <comment>entry.duplicate</comment>
-        <translation type="unfinished"></translation>
+        <translation>Memorizzato {count} volte in questo archivio con questo nome; questa è l&apos;occorrenza {k} di {count} (ordine nell&apos;archivio)</translation>
     </message>
     <message>
         <source>Symbolic link → {target} (content shown is the target)</source>
         <comment>entry.symlink_target</comment>
-        <translation type="unfinished"></translation>
+        <translation>Collegamento simbolico → {target} (il contenuto mostrato è la destinazione)</translation>
     </message>
     <message>
         <source>Symbolic link (content shown is the stored link target)</source>
         <comment>entry.symlink_stored_target</comment>
-        <translation type="unfinished"></translation>
+        <translation>Collegamento simbolico (il contenuto mostrato è la destinazione del collegamento memorizzata)</translation>
     </message>
     <message>
         <source>Symbolic link → {target} (not followed; content shown is the target)</source>
         <comment>entry.symlink_folder</comment>
-        <translation type="unfinished"></translation>
+        <translation>Collegamento simbolico → {target} (non seguito; il contenuto mostrato è la destinazione)</translation>
     </message>
     <message>
         <source>Symbolic link (not followed); its target could not be read: {detail}</source>
         <comment>entry.symlink_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Collegamento simbolico (non seguito); non è stato possibile leggerne la destinazione: {detail}</translation>
     </message>
     <message>
         <source>Symbolic link (the backup records no target for it)</source>
         <comment>entry.symlink_no_target</comment>
-        <translation type="unfinished"></translation>
+        <translation>Collegamento simbolico (il backup non registra alcuna destinazione)</translation>
     </message>
     <message>
         <source>Symbolic link — its target/content is not decoded by the filesystem reader</source>
         <comment>entry.symlink_raw</comment>
-        <translation type="unfinished"></translation>
+        <translation>Collegamento simbolico — destinazione/contenuto non decodificati dal lettore del filesystem</translation>
     </message>
     <message>
         <source>Hard link to {target}</source>
         <comment>entry.hard_link</comment>
-        <translation type="unfinished"></translation>
+        <translation>Collegamento fisico a {target}</translation>
     </message>
     <message>
         <source>Named stream of {owner} — not part of its size or content</source>
         <comment>entry.stream</comment>
-        <translation type="unfinished"></translation>
+        <translation>Stream con nome di {owner} — non fa parte della sua dimensione né del suo contenuto</translation>
     </message>
     <message>
         <source>Named stream of {owner} — read from its first stored cluster: the {skipped} bytes of hole before it (recorded size {recorded} bytes) are not included, so an offset here is {skipped} bytes less than in the stream</source>
         <comment>entry.stream_front_hole</comment>
-        <translation type="unfinished"></translation>
+        <translation>Stream con nome di {owner} — letto dal suo primo cluster memorizzato: i {skipped} byte di hole che lo precedono (dimensione registrata {recorded} byte) non sono inclusi, quindi un offset qui è inferiore di {skipped} byte rispetto allo stream</translation>
     </message>
     <message>
         <source>Named stream of {owner} — recorded size {recorded} bytes, all of it hole: nothing is stored</source>
         <comment>entry.stream_nothing_stored</comment>
-        <translation type="unfinished"></translation>
+        <translation>Stream con nome di {owner} — dimensione registrata {recorded} byte, interamente hole: non è memorizzato nulla</translation>
     </message>
     <message>
         <source>Named stream of {owner} — recorded size {recorded} bytes; its content is not read (the filesystem reader lists it but has no reader for it)</source>
         <comment>entry.stream_no_reader</comment>
-        <translation type="unfinished"></translation>
+        <translation>Stream con nome di {owner} — dimensione registrata {recorded} byte; il contenuto non viene letto (il lettore del filesystem lo elenca ma non ha un lettore per esso)</translation>
     </message>
     <message>
         <source>The named streams of this entry could not be listed — {detail}</source>
         <comment>entry.streams_unlisted</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non è stato possibile elencare gli stream con nome di questa voce — {detail}</translation>
     </message>
     <message>
         <source>Special file ({kind}) — no content stored</source>
         <comment>entry.special_stored</comment>
-        <translation type="unfinished"></translation>
+        <translation>File speciale ({kind}) — nessun contenuto memorizzato</translation>
     </message>
     <message>
         <source>Special file ({kind}) — no content is read</source>
         <comment>entry.special_not_read</comment>
-        <translation type="unfinished"></translation>
+        <translation>File speciale ({kind}) — nessun contenuto viene letto</translation>
     </message>
     <message>
         <source>Special file (mode {mode}) — no content</source>
         <comment>entry.special_raw</comment>
-        <translation type="unfinished"></translation>
+        <translation>File speciale (mode {mode}) — nessun contenuto</translation>
     </message>
     <message>
         <source>Could not be read: {detail}</source>
         <comment>entry.unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere: {detail}</translation>
     </message>
     <message>
         <source>Folder could not be listed: {detail}</source>
         <comment>entry.folder_unlisted</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile elencare la cartella: {detail}</translation>
     </message>
     <message>
         <source>No content stored in the backup for this entry (fileID {file_id})</source>
         <comment>entry.no_backup_content</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessun contenuto memorizzato nel backup per questa voce (fileID {file_id})</translation>
     </message>
     <message>
         <source>Encrypted in the backup, but its file key could not be read ({detail}); the content is shown as stored (ciphertext)</source>
         <comment>entry.file_key_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Cifrato nel backup, ma non è stato possibile leggerne la chiave del file ({detail}); il contenuto è mostrato come memorizzato (testo cifrato)</translation>
     </message>
     <message>
         <source>The data the entry {name} stores itself; the entry also holds the entries beside this one, so it is shown as a folder</source>
         <comment>entry.logical_own_data</comment>
-        <translation type="unfinished"></translation>
+        <translation>I dati che la voce {name} memorizza in sé; la voce contiene anche le voci accanto a questa, quindi è mostrata come cartella</translation>
     </message>
     <message>
         <source>The stored name contains &quot;/&quot;, shown here as &quot;∕&quot; (a path separator can&apos;t be part of a name in the tree)</source>
         <comment>entry.name_has_slash</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il nome memorizzato contiene &quot;/&quot;, mostrato qui come &quot;∕&quot; (un separatore di percorso non può far parte di un nome nell&apos;albero)</translation>
     </message>
     <message>
         <source>Marked as deleted in the AD1 (item type 2, which FTK Imager lists as deleted)</source>
         <comment>entry.ad1_deleted</comment>
-        <translation type="unfinished"></translation>
+        <translation>Contrassegnato come eliminato nell&apos;AD1 (tipo di elemento 2, che FTK Imager elenca come eliminato)</translation>
     </message>
     <message>
         <source>Marked sparse in the L01: its content is read from the data stored at its duplicate data offset</source>
         <comment>entry.l01_sparse_duplicate</comment>
-        <translation type="unfinished"></translation>
+        <translation>Contrassegnato come sparse nell&apos;L01: il contenuto è letto dai dati memorizzati al suo offset dei dati duplicati</translation>
     </message>
     <message>
         <source>Marked sparse in the L01: its content is one stored byte, repeated to its size</source>
         <comment>entry.l01_sparse_byte</comment>
-        <translation type="unfinished"></translation>
+        <translation>Contrassegnato come sparse nell&apos;L01: il contenuto è un unico byte memorizzato, ripetuto fino alla sua dimensione</translation>
     </message>
     <message>
         <source>Not listed: nested deeper than {limit} directories (guard against a directory loop in a damaged filesystem)</source>
         <comment>entry.raw_depth</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non elencato: annidato oltre {limit} directory (protezione contro un ciclo di directory in un filesystem danneggiato)</translation>
     </message>
     <message>
         <source>Not listed again: this directory was already reached by another path (a directory loop in the filesystem structure)</source>
         <comment>entry.raw_loop</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non elencato di nuovo: questa directory è già stata raggiunta tramite un altro percorso (un ciclo di directory nella struttura del filesystem)</translation>
     </message>
     <message>
         <source>Directory could not be listed: {detail}</source>
         <comment>entry.raw_unlisted</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile elencare la directory: {detail}</translation>
     </message>
     <message>
         <source>Entry metadata could not be read: {detail}</source>
         <comment>entry.raw_entry_unreadable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere i metadati della voce: {detail}</translation>
     </message>
     <message>
         <source>Deleted files could not be enumerated: {detail}</source>
         <comment>entry.raw_deleted_enum_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile enumerare i file eliminati: {detail}</translation>
     </message>
     <message>
         <source>recovered (content intact)</source>
         <comment>entry.recovered_intact</comment>
-        <translation type="unfinished"></translation>
+        <translation>recuperato (contenuto intatto)</translation>
     </message>
     <message>
         <source>recovered, content unverified: nothing on the volume contradicts it, but the volume does not record whether its clusters were reused, so the content can be another file&apos;s</source>
         <comment>entry.recovered_unverified</comment>
-        <translation type="unfinished"></translation>
+        <translation>recuperato, contenuto non verificato: nulla nel volume lo contraddice, ma il volume non registra se i suoi cluster sono stati riutilizzati, quindi il contenuto può appartenere a un altro file</translation>
     </message>
     <message>
         <source>recovered on an assumption: the cluster chain is gone, so the content is read as one run from the first cluster, which the volume cannot confirm; a file that was fragmented reads with other data in it</source>
         <comment>entry.recovered_assumed_contiguous</comment>
-        <translation type="unfinished"></translation>
+        <translation>recuperato in base a un&apos;ipotesi: la catena di cluster non c&apos;è più, quindi il contenuto è letto come un&apos;unica sequenza dal primo cluster, cosa che il volume non può confermare; un file che era frammentato viene letto con altri dati al suo interno</translation>
     </message>
     <message>
         <source>not recoverable: {detail}</source>
         <comment>entry.not_recoverable</comment>
-        <translation type="unfinished"></translation>
+        <translation>non recuperabile: {detail}</translation>
     </message>
     <message>
         <source>size not recorded: the record&apos;s data attribute is in an extension record that was not read, so the 0 bytes shown are not the file&apos;s size</source>
         <comment>entry.recovered_size_unknown</comment>
-        <translation type="unfinished"></translation>
+        <translation>dimensione non registrata: l&apos;attributo dati del record si trova in un record di estensione che non è stato letto, quindi gli 0 byte mostrati non sono la dimensione del file</translation>
     </message>
     <message>
         <source>recovery note: {detail}</source>
         <comment>entry.recovery_note</comment>
-        <translation type="unfinished"></translation>
+        <translation>nota di recupero: {detail}</translation>
     </message>
     <message>
         <source>(folder no longer present)</source>
         <comment>entry.original_folder_gone</comment>
-        <translation type="unfinished"></translation>
+        <translation>(cartella non più presente)</translation>
     </message>
     <message>
         <source>{path} (an orphaned folder: where it sat in the tree is not recorded)</source>
         <comment>entry.orphan_folder</comment>
-        <translation type="unfinished"></translation>
+        <translation>{path} (una cartella orfana: la sua posizione nell&apos;albero non è registrata)</translation>
     </message>
     <message>
         <source>(not named: no entry on the volume names the folder this entry is in)</source>
         <comment>entry.orphan_folder_unnamed</comment>
-        <translation type="unfinished"></translation>
+        <translation>(senza nome: nessuna voce nel volume dà un nome alla cartella in cui si trova questa voce)</translation>
     </message>
     <message>
         <source>Filesystem reader note: {detail}</source>
         <comment>entry.raw_volume_note</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nota del lettore del filesystem: {detail}</translation>
     </message>
     <message>
         <source>no reader for this content — showing raw bytes</source>
         <comment>entry.raw_no_reader</comment>
-        <translation type="unfinished"></translation>
+        <translation>nessun lettore per questo contenuto — vengono mostrati i byte grezzi</translation>
     </message>
     <message>
         <source>volume bytes {start}–{end} at image offset {offset}</source>
         <comment>entry.raw_lvm_run</comment>
-        <translation type="unfinished"></translation>
+        <translation>byte del volume {start}–{end} all&apos;offset dell&apos;immagine {offset}</translation>
     </message>
     <message>
         <source>volume bytes {start}–{end} striped in {stripe}-byte stripes across image offsets {offsets}</source>
         <comment>entry.raw_lvm_stripes</comment>
-        <translation type="unfinished"></translation>
+        <translation>byte del volume {start}–{end} distribuiti in stripe da {stripe} byte sugli offset dell&apos;immagine {offsets}</translation>
     </message>
     <message>
         <source>{kind} volume: read from its copy {copy} only; whether its other copies hold the same data is not checked</source>
         <comment>entry.raw_lvm_copy_read</comment>
-        <translation type="unfinished"></translation>
+        <translation>volume {kind}: letto solo dalla sua copia {copy}; non viene verificato se le altre copie contengono gli stessi dati</translation>
     </message>
     <message>
         <source>{raid} volume in {stripe}-byte stripes over {images} image volume(s), {missing} of them not read</source>
         <comment>entry.raw_lvm_raid</comment>
-        <translation type="unfinished"></translation>
+        <translation>volume {raid} in stripe da {stripe} byte su {images} volumi immagine, {missing} dei quali non letti</translation>
     </message>
     <message>
         <source>image volume {image}: its bytes {start}–{end} at image offset(s) {offsets}</source>
         <comment>entry.raw_lvm_raid_image_run</comment>
-        <translation type="unfinished"></translation>
+        <translation>volume immagine {image}: i suoi byte {start}–{end} agli offset dell&apos;immagine {offsets}</translation>
     </message>
     <message>
         <source>image volume {image}: not read (missing, or marked as not to be read); its bytes are read from another copy or rebuilt from parity</source>
         <comment>entry.raw_lvm_raid_image_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>volume immagine {image}: non letto (mancante o contrassegnato come da non leggere); i suoi byte sono letti da un&apos;altra copia o ricostruiti dalla parità</translation>
     </message>
     <message>
         <source>{count} part(s) of the volume could not be read or failed a check while it was listed, first: {first}</source>
         <comment>entry.raw_volume_damage</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count} parti del volume non sono state lette o non hanno superato un controllo durante l&apos;elencazione, la prima: {first}</translation>
     </message>
     <message>
         <source>Filesystem reader note ({issue}): {detail}</source>
         <comment>entry.raw_file_note</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nota del lettore del filesystem ({issue}): {detail}</translation>
     </message>
     <message>
         <source>the reader&apos;s {check} for this file could not run, so what it reports is not known: {detail}</source>
         <comment>entry.raw_file_note_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>il controllo {check} del lettore per questo file non è stato eseguito, quindi ciò che rileva non è noto: {detail}</translation>
     </message>
     <message>
         <source>the content past the file&apos;s ValidDataLength is read as zeros, not from its clusters (reader detail: {detail})</source>
         <comment>entry.raw_note_past_valid_data</comment>
-        <translation type="unfinished"></translation>
+        <translation>il contenuto oltre il ValidDataLength del file è letto come zeri, non dai suoi cluster (dettaglio del lettore: {detail})</translation>
     </message>
     <message>
         <source>the file&apos;s ValidDataLength is larger than its size, so the file is read to its size (reader detail: {detail})</source>
         <comment>entry.raw_note_valid_data_damaged</comment>
-        <translation type="unfinished"></translation>
+        <translation>il ValidDataLength del file è maggiore della sua dimensione, quindi il file è letto fino alla sua dimensione (dettaglio del lettore: {detail})</translation>
     </message>
     <message>
         <source>the file&apos;s directory entry set fails its checksum, so where its content is read from is not vouched for (reader detail: {detail})</source>
         <comment>entry.raw_note_entry_set_checksum</comment>
-        <translation type="unfinished"></translation>
+        <translation>il set di voci di directory del file non supera il checksum, quindi la posizione da cui è letto il contenuto non è garantita (dettaglio del lettore: {detail})</translation>
     </message>
     <message>
         <source>clusters the content is read from are marked free, so they can hold other data (reader detail: {detail})</source>
         <comment>entry.raw_note_clusters_marked_free</comment>
-        <translation type="unfinished"></translation>
+        <translation>i cluster da cui è letto il contenuto sono contrassegnati come liberi, quindi possono contenere altri dati (dettaglio del lettore: {detail})</translation>
     </message>
     <message>
         <source>the FAT copies disagree on the file&apos;s cluster chain; the content follows the table in use and may not be the file&apos;s from that point (reader detail: {detail})</source>
         <comment>entry.raw_note_fat_copies_differ</comment>
-        <translation type="unfinished"></translation>
+        <translation>le copie della FAT non concordano sulla catena di cluster del file; il contenuto segue la tabella in uso e da quel punto potrebbe non essere quello del file (dettaglio del lettore: {detail})</translation>
     </message>
     <message>
         <source>blocks with no pointer were read as zeros, which a sparse hole and a damaged pointer both look like (reader detail: {detail})</source>
         <comment>entry.raw_note_no_pointer_zeros</comment>
-        <translation type="unfinished"></translation>
+        <translation>i blocchi senza puntatore sono stati letti come zeri, aspetto che hanno sia un hole sparse sia un puntatore danneggiato (dettaglio del lettore: {detail})</translation>
     </message>
     <message>
         <source>the file is read at its previous size; bytes stored past it are not in the content shown (reader detail: {detail})</source>
         <comment>entry.raw_note_previous_size</comment>
-        <translation type="unfinished"></translation>
+        <translation>il file è letto alla sua dimensione precedente; i byte memorizzati oltre non sono nel contenuto mostrato (dettaglio del lettore: {detail})</translation>
     </message>
     <message>
         <source>the content comes in part from the roll-forward log written after the last checkpoint (reader detail: {detail})</source>
         <comment>entry.raw_note_roll_forward</comment>
-        <translation type="unfinished"></translation>
+        <translation>il contenuto proviene in parte dal log di roll-forward scritto dopo l&apos;ultimo checkpoint (dettaglio del lettore: {detail})</translation>
     </message>
     <message>
         <source>the inode counts more blocks than its map reaches, so the content can hold zeros or other bytes where those blocks belonged (reader detail: {detail})</source>
         <comment>entry.raw_note_blocks_unreached</comment>
-        <translation type="unfinished"></translation>
+        <translation>l&apos;inode conta più blocchi di quanti ne raggiunga la sua mappa, quindi il contenuto può contenere zeri o altri byte dove si trovavano quei blocchi (dettaglio del lettore: {detail})</translation>
     </message>
     <message>
         <source>the file&apos;s MFT record failed its update sequence check and was read as it stands (reader detail: {detail})</source>
         <comment>entry.raw_note_record_torn</comment>
-        <translation type="unfinished"></translation>
+        <translation>il record MFT del file non ha superato il controllo dell&apos;update sequence ed è stato letto così com&apos;è (dettaglio del lettore: {detail})</translation>
     </message>
     <message>
         <source>a link (junction or symbolic link); its stored target and times are in the reader detail: {detail}</source>
         <comment>entry.raw_note_link</comment>
-        <translation type="unfinished"></translation>
+        <translation>un collegamento (junction o collegamento simbolico); la destinazione e le ore memorizzate sono nel dettaglio del lettore: {detail}</translation>
     </message>
     <message>
         <source>not reached from the root folder and not read: {detail}</source>
         <comment>entry.raw_unreached</comment>
-        <translation type="unfinished"></translation>
+        <translation>non raggiunto dalla cartella radice e non letto: {detail}</translation>
     </message>
     <message>
         <source>{count} entry(ies) the reader found are not reached from the root folder and are listed in $Unreached, without content</source>
         <comment>entry.raw_unreached_count</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count} voci trovate dal lettore non sono raggiunte dalla cartella radice e sono elencate in $Unreached, senza contenuto</translation>
     </message>
     <message>
         <source>Filesystem reader note after listing: {detail}</source>
         <comment>entry.raw_volume_state</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nota del lettore del filesystem dopo l&apos;elencazione: {detail}</translation>
     </message>
     <message>
         <source>Not read, found while listing: {detail}</source>
         <comment>entry.raw_volume_not_read</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non letto, trovato durante l&apos;elencazione: {detail}</translation>
     </message>
     <message>
         <source>the reader&apos;s {check} after listing could not run, so what it checks is not known: {detail}</source>
         <comment>entry.raw_volume_check_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>il controllo {check} del lettore dopo l&apos;elencazione non è stato eseguito, quindi ciò che verifica non è noto: {detail}</translation>
     </message>
     <message>
         <source>{count} file(s) are flagged encrypted (fscrypt) and are shown as the stored ciphertext, not decrypted</source>
         <comment>entry.raw_encrypted_files</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count} file sono contrassegnati come cifrati (fscrypt) e sono mostrati come testo cifrato memorizzato, non decifrati</translation>
     </message>
     <message>
         <source>flagged encrypted (fscrypt) and not decrypted: the content is the stored ciphertext, which can run past the recorded size to the end of its last block</source>
         <comment>entry.raw_encrypted_as_stored</comment>
-        <translation type="unfinished"></translation>
+        <translation>contrassegnato come cifrato (fscrypt) e non decifrato: il contenuto è il testo cifrato memorizzato, che può estendersi oltre la dimensione registrata fino alla fine del suo ultimo blocco</translation>
     </message>
     <message>
         <source>{count} file(s) recorded as damage while the volume was listed, and listed as stored, first: {first}</source>
         <comment>entry.raw_volume_damage_listed</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count} file registrati come danneggiati durante l&apos;elencazione del volume ed elencati come memorizzati, il primo: {first}</translation>
     </message>
     <message>
         <source>{bytes} bytes of this volume lie past the end of the image: the image holds only part of it</source>
         <comment>entry.raw_volume_past_end</comment>
-        <translation type="unfinished"></translation>
+        <translation>{bytes} byte di questo volume si trovano oltre la fine dell&apos;immagine: l&apos;immagine ne contiene solo una parte</translation>
     </message>
     <message>
         <source>keyslot {slot}: {type}, {memory} MiB of memory, {time} iteration(s), {cpus} thread(s)</source>
         <comment>entry.raw_luks_argon2</comment>
-        <translation type="unfinished"></translation>
+        <translation>keyslot {slot}: {type}, {memory} MiB di memoria, {time} iterazioni, {cpus} thread</translation>
     </message>
     <message>
         <source>keyslot {slot}: PBKDF2-{hash}, {iterations} iterations</source>
         <comment>entry.raw_luks_pbkdf2</comment>
-        <translation type="unfinished"></translation>
+        <translation>keyslot {slot}: PBKDF2-{hash}, {iterations} iterazioni</translation>
     </message>
     <message>
         <source>Not determined — the signature bytes don&apos;t single out one of: {candidates}; no format knowledge shown</source>
         <comment>entry.format_not_singled_out</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non determinato — i byte della firma non individuano univocamente uno tra: {candidates}; nessuna informazione sul formato mostrata</translation>
     </message>
     <message>
         <source>The parser found the format {name}, which has no entry in the format database; shown with the general format&apos;s knowledge</source>
         <comment>entry.format_entry_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il parser ha trovato il formato {name}, che non ha una voce nel database dei formati; mostrato con le informazioni del formato generico</translation>
     </message>
     <message>
         <source>Not read: the metadata plist is {size:,} bytes, larger than the {limit:,} bytes read for it</source>
         <comment>ios_container.plist_too_large</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non letto: il plist dei metadati è di {size:,} byte, più dei {limit:,} byte letti per esso</translation>
     </message>
     <message>
         <source>The metadata plist could not be read: {detail}</source>
         <comment>ios_container.read_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere il plist dei metadati: {detail}</translation>
     </message>
     <message>
         <source>The metadata plist is not a valid plist: {detail}</source>
         <comment>ios_container.not_a_plist</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il plist dei metadati non è un plist valido: {detail}</translation>
     </message>
     <message>
         <source>The metadata plist holds no {key} string</source>
         <comment>ios_container.no_identifier</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il plist dei metadati non contiene alcuna stringa {key}</translation>
     </message>
     <message>
         <source>(not recorded)</source>
         <comment>ufdr.not_recorded</comment>
-        <translation type="unfinished"></translation>
+        <translation>(non registrato)</translation>
     </message>
     <message>
         <source>(not recorded)</source>
         <comment>logical.not_recorded</comment>
-        <translation type="unfinished"></translation>
+        <translation>(non registrato)</translation>
     </message>
     <message>
         <source>not located in container</source>
         <comment>ufdr.not_located</comment>
-        <translation type="unfinished"></translation>
+        <translation>non individuato nel contenitore</translation>
     </message>
     <message>
         <source>Not a readable UFDR container -- if this was exported as multiple parts, rejoin them first; segmented UFDR exports aren&apos;t supported yet.</source>
         <comment>ufdr.not_readable</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non è un contenitore UFDR leggibile -- se è stato esportato in più parti, ricomponile prima; le esportazioni UFDR segmentate non sono ancora supportate.</translation>
     </message>
     <message>
         <source>Not a UFDR container -- missing {members}</source>
         <comment>ufdr.missing_members</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non è un contenitore UFDR -- manca {members}</translation>
     </message>
     <message>
         <source>This UFDR is protected but the built-in password does not decrypt it -- the container or its encryption footer is damaged.</source>
         <comment>ufdr.default_password_failed</comment>
-        <translation type="unfinished"></translation>
+        <translation>Questo UFDR è protetto ma la password incorporata non lo decifra -- il contenitore o il suo footer di cifratura è danneggiato.</translation>
     </message>
     <message>
         <source>Not enough space in the temp directory to extract the UFDR&apos;s database ({needed:,} bytes needed, {free:,} available at {location})</source>
         <comment>ufdr.no_space</comment>
-        <translation type="unfinished"></translation>
+        <translation>Spazio insufficiente nella cartella temporanea per estrarre il database dell&apos;UFDR ({needed:,} byte necessari, {free:,} disponibili in {location})</translation>
     </message>
     <message>
         <source>UFDR database has no per-device schema -- unrecognised layout</source>
         <comment>ufdr.no_device_schema</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il database UFDR non ha uno schema per dispositivo -- struttura non riconosciuta</translation>
     </message>
     <message>
         <source>UFDR database&apos;s {tag} table is missing expected column(s): {columns}</source>
         <comment>ufdr.missing_columns</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nella tabella {tag} del database UFDR mancano colonne attese: {columns}</translation>
     </message>
     <message>
         <source>UFDR database has no {tag} table in schema {schema}</source>
         <comment>ufdr.no_table</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il database UFDR non ha una tabella {tag} nello schema {schema}</translation>
     </message>
     <message>
         <source>Content not located in UFDR container: {path}</source>
         <comment>ufdr.content_not_located</comment>
-        <translation type="unfinished"></translation>
+        <translation>Contenuto non individuato nel contenitore UFDR: {path}</translation>
     </message>
     <message>
         <source>Its path collides with a {other} of the same name; shown under this name instead</source>
         <comment>ufdr.path_collision</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il suo percorso coincide con quello di un {other} con lo stesso nome; mostrato invece con questo nome</translation>
     </message>
     <message>
         <source>database.json names device {device}, which the database dump doesn&apos;t contain; the tree shows the device(s) the dump holds: {found}</source>
         <comment>ufdr.device_id_mismatch</comment>
-        <translation type="unfinished"></translation>
+        <translation>database.json indica il dispositivo {device}, che il dump del database non contiene; l&apos;albero mostra i dispositivi contenuti nel dump: {found}</translation>
     </message>
     <message>
         <source>directory</source>
         <comment>ufdr.other_directory</comment>
-        <translation type="unfinished"></translation>
+        <translation>directory</translation>
     </message>
     <message>
         <source>file</source>
         <comment>ufdr.other_file</comment>
-        <translation type="unfinished"></translation>
+        <translation>file</translation>
     </message>
     <message>
         <source>{count:,} Nodes row(s) with an unreadable Type were left out of the tree</source>
         <comment>ufdr.rows_skipped</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} righe di Nodes con un Type illeggibile sono state escluse dall&apos;albero</translation>
     </message>
     <message>
         <source>Listed {count} times under this path in the UFDR&apos;s file catalog; this is entry {k} of {count} (catalog order)</source>
         <comment>ufdr.duplicate</comment>
-        <translation type="unfinished"></translation>
+        <translation>Elencato {count} volte con questo percorso nel catalogo file dell&apos;UFDR; questa è la voce {k} di {count} (ordine del catalogo)</translation>
     </message>
     <message>
         <source>{count:,} Nodes row(s) of Type {type}, which isn&apos;t decoded, were left out of the tree</source>
         <comment>ufdr.rows_other_type</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} righe di Nodes con Type {type}, che non viene decodificato, sono state escluse dall&apos;albero</translation>
     </message>
     <message>
         <source>{path} -- an item Cellebrite derived from that file (e.g. decrypted or extracted from it), not a file in the device&apos;s filesystem</source>
         <comment>ufdr.derived_from</comment>
-        <translation type="unfinished"></translation>
+        <translation>{path} -- un elemento che Cellebrite ha derivato da quel file (ad es. decifrato o estratto da esso), non un file del filesystem del dispositivo</translation>
     </message>
     <message>
         <source>{path} -- an item Cellebrite derived from that file (e.g. decrypted or extracted from it), not a file in the device&apos;s filesystem; the UFDR doesn&apos;t contain {path} itself</source>
         <comment>ufdr.derived_from_not_exported</comment>
-        <translation type="unfinished"></translation>
+        <translation>{path} -- un elemento che Cellebrite ha derivato da quel file (ad es. decifrato o estratto da esso), non un file del filesystem del dispositivo; l&apos;UFDR non contiene {path} in sé</translation>
     </message>
     <message>
         <source>Holds the items Cellebrite derived from {path} (e.g. decrypted or extracted from it); not a folder in the device&apos;s filesystem</source>
         <comment>ufdr.derived_folder</comment>
-        <translation type="unfinished"></translation>
+        <translation>Contiene gli elementi che Cellebrite ha derivato da {path} (ad es. decifrati o estratti da esso); non è una cartella del filesystem del dispositivo</translation>
     </message>
     <message>
         <source>Holds the items Cellebrite derived from {path} (e.g. decrypted or extracted from it); not a folder in the device&apos;s filesystem. The UFDR doesn&apos;t contain {path} itself</source>
         <comment>ufdr.derived_folder_not_exported</comment>
-        <translation type="unfinished"></translation>
+        <translation>Contiene gli elementi che Cellebrite ha derivato da {path} (ad es. decifrati o estratti da esso); non è una cartella del filesystem del dispositivo. L&apos;UFDR non contiene {path} in sé</translation>
     </message>
     <message>
         <source>Not contained in this UFDR: Cellebrite exported items derived from this file, not the file. It records only its path and size ({size:,} bytes); no content, hashes or times</source>
         <comment>ufdr.not_exported</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non contenuto in questo UFDR: Cellebrite ha esportato elementi derivati da questo file, non il file. Ne registra solo il percorso e la dimensione ({size:,} byte); nessun contenuto, hash od ora</translation>
     </message>
     <message>
         <source>Not contained in this UFDR: Cellebrite exported items derived from this file, not the file. It records only its path; no size, content, hashes or times</source>
         <comment>ufdr.not_exported_no_size</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non contenuto in questo UFDR: Cellebrite ha esportato elementi derivati da questo file, non il file. Ne registra solo il percorso; nessuna dimensione, contenuto, hash od ora</translation>
     </message>
     <message>
         <source>Not contained in this UFDR: {path} -- Cellebrite exported items derived from this file, not the file&apos;s content</source>
         <comment>ufdr.not_exported_content</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non contenuto in questo UFDR: {path} -- Cellebrite ha esportato elementi derivati da questo file, non il contenuto del file</translation>
     </message>
     <message>
         <source>This UFDR holds {in_ufdr:,} of the {extraction:,} files Cellebrite counted in the extraction: only these were exported into it. Each folder&apos;s Properties show both counts</source>
         <comment>ufdr.partial_export</comment>
-        <translation type="unfinished"></translation>
+        <translation>Questo UFDR contiene {in_ufdr:,} dei {extraction:,} file che Cellebrite ha contato nell&apos;estrazione: solo questi vi sono stati esportati. Le Proprietà di ogni cartella mostrano entrambi i conteggi</translation>
     </message>
     <message>
         <source>{missing:,} of the {counted:,} files below this folder in the extraction aren&apos;t in this UFDR: Cellebrite didn&apos;t export them, and records nothing about them but this count. They aren&apos;t listed</source>
         <comment>ufdr.files_not_exported</comment>
-        <translation type="unfinished"></translation>
+        <translation>{missing:,} dei {counted:,} file sotto questa cartella nell&apos;estrazione non sono in questo UFDR: Cellebrite non li ha esportati e non registra nulla su di essi oltre a questo conteggio. Non sono elencati</translation>
     </message>
     <message>
         <source>This UFDR holds only the files Physical Analyzer exported into it, not the whole extraction. Each folder&apos;s Properties show how many files Cellebrite counted there in the extraction and how many of them this UFDR holds</source>
         <comment>ufdr.partial_export_folders</comment>
-        <translation type="unfinished"></translation>
+        <translation>Questo UFDR contiene solo i file che Physical Analyzer vi ha esportato, non l&apos;intera estrazione. Le Proprietà di ogni cartella mostrano quanti file Cellebrite vi ha contato nell&apos;estrazione e quanti di essi contiene questo UFDR</translation>
     </message>
     <message>
         <source>Looks like a Cellebrite UFD/UFDX but couldn&apos;t be read</source>
         <comment>vfs.ufd_not_opened</comment>
-        <translation type="unfinished"></translation>
+        <translation>Sembra un UFD/UFDX Cellebrite ma non è stato possibile leggerlo</translation>
     </message>
     <message>
         <source>Not enough space in the temp directory to extract the iTunes backup ({needed:,} bytes needed, {free:,} available at {location})</source>
         <comment>vfs.itunes_zip_no_space</comment>
-        <translation type="unfinished"></translation>
+        <translation>Spazio insufficiente nella cartella temporanea per estrarre il backup iTunes ({needed:,} byte necessari, {free:,} disponibili in {location})</translation>
     </message>
     <message>
         <source>Not readable as text (no byte-order mark, not UTF-8)</source>
         <comment>ufd.not_text</comment>
-        <translation type="unfinished"></translation>
+        <translation>Non leggibile come testo (nessun byte-order mark, non UTF-8)</translation>
     </message>
     <message>
         <source>No [section] in the file</source>
         <comment>ufd.no_sections</comment>
-        <translation type="unfinished"></translation>
+        <translation>Nessuna [section] nel file</translation>
     </message>
     <message>
         <source>{count:,} line(s) are neither a [section] nor key=value; shown as written</source>
         <comment>ufd.other_lines</comment>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} righe non sono né una [section] né chiave=valore; mostrate come scritte</translation>
     </message>
     <message>
         <source>The UFD lists no dumps ([Dumps] is missing or empty)</source>
         <comment>ufd.no_dumps</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;UFD non elenca alcun dump ([Dumps] manca o è vuota)</translation>
     </message>
     <message>
         <source>The UFD names {file} for this dump; it isn&apos;t beside the UFD</source>
         <comment>ufd.dump_file_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;UFD indica {file} per questo dump; non si trova accanto all&apos;UFD</translation>
     </message>
     <message>
         <source>The UFD names {file} for this dump but has no section saying how to read it</source>
         <comment>ufd.dump_no_section</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;UFD indica {file} per questo dump ma non ha una sezione che indichi come leggerlo</translation>
     </message>
     <message>
         <source>Dump type &quot;{type}&quot; ({file}) isn&apos;t read; only ZIPfolder is supported</source>
         <comment>ufd.dump_type_unsupported</comment>
-        <translation type="unfinished"></translation>
+        <translation>Il tipo di dump &quot;{type}&quot; ({file}) non viene letto; è supportato solo ZIPfolder</translation>
     </message>
     <message>
         <source>{file} couldn&apos;t be opened as a ZIP</source>
         <comment>ufd.zip_not_opened</comment>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile aprire {file} come ZIP</translation>
     </message>
     <message>
         <source>The UFD names folder {path} of {file} for this dump; the ZIP has no such folder</source>
         <comment>ufd.dump_path_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;UFD indica la cartella {path} di {file} per questo dump; lo ZIP non contiene tale cartella</translation>
     </message>
     <message>
         <source>Folder {path} of {file}, as the UFD names it</source>
         <comment>ufd.dump_folder</comment>
-        <translation type="unfinished"></translation>
+        <translation>Cartella {path} di {file}, come indicata dall&apos;UFD</translation>
     </message>
     <message>
         <source>What {file} holds outside the folders the UFD names for its dumps</source>
         <comment>ufd.other_content</comment>
-        <translation type="unfinished"></translation>
+        <translation>Ciò che {file} contiene al di fuori delle cartelle indicate dall&apos;UFD per i suoi dump</translation>
     </message>
     <message>
         <source>An iTunes backup, opened as one ({password}); the files the ZIP stores for it are shown when the ZIP is opened as a plain ZIP</source>
         <comment>vfs.itunes_backup_opened</comment>
-        <translation type="unfinished"></translation>
+        <translation>Un backup iTunes, aperto come tale ({password}); i file che lo ZIP memorizza per esso sono mostrati quando lo ZIP è aperto come semplice ZIP</translation>
     </message>
     <message>
         <source>with the BackupPassword the UFD records</source>
         <comment>ufd.password_from_ufd</comment>
-        <translation type="unfinished"></translation>
+        <translation>con la BackupPassword registrata dall&apos;UFD</translation>
     </message>
     <message>
         <source>with the password entered</source>
         <comment>vfs.password_typed</comment>
-        <translation type="unfinished"></translation>
+        <translation>con la password inserita</translation>
     </message>
     <message>
         <source>no password recorded or entered</source>
         <comment>vfs.password_none</comment>
-        <translation type="unfinished"></translation>
+        <translation>nessuna password registrata o inserita</translation>
     </message>
     <message>
         <source>Holds an iTunes backup that couldn&apos;t be opened as one; its stored files are shown</source>
         <comment>vfs.itunes_backup_not_opened</comment>
-        <translation type="unfinished"></translation>
+        <translation>Contiene un backup iTunes che non è stato possibile aprire come tale; sono mostrati i file memorizzati</translation>
     </message>
     <message>
         <source>The BackupPassword the UFD records doesn&apos;t open the iTunes backup in its dump</source>
         <comment>ufd.backup_password_rejected</comment>
-        <translation type="unfinished"></translation>
+        <translation>La BackupPassword registrata dall&apos;UFD non apre il backup iTunes nel suo dump</translation>
     </message>
     <message>
         <source>Not well-formed XML</source>
         <comment>ufdx.not_xml</comment>
-        <translation type="unfinished"></translation>
+        <translation>XML non ben formato</translation>
     </message>
     <message>
         <source>The XML&apos;s root is &lt;{root}&gt;, not &lt;EvidenceCollection&gt;</source>
         <comment>ufdx.not_evidence_collection</comment>
-        <translation type="unfinished"></translation>
+        <translation>La radice dell&apos;XML è &lt;{root}&gt;, non &lt;EvidenceCollection&gt;</translation>
     </message>
     <message>
         <source>The UFDX lists no extractions</source>
         <comment>ufdx.no_extractions</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;UFDX non elenca alcuna estrazione</translation>
     </message>
     <message>
         <source>Extraction {path} ({type}), as the UFDX lists it</source>
         <comment>ufdx.extraction</comment>
-        <translation type="unfinished"></translation>
+        <translation>Estrazione {path} ({type}), come elencata dall&apos;UFDX</translation>
     </message>
     <message>
         <source>The UFDX lists extraction {path} ({type}); it isn&apos;t there</source>
         <comment>ufdx.extraction_missing</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;UFDX elenca l&apos;estrazione {path} ({type}); non è presente</translation>
     </message>
     <message>
         <source>The UFDX lists extraction {path} ({type}); it couldn&apos;t be read as a UFD</source>
         <comment>ufdx.extraction_not_opened</comment>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;UFDX elenca l&apos;estrazione {path} ({type}); non è stato possibile leggerla come UFD</translation>
     </message>
     <message>
         <source>Extraction {path} ({type}): {reason}. One password is entered for the whole UFDX; if its extractions need different ones, open each extraction&apos;s UFD on its own</source>
         <comment>ufdx.extraction_password_rejected</comment>
-        <translation type="unfinished"></translation>
+        <translation>Estrazione {path} ({type}): {reason}. Si inserisce un&apos;unica password per l&apos;intero UFDX; se le sue estrazioni ne richiedono di diverse, apri separatamente l&apos;UFD di ciascuna estrazione</translation>
     </message>
     <message>
         <source>not a number</source>
         <comment>ts_decode.not_a_number</comment>
-        <translation type="unfinished"></translation>
+        <translation>non è un numero</translation>
     </message>
     <message>
         <source>out of range for this format</source>
         <comment>ts_decode.out_of_range</comment>
-        <translation type="unfinished"></translation>
+        <translation>fuori intervallo per questo formato</translation>
     </message>
     <message>
         <source>not an integer (this format packs bit fields)</source>
         <comment>ts_decode.not_an_integer</comment>
-        <translation type="unfinished"></translation>
+        <translation>non è un intero (questo formato comprime campi di bit)</translation>
     </message>
     <message>
         <source>neither a BLOB nor hex text</source>
         <comment>ts_decode.not_bytes</comment>
-        <translation type="unfinished"></translation>
+        <translation>né un BLOB né testo esadecimale</translation>
     </message>
     <message>
         <source>{length} bytes, this format has {expected}</source>
         <comment>ts_decode.wrong_length</comment>
-        <translation type="unfinished"></translation>
+        <translation>{length} byte, questo formato ne ha {expected}</translation>
     </message>
     <message>
         <source>not BCD (a nibble above 9)</source>
         <comment>ts_decode.not_bcd</comment>
-        <translation type="unfinished"></translation>
+        <translation>non è BCD (un nibble maggiore di 9)</translation>
     </message>
     <message>
         <source>date/time fields outside their valid ranges</source>
         <comment>ts_decode.invalid_fields</comment>
-        <translation type="unfinished"></translation>
+        <translation>campi data/ora al di fuori dei rispettivi intervalli validi</translation>
     </message>
     <message>
         <source>not a UUID</source>
         <comment>ts_decode.not_a_uuid</comment>
-        <translation type="unfinished"></translation>
+        <translation>non è un UUID</translation>
     </message>
     <message>
         <source>not a version 1 UUID</source>
         <comment>ts_decode.uuid_not_v1</comment>
-        <translation type="unfinished"></translation>
+        <translation>non è un UUID versione 1</translation>
     </message>
     <message>
         <source>the value is a fractional day count, which plain SQLite can&apos;t convert exactly</source>
         <comment>ts_sql.fractional_days</comment>
-        <translation type="unfinished"></translation>
+        <translation>il valore è un numero di giorni frazionario, che SQLite di base non può convertire esattamente</translation>
     </message>
     <message>
         <source>plain SQLite has no way to turn hex bytes into numbers</source>
         <comment>ts_sql.no_hex_to_number</comment>
-        <translation type="unfinished"></translation>
+        <translation>SQLite di base non ha modo di trasformare byte esadecimali in numeri</translation>
     </message>
 </context>
 <context>
     <name>PasteDecodeDialog</name>
     <message>
         <source>Auto</source>
-        <translation type="unfinished"></translation>
+        <translation>Auto</translation>
     </message>
     <message>
         <source>Hex</source>
-        <translation type="unfinished"></translation>
+        <translation>Hex</translation>
     </message>
     <message>
         <source>Base64</source>
-        <translation type="unfinished"></translation>
+        <translation>Base64</translation>
     </message>
     <message>
         <source>UTF-8 text</source>
-        <translation type="unfinished"></translation>
+        <translation>Testo UTF-8</translation>
     </message>
     <message>
         <source>BLOB Inspector</source>
-        <translation type="unfinished"></translation>
+        <translation>BLOB Inspector</translation>
     </message>
     <message>
         <source>Paste data (hex, base64, or plain text):</source>
-        <translation type="unfinished"></translation>
+        <translation>Incolla i dati (hex, base64 o testo semplice):</translation>
     </message>
     <message>
         <source>62706c6973743030…   (hex)
 YnBsaXN0MDA…       (base64)
 &lt;?xml version…     (text)</source>
-        <translation type="unfinished"></translation>
+        <translation>62706c6973743030…   (hex)
+YnBsaXN0MDA…       (base64)
+&lt;?xml version…     (testo)</translation>
     </message>
     <message>
         <source>Input encoding:</source>
-        <translation type="unfinished"></translation>
+        <translation>Codifica dell&apos;input:</translation>
     </message>
     <message>
         <source>Paste data above</source>
-        <translation type="unfinished"></translation>
+        <translation>Incolla i dati qui sopra</translation>
     </message>
     <message>
         <source>pasted input, read as {encoding}</source>
-        <translation type="unfinished"></translation>
+        <translation>input incollato, letto come {encoding}</translation>
     </message>
 </context>
 <context>
     <name>PropertiesPanel</name>
     <message>
         <source>Path:</source>
-        <translation type="unfinished"></translation>
+        <translation>Percorso:</translation>
     </message>
     <message>
         <source>Backup File ID:</source>
-        <translation type="unfinished"></translation>
+        <translation>File ID del backup:</translation>
     </message>
     <message>
         <source>Container Identifier:</source>
-        <translation type="unfinished"></translation>
+        <translation>Identificatore del contenitore:</translation>
     </message>
     <message>
         <source>Open Format Info…</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri Format Info…</translation>
     </message>
     <message>
         <source>Compute Hash…</source>
-        <translation type="unfinished"></translation>
+        <translation>Calcola hash…</translation>
     </message>
     <message>
         <source>Modified</source>
-        <translation type="unfinished"></translation>
+        <translation>Modificato</translation>
     </message>
     <message>
         <source>Accessed</source>
-        <translation type="unfinished"></translation>
+        <translation>Accesso</translation>
     </message>
     <message>
         <source>Changed</source>
-        <translation type="unfinished"></translation>
+        <translation>Cambiato</translation>
     </message>
     <message>
         <source>Birth</source>
-        <translation type="unfinished"></translation>
+        <translation>Creazione</translation>
     </message>
     <message>
         <source>Only the modification time is read from this source. Accessed, Changed, and Birth are not available.</source>
-        <translation type="unfinished"></translation>
+        <translation>Da questa sorgente viene letta solo l&apos;ora di modifica. Accesso, Cambiato e Creazione non sono disponibili.</translation>
     </message>
     <message>
         <source>{key}:</source>
-        <translation type="unfinished"></translation>
+        <translation>{key}:</translation>
     </message>
     <message>
         <source>Analyzer result</source>
-        <translation type="unfinished"></translation>
+        <translation>Risultato dell&apos;analizzatore</translation>
     </message>
     <message>
         <source>{label}:</source>
-        <translation type="unfinished"></translation>
+        <translation>{label}:</translation>
     </message>
     <message>
         <source>Module ID</source>
-        <translation type="unfinished"></translation>
+        <translation>ID modulo</translation>
     </message>
     <message>
         <source>Tool</source>
-        <translation type="unfinished"></translation>
+        <translation>Strumento</translation>
     </message>
     <message>
         <source>Module version</source>
-        <translation type="unfinished"></translation>
+        <translation>Versione del modulo</translation>
     </message>
     <message>
         <source>Parser file</source>
-        <translation type="unfinished"></translation>
+        <translation>File del parser</translation>
     </message>
     <message>
         <source>Source:</source>
-        <translation type="unfinished"></translation>
+        <translation>Sorgente:</translation>
     </message>
     <message>
         <source>Input path</source>
-        <translation type="unfinished"></translation>
+        <translation>Percorso di input</translation>
     </message>
     <message>
         <source>Source files ({source_files_count}):</source>
-        <translation type="unfinished"></translation>
+        <translation>File sorgente ({source_files_count}):</translation>
     </message>
     <message>
         <source>Started at</source>
-        <translation type="unfinished"></translation>
+        <translation>Avviato alle</translation>
     </message>
     <message>
         <source>Duration</source>
-        <translation type="unfinished"></translation>
+        <translation>Durata</translation>
     </message>
     <message>
         <source>Status:</source>
-        <translation type="unfinished"></translation>
+        <translation>Stato:</translation>
     </message>
     <message>
         <source>Warnings</source>
-        <translation type="unfinished"></translation>
+        <translation>Avvisi</translation>
     </message>
     <message>
         <source>{algorithm} (computed):</source>
-        <translation type="unfinished"></translation>
+        <translation>{algorithm} (calcolato):</translation>
     </message>
     <message>
         <source>Different values were computed for this entry: its content as read changed between computations.</source>
-        <translation type="unfinished"></translation>
+        <translation>Per questa voce sono stati calcolati valori diversi: il suo contenuto, così come letto, è cambiato tra un calcolo e l&apos;altro.</translation>
     </message>
     <message>
         <source>Backup</source>
-        <translation type="unfinished"></translation>
+        <translation>Backup</translation>
     </message>
     <message>
         <source>{value} (out of range)</source>
-        <translation type="unfinished"></translation>
+        <translation>{value} (fuori intervallo)</translation>
     </message>
     <message>
         <source>{reading} (as stored, no time zone)</source>
-        <translation type="unfinished"></translation>
+        <translation>{reading} (come memorizzato, nessun fuso orario)</translation>
     </message>
 </context>
 <context>
     <name>ProtobufTreeWidget</name>
     <message>
         <source>Expand All</source>
-        <translation type="unfinished"></translation>
+        <translation>Espandi tutto</translation>
     </message>
     <message>
         <source>Collapse All</source>
-        <translation type="unfinished"></translation>
+        <translation>Comprimi tutto</translation>
     </message>
     <message>
         <source>Export…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta…</translation>
     </message>
     <message>
         <source>Search:</source>
-        <translation type="unfinished"></translation>
+        <translation>Cerca:</translation>
     </message>
     <message>
         <source>Filter fields / values…</source>
-        <translation type="unfinished"></translation>
+        <translation>Filtra campi / valori…</translation>
     </message>
     <message>
         <source>Show Hex</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostra hex</translation>
     </message>
     <message>
         <source>Value:</source>
-        <translation type="unfinished"></translation>
+        <translation>Valore:</translation>
     </message>
     <message>
         <source>Hide Hex</source>
-        <translation type="unfinished"></translation>
+        <translation>Nascondi hex</translation>
     </message>
     <message>
         <source>Field</source>
-        <translation type="unfinished"></translation>
+        <translation>Campo</translation>
     </message>
     <message>
         <source>Value</source>
-        <translation type="unfinished"></translation>
+        <translation>Valore</translation>
     </message>
     <message>
         <source>Wire type</source>
-        <translation type="unfinished"></translation>
+        <translation>Wire type</translation>
     </message>
     <message>
         <source>Export All as Text…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta tutto come testo…</translation>
     </message>
     <message>
         <source>Export All as JSON…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta tutto come JSON…</translation>
     </message>
     <message>
         <source>Export Protobuf</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta Protobuf</translation>
     </message>
     <message>
         <source>Inspect BLOB…</source>
-        <translation type="unfinished"></translation>
+        <translation>Ispeziona BLOB…</translation>
     </message>
     <message>
         <source>Copy key</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia chiave</translation>
     </message>
     <message>
         <source>Copy value</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia valore</translation>
     </message>
     <message>
         <source>Copy key = value</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia chiave = valore</translation>
     </message>
     <message>
         <source>Export Subtree as Text…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta sottoalbero come testo…</translation>
     </message>
     <message>
         <source>Export Subtree as JSON…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta sottoalbero come JSON…</translation>
     </message>
     <message>
         <source>the field&apos;s payload bytes</source>
-        <translation type="unfinished"></translation>
+        <translation>i byte del payload del campo</translation>
     </message>
 </context>
 <context>
     <name>ProtobufViewer</name>
     <message>
         <source>Schema:</source>
-        <translation type="unfinished"></translation>
+        <translation>Schema:</translation>
     </message>
     <message>
         <source>None</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessuno</translation>
     </message>
     <message>
         <source>Load .proto / descriptor…</source>
-        <translation type="unfinished"></translation>
+        <translation>Carica .proto / descrittore…</translation>
     </message>
     <message>
         <source>Clear</source>
-        <translation type="unfinished"></translation>
+        <translation>Cancella</translation>
     </message>
     <message>
         <source>Message:</source>
-        <translation type="unfinished"></translation>
+        <translation>Messaggio:</translation>
     </message>
     <message>
         <source>Decode</source>
-        <translation type="unfinished"></translation>
+        <translation>Decodifica</translation>
     </message>
     <message>
         <source>Show Raw Decode</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostra decodifica grezza</translation>
     </message>
     <message>
         <source>Schema-less decode</source>
-        <translation type="unfinished"></translation>
+        <translation>Decodifica senza schema</translation>
     </message>
     <message>
         <source>Schema cleared</source>
-        <translation type="unfinished"></translation>
+        <translation>Schema rimosso</translation>
     </message>
     <message>
         <source>Load Protobuf schema</source>
-        <translation type="unfinished"></translation>
+        <translation>Carica schema Protobuf</translation>
     </message>
     <message>
         <source>Protobuf schema</source>
-        <translation type="unfinished"></translation>
+        <translation>Schema Protobuf</translation>
     </message>
     <message>
         <source>All files</source>
-        <translation type="unfinished"></translation>
+        <translation>Tutti i file</translation>
     </message>
     <message>
         <source>Loaded {message_names_count} message types</source>
-        <translation type="unfinished"></translation>
+        <translation>Caricati {message_names_count} tipi di messaggio</translation>
     </message>
     <message>
         <source>Load a schema first</source>
-        <translation type="unfinished"></translation>
+        <translation>Carica prima uno schema</translation>
     </message>
     <message>
         <source>Select a message type</source>
-        <translation type="unfinished"></translation>
+        <translation>Seleziona un tipo di messaggio</translation>
     </message>
     <message>
         <source>Decode failed: {exc}</source>
-        <translation type="unfinished"></translation>
+        <translation>Decodifica non riuscita: {exc}</translation>
     </message>
     <message>
         <source>Decoded as {name}</source>
-        <translation type="unfinished"></translation>
+        <translation>Decodificato come {name}</translation>
     </message>
 </context>
 <context>
     <name>RealmViewer</name>
     <message>
         <source>Text runs in the raw bytes of the Realm file. ASCII/UTF-8: printable characters plus tab, LF and CR, and any well-formed multi-byte UTF-8 character. UTF-16LE/BE: only U+0020–U+007E and U+00A0–U+00FF plus tab, LF and CR -- other scripts in UTF-16 are not found. Runs shorter than the minimum length are not listed. Region: the arrays reached from the active and the inactive top reference (Realm Core&apos;s own reference rule), the free lists&apos; blocks, and what neither reaches. With Show Hex on, selecting a row marks the string in the file.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sequenze di testo nei byte grezzi del file Realm. ASCII/UTF-8: caratteri stampabili più tab, LF e CR, e qualsiasi carattere UTF-8 multibyte ben formato. UTF-16LE/BE: solo U+0020–U+007E e U+00A0–U+00FF più tab, LF e CR -- altri sistemi di scrittura in UTF-16 non vengono trovati. Le sequenze più corte della lunghezza minima non sono elencate. Regione: gli array raggiunti dal top reference attivo e da quello inattivo (la regola dei riferimenti propria di Realm Core), i blocchi delle free list e ciò che nessuno dei due raggiunge. Con Mostra hex attivo, selezionare una riga evidenzia la stringa nel file.</translation>
     </message>
     <message>
         <source>This Realm is encrypted: offsets are in the decrypted file, not in the file as stored.</source>
-        <translation type="unfinished"></translation>
+        <translation>Questo Realm è cifrato: gli offset si riferiscono al file decifrato, non al file come memorizzato.</translation>
     </message>
     <message>
         <source>Header</source>
-        <translation type="unfinished"></translation>
+        <translation>Intestazione</translation>
     </message>
     <message>
         <source>Header not detected (possibly encrypted or non-standard).</source>
-        <translation type="unfinished"></translation>
+        <translation>Intestazione non rilevata (forse cifrata o non standard).</translation>
     </message>
     <message>
         <source>Schema</source>
-        <translation type="unfinished"></translation>
+        <translation>Schema</translation>
     </message>
     <message>
         <source>This file is in Realm&apos;s streaming form (e.g. a Group::write() export), but the end-of-file footer is missing or its magic cookie doesn&apos;t match, so the real top reference could not be resolved and no schema could be decoded. See Properties panel → Streaming form.</source>
-        <translation type="unfinished"></translation>
+        <translation>Questo file è nella forma streaming di Realm (ad es. un&apos;esportazione Group::write()), ma il footer di fine file manca o il suo magic cookie non corrisponde, quindi non è stato possibile risolvere il vero top reference né decodificare alcuno schema. Vedi pannello Proprietà → Forma streaming.</translation>
     </message>
     <message>
         <source>Top Refs</source>
-        <translation type="unfinished"></translation>
+        <translation>Top Refs</translation>
     </message>
     <message>
         <source>File Structure</source>
-        <translation type="unfinished"></translation>
+        <translation>Struttura del file</translation>
     </message>
     <message>
         <source>Tables</source>
-        <translation type="unfinished"></translation>
+        <translation>Tabelle</translation>
     </message>
     <message>
         <source>Row/table data not extracted for this file — see Properties panel → Row data for the specific reason. Class names in the Schema tab are still accurate.</source>
-        <translation type="unfinished"></translation>
+        <translation>Dati di righe/tabelle non estratti per questo file — vedi pannello Proprietà → Dati delle righe per il motivo specifico. I nomi delle classi nella scheda Schema restano accurati.</translation>
     </message>
     <message>
         <source>Views</source>
-        <translation type="unfinished"></translation>
+        <translation>Viste</translation>
     </message>
     <message>
         <source>Freed Data ({freed_blocks_count})</source>
-        <translation type="unfinished"></translation>
+        <translation>Dati liberati ({freed_blocks_count})</translation>
     </message>
     <message>
         <source>Strings</source>
-        <translation type="unfinished"></translation>
+        <translation>Stringhe</translation>
     </message>
     <message>
         <source>Hex Preview</source>
-        <translation type="unfinished"></translation>
+        <translation>Anteprima hex</translation>
     </message>
     <message>
         <source>No Link/LinkList columns with a resolvable target table found.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessuna colonna Link/LinkList con una tabella di destinazione risolvibile trovata.</translation>
     </message>
     <message>
         <source>Tables with Link / LinkList columns:</source>
-        <translation type="unfinished"></translation>
+        <translation>Tabelle con colonne Link / LinkList:</translation>
     </message>
     <message>
         <source>Link columns and target columns to include (unchecked = leave raw). A link target expands (▸) to resolve one hop further: a single-target link becomes its own column, a to-many list stays one combined cell.</source>
-        <translation type="unfinished"></translation>
+        <translation>Colonne di link e colonne di destinazione da includere (non selezionate = lasciate grezze). Una destinazione di link si espande (▸) per risolvere un passaggio ulteriore: un link a destinazione singola diventa una colonna a sé, una lista to-many resta un&apos;unica cella combinata.</translation>
     </message>
     <message>
         <source>Select All</source>
-        <translation type="unfinished"></translation>
+        <translation>Seleziona tutto</translation>
     </message>
     <message>
         <source>Deselect All</source>
-        <translation type="unfinished"></translation>
+        <translation>Deseleziona tutto</translation>
     </message>
     <message>
         <source>Open View</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri vista</translation>
     </message>
 </context>
 <context>
     <name>SQLCipherCredentialsDialog</name>
     <message>
         <source>Incorrect Key</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave errata</translation>
     </message>
     <message>
         <source>SQLCipher Credentials</source>
-        <translation type="unfinished"></translation>
+        <translation>Credenziali SQLCipher</translation>
     </message>
     <message>
         <source>Incorrect password/key, or unsupported parameters. Try again:</source>
-        <translation type="unfinished"></translation>
+        <translation>Password/chiave errata o parametri non supportati. Riprova:</translation>
     </message>
     <message>
         <source>Database password</source>
-        <translation type="unfinished"></translation>
+        <translation>Password del database</translation>
     </message>
     <message>
         <source>Password:</source>
-        <translation type="unfinished"></translation>
+        <translation>Password:</translation>
     </message>
     <message>
         <source>Raw key (64 hex chars / 32 bytes, not a passphrase)</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave grezza (64 caratteri hex / 32 byte, non una passphrase)</translation>
     </message>
     <message>
         <source>Use custom cipher parameters (skip auto-detecting the SQLCipher version)</source>
-        <translation type="unfinished"></translation>
+        <translation>Usa parametri di cifratura personalizzati (salta il rilevamento automatico della versione SQLCipher)</translation>
     </message>
     <message>
         <source>Advanced cipher parameters</source>
-        <translation type="unfinished"></translation>
+        <translation>Parametri di cifratura avanzati</translation>
     </message>
     <message>
         <source>Page size:</source>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione pagina:</translation>
     </message>
     <message>
         <source>Signal and its forks (Session, Molly) set this to 1 -- their key
 is already high-entropy (from the platform keystore), so the
 passphrase-stretching KDF is pointless overhead for them.</source>
-        <translation type="unfinished"></translation>
+        <translation>Signal e i suoi fork (Session, Molly) lo impostano a 1 -- la loro chiave
+ha già un&apos;alta entropia (proviene dal keystore della piattaforma), quindi la
+KDF di rafforzamento della passphrase è per loro un sovraccarico inutile.</translation>
     </message>
     <message>
         <source>KDF iterations:</source>
-        <translation type="unfinished"></translation>
+        <translation>Iterazioni KDF:</translation>
     </message>
     <message>
         <source>KDF algorithm:</source>
-        <translation type="unfinished"></translation>
+        <translation>Algoritmo KDF:</translation>
     </message>
     <message>
         <source>HMAC algorithm:</source>
-        <translation type="unfinished"></translation>
+        <translation>Algoritmo HMAC:</translation>
     </message>
     <message>
         <source>Plaintext header size:</source>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione intestazione in chiaro:</translation>
     </message>
     <message>
         <source>Raw key as a hex string</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave grezza come stringa esadecimale</translation>
     </message>
 </context>
 <context>
     <name>SearchPanel</name>
     <message>
         <source>{value} (out of range)</source>
-        <translation type="unfinished"></translation>
+        <translation>{value} (fuori intervallo)</translation>
     </message>
     <message>
         <source>Scope:</source>
-        <translation type="unfinished"></translation>
+        <translation>Ambito:</translation>
     </message>
     <message>
         <source>(none — right-click a folder in the tree)</source>
-        <translation type="unfinished"></translation>
+        <translation>(nessuno — clic destro su una cartella nell&apos;albero)</translation>
     </message>
     <message>
         <source>Name:</source>
-        <translation type="unfinished"></translation>
+        <translation>Nome:</translation>
     </message>
     <message>
         <source>* wildcard or regex</source>
-        <translation type="unfinished"></translation>
+        <translation>* carattere jolly o regex</translation>
     </message>
     <message>
         <source>Ext:</source>
-        <translation type="unfinished"></translation>
+        <translation>Est.:</translation>
     </message>
     <message>
         <source>Type:</source>
-        <translation type="unfinished"></translation>
+        <translation>Tipo:</translation>
     </message>
     <message>
         <source>All</source>
-        <translation type="unfinished"></translation>
+        <translation>Tutti</translation>
     </message>
     <message>
         <source>Image</source>
-        <translation type="unfinished"></translation>
+        <translation>Immagine</translation>
     </message>
     <message>
         <source>Media</source>
-        <translation type="unfinished"></translation>
+        <translation>Media</translation>
     </message>
     <message>
         <source>Text</source>
-        <translation type="unfinished"></translation>
+        <translation>Testo</translation>
     </message>
     <message>
         <source>Recursive</source>
-        <translation type="unfinished"></translation>
+        <translation>Ricorsiva</translation>
     </message>
     <message>
         <source>Refresh</source>
-        <translation type="unfinished"></translation>
+        <translation>Aggiorna</translation>
     </message>
     <message>
         <source>Name</source>
-        <translation type="unfinished"></translation>
+        <translation>Nome</translation>
     </message>
     <message>
         <source>Path</source>
-        <translation type="unfinished"></translation>
+        <translation>Percorso</translation>
     </message>
     <message>
         <source>Extension</source>
-        <translation type="unfinished"></translation>
+        <translation>Estensione</translation>
     </message>
     <message>
         <source>Size</source>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione</translation>
     </message>
     <message>
         <source>Modified</source>
-        <translation type="unfinished"></translation>
+        <translation>Modificato</translation>
     </message>
     <message>
         <source>Reading the file types of {count:,} files…</source>
-        <translation type="unfinished"></translation>
+        <translation>Lettura dei tipi di file di {count:,} file…</translation>
     </message>
     <message>
         <source>{reading} (as stored, no time zone)</source>
-        <translation type="unfinished"></translation>
+        <translation>{reading} (come memorizzato, nessun fuso orario)</translation>
     </message>
     <message>
         <source>{count:,} file found</source>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} file trovato</translation>
     </message>
     <message>
         <source>{count:,} files found</source>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} file trovati</translation>
     </message>
 </context>
 <context>
     <name>TableViewer</name>
     <message>
         <source>Crush&apos;s number for this row in the order it was read (table) or returned (query) -- not stored in the file.</source>
-        <translation type="unfinished"></translation>
+        <translation>Numero assegnato da Crush a questa riga nell&apos;ordine in cui è stata letta (tabella) o restituita (query) -- non memorizzato nel file.</translation>
     </message>
     <message>
         <source>Derived by Crush, not stored in the file: {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>Derivato da Crush, non memorizzato nel file: {reason}</translation>
     </message>
     <message>
         <source>{failed:,} of {total:,} values could not be decoded as {format} and are shown as stored (orange) -- hover a cell for the reason.</source>
-        <translation type="unfinished"></translation>
+        <translation>Non è stato possibile decodificare {failed:,} di {total:,} valori come {format}; sono mostrati come memorizzati (arancione) -- passa il mouse su una cella per il motivo.</translation>
     </message>
     <message>
         <source>Not decoded as {format}: {problem}. Shown as stored.</source>
-        <translation type="unfinished"></translation>
+        <translation>Non decodificato come {format}: {problem}. Mostrato come memorizzato.</translation>
     </message>
     <message>
         <source>({total:,} row)</source>
-        <translation type="unfinished"></translation>
+        <translation>({total:,} riga)</translation>
     </message>
     <message>
         <source>({total:,} rows)</source>
-        <translation type="unfinished"></translation>
+        <translation>({total:,} righe)</translation>
     </message>
     <message>
         <source>Table:</source>
-        <translation type="unfinished"></translation>
+        <translation>Tabella:</translation>
     </message>
     <message>
         <source>Show WAL history</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostra cronologia WAL</translation>
     </message>
     <message>
         <source>Show pre-rollback state</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostra stato pre-rollback</translation>
     </message>
     <message>
         <source>Show diff to prev ref</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostra differenze rispetto al ref precedente</translation>
     </message>
     <message>
         <source>View as:</source>
-        <translation type="unfinished"></translation>
+        <translation>Visualizza come:</translation>
     </message>
     <message>
         <source>Threshold: only runs of at least this many characters are listed. Shorter runs exist in the file but are not shown.</source>
-        <translation type="unfinished"></translation>
+        <translation>Soglia: sono elencate solo le sequenze di almeno questo numero di caratteri. Le sequenze più corte esistono nel file ma non vengono mostrate.</translation>
     </message>
     <message>
         <source>Min. length:</source>
-        <translation type="unfinished"></translation>
+        <translation>Lungh. min.:</translation>
     </message>
     <message>
         <source>Search:</source>
-        <translation type="unfinished"></translation>
+        <translation>Cerca:</translation>
     </message>
     <message>
         <source>Filter rows…</source>
-        <translation type="unfinished"></translation>
+        <translation>Filtra righe…</translation>
     </message>
     <message>
         <source>Show Hex</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostra hex</translation>
     </message>
     <message>
         <source>SQL:</source>
-        <translation type="unfinished"></translation>
+        <translation>SQL:</translation>
     </message>
     <message>
         <source>Run</source>
-        <translation type="unfinished"></translation>
+        <translation>Esegui</translation>
     </message>
     <message>
         <source>Run query (F5 or Command+Enter / Ctrl+Enter)</source>
-        <translation type="unfinished"></translation>
+        <translation>Esegui query (F5 o Command+Invio / Ctrl+Invio)</translation>
     </message>
     <message>
         <source>Auto limit</source>
-        <translation type="unfinished"></translation>
+        <translation>Limite automatico</translation>
     </message>
     <message>
         <source>Cap query results at {_QUERY_ROW_LIMIT:,} rows. Turn off to fetch every row.</source>
-        <translation type="unfinished"></translation>
+        <translation>Limita i risultati della query a {_QUERY_ROW_LIMIT:,} righe. Disattiva per recuperare tutte le righe.</translation>
     </message>
     <message>
         <source>Export CSV…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta CSV…</translation>
     </message>
     <message>
         <source>—  No cell selected</source>
-        <translation type="unfinished"></translation>
+        <translation>—  Nessuna cella selezionata</translation>
     </message>
     <message>
         <source>Select a row to show its payload with every candidate reading.</source>
-        <translation type="unfinished"></translation>
+        <translation>Seleziona una riga per mostrarne il payload con tutte le letture candidate.</translation>
     </message>
     <message>
         <source>List/Set column — {val_count} item(s). Stored as JSON text in SQL exports; query with json_each(...) or use the matching &quot;v_&lt;table&gt;&quot; view for already-resolved link names.</source>
-        <translation type="unfinished"></translation>
+        <translation>Colonna List/Set — {val_count} elementi. Memorizzata come testo JSON nelle esportazioni SQL; interroga con json_each(...) o usa la vista &quot;v_&lt;table&gt;&quot; corrispondente per i nomi dei link già risolti.</translation>
     </message>
     <message>
         <source>Dictionary column — {val_count} entries. Stored as JSON text in SQL exports; query with json_each(..., &apos;value&apos;).</source>
-        <translation type="unfinished"></translation>
+        <translation>Colonna Dictionary — {val_count} voci. Memorizzata come testo JSON nelle esportazioni SQL; interroga con json_each(..., &apos;value&apos;).</translation>
     </message>
     <message>
         <source>(first {total:,} row — use SQL to load more)</source>
-        <translation type="unfinished"></translation>
+        <translation>(prima {total:,} riga — usa SQL per caricarne altre)</translation>
     </message>
     <message>
         <source>(first {total:,} rows — use SQL to load more)</source>
-        <translation type="unfinished"></translation>
+        <translation>(prime {total:,} righe — usa SQL per caricarne altre)</translation>
     </message>
     <message>
         <source>  +{count} from WAL</source>
-        <translation type="unfinished"></translation>
+        <translation>  +{count} dal WAL</translation>
     </message>
     <message>
         <source>  +{count} from prev ref</source>
-        <translation type="unfinished"></translation>
+        <translation>  +{count} dal ref precedente</translation>
     </message>
     <message>
         <source>  +{count} from pre-rollback state</source>
-        <translation type="unfinished"></translation>
+        <translation>  +{count} dallo stato pre-rollback</translation>
     </message>
     <message>
         <source>{count} table</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} tabella</translation>
     </message>
     <message>
         <source>{count} tables</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} tabelle</translation>
     </message>
     <message>
         <source>{count} view</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} vista</translation>
     </message>
     <message>
         <source>{count} views</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} viste</translation>
     </message>
     <message>
         <source>{count} index</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} indice</translation>
     </message>
     <message>
         <source>{count} indexes</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} indici</translation>
     </message>
     <message>
         <source>{count} trigger</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} trigger</translation>
     </message>
     <message>
         <source>{count} triggers</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} trigger</translation>
     </message>
     <message>
         <source>({total} schema object)</source>
-        <translation type="unfinished"></translation>
+        <translation>({total} oggetto dello schema)</translation>
     </message>
     <message>
         <source>({total} schema objects)</source>
-        <translation type="unfinished"></translation>
+        <translation>({total} oggetti dello schema)</translation>
     </message>
     <message>
         <source>{frames} frames, {rows} rows</source>
-        <translation type="unfinished"></translation>
+        <translation>{frames} frame, {rows} righe</translation>
     </message>
     <message>
         <source>frames: {breakdown}</source>
-        <translation type="unfinished"></translation>
+        <translation>frame: {breakdown}</translation>
     </message>
     <message>
         <source>Double-click a row to open the raw page in the hex viewer — click a Content cell to see the full decoded value below</source>
-        <translation type="unfinished"></translation>
+        <translation>Fai doppio clic su una riga per aprire la pagina grezza nel visualizzatore hex — fai clic su una cella Content per vedere qui sotto il valore decodificato completo</translation>
     </message>
     <message>
         <source>{count} total</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} in totale</translation>
     </message>
     <message>
         <source>{count} checksum mismatch</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} checksum non corrispondenti</translation>
     </message>
     <message>
         <source>already merged into the current view above</source>
-        <translation type="unfinished"></translation>
+        <translation>già unito nella vista corrente qui sopra</translation>
     </message>
     <message>
         <source>NOT merged into the current view -- {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>NON unito nella vista corrente -- {reason}</translation>
     </message>
     <message>
         <source>checksum validation failed</source>
-        <translation type="unfinished"></translation>
+        <translation>convalida del checksum non riuscita</translation>
     </message>
     <message>
         <source>Every entry&apos;s own bytes are in this -journal file ({merged_note}). Double-click a row to open its exact bytes in the hex viewer.</source>
-        <translation type="unfinished"></translation>
+        <translation>I byte propri di ogni voce si trovano in questo file -journal ({merged_note}). Fai doppio clic su una riga per aprirne i byte esatti nel visualizzatore hex.</translation>
     </message>
     <message>
         <source>Error scanning freelist pages: {message}</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore nella scansione delle pagine della freelist: {message}</translation>
     </message>
     <message>
         <source>Scanning freelist pages…</source>
-        <translation type="unfinished"></translation>
+        <translation>Scansione delle pagine della freelist…</translation>
     </message>
     <message>
         <source>(all tables)</source>
-        <translation type="unfinished"></translation>
+        <translation>(tutte le tabelle)</translation>
     </message>
     <message>
         <source>✓ = column count and value types both match (higher confidence). Others match column count only — value types don&apos;t rule them out, but don&apos;t confirm them either.</source>
-        <translation type="unfinished"></translation>
+        <translation>✓ = numero di colonne e tipi di valore corrispondono entrambi (affidabilità maggiore). Gli altri corrispondono solo per numero di colonne — i tipi di valore non li escludono, ma nemmeno li confermano.</translation>
     </message>
     <message>
         <source>({total_rows} rows carved matching &apos;{pivot_table}&apos;)</source>
-        <translation type="unfinished"></translation>
+        <translation>({total_rows} righe ottenute da carving corrispondenti a &apos;{pivot_table}&apos;)</translation>
     </message>
     <message>
         <source>Showing carved rows candidate for table &apos;{pivot_table}&apos;, columns mapped to its real names — this is still a candidate match, not a confirmed recovery. ✓ rows also match on value types (higher confidence); &apos;count only&apos; rows match column count alone. Double-click a row to open the raw page in the hex viewer.</source>
-        <translation type="unfinished"></translation>
+        <translation>Vengono mostrate le righe ottenute da carving candidate per la tabella &apos;{pivot_table}&apos;, con le colonne mappate ai nomi reali — è comunque una corrispondenza candidata, non un recupero confermato. Le righe ✓ corrispondono anche per tipi di valore (affidabilità maggiore); le righe &apos;count only&apos; corrispondono solo per numero di colonne. Fai doppio clic su una riga per aprire la pagina grezza nel visualizzatore hex.</translation>
     </message>
     <message>
         <source>({entries_count} freelist pages, {n_pages_with_data} with recoverable data, {total_rows} rows carved)</source>
-        <translation type="unfinished"></translation>
+        <translation>({entries_count} pagine della freelist, {n_pages_with_data} con dati recuperabili, {total_rows} righe ottenute da carving)</translation>
     </message>
     <message>
         <source>{entries_count} freed page(s) found, but none still carry leftover cell data — not a parsing failure. Either a later allocation already overwrote them, or secure_delete was enabled at write time.</source>
-        <translation type="unfinished"></translation>
+        <translation>Trovate {entries_count} pagine liberate, ma nessuna contiene ancora dati residui di celle — non è un errore di parsing. O un&apos;allocazione successiva le ha già sovrascritte, oppure secure_delete era attivo al momento della scrittura.</translation>
     </message>
     <message>
         <source>Candidate tables are a heuristic match — the source table cannot be determined with certainty from a freed page. ✓-marked candidates match on both column count and value types (higher confidence); unmarked candidates match column count only. Values spilling onto overflow pages are reconstructed when those pages are still on the freelist unmodified; otherwise shown as &apos;&lt;OVERFLOW&gt;&apos;. Double-click a row to open the raw page in the hex viewer.</source>
-        <translation type="unfinished"></translation>
+        <translation>Le tabelle candidate sono una corrispondenza euristica — la tabella di origine non può essere determinata con certezza da una pagina liberata. I candidati contrassegnati con ✓ corrispondono sia per numero di colonne sia per tipi di valore (affidabilità maggiore); i candidati non contrassegnati corrispondono solo per numero di colonne. I valori che proseguono su pagine di overflow vengono ricostruiti quando tali pagine sono ancora nella freelist non modificate; altrimenti sono mostrati come &apos;&lt;OVERFLOW&gt;&apos;. Fai doppio clic su una riga per aprire la pagina grezza nel visualizzatore hex.</translation>
     </message>
     <message>
         <source>Error scanning freeblocks: {message}</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore nella scansione dei freeblock: {message}</translation>
     </message>
     <message>
         <source>Scanning for freeblocks…</source>
-        <translation type="unfinished"></translation>
+        <translation>Ricerca dei freeblock…</translation>
     </message>
     <message>
         <source>({freeblocks_count} freeblocks)</source>
-        <translation type="unfinished"></translation>
+        <translation>({freeblocks_count} freeblock)</translation>
     </message>
     <message>
         <source>Raw leftover bytes from deleted cells still linked in each page&apos;s freeblock list — not decoded into columns, since the freeblock&apos;s own header overwrites the start of the original cell. Double-click a row to open the raw page in the hex viewer.</source>
-        <translation type="unfinished"></translation>
+        <translation>Byte residui grezzi di celle eliminate ancora collegati nella lista dei freeblock di ogni pagina — non decodificati in colonne, perché l&apos;intestazione del freeblock sovrascrive l&apos;inizio della cella originale. Fai doppio clic su una riga per aprire la pagina grezza nel visualizzatore hex.</translation>
     </message>
     <message>
         <source>Error scanning unallocated space: {message}</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore nella scansione dello spazio non allocato: {message}</translation>
     </message>
     <message>
         <source>Scanning unallocated space…</source>
-        <translation type="unfinished"></translation>
+        <translation>Scansione dello spazio non allocato…</translation>
     </message>
     <message>
         <source>({entries_count} pages with non-empty unallocated space)</source>
-        <translation type="unfinished"></translation>
+        <translation>({entries_count} pagine con spazio non allocato non vuoto)</translation>
     </message>
     <message>
         <source>Raw bytes only, not verified as recoverable row content — SQLite doesn&apos;t guarantee anything meaningful survives here, unlike Freeblocks. Often noise (stale pointer values) or empty. Double-click a row to open the raw page in the hex viewer.</source>
-        <translation type="unfinished"></translation>
+        <translation>Solo byte grezzi, non verificati come contenuto di righe recuperabile — SQLite non garantisce che qui sopravviva qualcosa di significativo, a differenza dei freeblock. Spesso rumore (valori di puntatori obsoleti) o vuoto. Fai doppio clic su una riga per aprire la pagina grezza nel visualizzatore hex.</translation>
     </message>
     <message>
         <source>Scanning for strings…</source>
-        <translation type="unfinished"></translation>
+        <translation>Ricerca delle stringhe…</translation>
     </message>
     <message>
         <source>Error scanning for strings: {message}</source>
-        <translation type="unfinished"></translation>
+        <translation>Errore nella ricerca delle stringhe: {message}</translation>
     </message>
     <message>
         <source>({count:,} strings)</source>
-        <translation type="unfinished"></translation>
+        <translation>({count:,} stringhe)</translation>
     </message>
     <message>
         <source>Text runs in the raw bytes of the db file, -wal and -journal file. ASCII/UTF-8: printable characters plus tab, LF and CR, and any well-formed multi-byte UTF-8 character. UTF-16LE/BE: only U+0020–U+007E and U+00A0–U+00FF plus tab, LF and CR -- other scripts in UTF-16 are not found. Runs shorter than the minimum length are not listed. &quot;type byte only&quot;: no walk from the schema reaches this page copy; its kind comes from its own b-tree type byte. With Show Hex on, selecting a row marks the string in its file.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sequenze di testo nei byte grezzi del file db, del file -wal e del file -journal. ASCII/UTF-8: caratteri stampabili più tab, LF e CR, e qualsiasi carattere UTF-8 multibyte ben formato. UTF-16LE/BE: solo U+0020–U+007E e U+00A0–U+00FF più tab, LF e CR -- altri sistemi di scrittura in UTF-16 non vengono trovati. Le sequenze più corte della lunghezza minima non sono elencate. &quot;type byte only&quot;: nessun percorso a partire dallo schema raggiunge questa copia della pagina; il suo tipo deriva dal suo byte di tipo b-tree. Con Mostra hex attivo, selezionare una riga evidenzia la stringa nel suo file.</translation>
     </message>
     <message>
         <source>({page_count:,} pages)</source>
-        <translation type="unfinished"></translation>
+        <translation>({page_count:,} pagine)</translation>
     </message>
     <message>
         <source>Select a structure item to highlight its bytes; click the hex pane to select the deepest matching header, page, cell, freeblock, or unallocated entry. Pages load their cell/column detail on first expand. To find specific content, query the table itself (SQL) and use Locate in Hex, or search in the hex pane.</source>
-        <translation type="unfinished"></translation>
+        <translation>Seleziona un elemento della struttura per evidenziarne i byte; fai clic sul riquadro hex per selezionare l&apos;intestazione, la pagina, la cella, il freeblock o la voce non allocata più interna corrispondente. Le pagine caricano il dettaglio di celle/colonne alla prima espansione. Per trovare un contenuto specifico, interroga la tabella stessa (SQL) e usa Individua in hex, oppure cerca nel riquadro hex.</translation>
     </message>
     <message>
         <source>Preparing the search…</source>
-        <translation type="unfinished"></translation>
+        <translation>Preparazione della ricerca…</translation>
     </message>
     <message>
         <source>({visible:,} of {total:,} rows)</source>
-        <translation type="unfinished"></translation>
+        <translation>({visible:,} di {total:,} righe)</translation>
     </message>
     <message>
         <source>{entity} · table {table} · Z_ENT {ent} {rows}</source>
-        <translation type="unfinished"></translation>
+        <translation>{entity} · tabella {table} · Z_ENT {ent} {rows}</translation>
     </message>
     <message>
         <source>Current rows only. Deleted data may be in other views.</source>
-        <translation type="unfinished"></translation>
+        <translation>Solo righe correnti. I dati eliminati possono trovarsi in altre viste.</translation>
     </message>
     <message>
         <source>Counting Core Data rows…</source>
-        <translation type="unfinished"></translation>
+        <translation>Conteggio delle righe Core Data…</translation>
     </message>
     <message>
         <source>Reading Core Data records…</source>
-        <translation type="unfinished"></translation>
+        <translation>Lettura dei record Core Data…</translation>
     </message>
     <message>
         <source>Reading the records of {entity} failed: {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>Lettura dei record di {entity} non riuscita: {error}</translation>
     </message>
     <message>
         <source>Search cleared to show {entity} Z_PK {pk}.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ricerca cancellata per mostrare {entity} Z_PK {pk}.</translation>
     </message>
     <message>
         <source>{entity} Z_PK {pk}: no such row in the current database state</source>
-        <translation type="unfinished"></translation>
+        <translation>{entity} Z_PK {pk}: nessuna riga corrispondente nello stato corrente del database</translation>
     </message>
     <message>
         <source>the cell&apos;s bytes</source>
-        <translation type="unfinished"></translation>
+        <translation>i byte della cella</translation>
     </message>
     <message>
         <source>Some links in these views are heuristic, not stored in the file. Rows marked &quot;heuristic&quot; show where; check the raw values for important findings.</source>
-        <translation type="unfinished"></translation>
+        <translation>Alcuni collegamenti in queste viste sono euristici, non memorizzati nel file. Le righe contrassegnate &quot;heuristic&quot; indicano dove; verifica i valori grezzi per le risultanze importanti.</translation>
     </message>
     <message>
         <source>Reading Core Data history…</source>
-        <translation type="unfinished"></translation>
+        <translation>Lettura della cronologia Core Data…</translation>
     </message>
     <message>
         <source>Reading the Core Data history failed: {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>Lettura della cronologia Core Data non riuscita: {error}</translation>
     </message>
     <message>
         <source>What the ZCOLUMNS bits stand for is unknown.</source>
-        <translation type="unfinished"></translation>
+        <translation>Il significato dei bit di ZCOLUMNS è sconosciuto.</translation>
     </message>
     <message>
         <source>Reading Core Data keys…</source>
-        <translation type="unfinished"></translation>
+        <translation>Lettura delle chiavi Core Data…</translation>
     </message>
     <message>
         <source>Reading the Core Data keys failed: {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>Lettura delle chiavi Core Data non riuscita: {error}</translation>
     </message>
     <message>
         <source>These numbers don&apos;t show why keys are missing.</source>
-        <translation type="unfinished"></translation>
+        <translation>Questi numeri non mostrano perché mancano delle chiavi.</translation>
     </message>
     <message>
         <source>Scanning every table for externally stored values…</source>
-        <translation type="unfinished"></translation>
+        <translation>Scansione di tutte le tabelle alla ricerca di valori memorizzati esternamente…</translation>
     </message>
     <message>
         <source>Scanning for externally stored values failed: {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>Ricerca dei valori memorizzati esternamente non riuscita: {error}</translation>
     </message>
     <message>
         <source>Reading external file…</source>
-        <translation type="unfinished"></translation>
+        <translation>Lettura del file esterno…</translation>
     </message>
     <message>
         <source>Open external file (heuristic: byte pattern)</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri file esterno (euristica: schema di byte)</translation>
     </message>
     <message>
         <source>Open without the 0x01 prefix (heuristic: byte pattern)</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri senza il prefisso 0x01 (euristica: schema di byte)</translation>
     </message>
     <message>
         <source>Open without the 0x01 prefix (heuristic: byte pattern; {note})</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri senza il prefisso 0x01 (euristica: schema di byte; {note})</translation>
     </message>
     <message>
         <source>Core Data entity: {name}</source>
-        <translation type="unfinished"></translation>
+        <translation>Entità Core Data: {name}</translation>
     </message>
     <message>
         <source>({_PRAGMA_CATALOG_count} settings)</source>
-        <translation type="unfinished"></translation>
+        <translation>({_PRAGMA_CATALOG_count} impostazioni)</translation>
     </message>
     <message>
         <source>Database file missing</source>
-        <translation type="unfinished"></translation>
+        <translation>File del database mancante</translation>
     </message>
     <message>
         <source>Enter a SELECT or PRAGMA query</source>
-        <translation type="unfinished"></translation>
+        <translation>Inserisci una query SELECT o PRAGMA</translation>
     </message>
     <message>
         <source>Only SELECT and PRAGMA queries are allowed</source>
-        <translation type="unfinished"></translation>
+        <translation>Sono consentite solo query SELECT e PRAGMA</translation>
     </message>
     <message>
         <source>{exc} (failed after {elapsed:.2f} s)</source>
-        <translation type="unfinished"></translation>
+        <translation>{exc} (non riuscita dopo {elapsed:.2f} s)</translation>
     </message>
     <message>
         <source>First {count:,} row returned in {elapsed:.2f} s</source>
-        <translation type="unfinished"></translation>
+        <translation>Prima {count:,} riga restituita in {elapsed:.2f} s</translation>
     </message>
     <message>
         <source>First {count:,} rows returned in {elapsed:.2f} s</source>
-        <translation type="unfinished"></translation>
+        <translation>Prime {count:,} righe restituite in {elapsed:.2f} s</translation>
     </message>
     <message>
         <source>{count:,} row returned in {elapsed:.2f} s</source>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} riga restituita in {elapsed:.2f} s</translation>
     </message>
     <message>
         <source>{count:,} rows returned in {elapsed:.2f} s</source>
-        <translation type="unfinished"></translation>
+        <translation>{count:,} righe restituite in {elapsed:.2f} s</translation>
     </message>
     <message>
         <source>Index wait: {wait:.2f} s
@@ -14827,795 +14910,801 @@ Rows: {prepare:.2f} s
 Model: {model:.2f} s
 Column sizing: {resize:.2f} s
 Total: {total:.2f} s</source>
-        <translation type="unfinished"></translation>
+        <translation>Attesa indice: {wait:.2f} s
+Esecuzione: {execute:.2f} s
+Recupero: {fetch:.2f} s reali / {fetch_cpu:.2f} s CPU
+Righe: {prepare:.2f} s
+Modello: {model:.2f} s
+Dimensionamento colonne: {resize:.2f} s
+Totale: {total:.2f} s</translation>
     </message>
     <message>
         <source>Auto limit capped the result at {limit:,} rows. Add filters or turn off Auto limit to fetch more.</source>
-        <translation type="unfinished"></translation>
+        <translation>Il limite automatico ha troncato il risultato a {limit:,} righe. Aggiungi filtri o disattiva Limite automatico per recuperarne altre.</translation>
     </message>
     <message>
         <source>(first {total:,} row)</source>
-        <translation type="unfinished"></translation>
+        <translation>(prima {total:,} riga)</translation>
     </message>
     <message>
         <source>(first {total:,} rows)</source>
-        <translation type="unfinished"></translation>
+        <translation>(prime {total:,} righe)</translation>
     </message>
     <message>
         <source>Export CSV</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta CSV</translation>
     </message>
     <message>
         <source>Exported: {path}</source>
-        <translation type="unfinished"></translation>
+        <translation>Esportato: {path}</translation>
     </message>
     <message>
         <source>Copy cell</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia cella</translation>
     </message>
     <message>
         <source>Copy row (TSV)</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia riga (TSV)</translation>
     </message>
     <message>
         <source>Copy selection (TSV)</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia selezione (TSV)</translation>
     </message>
     <message>
         <source>Inspect Cell…</source>
-        <translation type="unfinished"></translation>
+        <translation>Ispeziona cella…</translation>
     </message>
     <message>
         <source>Open in Hex</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri in hex</translation>
     </message>
     <message>
         <source>Export…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta…</translation>
     </message>
     <message>
         <source>Open as new tab</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri come nuova scheda</translation>
     </message>
     <message>
         <source>Auto-detect</source>
-        <translation type="unfinished"></translation>
+        <translation>Rilevamento automatico</translation>
     </message>
     <message>
         <source>Hex</source>
-        <translation type="unfinished"></translation>
+        <translation>Hex</translation>
     </message>
     <message>
         <source>Text</source>
-        <translation type="unfinished"></translation>
+        <translation>Testo</translation>
     </message>
     <message>
         <source>Protobuf</source>
-        <translation type="unfinished"></translation>
+        <translation>Protobuf</translation>
     </message>
     <message>
         <source>FlatBuffers</source>
-        <translation type="unfinished"></translation>
+        <translation>FlatBuffers</translation>
     </message>
     <message>
         <source>Decode column as timestamp</source>
-        <translation type="unfinished"></translation>
+        <translation>Decodifica colonna come timestamp</translation>
     </message>
     <message>
         <source>Copy as SQL expression</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia come espressione SQL</translation>
     </message>
     <message>
         <source>Decode the column as a timestamp first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Decodifica prima la colonna come timestamp.</translation>
     </message>
     <message>
         <source>No plain-SQLite expression for {format}: {reason}.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessuna espressione SQLite di base per {format}: {reason}.</translation>
     </message>
     <message>
         <source>Copies the plain-SQLite conversion of this column ({format}) for your own SELECT, here or in any other SQLite tool. It gives date and time without a time zone and has no checks: it is exact for INTEGER values (not negative, for formats with sub-second units). When copying, Crush says how many values of the column it doesn&apos;t convert exactly.</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia la conversione SQLite di base di questa colonna ({format}) da usare nella tua SELECT, qui o in qualsiasi altro strumento SQLite. Fornisce data e ora senza fuso orario e non ha controlli: è esatta per i valori INTEGER (non negativi, per i formati con unità inferiori al secondo). Durante la copia, Crush indica quanti valori della colonna non converte esattamente.</translation>
     </message>
     <message>
         <source>Clear timestamp format</source>
-        <translation type="unfinished"></translation>
+        <translation>Cancella formato timestamp</translation>
     </message>
     <message>
         <source>SQL expression copied</source>
-        <translation type="unfinished"></translation>
+        <translation>Espressione SQL copiata</translation>
     </message>
     <message>
         <source>{uncovered:,} of {total:,} values in this column are not converted exactly by the copied expression: REAL values, negative values of a format with sub-second units, text other than plain digits, values out of range or with invalid date fields, and for BCD anything but a 7-byte BLOB. For them it gives a wrong date or NULL.</source>
-        <translation type="unfinished"></translation>
+        <translation>{uncovered:,} di {total:,} valori di questa colonna non vengono convertiti esattamente dall&apos;espressione copiata: valori REAL, valori negativi di un formato con unità inferiori al secondo, testo diverso da semplici cifre, valori fuori intervallo o con campi data non validi e, per BCD, tutto ciò che non è un BLOB di 7 byte. Per questi fornisce una data errata o NULL.</translation>
     </message>
     <message>
         <source>BLOB Hex ({blob_count:,} B)</source>
-        <translation type="unfinished"></translation>
+        <translation>BLOB hex ({blob_count:,} B)</translation>
     </message>
     <message>
         <source>Export BLOB</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta BLOB</translation>
     </message>
     <message>
         <source>All files</source>
-        <translation type="unfinished"></translation>
+        <translation>Tutti i file</translation>
     </message>
     <message>
         <source>BLOB exported: {path}</source>
-        <translation type="unfinished"></translation>
+        <translation>BLOB esportato: {path}</translation>
     </message>
     <message>
         <source>the cell&apos;s text, UTF-8 encoded (the cell holds no bytes)</source>
-        <translation type="unfinished"></translation>
+        <translation>il testo della cella, codificato in UTF-8 (la cella non contiene byte)</translation>
     </message>
     <message>
         <source>Row {row_num}  ·  {col_name}</source>
-        <translation type="unfinished"></translation>
+        <translation>Riga {row_num}  ·  {col_name}</translation>
     </message>
     <message>
         <source>Payload of row {row}: {size:,} B at file offset {offset:,}, every candidate reading of each field (offsets below are in the payload)</source>
-        <translation type="unfinished"></translation>
+        <translation>Payload della riga {row}: {size:,} B all&apos;offset del file {offset:,}, tutte le letture candidate di ogni campo (gli offset qui sotto sono nel payload)</translation>
     </message>
     <message>
         <source>Payload of row {row}</source>
-        <translation type="unfinished"></translation>
+        <translation>Payload della riga {row}</translation>
     </message>
     <message>
         <source>Hide Hex</source>
-        <translation type="unfinished"></translation>
+        <translation>Nascondi hex</translation>
     </message>
     <message>
         <source>{file_label}  —  {note}</source>
-        <translation type="unfinished"></translation>
+        <translation>{file_label}  —  {note}</translation>
     </message>
     <message>
         <source>{source_name}  ·  {suffix}</source>
-        <translation type="unfinished"></translation>
+        <translation>{source_name}  ·  {suffix}</translation>
     </message>
 </context>
 <context>
     <name>TextView</name>
     <message>
         <source>Line</source>
-        <translation type="unfinished"></translation>
+        <translation>Riga</translation>
     </message>
     <message>
         <source>Col</source>
-        <translation type="unfinished"></translation>
+        <translation>Col</translation>
     </message>
     <message>
         <source>Preview</source>
-        <translation type="unfinished"></translation>
+        <translation>Anteprima</translation>
     </message>
     <message>
         <source>Highlight:</source>
-        <translation type="unfinished"></translation>
+        <translation>Evidenziazione:</translation>
     </message>
     <message>
         <source>Auto</source>
-        <translation type="unfinished"></translation>
+        <translation>Auto</translation>
     </message>
     <message>
         <source>None</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessuna</translation>
     </message>
     <message>
         <source>Encoding:</source>
-        <translation type="unfinished"></translation>
+        <translation>Codifica:</translation>
     </message>
     <message>
         <source>Search:</source>
-        <translation type="unfinished"></translation>
+        <translation>Cerca:</translation>
     </message>
     <message>
         <source>Text, * wildcard, or regex</source>
-        <translation type="unfinished"></translation>
+        <translation>Testo, carattere jolly * o regex</translation>
     </message>
     <message>
         <source>Regex</source>
-        <translation type="unfinished"></translation>
+        <translation>Regex</translation>
     </message>
     <message>
         <source>Case</source>
-        <translation type="unfinished"></translation>
+        <translation>Maiusc/minusc</translation>
     </message>
     <message>
         <source>Up</source>
-        <translation type="unfinished"></translation>
+        <translation>Su</translation>
     </message>
     <message>
         <source>Down</source>
-        <translation type="unfinished"></translation>
+        <translation>Giù</translation>
     </message>
     <message>
         <source>Show all</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostra tutto</translation>
     </message>
     <message>
         <source>Invalid regex</source>
-        <translation type="unfinished"></translation>
+        <translation>Regex non valida</translation>
     </message>
 </context>
 <context>
     <name>TimestampFormat</name>
     <message>
         <source>Unix</source>
-        <translation type="unfinished"></translation>
+        <translation>Unix</translation>
     </message>
     <message>
         <source>Apple</source>
-        <translation type="unfinished"></translation>
+        <translation>Apple</translation>
     </message>
     <message>
         <source>Windows</source>
-        <translation type="unfinished"></translation>
+        <translation>Windows</translation>
     </message>
     <message>
         <source>Other</source>
-        <translation type="unfinished"></translation>
+        <translation>Altro</translation>
     </message>
     <message>
         <source>Unix — seconds since 1970-01-01</source>
-        <translation type="unfinished"></translation>
+        <translation>Unix — secondi dal 1970-01-01</translation>
     </message>
     <message>
         <source>Unix — milliseconds since 1970-01-01</source>
-        <translation type="unfinished"></translation>
+        <translation>Unix — millisecondi dal 1970-01-01</translation>
     </message>
     <message>
         <source>Unix — microseconds since 1970-01-01</source>
-        <translation type="unfinished"></translation>
+        <translation>Unix — microsecondi dal 1970-01-01</translation>
     </message>
     <message>
         <source>Cocoa / Mac Absolute Time — seconds since 2001-01-01</source>
-        <translation type="unfinished"></translation>
+        <translation>Cocoa / Mac Absolute Time — secondi dal 2001-01-01</translation>
     </message>
     <message>
         <source>Cocoa / Mac Absolute Time — nanoseconds since 2001-01-01</source>
-        <translation type="unfinished"></translation>
+        <translation>Cocoa / Mac Absolute Time — nanosecondi dal 2001-01-01</translation>
     </message>
     <message>
         <source>HFS+ — seconds since 1904-01-01</source>
-        <translation type="unfinished"></translation>
+        <translation>HFS+ — secondi dal 1904-01-01</translation>
     </message>
     <message>
         <source>Windows FILETIME — 100 ns since 1601-01-01</source>
-        <translation type="unfinished"></translation>
+        <translation>Windows FILETIME — intervalli di 100 ns dal 1601-01-01</translation>
     </message>
     <message>
         <source>Windows SYSTEMTIME — 16 bytes, 8 little-endian WORDs</source>
-        <translation type="unfinished"></translation>
+        <translation>Windows SYSTEMTIME — 16 byte, 8 WORD little-endian</translation>
     </message>
     <message>
         <source>.NET Ticks — 100 ns since 0001-01-01</source>
-        <translation type="unfinished"></translation>
+        <translation>.NET Ticks — intervalli di 100 ns dal 0001-01-01</translation>
     </message>
     <message>
         <source>OLE Automation Date — days since 1899-12-30</source>
-        <translation type="unfinished"></translation>
+        <translation>OLE Automation Date — giorni dal 1899-12-30</translation>
     </message>
     <message>
         <source>FAT / exFAT (MS-DOS) — 32-bit packed date (high) and time (low)</source>
-        <translation type="unfinished"></translation>
+        <translation>FAT / exFAT (MS-DOS) — data (alta) e ora (bassa) compresse a 32 bit</translation>
     </message>
     <message>
         <source>Chrome / WebKit — µs since 1601-01-01</source>
-        <translation type="unfinished"></translation>
+        <translation>Chrome / WebKit — µs dal 1601-01-01</translation>
     </message>
     <message>
         <source>Twitter / X Snowflake ID — ms since 2010-11-04 01:42:54.657</source>
-        <translation type="unfinished"></translation>
+        <translation>Twitter / X Snowflake ID — ms dal 2010-11-04 01:42:54.657</translation>
     </message>
     <message>
         <source>UUID v1 — 100 ns since 1582-10-15</source>
-        <translation type="unfinished"></translation>
+        <translation>UUID v1 — intervalli di 100 ns dal 1582-10-15</translation>
     </message>
     <message>
         <source>BCD — 7 bytes YYYY MM DD HH mm SS</source>
-        <translation type="unfinished"></translation>
+        <translation>BCD — 7 byte YYYY MM DD HH mm SS</translation>
     </message>
 </context>
 <context>
     <name>TreeTextViewer</name>
     <message>
         <source>Core Data Model</source>
-        <translation type="unfinished"></translation>
+        <translation>Modello Core Data</translation>
     </message>
     <message>
         <source>Decoded</source>
-        <translation type="unfinished"></translation>
+        <translation>Decodificato</translation>
     </message>
     <message>
         <source>Stored archive</source>
-        <translation type="unfinished"></translation>
+        <translation>Archivio memorizzato</translation>
     </message>
     <message>
         <source>Text</source>
-        <translation type="unfinished"></translation>
+        <translation>Testo</translation>
     </message>
 </context>
 <context>
     <name>TreeViewer</name>
     <message>
         <source>decoded ({kind})</source>
-        <translation type="unfinished"></translation>
+        <translation>decodificato ({kind})</translation>
     </message>
     <message>
         <source>Expand All</source>
-        <translation type="unfinished"></translation>
+        <translation>Espandi tutto</translation>
     </message>
     <message>
         <source>Collapse All</source>
-        <translation type="unfinished"></translation>
+        <translation>Comprimi tutto</translation>
     </message>
     <message>
         <source>Search:</source>
-        <translation type="unfinished"></translation>
+        <translation>Cerca:</translation>
     </message>
     <message>
         <source>Filter keys / values…</source>
-        <translation type="unfinished"></translation>
+        <translation>Filtra chiavi / valori…</translation>
     </message>
     <message>
         <source>Show Hex</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostra hex</translation>
     </message>
     <message>
         <source>Hide Hex</source>
-        <translation type="unfinished"></translation>
+        <translation>Nascondi hex</translation>
     </message>
     <message>
         <source>Key / Index</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave / Indice</translation>
     </message>
     <message>
         <source>Value</source>
-        <translation type="unfinished"></translation>
+        <translation>Valore</translation>
     </message>
     <message>
         <source>Type</source>
-        <translation type="unfinished"></translation>
+        <translation>Tipo</translation>
     </message>
     <message>
         <source>Value:</source>
-        <translation type="unfinished"></translation>
+        <translation>Valore:</translation>
     </message>
     <message>
         <source>the value&apos;s bytes</source>
-        <translation type="unfinished"></translation>
+        <translation>i byte del valore</translation>
     </message>
     <message>
         <source>the value&apos;s text, UTF-8 encoded</source>
-        <translation type="unfinished"></translation>
+        <translation>il testo del valore, codificato in UTF-8</translation>
     </message>
     <message>
         <source>the value written out by Crush as an XML plist (or as text) -- not bytes stored in the file</source>
-        <translation type="unfinished"></translation>
+        <translation>il valore scritto da Crush come plist XML (o come testo) -- non byte memorizzati nel file</translation>
     </message>
     <message>
         <source>Inspect BLOB…</source>
-        <translation type="unfinished"></translation>
+        <translation>Ispeziona BLOB…</translation>
     </message>
     <message>
         <source>Copy key</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia chiave</translation>
     </message>
     <message>
         <source>Copy value</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia valore</translation>
     </message>
     <message>
         <source>Copy key = value</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia chiave = valore</translation>
     </message>
 </context>
 <context>
     <name>UnlockVolumeDialog</name>
     <message>
         <source>Unlock Volume</source>
-        <translation type="unfinished"></translation>
+        <translation>Sblocca volume</translation>
     </message>
     <message>
         <source>Enter a password or recovery password, or choose a startup key file (.BEK). It is tried on every locked volume of this image, together with what was given before; it is not stored.</source>
-        <translation type="unfinished"></translation>
+        <translation>Inserisci una password o una password di ripristino, oppure scegli un file di chiave di avvio (.BEK). Viene provata su ogni volume bloccato di questa immagine, insieme a quanto fornito in precedenza; non viene memorizzata.</translation>
     </message>
     <message>
         <source>Enter a password, passphrase or recovery key. It is tried on every locked volume of this image, together with what was given before; it is not stored.</source>
-        <translation type="unfinished"></translation>
+        <translation>Inserisci una password, una passphrase o una chiave di ripristino. Viene provata su ogni volume bloccato di questa immagine, insieme a quanto fornito in precedenza; non viene memorizzata.</translation>
     </message>
     <message>
         <source>Password:</source>
-        <translation type="unfinished"></translation>
+        <translation>Password:</translation>
     </message>
     <message>
         <source>Startup key file (.BEK)</source>
-        <translation type="unfinished"></translation>
+        <translation>File di chiave di avvio (.BEK)</translation>
     </message>
     <message>
         <source>Browse…</source>
-        <translation type="unfinished"></translation>
+        <translation>Sfoglia…</translation>
     </message>
     <message>
         <source>Startup key:</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiave di avvio:</translation>
     </message>
     <message>
         <source>All files</source>
-        <translation type="unfinished"></translation>
+        <translation>Tutti i file</translation>
     </message>
     <message>
         <source>The startup key file cannot be read: {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere il file di chiave di avvio: {reason}</translation>
     </message>
 </context>
 <context>
     <name>ValueInspector</name>
     <message>
         <source>Integer</source>
-        <translation type="unfinished"></translation>
+        <translation>Intero</translation>
     </message>
     <message>
         <source>Decimal</source>
-        <translation type="unfinished"></translation>
+        <translation>Decimale</translation>
     </message>
     <message>
         <source>Hex</source>
-        <translation type="unfinished"></translation>
+        <translation>Hex</translation>
     </message>
     <message>
         <source>Signed 32-bit</source>
-        <translation type="unfinished"></translation>
+        <translation>Con segno 32 bit</translation>
     </message>
     <message>
         <source>Unsigned 32-bit</source>
-        <translation type="unfinished"></translation>
+        <translation>Senza segno 32 bit</translation>
     </message>
     <message>
         <source>Signed 64-bit</source>
-        <translation type="unfinished"></translation>
+        <translation>Con segno 64 bit</translation>
     </message>
     <message>
         <source>Unsigned 64-bit</source>
-        <translation type="unfinished"></translation>
+        <translation>Senza segno 64 bit</translation>
     </message>
     <message>
         <source>Decimal (LE)</source>
-        <translation type="unfinished"></translation>
+        <translation>Decimale (LE)</translation>
     </message>
     <message>
         <source>Hex (LE)</source>
-        <translation type="unfinished"></translation>
+        <translation>Hex (LE)</translation>
     </message>
     <message>
         <source>Signed 32-bit (LE)</source>
-        <translation type="unfinished"></translation>
+        <translation>Con segno 32 bit (LE)</translation>
     </message>
     <message>
         <source>Unsigned 32-bit (LE)</source>
-        <translation type="unfinished"></translation>
+        <translation>Senza segno 32 bit (LE)</translation>
     </message>
     <message>
         <source>Signed 64-bit (LE)</source>
-        <translation type="unfinished"></translation>
+        <translation>Con segno 64 bit (LE)</translation>
     </message>
     <message>
         <source>Unsigned 64-bit (LE)</source>
-        <translation type="unfinished"></translation>
+        <translation>Senza segno 64 bit (LE)</translation>
     </message>
     <message>
         <source>Data Size</source>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione dati</translation>
     </message>
     <message>
         <source>Decimal (KB/MB/GB…)</source>
-        <translation type="unfinished"></translation>
+        <translation>Decimale (KB/MB/GB…)</translation>
     </message>
     <message>
         <source>Binary (KiB/MiB/GiB…)</source>
-        <translation type="unfinished"></translation>
+        <translation>Binaria (KiB/MiB/GiB…)</translation>
     </message>
     <message>
         <source>Float</source>
-        <translation type="unfinished"></translation>
+        <translation>Float</translation>
     </message>
     <message>
         <source>Double (64-bit)</source>
-        <translation type="unfinished"></translation>
+        <translation>Double (64 bit)</translation>
     </message>
     <message>
         <source>Float32 · 4 bytes BE</source>
-        <translation type="unfinished"></translation>
+        <translation>Float32 · 4 byte BE</translation>
     </message>
     <message>
         <source>Float32 · 4 bytes LE</source>
-        <translation type="unfinished"></translation>
+        <translation>Float32 · 4 byte LE</translation>
     </message>
     <message>
         <source>Double · 8 bytes BE</source>
-        <translation type="unfinished"></translation>
+        <translation>Double · 8 byte BE</translation>
     </message>
     <message>
         <source>Double · 8 bytes LE</source>
-        <translation type="unfinished"></translation>
+        <translation>Double · 8 byte LE</translation>
     </message>
     <message>
         <source>Timestamp</source>
-        <translation type="unfinished"></translation>
+        <translation>Timestamp</translation>
     </message>
     <message>
         <source>Unix (s)</source>
-        <translation type="unfinished"></translation>
+        <translation>Unix (s)</translation>
     </message>
     <message>
         <source>Unix (ms)</source>
-        <translation type="unfinished"></translation>
+        <translation>Unix (ms)</translation>
     </message>
     <message>
         <source>Unix (µs)</source>
-        <translation type="unfinished"></translation>
+        <translation>Unix (µs)</translation>
     </message>
     <message>
         <source>Cocoa / Apple (s)</source>
-        <translation type="unfinished"></translation>
+        <translation>Cocoa / Apple (s)</translation>
     </message>
     <message>
         <source>Cocoa / Apple (ns)</source>
-        <translation type="unfinished"></translation>
+        <translation>Cocoa / Apple (ns)</translation>
     </message>
     <message>
         <source>Chrome / WebKit (µs)</source>
-        <translation type="unfinished"></translation>
+        <translation>Chrome / WebKit (µs)</translation>
     </message>
     <message>
         <source>HFS+ / Mac OS (s)</source>
-        <translation type="unfinished"></translation>
+        <translation>HFS+ / Mac OS (s)</translation>
     </message>
     <message>
         <source>FAT / exFAT (MS-DOS)</source>
-        <translation type="unfinished"></translation>
+        <translation>FAT / exFAT (MS-DOS)</translation>
     </message>
     <message>
         <source>BCD (YYYYMMDDHHmmSS)</source>
-        <translation type="unfinished"></translation>
+        <translation>BCD (YYYYMMDDHHmmSS)</translation>
     </message>
     <message>
         <source>UUID v1 Timestamp</source>
-        <translation type="unfinished"></translation>
+        <translation>Timestamp UUID v1</translation>
     </message>
     <message>
         <source>GPS Time (s)</source>
-        <translation type="unfinished"></translation>
+        <translation>Ora GPS (s)</translation>
     </message>
     <message>
         <source>GPS Time (ns)</source>
-        <translation type="unfinished"></translation>
+        <translation>Ora GPS (ns)</translation>
     </message>
     <message>
         <source>Network</source>
-        <translation type="unfinished"></translation>
+        <translation>Rete</translation>
     </message>
     <message>
         <source>IPv4 (big-endian)</source>
-        <translation type="unfinished"></translation>
+        <translation>IPv4 (big-endian)</translation>
     </message>
     <message>
         <source>IPv4 (little-endian)</source>
-        <translation type="unfinished"></translation>
+        <translation>IPv4 (little-endian)</translation>
     </message>
     <message>
         <source>MAC address</source>
-        <translation type="unfinished"></translation>
+        <translation>Indirizzo MAC</translation>
     </message>
     <message>
         <source>Text</source>
-        <translation type="unfinished"></translation>
+        <translation>Testo</translation>
     </message>
     <message>
         <source>ASCII (hex bytes)</source>
-        <translation type="unfinished"></translation>
+        <translation>ASCII (byte hex)</translation>
     </message>
     <message>
         <source>UTF-8 (hex bytes)</source>
-        <translation type="unfinished"></translation>
+        <translation>UTF-8 (byte hex)</translation>
     </message>
     <message>
         <source>Encoding</source>
-        <translation type="unfinished"></translation>
+        <translation>Codifica</translation>
     </message>
     <message>
         <source>Base64 → bytes</source>
-        <translation type="unfinished"></translation>
+        <translation>Base64 → byte</translation>
     </message>
     <message>
         <source>Base64 → UTF-8</source>
-        <translation type="unfinished"></translation>
+        <translation>Base64 → UTF-8</translation>
     </message>
     <message>
         <source>Value Inspector</source>
-        <translation type="unfinished"></translation>
+        <translation>Value Inspector</translation>
     </message>
     <message>
         <source>Value:</source>
-        <translation type="unfinished"></translation>
+        <translation>Valore:</translation>
     </message>
     <message>
         <source>Enter or paste a value…</source>
-        <translation type="unfinished"></translation>
+        <translation>Inserisci o incolla un valore…</translation>
     </message>
     <message>
         <source>Interpretation</source>
-        <translation type="unfinished"></translation>
+        <translation>Interpretazione</translation>
     </message>
     <message>
         <source>Value</source>
-        <translation type="unfinished"></translation>
+        <translation>Valore</translation>
     </message>
     <message>
         <source>Copy value</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia valore</translation>
     </message>
 </context>
 <context>
     <name>VerifyResultDialog</name>
     <message>
         <source>{count} chunk(s) could not be read:</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere {count} chunk:</translation>
     </message>
     <message>
         <source>chunk {chunk} at byte {offset}: {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>chunk {chunk} al byte {offset}: {error}</translation>
     </message>
     <message>
         <source>{count} file(s) could not be read:</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere {count} file:</translation>
     </message>
     <message>
         <source>{file}, chunk table at byte {offset}: its copy (table2) passes and was read in its place</source>
-        <translation type="unfinished"></translation>
+        <translation>{file}, tabella dei chunk al byte {offset}: la sua copia (table2) supera il controllo ed è stata letta al suo posto</translation>
     </message>
     <message>
         <source>{file}, chunk table at byte {offset}: no copy passes; the table was read as stored</source>
-        <translation type="unfinished"></translation>
+        <translation>{file}, tabella dei chunk al byte {offset}: nessuna copia supera il controllo; la tabella è stata letta come memorizzata</translation>
     </message>
     <message>
         <source>{count} chunk table(s) fail their checksum:</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} tabelle dei chunk non superano il checksum:</translation>
     </message>
     <message>
         <source>{count} segment file(s) record a different acquisition:</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} file di segmento registrano un&apos;acquisizione diversa:</translation>
     </message>
     <message>
         <source>{file} records a different acquisition than {expected}</source>
-        <translation type="unfinished"></translation>
+        <translation>{file} registra un&apos;acquisizione diversa da {expected}</translation>
     </message>
     <message>
         <source>{count} byte(s) of the AD1&apos;s logical space are not reached from its item tree.</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} byte dello spazio logico dell&apos;AD1 non sono raggiunti dal suo albero degli elementi.</translation>
     </message>
     <message>
         <source>Where (the reader lists at most 5 spans):</source>
-        <translation type="unfinished"></translation>
+        <translation>Dove (il lettore elenca al massimo 5 intervalli):</translation>
     </message>
     <message>
         <source>{length} byte(s) at byte {offset}</source>
-        <translation type="unfinished"></translation>
+        <translation>{length} byte al byte {offset}</translation>
     </message>
     <message>
         <source>MISMATCH</source>
-        <translation type="unfinished"></translation>
+        <translation>MISMATCH</translation>
     </message>
     <message>
         <source>(not computed)</source>
-        <translation type="unfinished"></translation>
+        <translation>(non calcolato)</translation>
     </message>
     <message>
         <source>{algorithm}: {count} file(s) checked, all match</source>
-        <translation type="unfinished"></translation>
+        <translation>{algorithm}: {count} file verificati, tutti corrispondenti</translation>
     </message>
     <message>
         <source>{algorithm}: {bad} of {count} file(s) checked do not match:</source>
-        <translation type="unfinished"></translation>
+        <translation>{algorithm}: {bad} dei {count} file verificati non corrispondono:</translation>
     </message>
     <message>
         <source>This acquisition recorded no hash of its whole data; the hashes it recorded of its files were checked.</source>
-        <translation type="unfinished"></translation>
+        <translation>Questa acquisizione non ha registrato alcun hash dei suoi dati complessivi; sono stati verificati gli hash registrati dei suoi file.</translation>
     </message>
     <message>
         <source>This acquisition recorded no hash of its whole data; the files it recorded a hash of hold no collected content and were not checked.</source>
-        <translation type="unfinished"></translation>
+        <translation>Questa acquisizione non ha registrato alcun hash dei suoi dati complessivi; i file di cui ha registrato un hash non contengono contenuto raccolto e non sono stati verificati.</translation>
     </message>
     <message>
         <source>This acquisition recorded no hash to verify against.</source>
-        <translation type="unfinished"></translation>
+        <translation>Questa acquisizione non ha registrato alcun hash con cui eseguire la verifica.</translation>
     </message>
     <message>
         <source>This acquisition recorded no hash of the whole disk to verify against.</source>
-        <translation type="unfinished"></translation>
+        <translation>Questa acquisizione non ha registrato alcun hash dell&apos;intero disco con cui eseguire la verifica.</translation>
     </message>
     <message>
         <source>The acquisition&apos;s own recorded hash matches its data, but damage was found while reading it (see below)</source>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;hash registrato dall&apos;acquisizione corrisponde ai suoi dati, ma durante la lettura sono stati trovati danni (vedi sotto)</translation>
     </message>
     <message>
         <source>MATCH — the acquisition&apos;s own recorded hash matches its data</source>
-        <translation type="unfinished"></translation>
+        <translation>MATCH — l&apos;hash registrato dall&apos;acquisizione corrisponde ai suoi dati</translation>
     </message>
     <message>
         <source>MISMATCH — the acquisition&apos;s data does not match its own recorded hash</source>
-        <translation type="unfinished"></translation>
+        <translation>MISMATCH — i dati dell&apos;acquisizione non corrispondono all&apos;hash da essa registrato</translation>
     </message>
     <message>
         <source>An AD1 doesn&apos;t hold its image hash: the recorded hash was read from FTK Imager&apos;s log beside it, {log} — a separate text file.</source>
-        <translation type="unfinished"></translation>
+        <translation>Un AD1 non contiene l&apos;hash della sua immagine: l&apos;hash registrato è stato letto dal log di FTK Imager accanto ad esso, {log} — un file di testo separato.</translation>
     </message>
     <message>
         <source>An AD1 doesn&apos;t hold its image hash: FTK Imager writes it to its log beside the image ({log}), which was not found.</source>
-        <translation type="unfinished"></translation>
+        <translation>Un AD1 non contiene l&apos;hash della sua immagine: FTK Imager lo scrive nel proprio log accanto all&apos;immagine ({log}), che non è stato trovato.</translation>
     </message>
     <message>
         <source>Damage found while reading</source>
-        <translation type="unfinished"></translation>
+        <translation>Danni trovati durante la lettura</translation>
     </message>
     <message>
         <source>Hash of the whole image</source>
-        <translation type="unfinished"></translation>
+        <translation>Hash dell&apos;intera immagine</translation>
     </message>
     <message>
         <source>Hash of the whole disk</source>
-        <translation type="unfinished"></translation>
+        <translation>Hash dell&apos;intero disco</translation>
     </message>
     <message>
         <source>Recorded hashes of the files</source>
-        <translation type="unfinished"></translation>
+        <translation>Hash registrati dei file</translation>
     </message>
     <message>
         <source>No file has a recorded hash to check.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessun file ha un hash registrato da verificare.</translation>
     </message>
     <message>
         <source>{missing} of {total} file(s) have no recorded {algorithm} and were not checked against one.</source>
-        <translation type="unfinished"></translation>
+        <translation>{missing} di {total} file non hanno un {algorithm} registrato e non sono stati verificati rispetto ad esso.</translation>
     </message>
     <message>
         <source>{count} of {total} file(s) were not checked against any recorded hash: the acquisition did not collect their content:</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} di {total} file non sono stati verificati rispetto ad alcun hash registrato: l&apos;acquisizione non ne ha raccolto il contenuto:</translation>
     </message>
     <message>
         <source>The container&apos;s own checks</source>
-        <translation type="unfinished"></translation>
+        <translation>I controlli propri del contenitore</translation>
     </message>
     <message>
         <source>{what} ({algorithm})</source>
-        <translation type="unfinished"></translation>
+        <translation>{what} ({algorithm})</translation>
     </message>
     <message>
         <source>MATCH — every file hash the acquisition recorded matches its file</source>
-        <translation type="unfinished"></translation>
+        <translation>MATCH — ogni hash di file registrato dall&apos;acquisizione corrisponde al relativo file</translation>
     </message>
     <message>
         <source>MISMATCH — not every file matches the hash the acquisition recorded for it</source>
-        <translation type="unfinished"></translation>
+        <translation>MISMATCH — non tutti i file corrispondono all&apos;hash registrato per essi dall&apos;acquisizione</translation>
     </message>
     <message>
         <source>Recorded hashes of the acquisition&apos;s files</source>
-        <translation type="unfinished"></translation>
+        <translation>Hash registrati dei file dell&apos;acquisizione</translation>
     </message>
     <message>
         <source>(file not found)</source>
-        <translation type="unfinished"></translation>
+        <translation>(file non trovato)</translation>
     </message>
     <message>
         <source>The acquisition also records an HMAC ({hmac}). It is keyed with the acquisition tool vendor&apos;s key and can&apos;t be recomputed: not checked.</source>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;acquisizione registra anche un HMAC ({hmac}). È calcolato con la chiave del produttore dello strumento di acquisizione e non può essere ricalcolato: non verificato.</translation>
     </message>
 </context>
 <context>
     <name>ViewerFactory</name>
     <message>
         <source>No viewer available for type: {vtype!r}</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessun visualizzatore disponibile per il tipo: {vtype!r}</translation>
     </message>
 </context>
 <context>
@@ -15778,7 +15867,7 @@ Total: {total:.2f} s</source>
     </message>
     <message>
         <source>Language</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lingua</translation>
     </message>
     <message>
         <source>not translated — English original</source>
@@ -15793,445 +15882,445 @@ Total: {total:.2f} s</source>
     <name>ZipExportDialog</name>
     <message>
         <source>Export to ZIP archive</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta in archivio ZIP</translation>
     </message>
     <message>
         <source>Full path of the archive, e.g. chosen with Browse…</source>
-        <translation type="unfinished"></translation>
+        <translation>Percorso completo dell&apos;archivio, ad es. scelto con Sfoglia…</translation>
     </message>
     <message>
         <source>Browse…</source>
-        <translation type="unfinished"></translation>
+        <translation>Sfoglia…</translation>
     </message>
     <message>
         <source>Deflate (standard, opens everywhere)</source>
-        <translation type="unfinished"></translation>
+        <translation>Deflate (standard, si apre ovunque)</translation>
     </message>
     <message>
         <source>No compression (store)</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessuna compressione (store)</translation>
     </message>
     <message>
         <source>BZIP2 (smaller; not in Windows Explorer)</source>
-        <translation type="unfinished"></translation>
+        <translation>BZIP2 (più piccolo; non in Esplora risorse di Windows)</translation>
     </message>
     <message>
         <source>LZMA (smallest; not in Windows Explorer)</source>
-        <translation type="unfinished"></translation>
+        <translation>LZMA (il più piccolo; non in Esplora risorse di Windows)</translation>
     </message>
     <message>
         <source>Level:</source>
-        <translation type="unfinished"></translation>
+        <translation>Livello:</translation>
     </message>
     <message>
         <source>1 = fastest, 9 = smallest</source>
-        <translation type="unfinished"></translation>
+        <translation>1 = più veloce, 9 = più piccolo</translation>
     </message>
     <message>
         <source>Encrypt with a password (AES-256)</source>
-        <translation type="unfinished"></translation>
+        <translation>Cifra con una password (AES-256)</translation>
     </message>
     <message>
         <source>Password</source>
-        <translation type="unfinished"></translation>
+        <translation>Password</translation>
     </message>
     <message>
         <source>Repeat password</source>
-        <translation type="unfinished"></translation>
+        <translation>Ripeti password</translation>
     </message>
     <message>
         <source>The contents are encrypted, not the names of files and folders. Opens in 7-Zip, WinRAR, WinZip and others; Windows Explorer can&apos;t reliably open AES-encrypted ZIP archives.</source>
-        <translation type="unfinished"></translation>
+        <translation>Viene cifrato il contenuto, non i nomi di file e cartelle. Si apre con 7-Zip, WinRAR, WinZip e altri; Esplora risorse di Windows non apre in modo affidabile gli archivi ZIP cifrati con AES.</translation>
     </message>
     <message>
         <source>Split into parts of</source>
-        <translation type="unfinished"></translation>
+        <translation>Dividi in parti da</translation>
     </message>
     <message>
         <source>Parts are named {name}.001, .002 …, cut byte for byte (1 MB = 1,000,000 bytes). 7-Zip opens .001 directly; other tools need the parts joined first (copy /b, cat). A later export can replace a split archive, but not add to it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Le parti sono denominate {name}.001, .002 …, tagliate byte per byte (1 MB = 1.000.000 byte). 7-Zip apre direttamente .001; altri strumenti richiedono prima l&apos;unione delle parti (copy /b, cat). Un&apos;esportazione successiva può sostituire un archivio diviso, ma non aggiungervi contenuti.</translation>
     </message>
     <message>
         <source>Structure in the archive</source>
-        <translation type="unfinished"></translation>
+        <translation>Struttura nell&apos;archivio</translation>
     </message>
     <message>
         <source>Only the file or folder itself, at the top</source>
-        <translation type="unfinished"></translation>
+        <translation>Solo il file o la cartella stessa, al primo livello</translation>
     </message>
     <message>
         <source>With its source path (the folders above it)</source>
-        <translation type="unfinished"></translation>
+        <translation>Con il suo percorso di origine (le cartelle sopra di esso)</translation>
     </message>
     <message>
         <source>Folder contents in their folder structure</source>
-        <translation type="unfinished"></translation>
+        <translation>Contenuto della cartella nella sua struttura di cartelle</translation>
     </message>
     <message>
         <source>All files of a folder in one folder (same names numbered)</source>
-        <translation type="unfinished"></translation>
+        <translation>Tutti i file di una cartella in un&apos;unica cartella (nomi uguali numerati)</translation>
     </message>
     <message>
         <source>Archive:</source>
-        <translation type="unfinished"></translation>
+        <translation>Archivio:</translation>
     </message>
     <message>
         <source>Compression:</source>
-        <translation type="unfinished"></translation>
+        <translation>Compressione:</translation>
     </message>
     <message>
         <source>Export</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta</translation>
     </message>
     <message>
         <source>file</source>
-        <translation type="unfinished"></translation>
+        <translation>file</translation>
     </message>
     <message>
         <source>subfolder</source>
-        <translation type="unfinished"></translation>
+        <translation>sottocartella</translation>
     </message>
     <message>
         <source>For example: {path}</source>
-        <translation type="unfinished"></translation>
+        <translation>Ad esempio: {path}</translation>
     </message>
     <message>
         <source>ZIP archives (*.zip)</source>
-        <translation type="unfinished"></translation>
+        <translation>Archivi ZIP (*.zip)</translation>
     </message>
     <message>
         <source>Enter the archive&apos;s full path, or choose where it goes with Browse…</source>
-        <translation type="unfinished"></translation>
+        <translation>Inserisci il percorso completo dell&apos;archivio, oppure scegli dove salvarlo con Sfoglia…</translation>
     </message>
     <message>
         <source>The folder {folder} doesn&apos;t exist.</source>
-        <translation type="unfinished"></translation>
+        <translation>La cartella {folder} non esiste.</translation>
     </message>
     <message>
         <source>Enter a password.</source>
-        <translation type="unfinished"></translation>
+        <translation>Inserisci una password.</translation>
     </message>
     <message>
         <source>The passwords don&apos;t match.</source>
-        <translation type="unfinished"></translation>
+        <translation>Le password non corrispondono.</translation>
     </message>
 </context>
 <context>
     <name>_BlobPanel</name>
     <message>
         <source>Decode pipeline</source>
-        <translation type="unfinished"></translation>
+        <translation>Pipeline di decodifica</translation>
     </message>
     <message>
         <source>＋  Add step</source>
-        <translation type="unfinished"></translation>
+        <translation>＋  Aggiungi passaggio</translation>
     </message>
     <message>
         <source>Interpretations</source>
-        <translation type="unfinished"></translation>
+        <translation>Interpretazioni</translation>
     </message>
     <message>
         <source>Load .proto schema…</source>
-        <translation type="unfinished"></translation>
+        <translation>Carica schema .proto…</translation>
     </message>
     <message>
         <source>Load a .proto/.pb/.desc/.fds schema for Protobuf decoding</source>
-        <translation type="unfinished"></translation>
+        <translation>Carica uno schema .proto/.pb/.desc/.fds per la decodifica Protobuf</translation>
     </message>
     <message>
         <source>No schema loaded</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessuno schema caricato</translation>
     </message>
     <message>
         <source>Clear loaded schema</source>
-        <translation type="unfinished"></translation>
+        <translation>Rimuovi lo schema caricato</translation>
     </message>
     <message>
         <source>Load .fbs / .bfbs schema…</source>
-        <translation type="unfinished"></translation>
+        <translation>Carica schema .fbs / .bfbs…</translation>
     </message>
     <message>
         <source>Load a .fbs or .bfbs schema for FlatBuffers decoding</source>
-        <translation type="unfinished"></translation>
+        <translation>Carica uno schema .fbs o .bfbs per la decodifica FlatBuffers</translation>
     </message>
     <message>
         <source>Copy</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia</translation>
     </message>
     <message>
         <source>Shown text</source>
-        <translation type="unfinished"></translation>
+        <translation>Testo mostrato</translation>
     </message>
     <message>
         <source>Shown as JSON</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostrato come JSON</translation>
     </message>
     <message>
         <source>Bytes as hex</source>
-        <translation type="unfinished"></translation>
+        <translation>Byte come hex</translation>
     </message>
     <message>
         <source>Bytes as Base64</source>
-        <translation type="unfinished"></translation>
+        <translation>Byte come Base64</translation>
     </message>
     <message>
         <source>Bytes as Python literal</source>
-        <translation type="unfinished"></translation>
+        <translation>Byte come letterale Python</translation>
     </message>
     <message>
         <source>Export</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta</translation>
     </message>
     <message>
         <source>Bytes…</source>
-        <translation type="unfinished"></translation>
+        <translation>Byte…</translation>
     </message>
     <message>
         <source>Rendered image (PNG)…</source>
-        <translation type="unfinished"></translation>
+        <translation>Immagine renderizzata (PNG)…</translation>
     </message>
     <message>
         <source>Decoded as text…</source>
-        <translation type="unfinished"></translation>
+        <translation>Decodificato come testo…</translation>
     </message>
     <message>
         <source>Decoded as JSON…</source>
-        <translation type="unfinished"></translation>
+        <translation>Decodificato come JSON…</translation>
     </message>
     <message>
         <source>Open in new tab</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri in una nuova scheda</translation>
     </message>
     <message>
         <source>Auto-detect</source>
-        <translation type="unfinished"></translation>
+        <translation>Rilevamento automatico</translation>
     </message>
     <message>
         <source>Hex</source>
-        <translation type="unfinished"></translation>
+        <translation>Hex</translation>
     </message>
     <message>
         <source>Text</source>
-        <translation type="unfinished"></translation>
+        <translation>Testo</translation>
     </message>
     <message>
         <source>Protobuf (schema-less)</source>
-        <translation type="unfinished"></translation>
+        <translation>Protobuf (senza schema)</translation>
     </message>
     <message>
         <source>FlatBuffers (schema-less)</source>
-        <translation type="unfinished"></translation>
+        <translation>FlatBuffers (senza schema)</translation>
     </message>
     <message>
         <source>Load Protobuf schema</source>
-        <translation type="unfinished"></translation>
+        <translation>Carica schema Protobuf</translation>
     </message>
     <message>
         <source>Load FlatBuffers schema</source>
-        <translation type="unfinished"></translation>
+        <translation>Carica schema FlatBuffers</translation>
     </message>
     <message>
         <source>Loading schema…</source>
-        <translation type="unfinished"></translation>
+        <translation>Caricamento dello schema…</translation>
     </message>
     <message>
         <source>Decoding as FlatBuffers…</source>
-        <translation type="unfinished"></translation>
+        <translation>Decodifica come FlatBuffers…</translation>
     </message>
     <message>
         <source>Opening a tab is not available from here.</source>
-        <translation type="unfinished"></translation>
+        <translation>Da qui non è possibile aprire una scheda.</translation>
     </message>
     <message>
         <source>none (the inspected bytes as they are)</source>
-        <translation type="unfinished"></translation>
+        <translation>nessuno (i byte ispezionati così come sono)</translation>
     </message>
     <message>
         <source>Export rendered image</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta immagine renderizzata</translation>
     </message>
     <message>
         <source>There is no decoded image to export: select the Image interpretation of bytes Crush recognises and decodes as an image.</source>
-        <translation type="unfinished"></translation>
+        <translation>Non c&apos;è alcuna immagine decodificata da esportare: seleziona l&apos;interpretazione Immagine di byte che Crush riconosce e decodifica come immagine.</translation>
     </message>
     <message>
         <source>All files</source>
-        <translation type="unfinished"></translation>
+        <translation>Tutti i file</translation>
     </message>
     <message>
         <source>{name} already exists. Overwrite it?</source>
-        <translation type="unfinished"></translation>
+        <translation>{name} esiste già. Sovrascriverlo?</translation>
     </message>
 </context>
 <context>
     <name>_BlobViewerEdit</name>
     <message>
         <source>Copy All</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia tutto</translation>
     </message>
 </context>
 <context>
     <name>_DockTitleBar</name>
     <message>
         <source>Dock</source>
-        <translation type="unfinished"></translation>
+        <translation>Aggancia</translation>
     </message>
     <message>
         <source>Close</source>
-        <translation type="unfinished"></translation>
+        <translation>Chiudi</translation>
     </message>
 </context>
 <context>
     <name>_HexPlainTextEdit</name>
     <message>
         <source>Copy Selected Hex</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia hex selezionato</translation>
     </message>
     <message>
         <source>Copy Selected ASCII</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia ASCII selezionato</translation>
     </message>
     <message>
         <source>Search Selected as ASCII</source>
-        <translation type="unfinished"></translation>
+        <translation>Cerca selezione come ASCII</translation>
     </message>
     <message>
         <source>Search Selected as Hex</source>
-        <translation type="unfinished"></translation>
+        <translation>Cerca selezione come hex</translation>
     </message>
     <message>
         <source>Copy All</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia tutto</translation>
     </message>
 </context>
 <context>
     <name>_PdfAttachmentsView</name>
     <message>
         <source>Name</source>
-        <translation type="unfinished"></translation>
+        <translation>Nome</translation>
     </message>
     <message>
         <source>Size</source>
-        <translation type="unfinished"></translation>
+        <translation>Dimensione</translation>
     </message>
     <message>
         <source>Export Attachment</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta allegato</translation>
     </message>
     <message>
         <source>All files</source>
-        <translation type="unfinished"></translation>
+        <translation>Tutti i file</translation>
     </message>
     <message>
         <source>Open as New Tab</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri come nuova scheda</translation>
     </message>
     <message>
         <source>Export…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta…</translation>
     </message>
 </context>
 <context>
     <name>_PdfDiffView</name>
     <message>
         <source>Compare:</source>
-        <translation type="unfinished"></translation>
+        <translation>Confronta:</translation>
     </message>
 </context>
 <context>
     <name>_PdfHistoryView</name>
     <message>
         <source>Browse</source>
-        <translation type="unfinished"></translation>
+        <translation>Sfoglia</translation>
     </message>
     <message>
         <source>Text Diff</source>
-        <translation type="unfinished"></translation>
+        <translation>Differenze testo</translation>
     </message>
     <message>
         <source>Visual Diff</source>
-        <translation type="unfinished"></translation>
+        <translation>Differenze visive</translation>
     </message>
     <message>
         <source>Pages</source>
-        <translation type="unfinished"></translation>
+        <translation>Pagine</translation>
     </message>
     <message>
         <source>Text</source>
-        <translation type="unfinished"></translation>
+        <translation>Testo</translation>
     </message>
     <message>
         <source>Attachments ({attachments_count})</source>
-        <translation type="unfinished"></translation>
+        <translation>Allegati ({attachments_count})</translation>
     </message>
 </context>
 <context>
     <name>_PdfPagesView</name>
     <message>
         <source>◀ Prev</source>
-        <translation type="unfinished"></translation>
+        <translation>◀ Prec.</translation>
     </message>
     <message>
         <source>Next ▶</source>
-        <translation type="unfinished"></translation>
+        <translation>Succ. ▶</translation>
     </message>
     <message>
         <source>Unable to render PDF: {exc}</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile renderizzare il PDF: {exc}</translation>
     </message>
     <message>
         <source>Page {page} / {pages}</source>
-        <translation type="unfinished"></translation>
+        <translation>Pagina {page} / {pages}</translation>
     </message>
 </context>
 <context>
     <name>_PdfVisualDiffView</name>
     <message>
         <source>Compare:</source>
-        <translation type="unfinished"></translation>
+        <translation>Confronta:</translation>
     </message>
     <message>
         <source>◀ Prev page</source>
-        <translation type="unfinished"></translation>
+        <translation>◀ Pagina prec.</translation>
     </message>
     <message>
         <source>Next page ▶</source>
-        <translation type="unfinished"></translation>
+        <translation>Pagina succ. ▶</translation>
     </message>
     <message>
         <source>Page {page} / {pages}</source>
-        <translation type="unfinished"></translation>
+        <translation>Pagina {page} / {pages}</translation>
     </message>
     <message>
         <source>This page doesn&apos;t exist in one of the two selected revisions.</source>
-        <translation type="unfinished"></translation>
+        <translation>Questa pagina non esiste in una delle due revisioni selezionate.</translation>
     </message>
     <message>
         <source>Page size differs between revisions ({width_a}×{height_a} vs {width_b}×{height_b}) -- not diffed to avoid a misleading resize; showing the newer revision only.</source>
-        <translation type="unfinished"></translation>
+        <translation>La dimensione della pagina differisce tra le revisioni ({width_a}×{height_a} rispetto a {width_b}×{height_b}) -- differenze non calcolate per evitare un ridimensionamento fuorviante; viene mostrata solo la revisione più recente.</translation>
     </message>
     <message>
         <source>No visual differences on this page.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessuna differenza visiva in questa pagina.</translation>
     </message>
     <message>
         <source>{pct:.2f}% of pixels differ on this page (highlighted in red).</source>
-        <translation type="unfinished"></translation>
+        <translation>Il {pct:.2f}% dei pixel differisce in questa pagina (evidenziati in rosso).</translation>
     </message>
 </context>
 <context>
     <name>_StepRow</name>
     <message>
         <source>Step {number}:</source>
-        <translation type="unfinished"></translation>
+        <translation>Passaggio {number}:</translation>
     </message>
     <message>
         <source>Remove this step</source>
-        <translation type="unfinished"></translation>
+        <translation>Rimuovi questo passaggio</translation>
     </message>
     <message>
         <source>Step {n}:</source>
-        <translation type="unfinished"></translation>
+        <translation>Passaggio {n}:</translation>
     </message>
 </context>
 </TS>
