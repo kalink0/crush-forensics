@@ -1854,6 +1854,12 @@ MESSAGES: dict[str, str] = {
         "{parsed}, but the decoded file has {decoded} there",
         "abx.offsets_mismatch",
     ),
+    "abx.offsets_count": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "No byte offsets for Show Hex: the reconstructed XML has {parsed:,} nodes, "
+        "the decoded file {decoded:,}",
+        "abx.offsets_count",
+    ),
     "abx.xml_failed_hint": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "XML reconstruction failed; see right pane",

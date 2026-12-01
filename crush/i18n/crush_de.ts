@@ -10586,6 +10586,11 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>Keine Byte-Offsets für „Hex anzeigen“: Knoten {index:,} des rekonstruierten XML ist {parsed}, die dekodierte Datei hat dort aber {decoded}</translation>
     </message>
     <message>
+        <source>No byte offsets for Show Hex: the reconstructed XML has {parsed:,} nodes, the decoded file {decoded:,}</source>
+        <comment>abx.offsets_count</comment>
+        <translation>Keine Byte-Offsets für „Hex anzeigen“: Das rekonstruierte XML hat {parsed:,} Knoten, die dekodierte Datei {decoded:,}</translation>
+    </message>
+    <message>
         <source>XML reconstruction failed; see right pane</source>
         <comment>abx.xml_failed_hint</comment>
         <translation>XML-Rekonstruktion fehlgeschlagen; siehe rechten Bereich</translation>

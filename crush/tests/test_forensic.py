@@ -649,6 +649,29 @@ def test_plist_fixture_known_output(plist_fixture: Path) -> None:
 
 @pytest.mark.forensic(
     category="Known-output Verification",
+    subject="Property list (plist)",
+    desc="In minimal_binary.plist, Show Hex must place the application row on its value "
+         "object at 0x2C-0x3E and its key object at 0x0F-0x1B",
+)
+def test_plist_fixture_known_byte_ranges(plist_fixture: Path) -> None:
+    vfs = DirectoryVFS(plist_fixture.parent)
+    root = vfs.root()
+    node = next(c for c in root.children if c.name == plist_fixture.name)
+
+    result = PlistParser().parse(node, vfs)
+
+    # Read from the file by hand: the trailer gives 1-byte offsets and
+    # references and the offset table at 0x41 (08 0F 1B 24 2C 3E 3F). The
+    # top dict (object 0, D3 at 0x08) has key refs 01 02 03 and value refs
+    # 04 05 06. Object 1, the key, is 5B "application" at 0x0F-0x1B; object
+    # 4, its value, is 5F 10 0F "crush-forensics" at 0x2C-0x3E.
+    meta = result.viewer_hints["byte_ranges"][("application",)]
+    assert meta["byte_range"] == (0x2C, 0x3E)
+    assert meta["highlight_ranges"] == [(0x2C, 0x3E), (0x0F, 0x1B)]
+
+
+@pytest.mark.forensic(
+    category="Known-output Verification",
     subject="ZIP archive",
     desc="minimal.zip must contain exactly: evidence/minimal.sqlite and evidence/minimal_binary.plist",
 )
@@ -700,7 +723,7 @@ def test_sqlite_parse_is_reproducible(sqlite_fixture: Path) -> None:
 @pytest.mark.forensic(
     category="Reproducibility",
     subject="Property list (plist)",
-    desc="Parsing the same binary plist twice must produce identical results",
+    desc="Parsing the same binary plist twice must produce identical results, Show Hex byte ranges included",
 )
 def test_plist_parse_is_reproducible(plist_fixture: Path) -> None:
     vfs = DirectoryVFS(plist_fixture.parent)
@@ -714,6 +737,7 @@ def test_plist_parse_is_reproducible(plist_fixture: Path) -> None:
     assert r1.data == r2.data
     assert r1.metadata == r2.metadata
     assert r1.viewer_type == r2.viewer_type
+    assert r1.viewer_hints["byte_ranges"] == r2.viewer_hints["byte_ranges"]
 
 
 @pytest.mark.forensic(
@@ -2247,6 +2271,28 @@ def test_abx_fixture_known_output(abx_fixture: Path) -> None:
     tree = result.data["tree"]
     assert tree["@tag"] == "root"
     assert tree["@attribs"]["attr"] == "value"
+
+
+@pytest.mark.forensic(
+    category="Known-output Verification",
+    subject="Android Binary XML (ABX)",
+    desc='In the synthetic ABX <root attr="value"/>, Show Hex must place the tag on its '
+         "START_TAG and END_TAG tokens (0x05-0x0C, 0x1C-0x23) and attr on its ATTRIBUTE token "
+         "(0x0C-0x1C)",
+)
+def test_abx_fixture_known_byte_ranges(abx_fixture: Path) -> None:
+    node, vfs = _abx_node(abx_fixture)
+
+    result = AbxParser().parse(node, vfs)
+
+    # Counted by hand from the fixture: magic 0x00-0x04, START_DOCUMENT at
+    # 0x04; START_TAG 22 + u16 4 + "root" at 0x05-0x0C; ATTRIBUTE 2F + FFFF
+    # (interned) + u16 4 + "attr" + u16 5 + "value" at 0x0C-0x1C; END_TAG
+    # 23 + u16 4 + "root" at 0x1C-0x23; END_DOCUMENT at 0x23.
+    ranges = result.data["ranges"]
+    assert ranges[("@tag",)]["highlight_ranges"] == [(0x05, 0x0C), (0x1C, 0x23)]
+    assert ranges[("@attribs", "attr")]["byte_range"] == (0x0C, 0x1C)
+    assert "Hex offsets" not in result.metadata
 
 
 @pytest.mark.forensic(

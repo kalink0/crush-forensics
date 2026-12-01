@@ -10747,6 +10747,16 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>No byte offsets for Show Hex: the object table can&apos;t be read ({detail})</source>
+        <comment>plist.offsets_unavailable</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No byte offsets for Show Hex: the object table doesn&apos;t match the decoded value at {path}</source>
+        <comment>plist.offsets_mismatch</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>plist (parse failed)</source>
         <comment>plist.format_parse_failed</comment>
         <translation type="unfinished"></translation>
@@ -10914,6 +10924,21 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
     <message>
         <source>{detail}</source>
         <comment>abx.xml_failed</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No byte offsets for Show Hex: the reconstructed XML can&apos;t be parsed into a tree</source>
+        <comment>abx.offsets_unavailable</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No byte offsets for Show Hex: node {index:,} of the reconstructed XML is {parsed}, but the decoded file has {decoded} there</source>
+        <comment>abx.offsets_mismatch</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No byte offsets for Show Hex: the reconstructed XML has {parsed:,} nodes, the decoded file {decoded:,}</source>
+        <comment>abx.offsets_count</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
