@@ -534,12 +534,14 @@ An artifact that is more than one file — a database with its `-wal` and `-shm`
 folder — lists them as `parts` instead of `file`:
 
 ```json
-{"id": "chrome-history",
- "parts": [{"path": "files/redist/chrome-history/History", "sha256": "..."},
-           {"path": "files/redist/chrome-history/History-wal", "sha256": "..."}]}
-{"id": "chrome-local-storage", "open": ".",
- "parts": [{"path": "files/redist/ls/leveldb/CURRENT", "sha256": "..."},
-           {"path": "files/redist/ls/leveldb/000003.log", "sha256": "..."}]}
+{"manifest_version": 1, "files": [
+  {"id": "chrome-history",
+   "parts": [{"path": "files/redist/chrome-history/History", "sha256": "..."},
+             {"path": "files/redist/chrome-history/History-wal", "sha256": "..."}]},
+  {"id": "chrome-local-storage", "open": ".",
+   "parts": [{"path": "files/redist/ls/leveldb/CURRENT", "sha256": "..."},
+             {"path": "files/redist/ls/leveldb/000003.log", "sha256": "..."}]}
+]}
 ```
 
 The parts keep their layout below the folder they have in common. `open` names what a test

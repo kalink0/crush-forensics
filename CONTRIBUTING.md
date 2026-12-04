@@ -29,6 +29,8 @@ CI runs all three on every push. A pull request should pass all three before rev
 
 Every change to a parser or core logic comes with tests on generated data, built in the test itself or by a script in `crush/tests/fixtures/`, so they run in CI.
 
+A parser can also be checked against real-world files kept outside this repository. These tests are optional and don't run in CI; see [Real-world corpus tests](crush/docs/developer-guide.md#real-world-corpus-tests).
+
 ## Builds
 
 **Stable releases** are tagged and built manually via `build.yml`.
