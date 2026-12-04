@@ -1,21 +1,16 @@
 # SPDX-License-Identifier: Apache-2.0
 """Opt-in check of the ABX parser against a corpus of real-world ABX files.
 
-Skipped unless the environment variable CRUSH_ABX_CORPUS points at a corpus
-folder: a ``manifest.json`` plus the files it lists, kept outside this
-repository (some third-party files may not allow redistribution). The
-expected format is the one at
-https://github.com/Gear-I/Public-Test-Data/tree/main/abx::
+Skipped unless a corpus is set: CRUSH_TEST_CORPUS at a corpus root with an
+``abx/`` folder, or CRUSH_ABX_CORPUS at that folder (see crush/tests/corpus.py,
+which reads the manifest and loads the files). The format is the one at
+https://github.com/Gear-I/Public-Test-Data/tree/main/abx; each entry's
+reference data::
 
-    {"manifest_version": 1, "files": [{
-        "id": "emu-api37-system-packages",
-        "file": {"path": "files/redist/.../packages.xml",   # relative to the manifest
-                 "sha256": "...", "size": 438617},
-        "scan": {"tokens": {"START_TAG": 4586, "ATTRIBUTE": 14165, ...}},
-        "reference": {"tool": "abx2xml (Android 17 ...)",
-                      "elements": 4586, "attributes": 14165,
-                      "top_level_elements": 1}             # counts optional
-    }, ...]}
+    "scan": {"tokens": {"START_TAG": 4586, "ATTRIBUTE": 14165, ...}},
+    "reference": {"tool": "abx2xml (Android 17 ...)",
+                  "elements": 4586, "attributes": 14165,
+                  "top_level_elements": 1}             # counts optional
 
 For each listed file that is present: it must match its SHA-256; the
 decoder must find as many elements, attributes and top-level elements as
@@ -24,14 +19,11 @@ manifest's token scan); and the parser must show a tree whose Show Hex
 ranges (abx_parser._byte_ranges) cover every element, lie inside the file,
 are rows of that tree, and put each attribute row on an ATTRIBUTE token.
 
-    $env:CRUSH_ABX_CORPUS = "C:\\path\\to\\Public-Test-Data\\abx"
+    $env:CRUSH_TEST_CORPUS = "C:\\path\\to\\Public-Test-Data"
     python -m pytest crush/tests/test_abx_corpus.py -v
 """
 from __future__ import annotations
 
-import hashlib
-import json
-import os
 from pathlib import Path
 from typing import Any
 
@@ -40,42 +32,10 @@ import pytest
 from crush.core.vfs import BytesVFS
 from crush.parsers.abx_decoder import ATTRIBUTE, decode_abx
 from crush.parsers.abx_parser import AbxParser
+from crush.tests.corpus import corpus
 
-ENV_VAR = "CRUSH_ABX_CORPUS"
-
-
-def _corpus() -> tuple[Path | None, list[dict[str, Any]], str | None]:
-    """(corpus folder, manifest entries, why the whole module is skipped)."""
-    value = os.environ.get(ENV_VAR)
-    if not value:
-        return None, [], f"{ENV_VAR} not set (opt-in ABX corpus test)"
-    root = Path(value)
-    manifest = root / "manifest.json"
-    if not manifest.is_file():
-        # Set but wrong: fail loudly rather than skip, so a typo is noticed.
-        raise pytest.UsageError(f"{ENV_VAR}={value}: no manifest.json there")
-    data = json.loads(manifest.read_text(encoding="utf-8"))
-    if data.get("manifest_version") != 1:
-        raise pytest.UsageError(f"{manifest}: unsupported manifest_version")
-    return root, data["files"], None
-
-
-ROOT, ENTRIES, SKIP_REASON = _corpus()
-pytestmark = pytest.mark.skipif(SKIP_REASON is not None, reason=SKIP_REASON or "")
-_IDS = [e["id"] for e in ENTRIES] or ["corpus"]
-
-
-def _load(entry: dict[str, Any]) -> bytes:
-    assert ROOT is not None
-    path = ROOT / entry["file"]["path"]
-    if not path.is_file():
-        pytest.skip(f"{entry['file']['path']} not present (local-only file not downloaded?)")
-    data = path.read_bytes()
-    digest = hashlib.sha256(data).hexdigest()
-    assert digest == entry["file"]["sha256"], (
-        f"{entry['id']}: SHA-256 {digest} does not match the manifest -- wrong or changed file"
-    )
-    return data
+CORPUS = corpus("abx")
+pytestmark = CORPUS.mark
 
 
 def _expected(entry: dict[str, Any]) -> dict[str, int]:
@@ -89,10 +49,10 @@ def _expected(entry: dict[str, Any]) -> dict[str, int]:
     return {"elements": tokens["START_TAG"], "attributes": tokens.get("ATTRIBUTE", 0)}
 
 
-@pytest.mark.parametrize("entry", ENTRIES or [None], ids=_IDS)
+@CORPUS.each_entry
 def test_decoder_counts_match_reference(entry: dict[str, Any]) -> None:
     expected = _expected(entry)
-    decoded = decode_abx(_load(entry))
+    decoded = decode_abx(CORPUS.load(entry))
     elements = [n for n in decoded.nodes if n.kind == "element"]
     roots = next(
         (w.params["count"] for w in decoded.warnings if w.code == "abx.multiple_roots"), 1,
@@ -118,9 +78,9 @@ def _paths(obj: Any, path: tuple[str, ...] = ()) -> set[tuple[str, ...]]:
     return out
 
 
-@pytest.mark.parametrize("entry", ENTRIES or [None], ids=_IDS)
+@CORPUS.each_entry
 def test_tree_has_show_hex_ranges(entry: dict[str, Any]) -> None:
-    raw = _load(entry)
+    raw = CORPUS.load(entry)
     vfs = BytesVFS(raw, name=Path(entry["file"]["path"]).name)
     result = AbxParser().parse(vfs.root(), vfs)
     assert result.viewer_type == "abx"
