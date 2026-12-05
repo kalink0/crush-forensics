@@ -74,6 +74,21 @@ def test_library_limit_is_not_reported_as_malformed() -> None:
     assert broken["Status"].code == "xml.syntax_error"
 
 
+def test_older_libxml2_limits_are_recognised_by_their_messages() -> None:
+    """lxml's Windows wheels bundle a libxml2 older than 2.12, which reports
+    its limits under generic codes (1, 2), not XML_ERR_RESOURCE_LIMIT."""
+    from crush.core.xml_read import is_library_limit
+
+    class _Older(Exception):
+        def __init__(self, code: int, message: str) -> None:
+            super().__init__(message)
+            self.code = code
+
+    assert is_library_limit(_Older(1, "Excessive depth in document: 256 use XML_PARSE_HUGE option"))
+    assert is_library_limit(_Older(2, "Memory allocation failed : xmlSAX2Characters: huge text node"))
+    assert not is_library_limit(_Older(76, "Opening and ending tag mismatch: b line 1 and a"))
+
+
 def _utf(s: str) -> bytes:
     raw = s.encode("utf-8")
     return struct.pack(">H", len(raw)) + raw
