@@ -26,11 +26,11 @@ dependencies = [
     "construct>=2.10",
     "python-magic>=0.4.27",
     "filetype>=1.2.0",
-    "pypdf>=4.0",
+    "pypdf>=6.21.4",
     "pypdfium2>=4.0",
     "protobuf>=4.25",
     "grpcio-tools>=1.62",
-    "Pillow>=10.0",
+    "Pillow>=13.0",
     "pillow-heif>=0.13",
     "pillow-jxl-plugin>=1.3",
     "av>=12.0",
@@ -40,7 +40,7 @@ dependencies = [
     # astc_decomp_faster).
     "texture2ddecoder>=1.0.5",
     "py7zr>=0.21",
-    "cryptography>=42.0",
+    "cryptography>=50.0",
     # ewfprobe decrypts Apple disk images, AD-encrypted sets and encrypted
     # AFF, and reads private keys, with it (as Cryptodome).
     "pycryptodomex>=3.20",
@@ -56,7 +56,7 @@ dependencies = [
     "pgdumplib>=4.0",
     # Chromium Disk Cache: bodies declared Brotli- or zstd-encoded, and
     # bodies the cache stored zstd-compressed itself.
-    "brotli>=1.2.0",
+    "brotli>=1.2.1",
     "backports.zstd>=1.0.0; python_version < '3.14'",
 ]
 

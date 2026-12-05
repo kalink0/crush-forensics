@@ -3,8 +3,7 @@
 """Image viewer — displays image files with fit-to-window scaling and zoom."""
 from __future__ import annotations
 
-import io
-
+from PIL import UnidentifiedImageError
 from PySide6.QtCore import Qt, QEvent, QPoint, QTimer
 from PySide6.QtGui import QImage, QPixmap, QResizeEvent, QCursor, QTransform
 from PySide6.QtWidgets import (
@@ -18,19 +17,19 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from crush.core.pil_plugins import ensure_pil_plugins
+from crush.core.pil_plugins import DECODED_FORMAT_NAMES, ensure_pil_plugins, open_image
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.ui.i18n import translate
 
 
 def _pillow_decode(data: bytes) -> tuple[QPixmap | None, str]:
     """Decode image bytes via Pillow and return (QPixmap, "") using raw
-    pixel transfer, or (None, reason) -- Pillow's own message, plus any
-    optional decoder plugin that isn't installed."""
+    pixel transfer, or (None, reason) -- Pillow's own message (or which
+    formats were tried when none accepted the bytes), plus any optional
+    decoder plugin that isn't installed."""
     missing = ensure_pil_plugins()
     try:
-        import PIL.Image as PilImage  # type: ignore[import-untyped]
-        img = PilImage.open(io.BytesIO(data))
+        img = open_image(data)
         img = img.convert("RGBA")
         w, h = img.size
         raw = img.tobytes("raw", "RGBA")
@@ -40,7 +39,13 @@ def _pillow_decode(data: bytes) -> tuple[QPixmap | None, str]:
             return px, ""
         reason = "Qt could not convert the decoded pixels"
     except Exception as exc:
-        reason = str(exc) or type(exc).__name__
+        if isinstance(exc, UnidentifiedImageError):
+            # Pillow's text names only the BytesIO object; say what was tried.
+            reason = translate(
+                "ImageViewer", "Not decodable as any of: {formats}"
+            ).format(formats=", ".join(DECODED_FORMAT_NAMES))
+        else:
+            reason = str(exc) or type(exc).__name__
     if missing:
         reason += f" (optional decoders not installed: {', '.join(missing)})"
     return None, reason

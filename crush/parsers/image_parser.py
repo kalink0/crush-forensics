@@ -197,12 +197,9 @@ def _frame_count(raw: bytes) -> int:
     multi-page TIFF, HEIC sequences). 1 when Pillow can't open the file --
     the viewer then reports its own decode failure."""
     try:
-        import PIL.Image
+        from crush.core.pil_plugins import open_image
 
-        from crush.core.pil_plugins import ensure_pil_plugins
-
-        ensure_pil_plugins()
-        with PIL.Image.open(io.BytesIO(raw)) as img:
+        with open_image(raw) as img:
             return int(getattr(img, "n_frames", 1))
     except Exception:
         return 1

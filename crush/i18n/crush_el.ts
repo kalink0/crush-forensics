@@ -6602,6 +6602,10 @@ The file may be proprietary, encrypted, or not yet catalogued.</source>
 <context>
     <name>ImageViewer</name>
     <message>
+        <source>Not decodable as any of: {formats}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Fit</source>
         <translation type="unfinished"></translation>
     </message>

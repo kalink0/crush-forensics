@@ -27,10 +27,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.11"
 
@@ -82,20 +82,14 @@ jobs:
         if: runner.os == 'macOS'
         run: brew install libmagic
 
-      - name: Install Python deps (Linux/macOS)
-        if: runner.os != 'Windows'
+      # Every package from the hashed lock (see release-requirements.in),
+      # then crush and crush-analyze (pinned by commit in pyproject.toml)
+      # without the index, so they add no package from it. Not covered:
+      # the build tools pip fetches for packages built from an sdist.
+      - name: Install Python deps
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install pyinstaller
-          python -m pip install --only-binary=cryptography -c release-constraints.txt .
-
-      - name: Install Python deps (Windows)
-        if: runner.os == 'Windows'
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install pyinstaller Pillow
-          python -m pip install --only-binary=cryptography -c release-constraints.txt .
-          python -m pip install python-magic-bin
+          python -m pip install --require-hashes --no-deps --only-binary=cryptography -r release-requirements.txt
+          python -m pip install --no-index --no-build-isolation .
 
       - name: Compile translations
         run: python scripts/i18n.py release
@@ -321,24 +315,24 @@ jobs:
 
       - name: Upload release asset (Linux)
         if: runner.os == 'Linux'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: crush-linux-${{ github.ref_name }}.AppImage
 
       - name: Upload release asset (macOS)
         if: runner.os == 'macOS'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: ${{ env.MACOS_ARTIFACT }}
 
       - name: Upload release asset (Windows)
         if: runner.os == 'Windows'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: crush-windows-${{ github.ref_name }}.zip
 
   # Forensic integrity audit, run fresh on the release's own commit with the
-  # same pinned dependencies as the shipped binaries (release-constraints.txt)
+  # same locked dependencies as the shipped binaries (release-requirements.txt)
   # -- not reused from an earlier CI run, so the report attached to the
   # release describes exactly this tag. Only @pytest.mark.forensic tests.
   forensic-audit:
@@ -351,10 +345,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.11"
 
@@ -375,14 +369,11 @@ jobs:
         if: runner.os == 'macOS'
         run: brew install libmagic
 
+      # As in the build job; the lock includes the dev extra.
       - name: Install Python deps
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install --only-binary=cryptography -c release-constraints.txt ".[dev]"
-
-      - name: Install Python deps (Windows)
-        if: runner.os == 'Windows'
-        run: python -m pip install python-magic-bin
+          python -m pip install --require-hashes --no-deps --only-binary=cryptography -r release-requirements.txt
+          python -m pip install --no-index --no-build-isolation ".[dev]"
 
       - name: Forensic tests
         env:
@@ -392,7 +383,7 @@ jobs:
       # Uploaded even when tests failed: a failing report is still published.
       - name: Upload run data
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: forensic-audit-${{ matrix.os }}
           path: reports/forensic_audit.json
@@ -410,15 +401,15 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.11"
 
       - name: Download run data
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: forensic-audit-*
           path: audit-runs
@@ -434,7 +425,7 @@ jobs:
             --report-url "${{ github.server_url }}/${{ github.repository }}/releases/download/${{ github.ref_name }}/crush-forensic-audit.html"
 
       - name: Attach report to release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: |
             crush-forensic-audit.html
