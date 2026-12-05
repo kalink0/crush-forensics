@@ -32,6 +32,7 @@ from crush.core.cell_values import DecodedValue
 from crush.core.ese_offsets import PAGE_COLUMN, STATE_COLUMN, EseCellLocator
 from crush.core.issues import ParseIssue
 from crush.core.load_phase import check_cancelled
+from crush.core.sql_ident import quote_ident
 from crush.core.vfs import VFS, VFSNode
 from crush.parsers.base import AbstractParser, ParseResult
 from crush.parsers.ese_reader import (
@@ -353,10 +354,6 @@ def _json_value(value: Any) -> Any:
     return value
 
 
-def _quote(name: str) -> str:
-    return '"' + name.replace('"', '""') + '"'
-
-
 def _sql_create(conn: sqlite3.Connection, table: str, columns: list[str]) -> ParseIssue | None:
     """Create *table* in the SQL copy; why not, if it can't be."""
     limit = conn.getlimit(sqlite3.SQLITE_LIMIT_COLUMN)
@@ -364,7 +361,7 @@ def _sql_create(conn: sqlite3.Connection, table: str, columns: list[str]) -> Par
         return ParseIssue("ese.sql_too_many_columns", {"count": len(columns), "limit": limit})
     try:
         conn.execute(
-            f"CREATE TABLE {_quote(table)} ({', '.join(_quote(c) for c in columns)})"  # noqa: S608
+            f"CREATE TABLE {quote_ident(table)} ({', '.join(quote_ident(c) for c in columns)})"  # noqa: S608
         )
         return None
     except sqlite3.Error as exc:
@@ -377,7 +374,7 @@ def _sql_insert(
 ) -> ParseIssue | None:
     placeholders = ", ".join("?" * len(columns))
     try:
-        conn.executemany(f"INSERT INTO {_quote(table)} VALUES ({placeholders})", rows)  # noqa: S608
+        conn.executemany(f"INSERT INTO {quote_ident(table)} VALUES ({placeholders})", rows)  # noqa: S608
         return None
     except sqlite3.Error as exc:
         return ParseIssue("ese.sql_failed", detail=str(exc))
