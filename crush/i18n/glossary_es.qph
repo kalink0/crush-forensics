@@ -1,0 +1,73 @@
+<!DOCTYPE QPH>
+<QPH sourcelanguage="en" language="es">
+  <phrase>
+    <source>deleted</source>
+    <target>eliminado</target>
+    <definition>Español: siempre «eliminado»</definition>
+  </phrase>
+  <phrase>
+    <source>recovered</source>
+    <target>recuperado</target>
+    <definition>Español: siempre «recuperado»</definition>
+  </phrase>
+  <phrase>
+    <source>carved</source>
+    <target>obtenido por carving</target>
+    <definition>Español: «obtenido por carving» / «recuperado mediante carving»; distinto de «recuperado»</definition>
+  </phrase>
+  <phrase>
+    <source>superseded</source>
+    <target>sustituido</target>
+    <definition>Español: estado WAL: siempre «sustituido»</definition>
+  </phrase>
+  <phrase>
+    <source>uncommitted</source>
+    <target>no confirmado</target>
+    <definition>Español: estado WAL: siempre «no confirmado»</definition>
+  </phrase>
+  <phrase>
+    <source>active</source>
+    <target>activo</target>
+    <definition>Español: estado WAL: siempre «activo»</definition>
+  </phrase>
+  <phrase>
+    <source>journal</source>
+    <target>journal</target>
+    <definition>Español: se mantiene en inglés</definition>
+  </phrase>
+  <phrase>
+    <source>magic bytes</source>
+    <target>magic bytes</target>
+    <definition>Español: se mantiene en inglés</definition>
+  </phrase>
+  <phrase>
+    <source>schema</source>
+    <target>esquema</target>
+    <definition>Español: siempre «esquema»</definition>
+  </phrase>
+  <phrase>
+    <source>hash</source>
+    <target>hash</target>
+    <definition>Español: se mantiene en inglés</definition>
+  </phrase>
+  <phrase>
+    <source>timestamp</source>
+    <target>marca de tiempo</target>
+    <definition>Español: siempre «marca de tiempo»</definition>
+  </phrase>
+  <phrase>
+    <source>epoch</source>
+    <target>epoch</target>
+    <definition>Español: se mantiene en inglés</definition>
+  </phrase>
+  <phrase>
+    <source>temp directory</source>
+    <target>directorio temporal</target>
+    <definition>Español: siempre «directorio temporal»</definition>
+  </phrase>
+  <phrase>
+    <source>analyzer</source>
+    <target>analizador</target>
+    <definition>Español: siempre «analizador»</definition>
+  </phrase>
+</QPH>
