@@ -8907,6 +8907,10 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation>Testo PNG</translation>
     </message>
     <message>
+        <source>PNG text problems</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Page records</source>
         <translation>Record di pagina</translation>
     </message>
@@ -10217,9 +10221,34 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation>Non ancora verificato per questo formato</translation>
     </message>
     <message>
-        <source>PNG eXIf chunk not checked yet; tEXt chunks are shown under PNG text, zTXt and iTXt chunks are not read</source>
-        <comment>exif.png_not_checked</comment>
-        <translation>Chunk PNG eXIf non ancora verificato; i chunk tEXt sono mostrati in Testo PNG, i chunk zTXt e iTXt non vengono letti</translation>
+        <source>Present in {count} places; the first (TIFF data at offset {offset:,}) is shown</source>
+        <comment>exif.present_multiple</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only in a Brotli-compressed &apos;brob&apos; box (offset {offset:,}); not decompressed</source>
+        <comment>exif.compressed</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No EXIF found before offset {offset:,}; the structure is truncated there</source>
+        <comment>exif.not_found_truncated</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No EXIF found before offset {offset:,}; the structure is not valid there</source>
+        <comment>exif.not_found_invalid</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&apos;Exif&apos; box at offset {offset:,} is too short for its TIFF header offset</source>
+        <comment>exif.jxl_box_short</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&apos;Exif&apos; box at offset {offset:,}: TIFF header offset {value:,} lies outside the box</source>
+        <comment>exif.jxl_tiff_offset</comment>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Not defined for this format</source>
@@ -10257,6 +10286,36 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation>{tag}: l&apos;offset del valore {offset} è fuori dai dati EXIF</translation>
     </message>
     <message>
+        <source>{ifd}: its next-IFD offset (at offset {offset}) lies outside the EXIF data</source>
+        <comment>exif.next_offset_truncated</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{ifd}: next-IFD offset {offset} is set; IFDs chained after this kind of IFD are not read</source>
+        <comment>exif.next_ifd_not_followed</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{ifd}: offset {offset} is the IFD already read as {first}; not read again</source>
+        <comment>exif.ifd_loop</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{tag}: TIFF type {dtype} is no IFD offset type (LONG or IFD); not followed</source>
+        <comment>exif.pointer_type</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{tag}: {count} IFD offsets, only the first {limit} are followed</source>
+        <comment>exif.pointer_limit</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stopped before the IFD at offset {offset}: the limit of {ifds} IFDs or {entries} entries is reached; the rest is not read</source>
+        <comment>exif.walk_limit</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>{tag}: TIFF type {dtype} is not decoded</source>
         <comment>exif.unknown_type</comment>
         <translation>{tag}: il tipo TIFF {dtype} non viene decodificato</translation>
@@ -10280,6 +10339,36 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <source>Longitude {lon} recorded, latitude missing</source>
         <comment>exif.gps_longitude_only</comment>
         <translation>Longitudine {lon} registrata, latitudine mancante</translation>
+    </message>
+    <message>
+        <source>Chunks end early at offset {offset:,}; text chunks after it are not read</source>
+        <comment>png_text.truncated</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,}: keyword or header fields incomplete; not read</source>
+        <comment>png_text.malformed</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,} ({keyword}): compression method {method} is not defined by PNG; not read</source>
+        <comment>png_text.method</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,} ({keyword}): could not be decompressed: {detail}</source>
+        <comment>png_text.inflate_failed</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,} ({keyword}): the compressed data ends early; the text shown is what it holds</source>
+        <comment>png_text.inflate_incomplete</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,} ({keyword}): shown up to {limit:,} decompressed bytes; it holds more</source>
+        <comment>png_text.cut</comment>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Present</source>
