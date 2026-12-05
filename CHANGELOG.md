@@ -14,6 +14,7 @@ All notable changes to Crush will be documented in this file.
 - Added to raw disk images -> Support for exFAT orphan entries (entry sets still in use that no live folder reaches), listed in `$Orphaned`.
 - Added to raw disk images -> Support for what the reader reports beyond the listing: per-file notes on the content (exFAT ValidDataLength and entry-set checks, FAT copies that disagree, APFS previous size, F2FS roll-forward log, NTFS records read despite a failed check, QNX6 blocks without a pointer), the volume's state after listing and its post-listing checks, and the reason a name's inode can't be read; YAFFS objects no listing reaches are listed in `$Unreached`.
 - Added to exports -> Support for exporting files and folders into a ZIP archive (right-click → **Export to ZIP…**, also for several entries in the tree or the search results), new or added to an existing one; a dialog sets the structure, the compression, an AES-256 password and splitting into parts. The archive holds only the exported files; lists beside it record the hashes, the renamed, replaced and unreadable files, the sources and where each entry's time comes from. ([@BrunoFischerGermany](https://github.com/BrunoFischerGermany), [#209](https://github.com/kalink0/crush-forensics/pull/209))
+- Added to integrity mode -> Support for a list of every time the evidence stores for each exported file (`crush-export-evidence-times.txt`), for folder and ZIP exports.
 
 ### Changed
 
@@ -28,6 +29,7 @@ All notable changes to Crush will be documented in this file.
 - Images go to Pillow only as the formats Crush recognises (JPEG, PNG, GIF, BMP, TIFF, WebP, HEIF/HEIC, AVIF, JPEG XL); bytes none of them accepts say which formats were tried.
 - An entity reference in an XML file is shown as written (`&name;`), with the value its DTD declares next to it, instead of replaced by that value.
 - A Chromium cache entry's derived body stops at 512 MiB and says so; **Decode completely** decodes all of it. RAW is unchanged.
+- The Table Viewer's CSV export writes every row of a table, view or query result the grid shows only the first rows of, with the search filter and timestamp formats applied to all of them; a BLOB cell holds its complete bytes as Base64 instead of `<BLOB n B>`.
 
 ### Bug Fixes
 
@@ -38,6 +40,7 @@ All notable changes to Crush will be documented in this file.
 - Saving a PDF attachment no longer suggests a path outside the chosen folder when the attachment's name holds `..`, `/`, `\` or `:`.
 - A SQLite table, view or index whose name holds `]` now shows its own rows, row count and columns instead of those of another table or rows written into the name.
 - Selecting a Chromium cache entry whose small body decodes to gigabytes no longer freezes Crush or fills its memory.
+- A SQLite view with more than 10,000 rows now says in its row count that only the first ones are shown.
 - An ESE value whose compressed data would decompress to more than the uncompressed size its header declares is refused at once instead of after minutes and gigabytes of memory.
 - Text after a child element in an XML or ABX file is shown in the tree (as `@tail`) instead of being left out.
 - XML past a limit of the XML library (more than 256 levels, a text node over 10 MB), and data nested deeper than Crush can follow, are reported as those limits instead of as malformed XML or a failed parse.

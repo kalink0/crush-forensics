@@ -25,6 +25,7 @@ import logging
 import os
 import sqlite3
 from collections import Counter
+from collections.abc import Iterator
 from typing import Any
 
 from crush.core import tempdir
@@ -80,7 +81,9 @@ class EseParser(AbstractParser):
     def parse(self, node: VFSNode, vfs: VFS) -> ParseResult:
         try:
             with vfs.open(node) as stream:
-                return _parse(node, stream, _file_reader(node, vfs))
+                result = _parse(node, stream, _file_reader(node, vfs))
+            result.data["__all_rows"] = _all_rows_reader(node, vfs)
+            return result
         except EseError as exc:
             return _failed(node, vfs, exc.issue)
         except Exception as exc:  # noqa: BLE001 -- one bad file must not stop the app
@@ -192,10 +195,9 @@ def _parse(node: VFSNode, stream: Any, read_file: Any) -> ParseResult:
                 check_cancelled()
             if record.deleted:
                 total_deleted += 1
-            row: list[Any] = [STATE_DELETED if record.deleted else STATE_LIVE, record.page]
-            for col in columns:
+            row = _record_row(record, columns)
+            for col, value in zip(columns, row[2:]):
                 stored = record.values.get(_value_key(col))
-                value = _display(stored)
                 for issue in _issues_in(stored):
                     k = (table.name, issue.code)
                     not_decoded[k] += 1
@@ -203,7 +205,6 @@ def _parse(node: VFSNode, stream: Any, read_file: Any) -> ParseResult:
                 for issue in _cut_issues_in(stored):
                     partly_decoded[table.name] += 1
                     first_cut.setdefault(table.name, issue)
-                row.append(value)
                 text = text_of(value)
                 if text_len < _TEXT_INDEX_LIMIT and isinstance(text, str) and text.strip():
                     text_parts.append(text)
@@ -280,6 +281,31 @@ def _parse(node: VFSNode, stream: Any, read_file: Any) -> ParseResult:
         viewer_hints={"show_db_tabs": False},
         format_short_name="ESE",
     )
+
+
+def _record_row(record: Any, columns: list[Column]) -> list[Any]:
+    """One record as a row of the Table Viewer: its state and page, then
+    each column's value as shown."""
+    row: list[Any] = [STATE_DELETED if record.deleted else STATE_LIVE, record.page]
+    row.extend(_display(record.values.get(_value_key(col))) for col in columns)
+    return row
+
+
+def _all_rows_reader(node: VFSNode, vfs: VFS) -> Any:
+    """Every row of a table, read from the file again exactly as the parse
+    reads the rows the grid shows -- for an export of a table the grid
+    shows only the first rows of. A read error is raised where it happens."""
+    def rows(name: str) -> Iterator[list[Any]]:
+        with vfs.open(node) as stream:
+            db = EseDatabase(stream, node.size)
+            table = next((t for t in db.tables if t.name == name), None)
+            if table is None:
+                raise KeyError(name)
+            columns = db.table_columns(table)
+            for record in db.iter_records(table, []):
+                yield _record_row(record, columns)
+
+    return rows
 
 
 def _value_key(col: Column) -> int:

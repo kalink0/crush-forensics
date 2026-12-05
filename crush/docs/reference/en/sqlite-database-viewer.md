@@ -139,9 +139,11 @@ Status feedback appears below the input field: red on error (with the error mess
 | **Search** field | Filter visible rows — matches any column |
 | **Show WAL history** | Reveal historical rows from WAL frames (shown only when WAL data is available for the current table) |
 | **Run / F5** | Execute the SQL query |
-| **Export CSV…** | Export the current view (filtered or query result) to a CSV file |
+| **Export CSV…** | Export the current view (filtered or query result) to a CSV file — every row, also those beyond the display limit (see below) |
 
-**Row limit notice:** if a table has more rows than the display limit, a notice appears in the row count. Use a SQL query with `LIMIT` / `WHERE` to load a specific subset.
+**Row limit notice:** if a table or view has more rows than the display limit, a notice appears in the row count. Use a SQL query with `LIMIT` / `WHERE` to load a specific subset.
+
+**CSV export:** the file holds every row of the table, view or query result, also when the grid shows only the first ones (the display limit, or **Auto limit** in the SQL tab); those are read again from the database behind a wait dialog that can be cancelled (nothing is saved then). Each cell is written as the grid shows it — with a search filter, the rows it matches among all rows; with a timestamp format, the decoded time — and Crush's own words in English. A BLOB cell holds its complete stored bytes, Base64-encoded, and its column header ends in ` [base64]`. In a column that holds text in some rows and BLOBs in others, the CSV cell doesn't say which it is; select `typeof(column)` in the SQL tab to export that too. When the grid shows only the first rows and is sorted by a column other than **Row**, the export is in the database's order, and a message says so. If reading the rows fails part-way (e.g. a damaged page), the rows read so far are kept, the file's last line reads `# export incomplete: read error after N rows: …`, and a message says the same. Tools reading the CSV may have their own limits: Excel shows at most 32,767 characters per cell, Python's `csv` module reads fields up to 128 KiB unless `csv.field_size_limit` is raised.
 
 **Timestamp column decoding:** right-click any column header to decode its values as timestamps — including numbers stored as text (`'1713884690406'`; only plain decimal numbers, nothing else is guessed). Choose a format from the **Decode column as timestamp** submenu, grouped into Unix, Apple, Windows and Other:
 

@@ -66,6 +66,7 @@ from PySide6.QtWidgets import (
 
 import crush
 from crush.core import tempdir
+from crush.core.export_times import EVIDENCE_TIMES_FILE, evidence_time_lines, evidence_times_text
 from crush.core.hashing import HashStore
 from crush.core.host_paths import HostTree, copy_tree
 from crush.core.host_paths import safe_name as _safe_name
@@ -658,6 +659,7 @@ class _ExportWorker(QObject):
         self._integrity = integrity
         self._hashes = hashes  # the window's store: integrity hashes are kept there
         self._hash_lines: list[str] = []
+        self._time_lines: list[str] = []  # evidence times (integrity mode)
         self._hash_base: Path | None = None
         self._rename_lines: list[str] = []
         self._failed: list[tuple[str, str]] = []
@@ -781,6 +783,7 @@ class _ExportWorker(QObject):
                 rel_path = str(target.relative_to(self._hash_base))
             except Exception:
                 rel_path = target.name
+        self._time_lines.extend(evidence_time_lines(self._vfs, node, rel_path))
         if has_no_content(node):
             self._hash_lines.append(f"{_no_content_hash_field(node)}  {total}  {rel_path}")
             self._logger.info("INTEGRITY export not hashed: no content read  path=%s", target)
@@ -805,6 +808,10 @@ class _ExportWorker(QObject):
             if self._failed else []
         )
         hash_path.write_text("\n".join(note + self._hash_lines) + "\n", encoding="utf-8")
+        if self._time_lines:
+            (base / EVIDENCE_TIMES_FILE).write_text(
+                evidence_times_text(note, self._time_lines), encoding="utf-8"
+            )
 
 
 class _ExportLogarchiveWorker(QObject):
@@ -893,6 +900,7 @@ class _ExportMultiWorker(QObject):
         self._hashes = hashes  # as _ExportWorker._hashes
         self._filter_text = filter_text
         self._hash_lines: list[str] = []
+        self._time_lines: list[str] = []  # evidence times (integrity mode)
         self._rename_lines: list[str] = []
         self._failed: list[tuple[str, str]] = []
         self._exported = 0
@@ -974,6 +982,7 @@ class _ExportMultiWorker(QObject):
         self._exported += 1
         if digest is None:
             return
+        self._time_lines.extend(evidence_time_lines(vfs, node, rel_path))
         if has_no_content(node):
             self._hash_lines.append(f"{_no_content_hash_field(node)}  {total}  {rel_path}")
             self._logger.info("INTEGRITY export not hashed: no content read  path=%s", target)
@@ -1000,6 +1009,11 @@ class _ExportMultiWorker(QObject):
         (export_root / "crush-export-hashes.txt").write_text(
             "\n".join(header + self._hash_lines) + "\n", encoding="utf-8"
         )
+        if self._time_lines:
+            # The same notes as the hash list, without its blank line.
+            (export_root / EVIDENCE_TIMES_FILE).write_text(
+                evidence_times_text(header[:-1], self._time_lines), encoding="utf-8"
+            )
 
 
 if TYPE_CHECKING:
@@ -1309,6 +1323,7 @@ class _ExportZipWorker(QObject):
         self._mode = mode
         self._integrity = integrity
         self._hash_lines: list[str] = []
+        self._evidence_time_lines: list[str] = []  # integrity mode
         self._rename_lines: list[str] = []
         self._failed: list[tuple[str, str]] = []
         self._taken = _ArchiveNames()
@@ -1737,6 +1752,7 @@ class _ExportZipWorker(QObject):
         self._exported += 1
         if hasher is None:
             return True
+        self._evidence_time_lines.extend(evidence_time_lines(vfs, node, arcname))
         if has_no_content(node):
             self._hash_lines.append(f"{_no_content_hash_field(node)}  {total}  {arcname}")
             self._logger.info(
@@ -1844,6 +1860,7 @@ class _ExportZipWorker(QObject):
                 ]) + "\n"
                 if self._time_lines else None
             ),
+            "evidence-times": self._evidence_times_text(header, stamp),
             "failed": (
                 "\n".join([
                     header,
@@ -1871,6 +1888,22 @@ class _ExportZipWorker(QObject):
             self._pending_beside.append(Path(temp_name))
             pending.append((Path(temp_name), target))
         return pending
+
+    def _evidence_times_text(self, header: str, stamp: str) -> str | None:
+        """The evidence times list's section for this export (integrity
+        mode), or None when there is none to write. Adding to an archive
+        without integrity mode says so in a list already beside it, as the
+        hash list does."""
+        if not self._integrity:
+            if self._mode == "add" and self.beside_path("evidence-times").is_file():
+                return (
+                    f"# Crush ZIP export {stamp}: {self._exported} file(s) added to "
+                    f"{self._zip_path.name} without integrity mode: times not listed.\n"
+                )
+            return None
+        if not self._evidence_time_lines:
+            return None
+        return evidence_times_text([header], self._evidence_time_lines)
 
     def _replaced_list_text(self, header: str) -> str | None:
         """What this export took out of the archive, in every mode: the
@@ -6763,6 +6796,8 @@ class MainWindow(QMainWindow):
             "- Hashes ZIP/TAR/file sources on open (folders are not hashed).\n"
             "- Writes those hashes to the log.\n"
             "- Creates a crush-export-hashes.txt file next to exported data.\n"
+            "- Creates a crush-export-evidence-times.txt file next to exported data: "
+            "every time the evidence stores for each exported file.\n"
             "- You can turn it off for faster opening of large ZIP/TAR sources and faster browsing.",
         )
 
