@@ -37,7 +37,7 @@ All notable changes to Crush will be documented in this file.
 - Saving a PDF attachment no longer suggests a path outside the chosen folder when the attachment's name holds `..`, `/`, `\` or `:`.
 - A SQLite table, view or index whose name holds `]` now shows its own rows, row count and columns instead of those of another table or rows written into the name.
 - Selecting a Chromium cache entry whose small body decodes to gigabytes no longer freezes Crush or fills its memory.
-- An ESE value whose compressed data declares more than its stored size is refused at once instead of after minutes and gigabytes of memory.
+- An ESE value whose compressed data would decompress to more than the uncompressed size its header declares is refused at once instead of after minutes and gigabytes of memory.
 - Text after a child element in an XML or ABX file is shown in the tree (as `@tail`) instead of being left out.
 - XML past a limit of the XML library (more than 256 levels, a text node over 10 MB), and data nested deeper than Crush can follow, are reported as those limits instead of as malformed XML or a failed parse.
 - ATX textures from iOS 18 and 26 whose header gives an unlisted pixel-format pair next to the ASTC 4x4 GL format, or whose payload is stored in raster order, now decode instead of showing "image decode unavailable". ([@abrignoni](https://github.com/abrignoni), [#205](https://github.com/kalink0/crush-forensics/pull/205))

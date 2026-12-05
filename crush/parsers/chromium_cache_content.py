@@ -527,8 +527,8 @@ def content_codings(header_value: str | None) -> list[str]:
 
 _DECODERS = ("gzip", "x-gzip", "deflate", "br", "zstd", "identity")
 
-# Crush's limit for a derived body (agreed, not from Chromium: Chromium
-# decodes a body as a stream and never holds it whole). A few hundred bytes
+# Crush's own limit for a derived body, not Chromium's (Chromium decodes a
+# body as a stream and never holds it whole). A few hundred bytes
 # of brotli can declare gigabytes; decoding stops here, says so, and the
 # analyst can decode the whole body on request (limit=None). RAW is never
 # affected.

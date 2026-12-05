@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 - now Marco Neumann (kalink0)
-"""How Crush reads XML with lxml, one way for every reader (XML parser, ABX,
-the XML text form of a BLOB).
+"""How the XML parser, the ABX parser and the XML text form of a BLOB read
+XML with lxml. Two readers parse on their own: XMP fields in images and
+media (xml.etree; entity references resolved) and the UFDX reader (lxml
+with the same settings). Neither reports libxml2's limits as such.
 
 - Entity references are kept as they are written (resolve_entities=False,
   as the UFD reader does): the tree shows ``&name;``, and the value the
