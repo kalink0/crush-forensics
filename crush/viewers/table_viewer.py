@@ -67,6 +67,7 @@ from PySide6.QtWidgets import (
 from crush.core.byte_strings import DEFAULT_MIN_CHARS
 from crush.core.cell_locator import CellLocator
 from crush.core.cell_values import DecodedValue, RenderedBytes, cell_text
+from crush.core.sql_ident import quote_ident
 from crush.core.sqlite_freeblocks import scan_database_freeblocks
 from crush.core.sqlite_freelist import (
     carve_freelist_rows,
@@ -1875,7 +1876,9 @@ class TableViewer(QWidget):
             if conn is None:
                 return
             try:
-                cur = conn.execute(f"SELECT * FROM [{table_name}] LIMIT 10001")  # noqa: S608
+                cur = conn.execute(
+                    f"SELECT * FROM {quote_ident(table_name)} LIMIT 10001"  # noqa: S608
+                )
                 raw_rows = cur.fetchall()
                 was_truncated = len(raw_rows) > 10_000
                 table = {
@@ -2427,7 +2430,9 @@ class TableViewer(QWidget):
 
         for name, obj_type in rows_tv:
             try:
-                count = cursor.execute(f"SELECT COUNT(*) FROM [{name}]").fetchone()[0]  # noqa: S608
+                count = cursor.execute(
+                    f"SELECT COUNT(*) FROM {quote_ident(name)}"  # noqa: S608
+                ).fetchone()[0]
             except Exception:
                 count = "?"
             name_item = QStandardItem(name)
@@ -2519,7 +2524,7 @@ class TableViewer(QWidget):
             info_text: str | _Gen
             if obj_type == "table":
                 try:
-                    cols = cursor.execute(f"PRAGMA table_info([{name}])").fetchall()
+                    cols = cursor.execute(f"PRAGMA table_info({quote_ident(name)})").fetchall()
                     col_names = ", ".join(r[1] for r in cols)
                     info_text = f"({col_names})"
                 except Exception:
@@ -2528,7 +2533,9 @@ class TableViewer(QWidget):
                 info_text = (sql or "").replace("\n", " ").strip()
             elif obj_type == "index":
                 try:
-                    idx_rows = cursor.execute(f"PRAGMA index_info([{name}])").fetchall()
+                    idx_rows = cursor.execute(
+                        f"PRAGMA index_info({quote_ident(name)})"
+                    ).fetchall()
                     cols = ", ".join(r[2] for r in idx_rows if r[2])
                     if cols:
                         info_text = f"ON {tbl_name} ({cols})"
@@ -3017,7 +3024,9 @@ class TableViewer(QWidget):
             return result
         for name in names:
             try:
-                cols = conn.execute(f"PRAGMA table_info([{name}])").fetchall()  # noqa: S608
+                cols = conn.execute(
+                    f"PRAGMA table_info({quote_ident(name)})"  # noqa: S608
+                ).fetchall()
                 result[name] = [(c[1], column_affinity(c[2])) for c in cols]
             except Exception:
                 continue
@@ -3036,7 +3045,9 @@ class TableViewer(QWidget):
             return result
         for name in names:
             try:
-                cols = conn.execute(f"PRAGMA table_info([{name}])").fetchall()  # noqa: S608
+                cols = conn.execute(
+                    f"PRAGMA table_info({quote_ident(name)})"  # noqa: S608
+                ).fetchall()
             except Exception:
                 continue
             result[name] = [str(col[1]) for col in cols]
@@ -5315,7 +5326,9 @@ class TableViewer(QWidget):
             for row in objects:
                 name = row["name"]
                 try:
-                    col_rows = conn.execute(f"PRAGMA table_info([{name}])").fetchall()
+                    col_rows = conn.execute(
+                        f"PRAGMA table_info({quote_ident(name)})"
+                    ).fetchall()
                     schema[name] = [c["name"] for c in col_rows]
                 except Exception:
                     schema[name] = []

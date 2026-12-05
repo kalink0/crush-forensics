@@ -33,6 +33,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from crush.core.issues import ParseIssue
+from crush.core.sql_ident import quote_ident
 from crush.parsers.nska_archive import is_keyed_archive, root_class, uid_index
 
 # NSAttributeType, Apple's public enum (NSAttributeDescription.h).
@@ -95,11 +96,6 @@ _MARKERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     (METADATA_TABLE, ("Z_VERSION", "Z_UUID", "Z_PLIST")),
 )
 _NULL = "$null"
-
-
-def quote_ident(name: str) -> str:
-    """*name* as an SQLite identifier, whatever characters it holds."""
-    return '"' + name.replace('"', '""') + '"'
 
 
 def table_columns(conn: Any, table: str) -> list[tuple[str, str]]:

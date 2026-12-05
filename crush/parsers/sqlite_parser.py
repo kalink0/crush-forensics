@@ -10,6 +10,7 @@ from typing import Any
 
 from crush.core import sqlite_journal, tempdir
 from crush.core.issues import ParseIssue
+from crush.core.sql_ident import quote_ident
 from crush.core.vfs import VFS, DirectoryVFS, FileVFS, VFSNode, find_node, find_sibling
 from crush.parsers.base import AbstractParser, ParseResult
 from crush.parsers.coredata_store import (
@@ -570,14 +571,18 @@ class SQLiteParser(AbstractParser):
                     rowids: list[int] | None
                     try:
                         cursor.execute(
-                            f"SELECT rowid, * FROM [{table}] LIMIT {_ROW_LIMIT + 1}"  # noqa: S608
+                            f"SELECT rowid, * FROM {quote_ident(table)} "  # noqa: S608
+                            f"LIMIT {_ROW_LIMIT + 1}"
                         )
                         raw_rows = cursor.fetchall()
                         rowids = [r[0] for r in raw_rows[:_ROW_LIMIT]]
                         rows = [list(r)[1:] for r in raw_rows[:_ROW_LIMIT]]
                         columns = [desc[0] for desc in cursor.description or []][1:]
                     except Exception:
-                        cursor.execute(f"SELECT * FROM [{table}] LIMIT {_ROW_LIMIT + 1}")  # noqa: S608
+                        cursor.execute(
+                            f"SELECT * FROM {quote_ident(table)} "  # noqa: S608
+                            f"LIMIT {_ROW_LIMIT + 1}"
+                        )
                         raw_rows = cursor.fetchall()
                         rowids = None
                         rows = [list(r) for r in raw_rows[:_ROW_LIMIT]]

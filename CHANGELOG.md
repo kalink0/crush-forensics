@@ -31,6 +31,7 @@ All notable changes to Crush will be documented in this file.
 - An archive member named with `..` (or, on Windows, `\`, a drive or a root) can no longer write outside Crush's temp folder when it is opened as LevelDB, Unified Log or MMKV, or sent to Peach or Run Analyzer.
 - A folder export no longer loses files whose names are equal once made Windows-safe or differ only in case; they are numbered and listed in `crush-export-renames.txt`.
 - Saving a PDF attachment no longer suggests a path outside the chosen folder when the attachment's name holds `..`, `/`, `\` or `:`.
+- A SQLite table, view or index whose name holds `]` now shows its own rows, row count and columns instead of those of another table or rows written into the name.
 - ATX textures from iOS 18 and 26 whose header gives an unlisted pixel-format pair next to the ASTC 4x4 GL format, or whose payload is stored in raster order, now decode instead of showing "image decode unavailable". ([@abrignoni](https://github.com/abrignoni), [#205](https://github.com/kalink0/crush-forensics/pull/205))
 
 ## v0.26.0 - 2026-11-23

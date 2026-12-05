@@ -31,6 +31,7 @@ from crush.core import tempdir
 from crush.core.realm_offsets import RealmCellLocator
 from crush.core.realm_strings import FILE_REALM, scan_realm_strings
 from crush.core.realm_structure import build_realm_structure
+from crush.core.sql_ident import quote_ident
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.viewers.hex_viewer import HexViewer
 from crush.viewers.table_viewer import BlobInspector, TableViewer, _cap_columns
@@ -246,9 +247,6 @@ def _create_realm_sqlite(
     Returns the Path to the temp file, or None on failure.
     The caller is responsible for cleanup (TableViewer.closeEvent handles it).
     """
-    def _q(name: str) -> str:
-        return '"' + name.replace('"', '""') + '"'
-
     def _sql_safe(value: Any) -> Any:
         # List/Set (incl. LinkList) columns decode to real Python lists, and
         # SQLite's bind layer rejects list/dict values outright ("Error
@@ -270,12 +268,12 @@ def _create_realm_sqlite(
             if not cols:
                 continue
             sql_name = prefix + tbl_name
-            col_defs = "_objkey INTEGER, " + ", ".join(_q(c) for c in cols)
-            conn.execute(f"CREATE TABLE {_q(sql_name)} ({col_defs})")  # noqa: S608
+            col_defs = "_objkey INTEGER, " + ", ".join(quote_ident(c) for c in cols)
+            conn.execute(f"CREATE TABLE {quote_ident(sql_name)} ({col_defs})")  # noqa: S608
             if rows:
                 ph = ", ".join("?" * (len(cols) + 1))
                 conn.executemany(
-                    f"INSERT INTO {_q(sql_name)} VALUES ({ph})",  # noqa: S608
+                    f"INSERT INTO {quote_ident(sql_name)} VALUES ({ph})",  # noqa: S608
                     [
                         [obj_keys[i] if i < len(obj_keys) else None]
                         + [_sql_safe(v) for v in row]
@@ -291,7 +289,7 @@ def _create_realm_sqlite(
         # schema-agnostic rather than a best-effort pick that could silently
         # show an unhelpful column on an unfamiliar schema.
         try:
-            cols = [r[1] for r in conn.execute(f"PRAGMA table_info({_q(sql_table)})").fetchall()]
+            cols = [r[1] for r in conn.execute(f"PRAGMA table_info({quote_ident(sql_table)})").fetchall()]
         except sqlite3.Error:
             return f'{alias}."_objkey"'
         cols = [c for c in cols if c != "_objkey"]
@@ -300,7 +298,7 @@ def _create_realm_sqlite(
         parts = []
         for c in cols:
             label = c.replace("'", "''")  # escape for the SQL string literal
-            parts.append(f"'{label}=' || COALESCE(CAST({alias}.{_q(c)} AS TEXT), '')")
+            parts.append(f"'{label}=' || COALESCE(CAST({alias}.{quote_ident(c)} AS TEXT), '')")
         return " || ', ' || ".join(parts)
 
     def _create_link_views(conn: sqlite3.Connection, data: dict[str, Any], prefix: str) -> None:
@@ -334,29 +332,29 @@ def _create_realm_sqlite(
             select_parts = ['t."_objkey"']
             for col in cols:
                 if col not in link_info:
-                    select_parts.append(f"t.{_q(col)}")
+                    select_parts.append(f"t.{quote_ident(col)}")
                     continue
                 ctype, target_sql = link_info[col]
                 display_expr = _display_expr(conn, target_sql, "x")
                 if ctype == "linklist":
                     sub = (
                         f"(SELECT group_concat({display_expr}, ', ') "
-                        f"FROM json_each(t.{_q(col)}) je "
-                        f'JOIN {_q(target_sql)} x ON x."_objkey" = je.value)'
+                        f"FROM json_each(t.{quote_ident(col)}) je "
+                        f'JOIN {quote_ident(target_sql)} x ON x."_objkey" = je.value)'
                     )
                 else:  # link (single)
                     sub = (
-                        f"(SELECT {display_expr} FROM {_q(target_sql)} x "
-                        f'WHERE x."_objkey" = t.{_q(col)})'
+                        f"(SELECT {display_expr} FROM {quote_ident(target_sql)} x "
+                        f'WHERE x."_objkey" = t.{quote_ident(col)})'
                     )
-                select_parts.append(f"{sub} AS {_q(col)}")
+                select_parts.append(f"{sub} AS {quote_ident(col)}")
 
             view_name = "v_" + sql_name
             select_sql = ", ".join(select_parts)
             try:
                 conn.execute(
-                    f"CREATE VIEW {_q(view_name)} AS "  # noqa: S608
-                    f"SELECT {select_sql} FROM {_q(sql_name)} t"
+                    f"CREATE VIEW {quote_ident(view_name)} AS "  # noqa: S608
+                    f"SELECT {select_sql} FROM {quote_ident(sql_name)} t"
                 )
             except sqlite3.Error:
                 pass  # view is a convenience; the base table remains queryable either way

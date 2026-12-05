@@ -18,6 +18,7 @@ how many values of the column that applies to.
 from __future__ import annotations
 
 from crush.core.issues import ParseIssue
+from crush.core.sql_ident import quote_ident
 from crush.core.ts_decode import decode_cell
 
 # key -> (units per second, epoch in Unix seconds), as in ts_decode._LINEAR.
@@ -50,10 +51,6 @@ def sql_supported(fmt: str) -> bool:
     return fmt in _LINEAR or fmt in {"snowflake", "fat", "bcd"}
 
 
-def _identifier(name: str) -> str:
-    return '"' + name.replace('"', '""') + '"'
-
-
 def _offset(value: str, epoch: int) -> str:
     if epoch > 0:
         return f"{value} + {epoch}"
@@ -78,7 +75,7 @@ def sql_expression(column: str, fmt: str) -> str:
     Raises ValueError for a format in SQL_UNSUPPORTED or unknown."""
     if not sql_supported(fmt):
         raise ValueError(f"no SQL expression for timestamp format {fmt!r}")
-    col = _identifier(column)
+    col = quote_ident(column)
     if fmt in _LINEAR:
         return _linear(col, *_LINEAR[fmt])
     if fmt == "snowflake":
