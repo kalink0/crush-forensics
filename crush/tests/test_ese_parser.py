@@ -664,3 +664,14 @@ def test_row_limit_named(monkeypatch: pytest.MonkeyPatch) -> None:
     assert len(result.data["ManyRows"]["rows"]) == 100
     issue = result.metadata["Row limit"]
     assert issue.code == "ese.row_limit" and "ManyRows" in str(issue) and "AllTypes" not in str(issue)
+
+
+def test_every_row_is_read_again_for_an_export(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A CSV export of a table shown in part reads every row from the file,
+    each exactly as the parse made the rows the grid shows."""
+    full = _parse(_load(FIXTURES[0])).data["ManyRows"]["rows"]
+    monkeypatch.setattr(ese_parser, "_ROW_LIMIT", 100)
+    result = _parse(_load(FIXTURES[0]))
+    assert len(full) > 100
+    assert list(result.data["__all_rows"]("ManyRows")) == full
+    assert list(result.data["__all_rows"]("AllTypes")) == result.data["AllTypes"]["rows"]

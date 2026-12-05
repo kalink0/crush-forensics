@@ -8216,6 +8216,7 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
 - Hashes ZIP/TAR/file sources on open (folders are not hashed).
 - Writes those hashes to the log.
 - Creates a crush-export-hashes.txt file next to exported data.
+- Creates a crush-export-evidence-times.txt file next to exported data: every time the evidence stores for each exported file.
 - You can turn it off for faster opening of large ZIP/TAR sources and faster browsing.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14913,7 +14914,33 @@ Total: {total:.2f} s</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Exported: {path}</source>
+        <source>The rows beyond the ones shown can&apos;t be read for this table, so it can&apos;t be exported completely. Nothing was exported.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Exporting CSV…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export cancelled: nothing saved</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reading the rows failed after {read:,} rows: {error}
+
+{written:,} rows were written. The file is incomplete; its last line says so.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Exported incomplete: {path}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Exported {count:,} rows: {path}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All {count:,} rows were exported in the database&apos;s order: the grid&apos;s sorting applies only to the rows it shows.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

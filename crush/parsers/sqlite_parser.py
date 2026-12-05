@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import logging
 import sqlite3
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -232,6 +232,32 @@ def _coredata_connector(
         return conn
 
     return connect
+
+
+def _all_rows_reader(connect: Callable[[], Any]) -> Callable[[str], Iterator[list[Any]]]:
+    """Every row of a table or view, as the grid's rows of it are read (the
+    same database state, text decoding and key) -- for an export of a table
+    the grid shows only the first rows of. Opens its own connection, so it
+    can run on any thread; a read error is raised where it happens."""
+    def rows(name: str) -> Iterator[list[Any]]:
+        conn = connect()
+        try:
+            cursor = conn.cursor()
+            # The grid's query, so the rows come in its order: with the
+            # rowid where the table has one (dropped here), else without.
+            skip = 1
+            try:
+                cursor.execute(f"SELECT rowid, * FROM {quote_ident(name)}")  # noqa: S608
+            except Exception:  # noqa: BLE001 -- WITHOUT ROWID tables and views
+                cursor.execute(f"SELECT * FROM {quote_ident(name)}")  # noqa: S608
+                skip = 0
+            while batch := cursor.fetchmany(1000):
+                for row in batch:
+                    yield list(row)[skip:]
+        finally:
+            conn.close()
+
+    return rows
 
 
 def _host_path(node: VFSNode, vfs: VFS) -> Path | None:
@@ -612,15 +638,17 @@ class SQLiteParser(AbstractParser):
             # Its views read through their own connections to the same
             # database state the grid shows (see _coredata_connector). A
             # failure here never stops the SQLite view itself.
+            connector = _coredata_connector(
+                recovered_db_path or tmp_path, tmp_path, password, raw_key, cipher_params,
+                known_preset,
+            )
+            # A CSV export of a table the grid shows the first rows of reads
+            # all of them through the same kind of connection.
+            data["__all_rows"] = _all_rows_reader(connector)
             coredata_status: Any = None
             try:
                 store, coredata_status = load_store(
-                    conn,
-                    _coredata_connector(
-                        recovered_db_path or tmp_path, tmp_path, password, raw_key, cipher_params,
-                        known_preset,
-                    ),
-                    support=lambda: _support_folder(node, vfs),
+                    conn, connector, support=lambda: _support_folder(node, vfs),
                 )
             except Exception as exc:  # noqa: BLE001 -- never fail the SQLite view
                 _logger.warning("Core Data read failed for %s: %s", node.path, exc)
