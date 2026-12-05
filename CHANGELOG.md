@@ -2,7 +2,9 @@
 
 All notable changes to Crush will be documented in this file.
 
-## Unreleased
+## v0.27.0 - 2026-12-05
+
+**Focus: ESE databases; Show Hex for ESE, ABX and binary plists; Export to ZIP; Italian translation; copies for external tools, evidence input limits and locked dependencies; bundled qnxprobe updated to v1.88.**
 
 ### New Features
 
@@ -33,7 +35,7 @@ All notable changes to Crush will be documented in this file.
 
 ### Bug Fixes
 
-- Copies made for an external tool (Send to Peach, Send Biome Streams to Peach, Run Analyzer) now check the temp directory's free space first, can be cancelled, log what was handed over, and in integrity mode hash every copied file, as Open External does. An iOS diagnostics folder sent to Peach no longer leaves its temp copy behind when copying fails. ([@Gear-I](https://github.com/Gear-I))
+- Copies made for an external tool (Send to Peach, Send Biome Streams to Peach, Run Analyzer) now check the temp directory's free space first, can be cancelled, say why a copy failed, log what was handed over, and in integrity mode hash every copied file, as Open External does. An iOS diagnostics folder sent to Peach no longer leaves its temp copy behind when copying fails. ([@Gear-I](https://github.com/Gear-I), [#229](https://github.com/kalink0/crush-forensics/pull/229))
 - A comment, processing instruction or entity reference in an XML or ABX file is shown in the tree as `#comment`, `?target` or `&name;` instead of an internal name with a memory address (`<cyfunction Comment at 0x…>`). ([@Gear-I](https://github.com/Gear-I), [#217](https://github.com/kalink0/crush-forensics/pull/217))
 - Type indexing no longer stays paused for the rest of the session when a window is closed right after scrolling a table in it.
 - An archive member named with `..` (or, on Windows, `\`, a drive or a root) can no longer write outside Crush's temp folder when it is opened as LevelDB, Unified Log or MMKV, or sent to Peach or Run Analyzer.
@@ -43,7 +45,6 @@ All notable changes to Crush will be documented in this file.
 - Selecting a Chromium cache entry whose small body decodes to gigabytes no longer freezes Crush or fills its memory.
 - A SQLite view with more than 10,000 rows now says in its row count that only the first ones are shown.
 - On Windows, a folder export's hash list writes paths with `/`, as the filtered and ZIP exports do, instead of `\`.
-- An ESE value whose compressed data would decompress to more than the uncompressed size its header declares is refused at once instead of after minutes and gigabytes of memory.
 - Text after a child element in an XML or ABX file is shown in the tree (as `@tail`) instead of being left out.
 - XML past a limit of the XML library (more than 256 levels, a text node over 10 MB), and data nested deeper than Crush can follow, are reported as those limits instead of as malformed XML or a failed parse.
 - ATX textures from iOS 18 and 26 whose header gives an unlisted pixel-format pair next to the ASTC 4x4 GL format, or whose payload is stored in raster order, now decode instead of showing "image decode unavailable". ([@abrignoni](https://github.com/abrignoni), [#205](https://github.com/kalink0/crush-forensics/pull/205))

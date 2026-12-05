@@ -8,7 +8,8 @@ right-clicked node's *entire* subtree before running an analyzer module,
 even though a module only ever reads a handful of specific files -- on a
 real full OS image this extracted far more than needed and hit "No space
 left on device" (a 30G RAM-backed tmpfs, filled by two orphaned partial
-extractions the original exception handler never cleaned up)."""
+extractions the original exception handler never cleaned up). That only
+the matching files are copied is checked in test_handover.py."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -16,33 +17,6 @@ from pathlib import Path
 from crush.core import handover
 from crush.core.vfs import DirectoryVFS
 from crush.ui.main_window import MainWindow
-
-
-def test_export_vfs_tree_matching_extracts_only_matching_files(
-    qapp, tmp_path: Path
-) -> None:
-    root_dir = tmp_path / "image_root"
-    frontboard = root_dir / "private" / "var" / "mobile" / "Library" / "FrontBoard"
-    frontboard.mkdir(parents=True)
-    (frontboard / "applicationState.db").write_bytes(b"DBDATA")
-    dcim = root_dir / "private" / "var" / "mobile" / "Media" / "DCIM"
-    dcim.mkdir(parents=True)
-    (dcim / "IMG_0001.jpg").write_bytes(b"irrelevant photo data")
-
-    vfs = DirectoryVFS(root_dir)
-    root_node = vfs.root()
-    dest = tmp_path / "out"
-
-    win = MainWindow()
-    try:
-        win._export_vfs_tree_matching(root_node, vfs, dest, ["applicationState.db*"])
-
-        extracted_files = [p for p in dest.rglob("*") if p.is_file()]
-        assert len(extracted_files) == 1
-        assert extracted_files[0].name == "applicationState.db"
-        assert extracted_files[0].read_bytes() == b"DBDATA"
-    finally:
-        win.close()
 
 
 def test_materialize_matching_files_returns_real_path_unchanged_for_directory_vfs(

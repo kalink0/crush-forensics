@@ -117,7 +117,7 @@ PARSER_SUBJECTS: dict[str, tuple[str, ...]] = {
 # Subjects with no class of their own to check against.
 TOOL_SUBJECTS = (
     "BLOB Inspector", "Value Inspector", "Multi-Log Studio",
-    "Folder export", "ZIP export", "Table CSV export",
+    "Folder export", "ZIP export", "Table CSV export", "Copy for an external tool",
 )
 
 

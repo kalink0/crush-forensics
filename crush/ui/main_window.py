@@ -68,7 +68,7 @@ import crush
 from crush.core import tempdir
 from crush.core.export_times import EVIDENCE_TIMES_FILE, evidence_time_lines, evidence_times_text
 from crush.core.hashing import HashStore
-from crush.core.host_paths import HostTree, copy_tree
+from crush.core.host_paths import HostTree
 from crush.core import handover
 from crush.core.load_phase import LoadCancelled, check_cancelled
 from crush.core.host_paths import safe_name as _safe_name
@@ -2093,6 +2093,15 @@ def _name_matches(patterns: list[str]) -> Callable[[VFSNode], bool]:
     the fnmatch *patterns* (e.g. "applicationState.db*")."""
     return lambda node: any(fnmatch.fnmatch(node.name, p) for p in patterns)
 
+
+def _on_host(node: VFSNode, vfs: VFS) -> bool:
+    """*node* is a file or folder on disk an external tool can be given
+    as-is, without a copy. A node with a status (symbolic link, special
+    file, unreadable entry) is served from the VFS, never via its path:
+    the path would follow the link or block on a FIFO."""
+    return isinstance(vfs, DirectoryVFS) and not node.status and Path(node.path).exists()
+
+
 class MainWindow(QMainWindow):
     _open_windows: list[MainWindow] = []
     _AMERICA_INTRO_MS = 650
@@ -4039,12 +4048,16 @@ class MainWindow(QMainWindow):
                 return
             self._send_to_peach_batch([(n, vfs) for n in selected])
             return
+        # A file the hand-off copies is hashed in the same pass as its copy
+        # (_hand_over); only one handed over as-is is hashed here.
         if mode == "send_to_peach":
-            self._hash_node_if_integrity(node, vfs)
+            if _on_host(node, vfs):
+                self._hash_node_if_integrity(node, vfs)
             self._send_to_peach(node, vfs)
             return
         if mode == "run_analyzer":
-            self._hash_node_if_integrity(node, vfs)
+            if _on_host(node, vfs):
+                self._hash_node_if_integrity(node, vfs)
             self._run_analyzer(node, vfs)
             return
         if mode == "send_to_peach_biome":
@@ -4586,7 +4599,7 @@ class MainWindow(QMainWindow):
 
     def _open_external_mode(self, node: VFSNode, vfs: VFS, mode: str) -> None:
         if node.is_dir:
-            if isinstance(vfs, DirectoryVFS) and not node.status and Path(node.path).exists():
+            if _on_host(node, vfs):
                 self._open_local_file(Path(node.path))
             else:
                 QMessageBox.information(
@@ -4824,10 +4837,7 @@ class MainWindow(QMainWindow):
         self._materialize_cancelled = False
         tmp_dir: Path | None = None
         try:
-            # A node with a status (symbolic link, special file, unreadable
-            # entry) is served from the VFS, never via its path: the path
-            # would follow the link or block on a FIFO.
-            if isinstance(vfs, DirectoryVFS) and not node.status and Path(node.path).exists():
+            if _on_host(node, vfs):
                 return Path(node.path)
             if not hasattr(self, "_external_temp_paths"):
                 self._external_temp_paths: list[Path] = []
@@ -4874,8 +4884,11 @@ class MainWindow(QMainWindow):
                 self._logger.error("Open external failed: %s", exc)
             return None
 
+    _hand_over_error = ""
+
     def _hand_over(
         self, jobs: list[handover.HandoverJob], *, tool: str, prefix: str,
+        what: str | None = None,
     ) -> Path | None:
         """Copy *jobs* into a new temp folder for the external *tool* and
         return that folder; the one way every folder hand-off copies.
@@ -4886,13 +4899,18 @@ class MainWindow(QMainWindow):
         file's SHA-256 -- from the same pass as its copy -- is logged and
         recorded for its evidence entry. A summary line logs what was handed
         over. On cancel or failure nothing is left behind and None is
-        returned (self._materialize_cancelled says which).
+        returned (self._materialize_cancelled says which; on failure
+        self._hand_over_error holds the reason, for the caller's message).
+        *what* names the copy in the space check; by default the job's
+        entry, or the number of sources.
         """
         self._materialize_cancelled = False
+        self._hand_over_error = ""
         needed = handover.needed_bytes(jobs)
-        what = f"'{jobs[0].node.name}'" if len(jobs) == 1 else translate(
-            "MainWindow", "{count} sources"
-        ).format(count=len(jobs))
+        if what is None:
+            what = f"'{jobs[0].node.name}'" if len(jobs) == 1 else translate(
+                "MainWindow", "{count} sources"
+            ).format(count=len(jobs))
         if not extract_dialog.confirm_temp_space(self, self._settings, needed, what):
             self._materialize_cancelled = True
             return None
@@ -4931,6 +4949,7 @@ class MainWindow(QMainWindow):
             self._logger.error("Hand-off to %s failed: %s", tool, exc)
             if not isinstance(exc, Exception):
                 raise
+            self._hand_over_error = i18n.exception_text(exc)
             return None
         self._logger.info(
             "Hand-off to %s: %d file(s), %d B from %s -> %s",
@@ -4958,12 +4977,6 @@ class MainWindow(QMainWindow):
                 original_path, host_path,
             )
 
-    def _export_vfs_tree(self, node: VFSNode, vfs: VFS, dest: Path) -> None:
-        """Recursively copy a VFS node's tree onto the real filesystem at
-        *dest*, each name through one HostTree (sanitized, numbered on a
-        clash, never outside *dest*)."""
-        copy_tree(node, vfs, dest, renamed=self._log_handoff_rename)
-
     def _materialize_directory_node_for_external(
         self, node: VFSNode, vfs: VFS, *, tool: str = "Peach",
     ) -> tuple[Path, Path | None] | None:
@@ -4973,7 +4986,7 @@ class MainWindow(QMainWindow):
         Sibling to _materialize_node_for_external, not a modification of it —
         that one has its own single-file-specific extraction path and other
         callers (Open External). This one is generic over files and
-        directories via _export_vfs_tree, needed since AUL sources (a
+        directories via _hand_over, needed since AUL sources (a
         .logarchive bundle, or a diagnostics+uuidtext pair) are always
         directories, and archive/backup-backed VFSs can't expose those as a
         real filesystem path directly — and reused as-is for plain log files
@@ -4984,7 +4997,7 @@ class MainWindow(QMainWindow):
         to clean up); otherwise it's the temp directory the caller should ask
         the external tool to delete once it's done with source_path.
         """
-        if isinstance(vfs, DirectoryVFS) and not node.status and Path(node.path).exists():
+        if _on_host(node, vfs):
             return Path(node.path), None
         # _hand_over removes a partly written copy on failure: e.g. running
         # out of disk/tmpfs space partway through a large source once left
@@ -5002,7 +5015,9 @@ class MainWindow(QMainWindow):
         """Like _materialize_directory_node_for_external, but extracts only
         the files under *node* whose name matches one of *filename_patterns*
         (fnmatch-style, e.g. "applicationState.db*"), instead of a full
-        recursive copy of node's entire subtree.
+        recursive copy of node's entire subtree. Each file keeps its path
+        below *node*, so a module's own multi-segment path glob, matched
+        again on the crush-analyze side, still finds it.
 
         Built for crush-analyze: a module only ever reads a handful of
         specific files (its own declared `paths`), so copying everything
@@ -5023,29 +5038,13 @@ class MainWindow(QMainWindow):
         (nothing to extract, exactly like the sibling); otherwise
         root_path and cleanup_dir are the same fresh temp directory.
         """
-        if isinstance(vfs, DirectoryVFS) and not node.status and Path(node.path).exists():
+        if _on_host(node, vfs):
             return Path(node.path), None
         tmp_dir = self._hand_over(
             [handover.HandoverJob(node, vfs, include=_name_matches(filename_patterns))],
             tool="Run Analyzer", prefix="crush-analyze-",
         )
         return None if tmp_dir is None else (tmp_dir, tmp_dir)
-
-    def _export_vfs_tree_matching(
-        self, node: VFSNode, vfs: VFS, dest: Path, filename_patterns: list[str]
-    ) -> None:
-        """Recursively copies only the files under *node* whose name matches
-        one of filename_patterns onto the real filesystem at dest, mirroring
-        their original relative directory structure (needed so a module's
-        own multi-segment path glob, matched again on the crush-analyze
-        side, still finds them at a plausible nested location). Names are
-        matched as stored in the evidence and go to disk as in
-        _export_vfs_tree."""
-        copy_tree(
-            node, vfs, dest,
-            include=_name_matches(filename_patterns),
-            renamed=self._log_handoff_rename,
-        )
 
     def _resolve_peach_source(
         self, node: VFSNode, vfs: VFS
@@ -5119,7 +5118,9 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(
                 self,
                 translate("MainWindow", "Send to Peach"),
-                translate("MainWindow", "Unable to materialize source for Peach."),
+                translate("MainWindow", "Unable to materialize source for Peach:\n{reason}").format(
+                    reason=self._hand_over_error
+                ),
             )
             return
         source_path, cleanup_dir = resolved
@@ -5339,7 +5340,9 @@ class MainWindow(QMainWindow):
                 QMessageBox.warning(
                     self,
                     translate("MainWindow", "Run Analyzer"),
-                    translate("MainWindow", "Unable to materialize source for the analyzer."),
+                    translate(
+                        "MainWindow", "Unable to materialize source for the analyzer:\n{reason}"
+                    ).format(reason=self._hand_over_error),
                 )
             return
         source_path, cleanup_dir = resolved
@@ -5400,7 +5403,7 @@ class MainWindow(QMainWindow):
                 )
                 return
             if resolved is None:
-                failed.append(node.path)
+                failed.append(f"{node.path}: {self._hand_over_error}")
                 continue
             source_path, cleanup_dir = resolved
             sources.append(source_path)
@@ -5412,8 +5415,10 @@ class MainWindow(QMainWindow):
                 self,
                 translate("MainWindow", "Send to Peach"),
                 translate(
-                    "MainWindow", "Unable to materialize any of the selected sources for Peach."
-                ),
+                    "MainWindow", "Unable to materialize any of the selected sources for Peach:"
+                )
+                + "\n"
+                + "\n".join(failed),
             )
             return
 
@@ -5470,13 +5475,18 @@ class MainWindow(QMainWindow):
         tmp_root = self._hand_over(
             [handover.HandoverJob(root, vfs, "biome/streams", include=lambda n: id(n) in picked)],
             tool="Peach", prefix="crush-biome-",
+            what=translate("MainWindow", "{count} Biome file(s) from '{name}'").format(
+                count=len(selected), name=root.name
+            ),
         )
         if tmp_root is None:
             if not self._materialize_cancelled:
                 QMessageBox.warning(
                     self,
                     translate("MainWindow", "Send Biome Streams to Peach"),
-                    translate("MainWindow", "Unable to materialize files for Peach."),
+                    translate("MainWindow", "Unable to materialize files for Peach:\n{reason}").format(
+                        reason=self._hand_over_error
+                    ),
                 )
             return
         streams_dir = tmp_root / "biome" / "streams"

@@ -7939,7 +7939,26 @@ Open location?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Unable to materialize source for Peach.</source>
+        <source>Unable to materialize source for Peach:
+{reason}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unable to materialize source for the analyzer:
+{reason}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unable to materialize any of the selected sources for Peach:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{count} Biome file(s) from &apos;{name}&apos;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unable to materialize files for Peach:
+{reason}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7972,20 +7991,12 @@ Open location?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Unable to materialize source for the analyzer.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Analyzer failed:
 {message}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Running {label}…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Unable to materialize any of the selected sources for Peach.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7998,10 +8009,6 @@ Open location?</source>
     </message>
     <message>
         <source>Some sources could not be materialized and were skipped:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Unable to materialize files for Peach.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

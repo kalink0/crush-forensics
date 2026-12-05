@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Forensic checks of what Crush writes out of the evidence: the folder
-export, the ZIP export and the Table Viewer's CSV export. The evidence stays
+export, the ZIP export, the Table Viewer's CSV export and the copy handed to
+an external tool (Send to Peach, Run Analyzer). The evidence stays
 as it was, nothing is written beside it or outside the chosen target, every
 selected file or row is in the export (or listed as not exported), and the
 same export twice gives the same lists."""
@@ -8,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import os
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -251,3 +253,124 @@ def test_csv_export_is_reproducible(
     first = _csv_export(widgets, db, tmp_path / "out1.csv", monkeypatch)
     second = _csv_export(widgets, db, tmp_path / "out2.csv", monkeypatch)
     assert first == second
+
+
+# -- Copy for an external tool -------------------------------------------------------------
+
+
+@pytest.fixture
+def hand_off(qapp: Any, widgets: Any, tmp_path: Path) -> Any:
+    """Copy the evidence, as a ZIP, for an external tool (the path Send to
+    Peach and Run Analyzer share); yields (copy, evidence folder, temp
+    folder, window)."""
+    import zipfile
+
+    from crush.core import tempdir
+    from crush.core.vfs import ZipVFS
+    from crush.ui.main_window import MainWindow
+
+    evidence = tmp_path / "evidence"
+    evidence.mkdir()
+    archive = evidence / "evidence.zip"
+    with zipfile.ZipFile(archive, "w") as zf:
+        for rel, data in _FILES.items():
+            zf.writestr(rel, data)
+    temp = tmp_path / "crush-temp"
+    temp.mkdir()
+    tempdir.configure(temp)
+    win = widgets(MainWindow())
+    win.session.integrity_mode = True
+    vfses: list[ZipVFS] = []
+
+    def copy() -> tuple[Path, ZipVFS]:
+        vfs = ZipVFS(archive)
+        vfses.append(vfs)
+        resolved = win._materialize_directory_node_for_external(vfs.root(), vfs)
+        assert resolved is not None
+        return resolved[0], vfs
+
+    try:
+        yield copy, evidence, temp, win
+    finally:
+        for vfs in vfses:
+            vfs.close()
+        tempdir.configure(None)
+
+
+def _tree(root: Path) -> dict[str, bytes]:
+    return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+
+@pytest.mark.forensic(
+    category="Source Immutability", subject="Copy for an external tool",
+    desc="Copying an archive's files for an external tool leaves the archive's bytes and modification time unchanged",
+)
+def test_hand_off_does_not_modify_source(hand_off: Any) -> None:
+    copy, evidence, _temp, _win = hand_off
+    before = _snapshot(evidence)
+    copy()
+    assert _snapshot(evidence) == before
+
+
+@pytest.mark.forensic(
+    category="No Side Effects", subject="Copy for an external tool",
+    desc="A copy for an external tool is written only into Crush's temp folder: nothing beside the evidence",
+)
+def test_hand_off_writes_only_into_the_temp_folder(hand_off: Any, tmp_path: Path) -> None:
+    copy, _evidence, temp, _win = hand_off
+    before = _names(tmp_path)
+    copy()
+    assert {n for n in _names(tmp_path) - before if not n.startswith(temp.name)} == set()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="chmod semantics differ on Windows")
+@pytest.mark.forensic(
+    category="Read-only Media", subject="Copy for an external tool",
+    desc="A copy for an external tool is made when the archive is 0o444 and its folder 0o555",
+)
+def test_hand_off_works_on_read_only_media(hand_off: Any) -> None:
+    copy, evidence, _temp, _win = hand_off
+    archive = evidence / "evidence.zip"
+    archive.chmod(0o444)
+    evidence.chmod(0o555)
+    try:
+        root, _vfs = copy()
+        assert _tree(root) == _FILES
+    finally:
+        evidence.chmod(0o755)
+        archive.chmod(0o644)
+
+
+@pytest.mark.forensic(
+    category="Known-output Verification", subject="Copy for an external tool",
+    desc="In integrity mode each copied file's recorded SHA-256 is its known hash",
+)
+def test_hand_off_records_known_hashes(hand_off: Any) -> None:
+    copy, _evidence, _temp, win = hand_off
+    _root, vfs = copy()
+    for rel, data in _FILES.items():
+        node = vfs.root()
+        for part in rel.split("/"):
+            node = next(c for c in node.children if c.name == part)
+        assert win.session.hashes.get(vfs, node)["sha256"] == [hashlib.sha256(data).digest()]
+
+
+@pytest.mark.forensic(
+    category="Completeness", subject="Copy for an external tool",
+    desc="Every file of the handed-over folder is in the copy with its exact bytes",
+)
+def test_hand_off_is_complete(hand_off: Any) -> None:
+    copy, _evidence, _temp, _win = hand_off
+    root, _vfs = copy()
+    assert _tree(root) == _FILES
+
+
+@pytest.mark.forensic(
+    category="Reproducibility", subject="Copy for an external tool",
+    desc="Copying the same folder twice for an external tool gives the same files and bytes",
+)
+def test_hand_off_is_reproducible(hand_off: Any) -> None:
+    copy, _evidence, _temp, _win = hand_off
+    first, _ = copy()
+    second, _ = copy()
+    assert first != second and _tree(first) == _tree(second)

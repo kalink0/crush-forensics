@@ -18,7 +18,7 @@ In the tables, a number is how many checks exist; **not tested** means there is 
 
 ## Overview
 
-337 checks in total.
+343 checks in total.
 
 ### Sources
 
@@ -121,6 +121,7 @@ In the tables, a number is how many checks exist; **not tested** means there is 
 | [Folder export](#folder-export) | 1 | 1 | not tested | 1 | 1 | 1 |
 | [ZIP export](#zip-export) | 1 | 1 | not tested | not tested | 1 | 1 |
 | [Table CSV export](#table-csv-export) | 1 | not tested | not tested | not tested | 1 | 1 |
+| [Copy for an external tool](#copy-for-an-external-tool) | 1 | 1 | 1 | 1 | 1 | 1 |
 
 ## Checks
 
@@ -772,3 +773,12 @@ No forensic checks.
 - **Completeness** — A table the grid shows only the first rows of is exported with every row and complete BLOBs ([test_forensic_exports.py](../../crush/tests/test_forensic_exports.py), `test_csv_export_is_complete`)
 - **Reproducibility** — Exporting the same table twice gives the same CSV ([test_forensic_exports.py](../../crush/tests/test_forensic_exports.py), `test_csv_export_is_reproducible`)
 - *Not tested:* No Side Effects, Read-only Media, Known-output Verification
+
+#### Copy for an external tool
+
+- **Source Immutability** — Copying an archive's files for an external tool leaves the archive's bytes and modification time unchanged ([test_forensic_exports.py](../../crush/tests/test_forensic_exports.py), `test_hand_off_does_not_modify_source`)
+- **No Side Effects** — A copy for an external tool is written only into Crush's temp folder: nothing beside the evidence ([test_forensic_exports.py](../../crush/tests/test_forensic_exports.py), `test_hand_off_writes_only_into_the_temp_folder`)
+- **Read-only Media** — A copy for an external tool is made when the archive is 0o444 and its folder 0o555 ([test_forensic_exports.py](../../crush/tests/test_forensic_exports.py), `test_hand_off_works_on_read_only_media`)
+- **Known-output Verification** — In integrity mode each copied file's recorded SHA-256 is its known hash ([test_forensic_exports.py](../../crush/tests/test_forensic_exports.py), `test_hand_off_records_known_hashes`)
+- **Completeness** — Every file of the handed-over folder is in the copy with its exact bytes ([test_forensic_exports.py](../../crush/tests/test_forensic_exports.py), `test_hand_off_is_complete`)
+- **Reproducibility** — Copying the same folder twice for an external tool gives the same files and bytes ([test_forensic_exports.py](../../crush/tests/test_forensic_exports.py), `test_hand_off_is_reproducible`)
