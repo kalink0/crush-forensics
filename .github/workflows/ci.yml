@@ -83,18 +83,10 @@ jobs:
         if: runner.os == 'macOS'
         run: brew install libmagic
 
-      - name: Install Python deps (Linux/macOS)
-        if: runner.os != 'Windows'
+      - name: Install Python deps
         run: |
           python -m pip install --upgrade pip
           python -m pip install .[dev]
-
-      - name: Install Python deps (Windows)
-        if: runner.os == 'Windows'
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install .[dev]
-          python -m pip install python-magic-bin
 
       # The .fbs schema tests run the bundled flatc. Not on macOS: there the
       # script builds flatc from source (minutes per run); those tests skip
