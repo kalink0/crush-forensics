@@ -154,6 +154,12 @@ SUBJECT_GROUPS: dict[str, tuple[str, ...]] = {
         "Value Inspector",
         "Multi-Log Studio",
     ),
+    "Exports": (
+        "Folder export",
+        "ZIP export",
+        "Table CSV export",
+        "Copy for an external tool",
+    ),
 }
 SUBJECTS: tuple[str, ...] = tuple(s for group in SUBJECT_GROUPS.values() for s in group)
 

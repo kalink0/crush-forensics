@@ -281,7 +281,7 @@ def test_unwritable_temp_dir_is_reported(
     _unwritable_temp(monkeypatch, {0})
     with caplog.at_level(logging.ERROR):
         win._send_to_peach(_find(zip_vfs, _LOGS[0]), zip_vfs)
-    assert calls.warnings == ["Unable to materialize source for Peach."]
+    assert len(calls.warnings) == 1 and "Permission denied" in calls.warnings[0]  # says why
     assert calls.launched == []
     assert not win._materialize_cancelled
     assert "Hand-off to Peach failed" in caplog.text and "Permission denied" in caplog.text
@@ -294,7 +294,8 @@ def test_unwritable_temp_dir_does_not_end_the_batch(
     _unwritable_temp(monkeypatch, {0})
     win._send_to_peach_batch([(_find(zip_vfs, p), zip_vfs) for p in _LOGS])
     assert len(calls.launched) == 1 and len(calls.launched[0]) == 2  # the other two are sent
-    assert len(calls.warnings) == 1 and _LOGS[0].split("/")[-1] in calls.warnings[0]
+    assert len(calls.warnings) == 1 and f"{_LOGS[0].split('/')[-1]}: " in calls.warnings[0]
+    assert "Permission denied" in calls.warnings[0]
     import shutil
     for source in calls.launched[0]:
         shutil.rmtree(source.parent, ignore_errors=True)
@@ -314,3 +315,99 @@ def test_hashes_recorded_with_one_panel_refresh(
     assert len(refreshes) == 1  # once for the hand-off, not once per file
     import shutil
     shutil.rmtree(resolved[1], ignore_errors=True)
+
+
+# -- Follow-up of #229 ---------------------------------------------------------
+
+
+def test_whole_folder_is_sized_without_walking_it() -> None:
+    """A folder copied whole is sized by its VFS's total_size(); only a job
+    that picks files walks the folder."""
+
+    class _Folder:
+        is_dir = True
+        size = 0
+
+        @property
+        def children(self) -> list[Any]:
+            raise AssertionError("walked the folder")
+
+    class _VFS:
+        def total_size(self, node: Any) -> int:
+            return 123
+
+    assert needed_bytes([HandoverJob(_Folder(), _VFS())]) == 123  # type: ignore[arg-type]
+
+
+def _integrity_lines(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [r.getMessage() for r in caplog.records if r.getMessage().startswith("INTEGRITY")]
+
+
+def test_file_sent_from_an_archive_is_hashed_once(
+    win: Any, zip_vfs: ZipVFS, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
+) -> None:
+    calls = _Calls(monkeypatch)
+    win.session.integrity_mode = True
+    with caplog.at_level(logging.INFO):
+        win._open_node_mode_impl(_find(zip_vfs, _LOGS[1]), zip_vfs, "send_to_peach")
+    assert len(calls.launched) == 1
+    assert _integrity_lines(caplog) == [
+        f"INTEGRITY sha256={hashlib.sha256(b'DBDATA').hexdigest()}  size=6  path={_find(zip_vfs, _LOGS[1]).path}"
+    ]
+    import shutil
+    shutil.rmtree(calls.launched[0][0].parent, ignore_errors=True)
+
+
+def test_file_sent_from_disk_is_hashed_once(
+    win: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
+) -> None:
+    from crush.core.vfs import DirectoryVFS
+
+    folder = tmp_path / "logs"
+    folder.mkdir()
+    (folder / "system.log").write_bytes(b"line")
+    vfs = DirectoryVFS(folder)
+    node = next(c for c in vfs.root().children if c.name == "system.log")
+    calls = _Calls(monkeypatch)
+    win.session.integrity_mode = True
+    with caplog.at_level(logging.INFO):
+        win._open_node_mode_impl(node, vfs, "send_to_peach")
+    assert calls.launched == [[folder / "system.log"]]  # handed over as-is, not copied
+    assert _integrity_lines(caplog) == [
+        f"INTEGRITY sha256={hashlib.sha256(b'line').hexdigest()}  size=4  path={node.path}"
+    ]
+
+
+def test_biome_send_names_the_selection_and_says_why_it_failed(
+    win: Any, zip_vfs: ZipVFS, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = _Calls(monkeypatch)
+    asked: list[str] = []
+
+    def _space(parent: Any, settings: Any, needed: int, what: str) -> bool:
+        asked.append(what)
+        return True
+
+    monkeypatch.setattr(extract_dialog, "confirm_temp_space", _space)
+    _unwritable_temp(monkeypatch, {0})
+    root = _find(zip_vfs, "private/var/db")
+    selected = [_find(zip_vfs, "private/var/db/diagnostics/Persist/0000.tracev3")]
+    win._send_biome_to_peach(root, zip_vfs, selected)
+    assert asked == ["1 Biome file(s) from 'db'"]
+    assert calls.launched == []
+    assert len(calls.warnings) == 1 and "Permission denied" in calls.warnings[0]
+
+
+def test_run_analyzer_failure_says_why(
+    win: Any, zip_vfs: ZipVFS, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import crush.ui.main_window as main_window
+
+    calls = _Calls(monkeypatch)
+    _unwritable_temp(monkeypatch, {0})
+    monkeypatch.setattr(
+        main_window.QInputDialog, "getItem", lambda *a, **k: ("Installed Applications (iOS) (get_installed_apps)", True)
+    )
+    module = {"id": "get_installed_apps", "name": "x", "paths": ["**/applicationState.db*"]}
+    win._run_analyzer_pick_and_run(_find(zip_vfs, "private"), zip_vfs, [module])
+    assert len(calls.warnings) == 1 and "Permission denied" in calls.warnings[0]

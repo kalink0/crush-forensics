@@ -7852,8 +7852,20 @@ Speicherort öffnen?</translation>
         <translation>Kopie für {tool} wird erstellt...</translation>
     </message>
     <message>
-        <source>Unable to materialize files for Peach.</source>
-        <translation>Die Dateien für Peach konnten nicht ermittelt werden.</translation>
+        <source>Integrity mode does the following:
+- Records SHA-256 hashes when files are opened or exported.
+- Hashes ZIP/TAR/file sources on open (folders are not hashed).
+- Writes those hashes to the log.
+- Creates a crush-export-hashes.txt file next to exported data.
+- Creates a crush-export-evidence-times.txt file next to exported data: every time the evidence stores for each exported file.
+- You can turn it off for faster opening of large ZIP/TAR sources and faster browsing.</source>
+        <translation>Der Integritätsmodus führt Folgendes aus:
+- Erfasst SHA-256-Hashes, wenn Dateien geöffnet oder exportiert werden.
+- Erstellt beim Öffnen Hashes von ZIP-/TAR-Dateien und Dateiquellen (Ordner werden nicht gehasht).
+- Schreibt diese Hashes in das Protokoll.
+- Erstellt eine Datei namens „crush-export-hashes.txt“ neben den exportierten Daten.
+- Erstellt eine Datei namens „crush-export-evidence-times.txt“ neben den exportierten Daten: alle Zeitstempel, die das Beweismittel für jede exportierte Datei speichert.
+- Sie können diese Funktion deaktivieren, um das Öffnen großer ZIP-/TAR-Quellen und das Durchsuchen zu beschleunigen.</translation>
     </message>
     <message>
         <source>{count} chunk(s) fail their own checksum.</source>
@@ -8013,7 +8025,7 @@ Speicherort öffnen?</translation>
     </message>
     <message>
         <source>Unable to materialize file.</source>
-        <translation>Unable to materialize file.</translation>
+        <translation>Die Datei konnte nicht aufbereitet werden.</translation>
     </message>
     <message>
         <source>Opened artifact: {filename_hint}  [Hex]</source>
@@ -8052,10 +8064,6 @@ Speicherort öffnen?</translation>
         <translation>Datei extrahieren</translation>
     </message>
     <message>
-        <source>Unable to materialize source for Peach.</source>
-        <translation>Die Quelle für Peach konnte nicht ermittelt werden.</translation>
-    </message>
-    <message>
         <source>Sent to Peach: {path}</source>
         <translation>An Peach senden: {path}</translation>
     </message>
@@ -8086,10 +8094,6 @@ Speicherort öffnen?</translation>
         <translation>Module:</translation>
     </message>
     <message>
-        <source>Unable to materialize source for the analyzer.</source>
-        <translation>Die Quelle für den Analyzer konnte nicht bereitgestellt werden.</translation>
-    </message>
-    <message>
         <source>Analyzer failed:
 {message}</source>
         <translation>Analyzer-Fehler:
@@ -8098,10 +8102,6 @@ Speicherort öffnen?</translation>
     <message>
         <source>Running {label}…</source>
         <translation>{label} wird ausgeführt...</translation>
-    </message>
-    <message>
-        <source>Unable to materialize any of the selected sources for Peach.</source>
-        <translation>Keine der ausgewählten Quellen für „Peach“ konnte gefunden werden.</translation>
     </message>
     <message>
         <source>Sent {count} source(s) to Peach</source>
@@ -8114,6 +8114,16 @@ Speicherort öffnen?</translation>
     <message>
         <source>Some sources could not be materialized and were skipped:</source>
         <translation>Einige Quellen konnten nicht aufbereitet werden und wurden daher ausgelassen:</translation>
+    </message>
+    <message>
+        <source>{count} Biome file(s) from &apos;{name}&apos;</source>
+        <translation>{count} Biome-Datei(en) aus „{name}“</translation>
+    </message>
+    <message>
+        <source>Unable to materialize files for Peach:
+{reason}</source>
+        <translation>Die Dateien für Peach konnten nicht aufbereitet werden:
+{reason}</translation>
     </message>
     <message>
         <source>Sent {selected_count} Biome file(s) to Peach: {path}</source>
@@ -8332,20 +8342,6 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>Log Export fehlgeschlagen</translation>
     </message>
     <message>
-        <source>Integrity mode does the following:
-- Records SHA-256 hashes when files are opened or exported.
-- Hashes ZIP/TAR/file sources on open (folders are not hashed).
-- Writes those hashes to the log.
-- Creates a crush-export-hashes.txt file next to exported data.
-- You can turn it off for faster opening of large ZIP/TAR sources and faster browsing.</source>
-        <translation>Der Integritätsmodus führt Folgendes aus:
-- Erfasst SHA-256-Hashes, wenn Dateien geöffnet oder exportiert werden.
-- Erstellt beim Öffnen Hashes von ZIP-/TAR-Dateien und Dateiquellen (Ordner werden nicht gehasht).
-- Schreibt diese Hashes in das Protokoll.
-- Erstellt eine Datei namens „crush-export-hashes.txt“ neben den exportierten Daten.
-- Sie können diese Funktion deaktivieren, um das Öffnen großer ZIP-/TAR-Quellen und das Durchsuchen zu beschleunigen.</translation>
-    </message>
-    <message>
         <source>Toggle Integrity Mode</source>
         <translation>Integritätsmodus aktivieren/deaktivieren</translation>
     </message>
@@ -8372,6 +8368,22 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
     <message>
         <source>No viewer recognises the folder {path!r} by its files; open a file or subfolder inside it.</source>
         <translation>Kein Viewer erkennt den Ordner {path!r} an seinen Dateien; stattdessen lässt sich eine Datei oder ein Unterordner darin öffnen.</translation>
+    </message>
+    <message>
+        <source>Unable to materialize source for Peach:
+{reason}</source>
+        <translation>Die Quelle für Peach konnte nicht aufbereitet werden:
+{reason}</translation>
+    </message>
+    <message>
+        <source>Unable to materialize source for the analyzer:
+{reason}</source>
+        <translation>Die Quelle für den Analyzer konnte nicht aufbereitet werden:
+{reason}</translation>
+    </message>
+    <message>
+        <source>Unable to materialize any of the selected sources for Peach:</source>
+        <translation>Keine der ausgewählten Quellen für Peach konnte aufbereitet werden:</translation>
     </message>
     <message>
         <source>{path}  (disk image)</source>
@@ -15067,10 +15079,6 @@ Gesamt: {total:.2f} s</translation>
         <translation>Als CSV exportieren</translation>
     </message>
     <message>
-        <source>Exported: {path}</source>
-        <translation>Exportiert: {path}</translation>
-    </message>
-    <message>
         <source>Copy cell</source>
         <translation>Zelle kopieren</translation>
     </message>
@@ -15193,6 +15201,38 @@ Gesamt: {total:.2f} s</translation>
     <message>
         <source>Open without the 0x01 prefix (heuristic: byte pattern; {note})</source>
         <translation>Ohne das Präfix 0x01 öffnen (heuristisch: Byte-Muster; {note})</translation>
+    </message>
+    <message>
+        <source>The rows beyond the ones shown can&apos;t be read for this table, so it can&apos;t be exported completely. Nothing was exported.</source>
+        <translation>Die Zeilen über die angezeigten hinaus können für diese Tabelle nicht gelesen werden, daher kann sie nicht vollständig exportiert werden. Es wurde nichts exportiert.</translation>
+    </message>
+    <message>
+        <source>Exporting CSV…</source>
+        <translation>CSV wird exportiert…</translation>
+    </message>
+    <message>
+        <source>Export cancelled: nothing saved</source>
+        <translation>Export abgebrochen: nichts gespeichert</translation>
+    </message>
+    <message>
+        <source>Reading the rows failed after {read:,} rows: {error}
+
+{written:,} rows were written. The file is incomplete; its last line says so.</source>
+        <translation>Das Lesen der Zeilen ist nach {read:,} Zeilen fehlgeschlagen: {error}
+
+{written:,} Zeilen wurden geschrieben. Die Datei ist unvollständig; ihre letzte Zeile weist darauf hin.</translation>
+    </message>
+    <message>
+        <source>Exported incomplete: {path}</source>
+        <translation>Unvollständig exportiert: {path}</translation>
+    </message>
+    <message>
+        <source>Exported {count:,} rows: {path}</source>
+        <translation>{count:,} Zeilen exportiert: {path}</translation>
+    </message>
+    <message>
+        <source>All {count:,} rows were exported in the database&apos;s order: the grid&apos;s sorting applies only to the rows it shows.</source>
+        <translation>Alle {count:,} Zeilen wurden in der Reihenfolge der Datenbank exportiert: Die Sortierung der Tabelle gilt nur für die angezeigten Zeilen.</translation>
     </message>
     <message>
         <source>Row {row_num}  ·  {col_name}</source>

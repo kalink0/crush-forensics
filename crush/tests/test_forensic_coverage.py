@@ -115,7 +115,10 @@ PARSER_SUBJECTS: dict[str, tuple[str, ...]] = {
     "HexFallbackParser": ("Hex view (any file)",),
 }
 # Subjects with no class of their own to check against.
-TOOL_SUBJECTS = ("BLOB Inspector", "Value Inspector", "Multi-Log Studio")
+TOOL_SUBJECTS = (
+    "BLOB Inspector", "Value Inspector", "Multi-Log Studio",
+    "Folder export", "ZIP export", "Table CSV export", "Copy for an external tool",
+)
 
 
 def _subclasses(base: type) -> set[str]:
