@@ -7852,10 +7852,6 @@ Speicherort öffnen?</translation>
         <translation>Kopie für {tool} wird erstellt...</translation>
     </message>
     <message>
-        <source>Unable to materialize files for Peach.</source>
-        <translation>Die Dateien für Peach konnten nicht ermittelt werden.</translation>
-    </message>
-    <message>
         <source>Integrity mode does the following:
 - Records SHA-256 hashes when files are opened or exported.
 - Hashes ZIP/TAR/file sources on open (folders are not hashed).
@@ -8029,7 +8025,7 @@ Speicherort öffnen?</translation>
     </message>
     <message>
         <source>Unable to materialize file.</source>
-        <translation>Unable to materialize file.</translation>
+        <translation>Die Datei konnte nicht aufbereitet werden.</translation>
     </message>
     <message>
         <source>Opened artifact: {filename_hint}  [Hex]</source>
@@ -8068,10 +8064,6 @@ Speicherort öffnen?</translation>
         <translation>Datei extrahieren</translation>
     </message>
     <message>
-        <source>Unable to materialize source for Peach.</source>
-        <translation>Die Quelle für Peach konnte nicht ermittelt werden.</translation>
-    </message>
-    <message>
         <source>Sent to Peach: {path}</source>
         <translation>An Peach senden: {path}</translation>
     </message>
@@ -8102,10 +8094,6 @@ Speicherort öffnen?</translation>
         <translation>Module:</translation>
     </message>
     <message>
-        <source>Unable to materialize source for the analyzer.</source>
-        <translation>Die Quelle für den Analyzer konnte nicht bereitgestellt werden.</translation>
-    </message>
-    <message>
         <source>Analyzer failed:
 {message}</source>
         <translation>Analyzer-Fehler:
@@ -8114,10 +8102,6 @@ Speicherort öffnen?</translation>
     <message>
         <source>Running {label}…</source>
         <translation>{label} wird ausgeführt...</translation>
-    </message>
-    <message>
-        <source>Unable to materialize any of the selected sources for Peach.</source>
-        <translation>Keine der ausgewählten Quellen für „Peach“ konnte gefunden werden.</translation>
     </message>
     <message>
         <source>Sent {count} source(s) to Peach</source>
@@ -8130,6 +8114,16 @@ Speicherort öffnen?</translation>
     <message>
         <source>Some sources could not be materialized and were skipped:</source>
         <translation>Einige Quellen konnten nicht aufbereitet werden und wurden daher ausgelassen:</translation>
+    </message>
+    <message>
+        <source>{count} Biome file(s) from &apos;{name}&apos;</source>
+        <translation>{count} Biome-Datei(en) aus „{name}“</translation>
+    </message>
+    <message>
+        <source>Unable to materialize files for Peach:
+{reason}</source>
+        <translation>Die Dateien für Peach konnten nicht aufbereitet werden:
+{reason}</translation>
     </message>
     <message>
         <source>Sent {selected_count} Biome file(s) to Peach: {path}</source>
@@ -8374,6 +8368,22 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
     <message>
         <source>No viewer recognises the folder {path!r} by its files; open a file or subfolder inside it.</source>
         <translation>Kein Viewer erkennt den Ordner {path!r} an seinen Dateien; stattdessen lässt sich eine Datei oder ein Unterordner darin öffnen.</translation>
+    </message>
+    <message>
+        <source>Unable to materialize source for Peach:
+{reason}</source>
+        <translation>Die Quelle für Peach konnte nicht aufbereitet werden:
+{reason}</translation>
+    </message>
+    <message>
+        <source>Unable to materialize source for the analyzer:
+{reason}</source>
+        <translation>Die Quelle für den Analyzer konnte nicht aufbereitet werden:
+{reason}</translation>
+    </message>
+    <message>
+        <source>Unable to materialize any of the selected sources for Peach:</source>
+        <translation>Keine der ausgewählten Quellen für Peach konnte aufbereitet werden:</translation>
     </message>
     <message>
         <source>{path}  (disk image)</source>

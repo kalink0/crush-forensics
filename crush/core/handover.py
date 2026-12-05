@@ -42,9 +42,16 @@ class HandedFile:
 
 
 def needed_bytes(jobs: Sequence[HandoverJob]) -> int:
-    """What the copies will write: the size of every file the jobs copy."""
+    """What the copies will write: the size of every file the jobs copy.
+
+    A whole folder is sized by its VFS's total_size(), which the VFS keeps
+    from its listing, so the UI thread doesn't walk a large tree; only a job
+    with *include* walks its folder, to size the files it picks."""
     total = 0
     for job in jobs:
+        if job.include is None:
+            total += max(job.vfs.total_size(job.node) if job.node.is_dir else job.node.size, 0)
+            continue
         stack = [job.node]
         while stack:
             node = stack.pop()

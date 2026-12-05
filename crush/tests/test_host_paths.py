@@ -339,21 +339,20 @@ def test_mmkv_working_copy_name_is_one_component(
 
 
 def test_external_tool_copies_stay_below_their_target(
-    crafted: Any, qapp: Any, widgets: Any
+    crafted: Any, temp_root: Path, qapp: Any, widgets: Any
 ) -> None:
     from crush.ui.main_window import MainWindow
 
     vfs, db, base, expected = crafted
     win = widgets(MainWindow())
     log = win._logger = _Log()
-    whole = base / "a" / "b" / "c" / "whole"
-    matching = base / "a" / "b" / "c" / "matching"
-    win._export_vfs_tree(db, vfs, whole)
-    win._export_vfs_tree_matching(db, vfs, matching, ["ESC_*", "*.txt"])
-    assert _files_outside(base, whole.parent) == []
-    assert expected <= set(_contents(whole))
+    whole = win._materialize_directory_node_for_external(db, vfs)
+    matching = win._materialize_matching_files_for_external(db, vfs, ["ESC_*", "*.txt"])
+    assert whole is not None and matching is not None
+    assert _files_outside(base, temp_root) == []
+    assert expected <= set(_contents(whole[0]))
     # Every member the patterns match: all but the one named "C:".
-    assert expected - {b"drive"} <= set(_contents(matching))
+    assert expected - {b"drive"} <= set(_contents(matching[0]))
     changed = [line for line in log.lines if "Copy for an external tool: path changed" in line]
     for leaf in _renamed_leaves(expected):
         assert any(f"/{leaf} -> " in line for line in changed)

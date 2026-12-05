@@ -8000,8 +8000,27 @@ Aprire la posizione?</translation>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Unable to materialize source for Peach.</source>
-        <translation>Impossibile materializzare la sorgente per Peach.</translation>
+        <source>Unable to materialize source for Peach:
+{reason}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unable to materialize source for the analyzer:
+{reason}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unable to materialize any of the selected sources for Peach:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{count} Biome file(s) from &apos;{name}&apos;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unable to materialize files for Peach:
+{reason}</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Sent to Peach: {path}</source>
@@ -8034,10 +8053,6 @@ Aprire la posizione?</translation>
         <translation>Modulo:</translation>
     </message>
     <message>
-        <source>Unable to materialize source for the analyzer.</source>
-        <translation>Impossibile materializzare la sorgente per l&apos;analizzatore.</translation>
-    </message>
-    <message>
         <source>Analyzer failed:
 {message}</source>
         <translation>Analizzatore non riuscito:
@@ -8046,10 +8061,6 @@ Aprire la posizione?</translation>
     <message>
         <source>Running {label}…</source>
         <translation>Esecuzione di {label}…</translation>
-    </message>
-    <message>
-        <source>Unable to materialize any of the selected sources for Peach.</source>
-        <translation>Impossibile materializzare per Peach alcuna delle sorgenti selezionate.</translation>
     </message>
     <message>
         <source>Sent {count} source(s) to Peach</source>
@@ -8062,10 +8073,6 @@ Aprire la posizione?</translation>
     <message>
         <source>Some sources could not be materialized and were skipped:</source>
         <translation>Alcune sorgenti non sono state materializzate e sono state saltate:</translation>
-    </message>
-    <message>
-        <source>Unable to materialize files for Peach.</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Sent {selected_count} Biome file(s) to Peach: {path}</source>
