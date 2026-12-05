@@ -1,0 +1,167 @@
+name: Diag Windows PyInstaller hang
+
+# Throwaway diagnostic, not for main. Runs only on a push to its own branch,
+# so it never publishes anything (unlike nightly.yml's release job).
+#
+# The nightly Windows build hangs in "Build (PyInstaller) Windows" right after
+# "cleaning cache", i.e. while the spec runs the --collect-all calls. The
+# variants run in parallel:
+#   lock:        install exactly as nightly.yml does
+#   magic-bin:   the same, then reinstall python-magic-bin over python-magic
+#                (the order the build used before the hashed lock)
+
+on:
+  push:
+    branches: [ci/windows-pyinstaller-hang-diag]
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  diag:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [lock, magic-bin]
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.11"
+
+      - name: Download peach-forensics binaries
+        run: python scripts/download_peach_binaries.py
+
+      - name: Download unifiedlog_iterator binaries
+        run: python scripts/download_unifiedlog_binaries.py
+
+      - name: Download / build flatc binaries
+        run: python scripts/download_flatc_binaries.py
+
+      - name: Install Python deps (as nightly.yml)
+        run: |
+          python -m pip install --require-hashes --no-deps --only-binary=cryptography -r release-requirements.txt
+          python -m pip install --no-index --no-build-isolation .
+
+      - name: Reinstall python-magic-bin over python-magic
+        if: matrix.variant == 'magic-bin'
+        shell: bash
+        run: |
+          { grep -A3 '^python-magic-bin==' release-requirements.txt | tr -d '\\\n'; echo; } > magic-bin-req.txt
+          cat magic-bin-req.txt
+          python -m pip install --require-hashes --no-deps --force-reinstall -r magic-bin-req.txt
+
+      - name: Which files provide the magic package
+        shell: bash
+        run: |
+          python -m pip show -f python-magic python-magic-bin || true
+          python - <<'EOF'
+          import pathlib, sysconfig
+          d = pathlib.Path(sysconfig.get_paths()["purelib"]) / "magic"
+          print("magic dir:", d)
+          for p in sorted(d.rglob("*")):
+              print(f"  {p.relative_to(d)}  {p.stat().st_size if p.is_file() else '<dir>'}")
+          EOF
+
+      - name: Import and collect_all each package (timeout per package)
+        shell: bash
+        run: |
+          python - <<'EOF'
+          import subprocess, sys, time
+          pkgs = ["magic", "pillow_heif", "pillow_jxl", "av", "argon2"]
+          # What python-magic's loader would try, without loading anything.
+          checks = {"libmagic candidates (find_library, no load)": (
+              "from ctypes.util import find_library; "
+              "names = ['magic', 'libmagic', 'magic1', 'cygmagic-1', 'libmagic-1', 'msys-magic-1']; "
+              "[print(n, '->', find_library(n)) for n in names]"
+          )}
+          for p in pkgs:
+              checks[f"import {p}"] = f"import {p}; print({p}.__file__)"
+              checks[f"collect_all {p}"] = (
+                  "from PyInstaller.utils.hooks import collect_all; "
+                  f"d, b, h = collect_all('{p}'); "
+                  "print(len(d), 'datas,', len(b), 'binaries,', len(h), 'hiddenimports')"
+              )
+          checks["magic.from_buffer"] = (
+              "import magic; print(magic.from_buffer(b'%PDF-1.4\\n'))"
+          )
+          for name, code in checks.items():
+              t = time.monotonic()
+              try:
+                  r = subprocess.run([sys.executable, "-c", code], capture_output=True,
+                                     text=True, timeout=180)
+                  status = f"rc={r.returncode}"
+                  out = (r.stdout + r.stderr).strip()
+              except subprocess.TimeoutExpired as e:
+                  status = "TIMEOUT after 180 s"
+                  out = ((e.stdout or b"").decode(errors="replace")
+                         + (e.stderr or b"").decode(errors="replace")).strip()
+              print(f"=== {name}: {status} ({time.monotonic() - t:.1f} s)")
+              print(out)
+          EOF
+
+      - name: Compile translations
+        run: python scripts/i18n.py release
+
+      - name: Generate icon (Windows → crush.ico)
+        shell: cmd
+        run: |
+          set QT_QPA_PLATFORM=offscreen
+          python scripts/make_icons.py
+
+      # Same command as nightly.yml, plus --log-level DEBUG.
+      - name: Build (PyInstaller) Windows
+        timeout-minutes: 25
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onefile --name crush --log-level DEBUG `
+            --icon crush.ico `
+            --collect-all magic `
+            --collect-all pillow_heif `
+            --collect-all pillow_jxl `
+            --collect-all av `
+            --collect-all argon2 `
+            --exclude-module pkg_resources `
+            --exclude-module PySide6.QtWebEngineCore `
+            --exclude-module PySide6.QtWebEngineWidgets `
+            --exclude-module PySide6.QtWebEngineQuick `
+            --exclude-module PySide6.QtQml `
+            --exclude-module PySide6.QtQuick `
+            --exclude-module PySide6.QtQuick3D `
+            --exclude-module PySide6.Qt3DAnimation `
+            --exclude-module PySide6.Qt3DCore `
+            --exclude-module PySide6.Qt3DExtras `
+            --exclude-module PySide6.Qt3DInput `
+            --exclude-module PySide6.Qt3DLogic `
+            --exclude-module PySide6.Qt3DRender `
+            --exclude-module PySide6.QtBluetooth `
+            --exclude-module PySide6.QtNfc `
+            --exclude-module PySide6.QtSensors `
+            --exclude-module PySide6.QtPositioning `
+            --exclude-module PySide6.QtRemoteObjects `
+            --exclude-module PySide6.QtSerialPort `
+            --exclude-module PySide6.QtDataVisualization `
+            --exclude-module PySide6.QtCharts `
+            --add-data "crush/data/formats.db;data" `
+            --add-data "crush/i18n;crush/i18n" `
+            --add-data "crush/resources/icons/crush_icon_128.svg;crush/resources/icons/" `
+            --add-data "crush/bin/unifiedlog_iterator/unifiedlog_iterator-x86_64-pc-windows-msvc.exe;crush/bin/unifiedlog_iterator/" `
+            --add-data "crush/bin/unifiedlog_iterator/VERSION.txt;crush/bin/unifiedlog_iterator/" `
+            --add-data "crush/bin/peach/peach-windows.exe;crush/bin/peach/" `
+            --add-data "crush/bin/peach/VERSION.txt;crush/bin/peach/" `
+            --add-data "crush/bin/flatc/flatc-windows-x86_64.exe;crush/bin/flatc/" `
+            --add-data "crush/bin/flatc/VERSION.txt;crush/bin/flatc/" `
+            crush/__main__.py
+
+      - name: Smoke test frozen exe starts
+        if: success()
+        shell: bash
+        run: ls -la dist/
