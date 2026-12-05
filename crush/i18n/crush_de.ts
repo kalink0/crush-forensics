@@ -9985,6 +9985,36 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>{tag}: Value Offset {offset} liegt außerhalb der EXIF-Daten</translation>
     </message>
     <message>
+        <source>{ifd}: its next-IFD offset (at offset {offset}) lies outside the EXIF data</source>
+        <comment>exif.next_offset_truncated</comment>
+        <translation>{ifd}: sein Next-IFD-Offset (bei Offset {offset}) liegt außerhalb der EXIF-Daten</translation>
+    </message>
+    <message>
+        <source>{ifd}: next-IFD offset {offset} is set; IFDs chained after this kind of IFD are not read</source>
+        <comment>exif.next_ifd_not_followed</comment>
+        <translation>{ifd}: Next-IFD-Offset {offset} ist gesetzt; auf diese Art IFD folgende IFDs werden nicht gelesen</translation>
+    </message>
+    <message>
+        <source>{ifd}: offset {offset} is the IFD already read as {first}; not read again</source>
+        <comment>exif.ifd_loop</comment>
+        <translation>{ifd}: Offset {offset} ist das bereits als {first} gelesene IFD; nicht erneut gelesen</translation>
+    </message>
+    <message>
+        <source>{tag}: TIFF type {dtype} is no IFD offset type (LONG or IFD); not followed</source>
+        <comment>exif.pointer_type</comment>
+        <translation>{tag}: TIFF-Typ {dtype} ist kein Typ für IFD-Offsets (LONG oder IFD); nicht verfolgt</translation>
+    </message>
+    <message>
+        <source>{tag}: {count} IFD offsets, only the first {limit} are followed</source>
+        <comment>exif.pointer_limit</comment>
+        <translation>{tag}: {count} IFD-Offsets, nur die ersten {limit} werden verfolgt</translation>
+    </message>
+    <message>
+        <source>Stopped before the IFD at offset {offset}: the limit of {ifds} IFDs or {entries} entries is reached; the rest is not read</source>
+        <comment>exif.walk_limit</comment>
+        <translation>Vor dem IFD bei Offset {offset} angehalten: die Grenze von {ifds} IFDs oder {entries} Einträgen ist erreicht; der Rest wird nicht gelesen</translation>
+    </message>
+    <message>
         <source>{tag}: TIFF type {dtype} is not decoded</source>
         <comment>exif.unknown_type</comment>
         <translation>{tag}: TIFF-Typ {dtype} wird nicht dekodiert</translation>

@@ -10257,6 +10257,36 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation>{tag}: l&apos;offset del valore {offset} è fuori dai dati EXIF</translation>
     </message>
     <message>
+        <source>{ifd}: its next-IFD offset (at offset {offset}) lies outside the EXIF data</source>
+        <comment>exif.next_offset_truncated</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{ifd}: next-IFD offset {offset} is set; IFDs chained after this kind of IFD are not read</source>
+        <comment>exif.next_ifd_not_followed</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{ifd}: offset {offset} is the IFD already read as {first}; not read again</source>
+        <comment>exif.ifd_loop</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{tag}: TIFF type {dtype} is no IFD offset type (LONG or IFD); not followed</source>
+        <comment>exif.pointer_type</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{tag}: {count} IFD offsets, only the first {limit} are followed</source>
+        <comment>exif.pointer_limit</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stopped before the IFD at offset {offset}: the limit of {ifds} IFDs or {entries} entries is reached; the rest is not read</source>
+        <comment>exif.walk_limit</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>{tag}: TIFF type {dtype} is not decoded</source>
         <comment>exif.unknown_type</comment>
         <translation>{tag}: il tipo TIFF {dtype} non viene decodificato</translation>
