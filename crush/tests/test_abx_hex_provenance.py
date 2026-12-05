@@ -287,6 +287,33 @@ def test_comment_before_the_root_keeps_the_ranges() -> None:
     assert "Hex offsets" not in result.metadata
 
 
+def test_tail_rows_point_at_the_text_tokens_after_their_node() -> None:
+    # <r>before<a/>after<!--c-->two<b>in</b>thr<![CDATA[ee]]></r>
+    w = _Writer()
+    w.start("r")
+    w.text("before", "before")
+    w.start("a")
+    w.end("a")
+    w.text("after", "a.tail")
+    w.text("c", kind=COMMENT)
+    w.text("two", "c.tail")
+    w.start("b")
+    w.text("in", "b.text")
+    w.end("b")
+    w.text("thr", "b.tail1")
+    w.text("ee", "b.tail2", kind=CDSECT)
+    w.end("r")
+    data = _parse(bytes(w.data)).data
+    tree, ranges, at = data["tree"], data["ranges"], w.at
+    assert [c.get("@tail") for c in tree["@children"]] == ["after", "two", "three"]
+    assert ranges[("@text",)]["highlight_ranges"] == [at["before"]]
+    assert ranges[("@children", "0", "@tail")]["highlight_ranges"] == [at["a.tail"]]
+    assert ranges[("@children", "1", "@tail")]["highlight_ranges"] == [at["c.tail"]]
+    assert ranges[("@children", "2", "@tail")]["highlight_ranges"] == [at["b.tail1"], at["b.tail2"]]
+    assert ranges[("@children", "2", "@text")]["highlight_ranges"] == [at["b.text"]]
+    assert set(ranges) <= _paths(tree)
+
+
 def test_map_and_repeated_name_rows_cover_their_entries() -> None:
     # <r><item name="x" value="1"/><item name="x" value="2"/><item name="y">t</item></r>:
     # not a <map>, so the entries are under "@map"; "x" is listed twice.

@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from io import BytesIO
 from typing import Any, cast
 
-from crush.core.issues import ParseIssue
+from crush.core.issues import ParseIssue, exception_detail
 from crush.third_party.ccl_bplist import (
     deserialise_NsKeyedArchiver,
     load as bplist_load,
@@ -319,7 +319,7 @@ class Resolution:
 
     tree: Any = None
     unresolvable: tuple[ParseIssue, ...] = ()
-    error: str | None = None
+    error: str | ParseIssue | None = None
 
     @property
     def resolved(self) -> bool:
@@ -380,5 +380,5 @@ def resolve_keyed_archive(archive: dict[str, Any], *, xml: bool) -> Resolution:
             cast(Any, deserialise_NsKeyedArchiver)(stored, parse_whole_structure=whole)
         )
     except Exception as exc:
-        return Resolution(error=str(exc))
+        return Resolution(error=exception_detail(exc))
     return Resolution(tree=tree)

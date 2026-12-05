@@ -25,6 +25,8 @@ All notable changes to Crush will be documented in this file.
 - A recoverable deleted FAT32, FAT16, FAT12 or exFAT file says its content is unverified instead of intact, as these filesystems don't record whether its clusters were reused.
 - Requires Pillow 13.0, pypdf 6.21.4 and brotli 1.2.1, the releases that fix known decoder flaws reachable from evidence files, and cryptography 50.0 (48.0.1 on Intel macOS, the last release with a wheel for it). Release and nightly builds install every Python package from a hashed lock file.
 - Images go to Pillow only as the formats Crush recognises (JPEG, PNG, GIF, BMP, TIFF, WebP, HEIF/HEIC, AVIF, JPEG XL); bytes none of them accepts say which formats were tried.
+- An entity reference in an XML file is shown as written (`&name;`), with the value its DTD declares next to it, instead of replaced by that value.
+- A Chromium cache entry's derived body stops at 512 MiB and says so; **Decode completely** decodes all of it. RAW is unchanged.
 
 ### Bug Fixes
 
@@ -34,6 +36,10 @@ All notable changes to Crush will be documented in this file.
 - A folder export no longer loses files whose names are equal once made Windows-safe or differ only in case; they are numbered and listed in `crush-export-renames.txt`.
 - Saving a PDF attachment no longer suggests a path outside the chosen folder when the attachment's name holds `..`, `/`, `\` or `:`.
 - A SQLite table, view or index whose name holds `]` now shows its own rows, row count and columns instead of those of another table or rows written into the name.
+- Selecting a Chromium cache entry whose small body decodes to gigabytes no longer freezes Crush or fills its memory.
+- An ESE value whose compressed data declares more than its stored size is refused at once instead of after minutes and gigabytes of memory.
+- Text after a child element in an XML or ABX file is shown in the tree (as `@tail`) instead of being left out.
+- XML past a limit of the XML library (more than 256 levels, a text node over 10 MB), and data nested deeper than Crush can follow, are reported as those limits instead of as malformed XML or a failed parse.
 - ATX textures from iOS 18 and 26 whose header gives an unlisted pixel-format pair next to the ASTC 4x4 GL format, or whose payload is stored in raster order, now decode instead of showing "image decode unavailable". ([@abrignoni](https://github.com/abrignoni), [#205](https://github.com/kalink0/crush-forensics/pull/205))
 
 ## v0.26.0 - 2026-11-23

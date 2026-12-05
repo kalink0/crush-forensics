@@ -18,7 +18,7 @@ In the tables, a number is how many checks exist; **not tested** means there is 
 
 ## Overview
 
-320 checks in total.
+325 checks in total.
 
 ### Sources
 
@@ -86,14 +86,14 @@ In the tables, a number is how many checks exist; **not tested** means there is 
 | [Realm database](#realm-database) | 2 | 1 | 1 | 7 | 1 | 1 |
 | [ESE database](#ese-database) | 2 | 1 | 1 | 1 | not tested | 1 |
 | [LevelDB](#leveldb) | 2 | 1 | 1 | 4 | 4 | 1 |
-| [Chromium Disk Cache](#chromium-disk-cache) | 2 | 1 | 1 | 6 | 8 | 1 |
+| [Chromium Disk Cache](#chromium-disk-cache) | 2 | 1 | 1 | 6 | 9 | 1 |
 | [MMKV](#mmkv) | 2 | 1 | 1 | 1 | not tested | 1 |
 | [Property list (plist)](#property-list-plist) | 2 | 1 | 1 | 2 | not tested | 1 |
 | [Core Data optimized model (.omo)](#core-data-optimized-model-omo) | 1 | 1 | 1 | 1 | not tested | 1 |
 | [Android Binary XML (ABX)](#android-binary-xml-abx) | 2 | 1 | 1 | 2 | not tested | 1 |
 | [SEGB](#segb) | 2 | 1 | 1 | 1 | not tested | 1 |
-| [XML](#xml) | 2 | 1 | 1 | 1 | not tested | 1 |
-| [JSON](#json) | 2 | 1 | 1 | 1 | not tested | 1 |
+| [XML](#xml) | 2 | 1 | 1 | 3 | 1 | 1 |
+| [JSON](#json) | 2 | 1 | 1 | 2 | not tested | 1 |
 | [Protobuf](#protobuf) | 2 | 1 | 1 | 1 | not tested | 1 |
 | [Protobuf with .proto schema](#protobuf-with-proto-schema) | 1 | 1 | 1 | 1 | not tested | 1 |
 | [FlatBuffers](#flatbuffers) | 2 | 1 | 1 | 1 | not tested | 1 |
@@ -528,6 +528,7 @@ No forensic checks.
 - **Completeness** — Without index.txt, CacheStorage entries must show every valid reading of stream 0 and both readings of the index field, marked as heuristic ([test_chromium_cache.py](../../crush/tests/test_chromium_cache.py), `test_cache_storage_without_index_txt_shows_readings`)
 - **Completeness** — A key that is a URL alone must fill the URL, mark the kind as heuristic with its candidates and offer the decoded body only as a candidate ([test_chromium_cache.py](../../crush/tests/test_chromium_cache.py), `test_url_key_without_index_txt_gives_url_and_candidate_body`)
 - **Completeness** — A body whose coded data ends early must give the part that decodes, marked partial, never nothing ([test_chromium_cache.py](../../crush/tests/test_chromium_cache.py), `test_cut_off_body_gives_the_decodable_start_marked_partial`)
+- **Completeness** — A body decoding past Crush's limit must keep the decoded start, marked partial with the limit named, never be cut silently ([test_chromium_cache.py](../../crush/tests/test_chromium_cache.py), `test_body_past_the_limit_stops_there_and_says_so`)
 - **Completeness** — An entry record in a free block whose key hash matches its key must be listed as a heuristic recovery with its reason ([test_chromium_cache.py](../../crush/tests/test_chromium_cache.py), `test_blockfile_free_block_is_carved_as_heuristic`)
 - **Completeness** — A sparse child's partly written last block (kept in its header) must be part of the data, not a gap ([test_chromium_cache.py](../../crush/tests/test_chromium_cache.py), `test_sparse_child_partly_written_last_block_is_data`)
 - **Reproducibility** — Parsing the same cache twice must produce identical results ([test_chromium_cache.py](../../crush/tests/test_chromium_cache.py), `test_parse_is_reproducible`)
@@ -590,8 +591,10 @@ No forensic checks.
 - **No Side Effects** — XmlParser.parse must not create any sibling files next to the source ([test_forensic.py](../../crush/tests/test_forensic.py), `test_xml_parse_creates_no_sibling_files`)
 - **Read-only Media** — XmlParser.parse must work when the source file is chmod 0o444 ([test_forensic.py](../../crush/tests/test_forensic.py), `test_xml_parser_works_on_readonly_media`)
 - **Known-output Verification** — Synthetic <root attr="value"><child>text</child></root> must decode to that exact tree ([test_forensic.py](../../crush/tests/test_forensic.py), `test_xml_fixture_known_output`)
+- **Known-output Verification** — An entity reference must be shown as written, its declared value apart from it ([test_xml_entities_tail_limits.py](../../crush/tests/test_xml_entities_tail_limits.py), `test_entity_reference_is_shown_as_written_with_its_declared_value`)
+- **Known-output Verification** — XML past a limit of the XML library must be reported as that limit, not as malformed ([test_xml_entities_tail_limits.py](../../crush/tests/test_xml_entities_tail_limits.py), `test_library_limit_is_not_reported_as_malformed`)
+- **Completeness** — Text after a child element (mixed content) must be in the tree, not dropped ([test_xml_entities_tail_limits.py](../../crush/tests/test_xml_entities_tail_limits.py), `test_text_after_a_child_element_is_in_the_tree`)
 - **Reproducibility** — Parsing the same XML file twice must produce identical results ([test_forensic.py](../../crush/tests/test_forensic.py), `test_xml_parse_is_reproducible`)
-- *Not tested:* Completeness
 
 #### JSON
 
@@ -600,6 +603,7 @@ No forensic checks.
 - **No Side Effects** — JsonParser.parse must not create any sibling files next to the source ([test_forensic.py](../../crush/tests/test_forensic.py), `test_json_parse_creates_no_sibling_files`)
 - **Read-only Media** — JsonParser.parse must work when the source file is chmod 0o444 ([test_forensic.py](../../crush/tests/test_forensic.py), `test_json_parser_works_on_readonly_media`)
 - **Known-output Verification** — Synthetic {"application": "crush-forensics", "count": 3} must decode to exactly that dict ([test_forensic.py](../../crush/tests/test_forensic.py), `test_json_fixture_known_output`)
+- **Known-output Verification** — JSON nested deeper than Crush can follow must say so, not end in a generic parse error ([test_xml_entities_tail_limits.py](../../crush/tests/test_xml_entities_tail_limits.py), `test_deep_json_says_it_is_crushs_limit`)
 - **Reproducibility** — Parsing the same JSON file twice must produce identical results ([test_forensic.py](../../crush/tests/test_forensic.py), `test_json_parse_is_reproducible`)
 - *Not tested:* Completeness
 

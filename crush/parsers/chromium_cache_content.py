@@ -527,9 +527,17 @@ def content_codings(header_value: str | None) -> list[str]:
 
 _DECODERS = ("gzip", "x-gzip", "deflate", "br", "zstd", "identity")
 
+# Crush's limit for a derived body (agreed, not from Chromium: Chromium
+# decodes a body as a stream and never holds it whole). A few hundred bytes
+# of brotli can declare gigabytes; decoding stops here, says so, and the
+# analyst can decode the whole body on request (limit=None). RAW is never
+# affected.
+DERIVED_BODY_LIMIT = 512 * 1024 * 1024
+
 
 def decode_body(
-    raw: bytes, codings: list[str], cache_zstd: bool = False
+    raw: bytes, codings: list[str], cache_zstd: bool = False,
+    limit: int | None = DERIVED_BODY_LIMIT,
 ) -> tuple[bytes | None, ParseIssue | None, bool]:
     """*raw* with what was declared undone: first the cache's own zstd
     compression (*cache_zstd*, from the response info's extra flags), then
@@ -546,7 +554,11 @@ def decode_body(
     that part the same way. No derived body when a coding isn't supported
     or a step decodes nothing. (None, None, False) when nothing was
     declared or the body is empty (e.g. a redirect with Content-Encoding:
-    there is nothing to decode, and Chromium decodes nothing either)."""
+    there is nothing to decode, and Chromium decodes nothing either).
+
+    A step whose output would exceed *limit* bytes stops there: its first
+    *limit* bytes are kept, the result is marked partial and the note
+    (chromium_cache.derived_limit) says so. limit=None decodes everything."""
     pending = [c for c in codings if c != "identity"]
     if (not pending and not cache_zstd) or not raw:
         return None, None, False
@@ -558,7 +570,14 @@ def decode_body(
     for coding, by_cache in steps:
         if coding not in _DECODERS:
             return None, ParseIssue("chromium_cache.coding_unsupported", {"coding": coding}), False
-        out, end, error = _stream_decode(data, coding)
+        out, end, error, limited = _stream_decode(data, coding, limit)
+        if limited:
+            notes.append(ParseIssue("chromium_cache.derived_limit", {
+                "coding": coding, "limit": limit, "input": len(data),
+            }))
+            partial = True
+            data = out
+            continue
         if end is not None:
             if end < len(data):
                 notes.append(ParseIssue("chromium_cache.coding_trailing_ignored", {
@@ -586,38 +605,69 @@ def decode_body(
     return data, note, partial
 
 
+def stopped_at_limit(note: ParseIssue | None) -> bool:
+    """Whether decode_body's *note* says decoding stopped at the limit."""
+    if note is None:
+        return False
+    if note.code == "common.notes":
+        return any(stopped_at_limit(n) for n in note.params.get("notes", []))
+    return note.code == "chromium_cache.derived_limit"
+
+
 # Input is fed to a decoder in pieces of this size; a piece the decoder
 # rejects is fed again byte by byte, to find the last byte it accepts and
 # where its stream ended. A step size only -- all input is fed.
 _PIECE = 64 * 1024
 
+# Output is taken from a decoder in pieces of at most this size, so that
+# a limit holds within one piece of input too (a few bytes can expand to
+# gigabytes). A step size only -- all output up to the limit is taken.
+_CHUNK = 1024 * 1024
 
-def _stream_decode(data: bytes, coding: str) -> tuple[bytes, int | None, str | None]:
+
+def _stream_decode(
+    data: bytes, coding: str, limit: int | None = None,
+) -> tuple[bytes, int | None, str | None, bool]:
     """*coding*'s decoder over *data*: its output, the offset where its
-    stream ended (None when it didn't), and the decoder's error, if any."""
+    stream ended (None when it didn't), the decoder's error, if any, and
+    whether the output would exceed *limit* -- then only its first *limit*
+    bytes are returned (decoding stops at limit + 1 bytes: more than
+    *limit* exist for certain)."""
+    cap = None if limit is None else limit + 1
+
+    def room(got: int) -> int | None:
+        return None if cap is None else cap - got
+
+    def over(out: bytearray) -> bool:
+        return cap is not None and len(out) >= cap
+
     dec = _Stream(coding, data[:2])
     out = bytearray()
     pos = 0
     while pos < len(data) and dec.end is None:
         piece = data[pos:pos + _PIECE]
         try:
-            out += dec.feed(piece)
+            out += dec.feed(piece, room(len(out)))
         except Exception as exc:  # noqa: BLE001 -- the library's own diagnosis is kept
             error = str(exc) or type(exc).__name__
             dec = _Stream(coding, data[:2])
-            out = bytearray(dec.feed(data[:pos]))
+            out = bytearray(dec.feed(data[:pos], room(0)))
             for i in range(pos, pos + len(piece)):
-                if dec.end is not None:
+                if dec.end is not None or over(out):
                     break
                 try:
-                    out += dec.feed(data[i:i + 1])
+                    out += dec.feed(data[i:i + 1], room(len(out)))
                 except Exception:  # noqa: BLE001
                     break
-            return bytes(out), dec.end, None if dec.end is not None else error
+            if over(out):
+                return _cut(out, limit), None, None, True
+            return bytes(out), dec.end, None if dec.end is not None else error, False
+        if over(out):
+            return _cut(out, limit), None, None, True
         pos += len(piece)
     if coding == "zstd" and data and dec.frame_done:
         dec.end = len(data)
-    return bytes(out), dec.end, None
+    return bytes(out), dec.end, None, False
 
 
 class _Stream:
@@ -658,26 +708,79 @@ class _Stream:
         """zstd: the last frame fed so far is complete."""
         return bool(self.cur.eof)
 
-    def feed(self, piece: bytes) -> bytes:
+    def feed(self, piece: bytes, budget: int | None = None) -> bytes:
+        """The output for *piece*: all of it, or with a *budget* until the
+        piece is used up and nothing is pending, or at least *budget* bytes
+        were produced (then the decoder may hold more; it is not fed again)."""
         self.fed += len(piece)
         if self.coding == "br":
+            decoded = self._feed_br(piece, budget)
             # The brotli decoder rejects input after its stream's end, so
             # an end is only seen where a piece finishes it exactly.
-            decoded = bytes(self.cur.process(piece))
             if self.cur.is_finished():
                 self.end = self.fed
             return decoded
         if self.coding == "zstd":
             # Frames in a row; whether the last one ends is known only at
             # the end of the input (_stream_decode).
-            frames = bytearray()
-            while piece:
-                if self.cur.eof:
-                    self.cur = self._new()
-                frames += self.cur.decompress(piece)
-                piece = bytes(self.cur.unused_data) if self.cur.eof else b""
-            return bytes(frames)
-        decoded = bytes(self.cur.decompress(piece))
+            return self._feed_zstd(piece, budget)
+        decoded = self._feed_zlib(piece, budget)
         if self.cur.eof:
             self.end = self.fed - len(self.cur.unused_data)
         return decoded
+
+    def _feed_br(self, piece: bytes, budget: int | None) -> bytes:
+        if budget is None:
+            return bytes(self.cur.process(piece))
+        out = bytearray()
+        data = piece
+        while True:
+            out += self.cur.process(data, output_buffer_limit=_want(budget, len(out)))
+            data = b""  # the decoder buffers the rest of its input itself
+            if self.cur.is_finished() or self.cur.can_accept_more_data() or len(out) >= budget:
+                return bytes(out)
+
+    def _feed_zlib(self, piece: bytes, budget: int | None) -> bytes:
+        if budget is None:
+            return bytes(self.cur.decompress(piece))
+        out = bytearray()
+        data = piece
+        while True:
+            want = _want(budget, len(out))
+            chunk = self.cur.decompress(data, want)
+            out += chunk
+            data = self.cur.unconsumed_tail
+            if self.cur.eof or len(out) >= budget or (not data and len(chunk) < want):
+                return bytes(out)
+
+    def _feed_zstd(self, piece: bytes, budget: int | None) -> bytes:
+        out = bytearray()
+        data = piece
+        while True:
+            if self.cur.eof:
+                if not data:
+                    return bytes(out)
+                self.cur = self._new()
+            if budget is None:
+                out += self.cur.decompress(data)
+            else:
+                out += self.cur.decompress(data, _want(budget, len(out)))
+                if len(out) >= budget:
+                    return bytes(out)
+            if self.cur.eof:
+                data = bytes(self.cur.unused_data)
+                continue
+            if budget is None or self.cur.needs_input:
+                return bytes(out)
+            data = b""  # output pending: taken with empty input
+
+
+def _cut(out: bytearray, limit: int | None) -> bytes:
+    """The first *limit* bytes of *out* (cut in place: one copy, not two)."""
+    del out[limit:]
+    return bytes(out)
+
+
+def _want(budget: int, got: int) -> int:
+    """How much output to ask a decoder for next."""
+    return max(1, min(_CHUNK, budget - got))

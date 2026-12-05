@@ -15,8 +15,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from crush.core.issues import ParseIssue
+from crush.core.issues import ParseIssue, exception_detail
 from crush.core.vfs import VFS, VFSNode
+from crush.core.xml_read import is_library_limit, xml_reader
 from crush.parsers.base import AbstractParser, ParseResult
 from crush.parsers.abx_decoder import AbxDecodeResult, AbxNode, ByteRange, decode_abx
 
@@ -53,7 +54,9 @@ class AbxParser(AbstractParser):
                 display_xml_str = _pretty_print(root, fallback=xml_str)
             except Exception as exc:
                 tree = {
-                    "error": ParseIssue("abx.xml_failed", detail=str(exc)),
+                    "error": ParseIssue("abx.xml_library_limit", detail=str(exc))
+                    if is_library_limit(exc)
+                    else ParseIssue("abx.xml_failed", detail=exception_detail(exc)),
                     "hint": ParseIssue("abx.xml_failed_hint"),
                 }
                 offsets_issue = ParseIssue("abx.offsets_unavailable")
@@ -76,7 +79,7 @@ class AbxParser(AbstractParser):
             return ParseResult(
                 viewer_type="tree",
                 data={
-                    "error": ParseIssue("abx.parse_failed", detail=str(exc)),
+                    "error": ParseIssue("abx.parse_failed", detail=exception_detail(exc)),
                     "hint": ParseIssue("abx.parse_failed_hint"),
                 },
                 metadata={
@@ -89,7 +92,7 @@ class AbxParser(AbstractParser):
 def _parse_xml(xml_str: str) -> Any:
     from lxml import etree
 
-    return etree.fromstring(xml_str.encode("utf-8", errors="replace"))
+    return etree.fromstring(xml_str.encode("utf-8", errors="replace"), xml_reader())
 
 
 def _pretty_print(root: Any, fallback: str) -> str:
@@ -106,6 +109,9 @@ def _pretty_print(root: Any, fallback: str) -> str:
 
 
 def _element_to_dict(el: Any) -> dict[str, Any]:
+    """*el* as a tree node, as the XML parser builds one: "@text" is its
+    text up to its first child, each child's "@tail" the text between that
+    child and the next."""
     result: dict[str, Any] = {"@tag": _tag_text(el)}
     if el.attrib:
         result["@attribs"] = dict(el.attrib)
@@ -115,6 +121,8 @@ def _element_to_dict(el: Any) -> dict[str, Any]:
     map_entries: dict[str, list[Any]] = {}
     for child in el:
         child_dict = _element_to_dict(child)
+        if child.tail and child.tail.strip():
+            child_dict["@tail"] = child.tail.strip()
         children.append(child_dict)
 
         name_attr = _get_attrib(child, "name")
@@ -242,6 +250,13 @@ def _text_ranges(node: AbxNode) -> list[ByteRange]:
     return [node.start] if node.kind == "comment" else list(node.text)
 
 
+def _put_tail(child: Any, path: Path, pairs: dict[Any, AbxNode], ranges: ByteRangesByPath) -> None:
+    """The "@tail" row of *child* (shown at *path*): the text tokens after it."""
+    node = pairs.get(child)
+    if node is not None and child.tail and child.tail.strip():
+        _put(ranges, path + ("@tail",), node.tail)
+
+
 def _fill_ranges(el: Any, path: Path, pairs: dict[Any, AbxNode], ranges: ByteRangesByPath) -> None:
     """The ranges of _element_to_dict(*el*)'s rows, it shown at *path*."""
     node = pairs.get(el)
@@ -262,6 +277,7 @@ def _fill_ranges(el: Any, path: Path, pairs: dict[Any, AbxNode], ranges: ByteRan
     entries: dict[str, list[Any]] = {}
     for i, child in enumerate(children):
         _fill_ranges(child, path + ("@children", str(i)), pairs, ranges)
+        _put_tail(child, path + ("@children", str(i)), pairs, ranges)
         name = _get_attrib(child, "name")
         if name is not None:
             entries.setdefault(name, []).append(child)
@@ -290,6 +306,7 @@ def _fill_ranges(el: Any, path: Path, pairs: dict[Any, AbxNode], ranges: ByteRan
                 entry = [child_node.span]
                 if len(child):
                     _fill_ranges(child, entry_path, pairs, ranges)
+                    _put_tail(child, entry_path, pairs, ranges)
             _put(ranges, entry_path, entry)
             group += entry
         if len(kids) > 1:

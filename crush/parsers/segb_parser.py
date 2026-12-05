@@ -14,7 +14,7 @@ from typing import Any
 
 from crush.core import tempdir
 from crush.core.cell_values import RenderedBytes
-from crush.core.issues import ParseIssue
+from crush.core.issues import ParseIssue, exception_detail
 from crush.core.segb_offsets import SegbCellLocator
 from crush.core.vfs import VFS, VFSNode
 from crush.parsers.base import AbstractParser, ParseResult
@@ -234,7 +234,7 @@ class SegbParser(AbstractParser):
                 viewer_type="hex",
                 data=raw_bytes,
                 metadata={
-                    "Parse error": ParseIssue("segb.parse_failed", detail=str(exc)),
+                    "Parse error": ParseIssue("segb.parse_failed", detail=exception_detail(exc)),
                     "Format": ParseIssue("segb.format_parse_failed"),
                     "File size": f"{node.size:,} B",
                 },
@@ -339,7 +339,7 @@ def _create_segb_sqlite(
         conn.close()
         return Path(path_str), None
     except Exception as exc:
-        return None, ParseIssue("segb.sql_failed", detail=str(exc))
+        return None, ParseIssue("segb.sql_failed", detail=exception_detail(exc))
 
 
 def _detect_and_read(
@@ -381,10 +381,10 @@ def _read_v1(stream: BytesIO) -> tuple[list[str], list[list[Any]], ParseIssue | 
                     RenderedBytes(rendered, entry.data),
                 ])
             except Exception as exc:
-                error = ParseIssue("segb.record_failed", {"index": idx}, detail=str(exc))
+                error = ParseIssue("segb.record_failed", {"index": idx}, detail=exception_detail(exc))
                 break
     except Exception as exc:
-        error = ParseIssue("segb.stream_failed", {"count": len(rows)}, detail=str(exc))
+        error = ParseIssue("segb.stream_failed", {"count": len(rows)}, detail=exception_detail(exc))
     return _COLUMNS_V1, rows, error, partial
 
 
@@ -411,10 +411,10 @@ def _read_v2(stream: BytesIO) -> tuple[list[str], list[list[Any]], ParseIssue | 
                     len(entry.data),
                 ])
             except Exception as exc:
-                error = ParseIssue("segb.record_failed", {"index": idx}, detail=str(exc))
+                error = ParseIssue("segb.record_failed", {"index": idx}, detail=exception_detail(exc))
                 break
     except Exception as exc:
-        error = ParseIssue("segb.stream_failed", {"count": len(rows)}, detail=str(exc))
+        error = ParseIssue("segb.stream_failed", {"count": len(rows)}, detail=exception_detail(exc))
     return _COLUMNS_V2, rows, error, partial
 
 

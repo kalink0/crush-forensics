@@ -21,7 +21,7 @@ import datetime
 import struct
 from typing import Any
 
-from crush.core.issues import ParseIssue
+from crush.core.issues import ParseIssue, exception_detail
 
 ByteRange = tuple[int, int]
 Path = tuple[str, ...]
@@ -199,7 +199,7 @@ def bplist_offsets(raw: bytes, loaded: Any) -> BplistOffsets:
         }))
     except (ValueError, IndexError, UnicodeDecodeError, struct.error, RecursionError) as exc:
         return BplistOffsets({}, OffsetIndex(), ParseIssue(
-            "plist.offsets_unavailable", detail=str(exc) or type(exc).__name__,
+            "plist.offsets_unavailable", detail=exception_detail(exc) or type(exc).__name__,
         ))
     owners = {**{o: p for o, p in key_spans.items() if o not in spans}, **spans}
     entries = sorted((reader.span(o), p) for o, p in owners.items())

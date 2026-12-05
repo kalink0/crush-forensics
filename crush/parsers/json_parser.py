@@ -61,6 +61,12 @@ class JsonParser(AbstractParser):
                 metadata=meta,
                 text_index="",
             )
+        except RecursionError:
+            return _nesting_limit_result(node, text, encoding_issue)
+        try:
+            text_index = _flatten_text(data)
+        except RecursionError:
+            return _nesting_limit_result(node, text, encoding_issue)
         meta = {"File size": f"{node.size:,} B", "Format": "JSON"}
         if encoding_issue is not None:
             meta["Encoding"] = encoding_issue
@@ -68,9 +74,24 @@ class JsonParser(AbstractParser):
             viewer_type="tree_text",
             data=data,
             metadata=meta,
-            text_index=_flatten_text(data),
+            text_index=text_index,
             viewer_hints={"raw_text": text},
         )
+
+
+def _nesting_limit_result(
+    node: VFSNode, text: str, encoding_issue: ParseIssue | None,
+) -> ParseResult:
+    """Valid or not, JSON nested deeper than Crush can follow: said as
+    Crush's limit, the text shown as stored."""
+    meta: dict[str, Any] = {
+        "File size": f"{node.size:,} B",
+        "Format": ParseIssue("json.format_not_decoded"),
+        "Status": ParseIssue("common.nesting_limit"),
+    }
+    if encoding_issue is not None:
+        meta["Encoding"] = encoding_issue
+    return ParseResult(viewer_type="text", data=text, metadata=meta, text_index="")
 
 
 def _flatten_text(obj: Any, max_chars: int = 4000) -> str:

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from crush.core.issues import QT_TRANSLATE_NOOP, ParseIssue
+from crush.core.issues import QT_TRANSLATE_NOOP, ParseIssue, exception_detail
 from crush.core.vfs import VFS, VFSNode
 from crush.parsers.base import AbstractParser, ParseResult
 from crush.parsers.proto_interp import Interpretation, interpret_fixed32, interpret_fixed64, interpret_varint
@@ -264,7 +264,7 @@ def _decode_message(
                 break
 
     except Exception as exc:  # noqa: BLE001
-        warning = ParseIssue("protobuf.decode_error", detail=str(exc))
+        warning = ParseIssue("protobuf.decode_error", detail=exception_detail(exc))
 
     decoded: dict[str, Any] = {
         "entries": entries, "depth_limited": depth_limited, "ambiguous": ambiguous,

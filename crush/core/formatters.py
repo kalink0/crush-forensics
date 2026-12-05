@@ -44,10 +44,16 @@ def try_plist_text(blob: bytes) -> str | None:
 
 
 def xml_text(blob: bytes) -> str:
-    """The XML in *blob*, pretty-printed; raises with the parser's reason if it isn't XML."""
+    """The XML in *blob*, pretty-printed; raises with the parser's reason if
+    it isn't XML. The whole document: the DOCTYPE (with the entities it
+    declares, as entity references stay unresolved) and comments or
+    processing instructions around the root element included."""
     from lxml import etree
-    root = etree.fromstring(blob)
-    return etree.tostring(root, pretty_print=True, encoding="unicode")
+
+    from crush.core.xml_read import xml_reader
+
+    root = etree.fromstring(blob, xml_reader())
+    return etree.tostring(root.getroottree(), pretty_print=True, encoding="unicode")
 
 
 def try_xml_text(blob: bytes) -> str | None:

@@ -5,6 +5,7 @@ from typing import Any
 
 from crush.core.issues import ParseIssue
 from crush.core.magic import looks_like_plist_xml
+from crush.core.xml_read import declared_entities, is_library_limit, xml_reader
 from crush.core.vfs import VFS, VFSNode
 from crush.parsers.base import AbstractParser, ParseResult
 
@@ -28,8 +29,8 @@ class XmlParser(AbstractParser):
         from lxml import etree
         raw = vfs.read(node)
         try:
-            root = etree.fromstring(raw)
-            data = _element_to_dict(root)
+            root = etree.fromstring(raw, xml_reader())
+            data = _element_to_dict(root, declared_entities(root))
             text = " ".join(str(t) for t in root.itertext())[:4000]
         except etree.XMLSyntaxError as exc:
             # A window around the error position, not the file's start (same
@@ -43,13 +44,20 @@ class XmlParser(AbstractParser):
                 "error": str(exc),
                 f"excerpt (chars {start:,}–{end:,} of {len(text):,})": text[start:end],
             }
+            # libxml2 stopping at one of its limits says nothing about the
+            # document: not reported as malformed.
+            limit = is_library_limit(exc)
             return ParseResult(
                 viewer_type="tree",
                 data=data,
                 metadata={
                     "File size": f"{node.size:,} B",
-                    "Format": ParseIssue("xml.format_parse_failed"),
-                    "Status": ParseIssue("xml.syntax_error", detail=str(exc)),
+                    "Format": ParseIssue(
+                        "xml.format_library_limit" if limit else "xml.format_parse_failed"
+                    ),
+                    "Status": ParseIssue(
+                        "xml.library_limit" if limit else "xml.syntax_error", detail=str(exc),
+                    ),
                 },
                 text_index="",
             )
@@ -114,16 +122,24 @@ def _is_name_start_char(char: str) -> bool:
     )
 
 
-def _element_to_dict(el: Any) -> dict[str, Any]:
+def _element_to_dict(el: Any, entities: dict[str, str]) -> dict[str, Any]:
+    """*el* as a tree node: "@tag", "@attribs", "@text" (its text up to its
+    first child), "@children", and on each child "@tail" (the text between
+    that child and the next). An entity reference also gets "@declared",
+    the value its internal DTD subset declares."""
     result: dict[str, Any] = {"@tag": _tag_text(el)}
     if el.attrib:
         result["@attribs"] = dict(el.attrib)
     if el.text and el.text.strip():
         result["@text"] = el.text.strip()
+    if _is_entity(el):
+        result["@declared"] = entities.get(el.name, ParseIssue("xml.entity_not_declared"))
     children: list[dict[str, Any]] = []
     map_entries: dict[str, list[Any]] = {}
     for child in el:
-        child_dict = _element_to_dict(child)
+        child_dict = _element_to_dict(child, entities)
+        if child.tail and child.tail.strip():
+            child_dict["@tail"] = child.tail.strip()
         children.append(child_dict)
 
         name_attr = _get_attrib(child, "name")
@@ -181,6 +197,12 @@ def _tag_text(el: Any) -> str:
     if tag is etree.Entity:
         return f"&{el.name};"
     return str(tag)
+
+
+def _is_entity(el: Any) -> bool:
+    from lxml import etree
+
+    return el.tag is etree.Entity
 
 
 def _local_tag(el: Any) -> str:

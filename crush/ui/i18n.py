@@ -103,6 +103,8 @@ def exception_text(exc: BaseException) -> str:
     issue = getattr(exc, "issue", None)
     if issue is None and exc.args and isinstance(exc.args[0], issues.ParseIssue):
         issue = exc.args[0]
+    if issue is None and isinstance(exc, RecursionError):
+        issue = issues.ParseIssue("common.nesting_limit")
     if isinstance(issue, issues.ParseIssue):
         return issues.render(issue, localized=True)
     return str(exc)

@@ -19,6 +19,7 @@ Bodies and entry details are read when an entry is selected
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import logging
 import re
@@ -33,6 +34,7 @@ from crush.parsers import chromium_blockfile as bfmt
 from crush.parsers import chromium_simple as sfmt
 from crush.parsers.base import AbstractParser, ParseResult
 from crush.parsers.chromium_cache_content import (
+    DERIVED_BODY_LIMIT,
     KIND_CACHE_STORAGE,
     KIND_CODE,
     KIND_CODE_DATA,
@@ -48,6 +50,7 @@ from crush.parsers.chromium_cache_content import (
     is_sha_key,
     sha_key_matches,
     split_key,
+    stopped_at_limit,
     with_times,
 )
 from crush.parsers.chromium_pickle import (
@@ -1058,11 +1061,16 @@ class ChromiumCacheStore:
         self._cache_storage = cache_storage
         self._real_index_node = real_index_node
 
-    def detail(self, entry_id: int) -> dict[str, Any]:
+    def detail(self, entry_id: int, body_limit: int | None = DERIVED_BODY_LIMIT) -> dict[str, Any]:
+        """The entry's details. The derived body stops at *body_limit* bytes
+        (None: no limit); where it did, the body carries
+        "decode_completely", which returns these details decoded without one."""
         e = self._entries[entry_id]
         if e.backend == FORMAT_SIMPLE:
-            return self._simple_detail(e)
-        return self._blockfile_detail(e)
+            out = self._simple_detail(e, body_limit)
+        else:
+            out = self._blockfile_detail(e, body_limit)
+        return _offer_complete(out, functools.partial(self.detail, entry_id, body_limit=None))
 
     def read_size(self, entry_id: int) -> int:
         """About how many bytes detail() reads: the entry's files (Simple),
@@ -1075,7 +1083,8 @@ class ChromiumCacheStore:
             return sum(max(s, 0) for s in e.store.data_size[:bfmt.NUM_STREAMS])
         return 0
 
-    def orphan_detail(self, orphan_id: int) -> dict[str, Any]:
+    def orphan_detail(self, orphan_id: int, body_limit: int | None = DERIVED_BODY_LIMIT) -> dict[str, Any]:
+        """As detail(), for a row of Orphans / Recovered."""
         row = self._orphans[orphan_id]
         if row.get("kind") == "carved" and self._blockfile is not None:
             c = self._carved[row["carved_index"]]
@@ -1084,9 +1093,11 @@ class ChromiumCacheStore:
             e.kind = e.key.kind
             e.kind_basis = _key_basis(e.key)
             e.rankings = c["rankings"]
-            detail = self._blockfile_detail(e)
+            detail = self._blockfile_detail(e, body_limit)
             detail["notes"] = [c["reason"], ParseIssue("chromium_cache.carved_blocks_reused"), *e.store.notes]
-            return detail
+            return _offer_complete(
+                detail, functools.partial(self.orphan_detail, orphan_id, body_limit=None),
+            )
         out = self._new_detail(_Entry(id=-1, backend=FORMAT_SIMPLE, key=split_key(b"")))
         out["key"] = {}
         out["notes"] = [row["note"]] if row.get("note") else []
@@ -1116,7 +1127,7 @@ class ChromiumCacheStore:
 
     # -- Simple ---------------------------------------------------------------
 
-    def _simple_detail(self, e: _Entry) -> dict[str, Any]:
+    def _simple_detail(self, e: _Entry, body_limit: int | None) -> dict[str, Any]:
         out = self._new_detail(e)
         streams: dict[int, _Stream] = {}
         sparse: list[dict[str, Any]] = []
@@ -1144,7 +1155,7 @@ class ChromiumCacheStore:
                     s0 = streams[0]
                     self._stream0_tree(e, tree, s0.data, s0.start, out)
             out["structure"].append({"title": node.name, "raw": raw, "tree": tree.root, "ranges": tree.ranges})
-        self._finish(e, out, streams, sparse)
+        self._finish(e, out, streams, sparse, body_limit)
         return out
 
     @staticmethod
@@ -1226,7 +1237,7 @@ class ChromiumCacheStore:
 
     # -- Blockfile ------------------------------------------------------------
 
-    def _blockfile_detail(self, e: _Entry) -> dict[str, Any]:
+    def _blockfile_detail(self, e: _Entry, body_limit: int | None) -> dict[str, Any]:
         out = self._new_detail(e)
         cache = self._blockfile
         if cache is None or e.store is None:
@@ -1268,7 +1279,7 @@ class ChromiumCacheStore:
         if store.flags & bfmt.PARENT_ENTRY:
             sparse, out["sparse_rejected"], child_notes = self._blockfile_children(e)
             out["notes"].extend(child_notes)
-        self._finish(e, out, streams, sparse)
+        self._finish(e, out, streams, sparse, body_limit)
         return out
 
     def _blockfile_children(
@@ -1377,19 +1388,23 @@ class ChromiumCacheStore:
 
     def _finish(
         self, e: _Entry, out: dict[str, Any], streams: dict[int, _Stream], sparse: list[dict[str, Any]],
+        body_limit: int | None,
     ) -> None:
         for index in sorted(streams):
             s = streams[index]
             out["streams"].append({"index": index, "size": len(s.data), "data": s.data, "where": s.where})
-        out["body"] = self._body(e, out, streams, sparse)
+        out["body"] = self._body(e, out, streams, sparse, body_limit)
 
     def _body(
         self, e: _Entry, out: dict[str, Any], streams: dict[int, _Stream], sparse: list[dict[str, Any]],
+        body_limit: int | None,
     ) -> dict[str, Any]:
         # derived_candidate: the derived body holds only under one candidate
         # reading of a heuristic kind (the note says which).
+        # derived_limited: the limit (bytes) decoding stopped at, else None.
         body: dict[str, Any] = {"raw": None, "where": "", "derived": None, "derived_label": "",
                                 "derived_partial": False, "derived_candidate": False,
+                                "derived_limited": None,
                                 "note": None, "sparse": sparse,
                                 "gaps": _gaps(sparse) if sparse else [],
                                 "sparse_rejected": out.get("sparse_rejected") or []}
@@ -1400,7 +1415,7 @@ class ChromiumCacheStore:
             body["where"] = f"{s0.file} 0x{s0.start + 12:x}"
         elif 1 in streams:
             body["raw"], body["where"] = streams[1].data, streams[1].where
-        body["note"] = self._body_note(e, out, body)
+        body["note"] = self._body_note(e, out, body, body_limit)
         if out.get("truncated"):
             body["note"] = join_notes([ParseIssue("chromium_cache.body_truncated_flag"), body["note"]])
         if body["raw"] is None and not sparse:
@@ -1416,7 +1431,9 @@ class ChromiumCacheStore:
         return body
 
     @staticmethod
-    def _body_note(e: _Entry, out: dict[str, Any], body: dict[str, Any]) -> str | ParseIssue | None:
+    def _body_note(
+        e: _Entry, out: dict[str, Any], body: dict[str, Any], limit: int | None,
+    ) -> str | ParseIssue | None:
         """What the analyst must know about the body; fills the derived body
         where the declared Content-Encoding applies (HTTP cache only -- as a
         candidate where the HTTP cache is one of the kinds a URL key allows)."""
@@ -1426,7 +1443,7 @@ class ChromiumCacheStore:
         if e.kind == KIND_URL_KEY and e.readings == ["HttpResponseInfo"]:
             if body["raw"] is None:
                 return None
-            note = ChromiumCacheStore._derive(out, body, encoding)
+            note = ChromiumCacheStore._derive(out, body, encoding, limit)
             if not encoding and body["derived"] is None:
                 return note
             body["derived_candidate"] = body["derived"] is not None
@@ -1448,7 +1465,7 @@ class ChromiumCacheStore:
         if e.kind == KIND_HTTP:
             if body["raw"] is None:
                 return None
-            return ChromiumCacheStore._derive(out, body, encoding)
+            return ChromiumCacheStore._derive(out, body, encoding, limit)
         if e.kind == KIND_CACHE_STORAGE or e.readings == ["CacheMetadata"]:
             if encoding:
                 # The network stack decodes before the page's fetch() gets
@@ -1459,14 +1476,20 @@ class ChromiumCacheStore:
         return _BODY_NOTE_UNDETERMINED
 
     @staticmethod
-    def _derive(out: dict[str, Any], body: dict[str, Any], encoding: str) -> ParseIssue | None:
-        """The RAW body with the declared codings undone, into the body's
-        derived fields; the decoder's note."""
+    def _derive(
+        out: dict[str, Any], body: dict[str, Any], encoding: str, limit: int | None,
+    ) -> ParseIssue | None:
+        """The RAW body with the declared codings undone (up to *limit*
+        bytes), into the body's derived fields; the decoder's note."""
         codings = content_codings(encoding)
-        derived, note, partial = decode_body(body["raw"], codings, bool(out.get("cache_zstd")))
+        derived, note, partial = decode_body(
+            body["raw"], codings, bool(out.get("cache_zstd")), limit=limit,
+        )
         if derived is not None:
             body["derived"] = derived
             body["derived_partial"] = partial
+            if stopped_at_limit(note):
+                body["derived_limited"] = limit
             body["derived_label"] = ", ".join(
                 (["zstd (stored by the cache)"] if out.get("cache_zstd") else [])
                 + [c for c in codings if c != "identity"]
@@ -1521,6 +1544,15 @@ def _child_ranges(
         "where": f"#{child.id} stream 1 0x{lo:x}",
     } for lo, hi in runs]
     return out, notes
+
+
+def _offer_complete(detail: dict[str, Any], complete: Any) -> dict[str, Any]:
+    """*detail*, its body given "decode_completely" (*complete*: the same
+    details without a limit) where decoding stopped at the limit."""
+    body = detail.get("body")
+    if body is not None and body.get("derived_limited") is not None:
+        body["decode_completely"] = complete
+    return detail
 
 
 def _gaps(ranges: list[dict[str, Any]]) -> list[tuple[int, int]]:

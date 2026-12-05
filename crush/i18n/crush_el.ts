@@ -468,6 +468,14 @@ your support makes this project possible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Decode completely</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Decode the whole body, without Crush&apos;s limit. Needs memory for all of it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>RAW</source>
         <translation type="unfinished"></translation>
     </message>
@@ -489,6 +497,14 @@ your support makes this project possible.</source>
     </message>
     <message>
         <source>Sparse children not in the body ({count})</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Decoding the whole body…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The body couldn&apos;t be decoded completely: {error}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -557,6 +573,10 @@ your support makes this project possible.</source>
     </message>
     <message>
         <source>Reading entry {id} ({size:,} B)…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Decoding the body of entry {id}…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9261,6 +9281,11 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Not decoded: nested deeper than Crush can follow (Python&apos;s recursion limit) — a limit of Crush, not a defect of the file</source>
+        <comment>common.nesting_limit</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Not valid JSON: {detail}. The tree shows only an excerpt around the error position; full content: Open as → Text / Hex</source>
         <comment>json.syntax_error</comment>
         <translation type="unfinished"></translation>
@@ -9268,6 +9293,11 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
     <message>
         <source>Not valid UTF-8 (first invalid byte at offset {offset:,}: {detail}); invalid bytes are shown as U+FFFD — Open as → Hex for the original bytes</source>
         <comment>json.not_utf8</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>JSON (not decoded)</source>
+        <comment>json.format_not_decoded</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10906,6 +10936,21 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Not read: the document exceeds a limit of the XML library (libxml2) — a limit of Crush&apos;s reader, not a defect of the file: {detail}. The tree shows only an excerpt around that position; full content: Open as → Text / Hex</source>
+        <comment>xml.library_limit</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>XML (not read: library limit)</source>
+        <comment>xml.format_library_limit</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>not declared in the document&apos;s internal DTD subset (external DTDs are not read)</source>
+        <comment>xml.entity_not_declared</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>TRUNCATED: decode error at offset {offset} (0x{offset:x}): {detail} — {remaining} of {total} bytes not decoded</source>
         <comment>abx.truncated</comment>
         <translation type="unfinished"></translation>
@@ -10948,6 +10993,11 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
     <message>
         <source>{detail}</source>
         <comment>abx.xml_failed</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The reconstructed XML exceeds a limit of the XML library (libxml2) — a limit of Crush&apos;s reader, not a defect of the file: {detail}</source>
+        <comment>abx.xml_library_limit</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -11608,6 +11658,11 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
     <message>
         <source>Partial: the body doesn&apos;t decode completely as the declared Content-Encoding {coding} ({detail}); the derived body holds the {size:,} B decoded before that point (input {input:,} B)</source>
         <comment>chromium_cache.coding_partial</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Partial: decoding {coding} (input {input:,} B) stopped at {limit:,} B, Crush&apos;s limit for a derived body — not a property of the file; the derived body holds the first {limit:,} B, RAW is complete. Decode completely: button below</source>
+        <comment>chromium_cache.derived_limit</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>

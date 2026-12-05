@@ -9,7 +9,7 @@ import plistlib
 from typing import Any, cast
 
 from crush.core.derived_bytes import DerivedBytes, expand_derived
-from crush.core.issues import ParseIssue
+from crush.core.issues import ParseIssue, exception_detail
 from crush.core.magic import BPLIST_MAGIC, looks_like_plist_xml, xml_plist_body
 from crush.core.vfs import VFS, VFSNode
 from crush.parsers.base import AbstractParser, ParseResult
@@ -67,7 +67,7 @@ class PlistParser(AbstractParser):
                     resolved = False
                     data = _decode_embedded(reading.loaded)
                     fmt = failed_format(reading.xml)
-                    status = ParseIssue("plist.nska_failed", detail=str(exc))
+                    status = ParseIssue("plist.nska_failed", detail=exception_detail(exc))
                     raw_text = raw if reading.xml else ""
             if reading.resolution is not None and reading.resolution.error is not None:
                 logging.getLogger(__name__).warning(
@@ -127,7 +127,7 @@ class PlistParser(AbstractParser):
                 viewer_type="hex",
                 data=raw_bytes,
                 metadata={
-                    "Parse error": ParseIssue("plist.parse_failed", detail=str(exc)),
+                    "Parse error": ParseIssue("plist.parse_failed", detail=exception_detail(exc)),
                     "Format": ParseIssue("plist.format_parse_failed"),
                     "File size": f"{node.size:,} B",
                 },
@@ -206,7 +206,7 @@ def _add_coredata_model(archive: Any, meta: dict[str, Any], hints: dict[str, Any
         model, issues = parse_model_archive(archive)
     except Exception as exc:  # noqa: BLE001 -- the plist views stay
         meta["Core Data model"] = ParseIssue("coredata.mom_incomplete", {
-            "issues": ParseIssue("common.library_error", detail=str(exc)),
+            "issues": ParseIssue("common.library_error", detail=exception_detail(exc)),
         })
         return True
     if model is None:
@@ -241,7 +241,7 @@ def _embedded(value: bytes) -> DerivedBytes | None:
     try:
         reading = read_plist(value)
     except Exception as exc:
-        return DerivedBytes(value, _KIND_PLIST, ParseIssue("plist.embedded_failed", detail=str(exc)))
+        return DerivedBytes(value, _KIND_PLIST, ParseIssue("plist.embedded_failed", detail=exception_detail(exc)))
     if not reading.keyed:
         return DerivedBytes(value, _KIND_PLIST, reading.data)
     resolution = reading.resolution

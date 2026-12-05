@@ -32,7 +32,7 @@ from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from crush.core.issues import ParseIssue
+from crush.core.issues import ParseIssue, exception_detail
 from crush.core.sql_ident import quote_ident
 from crush.parsers.nska_archive import is_keyed_archive, root_class, uid_index
 
@@ -370,7 +370,7 @@ def parse_model_bytes(raw: bytes) -> tuple[CoreDataModel | None, list[ParseIssue
     try:
         archive = plistlib.loads(raw)
     except Exception as exc:  # noqa: BLE001 -- plistlib raises several kinds
-        return None, [ParseIssue("coredata.model_plist_unreadable", detail=str(exc))]
+        return None, [ParseIssue("coredata.model_plist_unreadable", detail=exception_detail(exc))]
     return parse_model_archive(archive)
 
 

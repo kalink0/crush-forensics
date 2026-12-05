@@ -122,7 +122,9 @@ class CatalogText:
 class ParseIssue:
     code: str
     params: dict[str, Any] = field(default_factory=dict, hash=False)
-    detail: str = ""
+    # A library's message (never translated), or -- from exception_detail()
+    # -- an issue of Crush's own that stands in for one.
+    detail: str | ParseIssue = ""
 
     def __str__(self) -> str:
         return render(self)
@@ -146,7 +148,19 @@ def issue_from_exception(exc: BaseException) -> ParseIssue:
     wrapped verbatim as `common.library_error`."""
     if isinstance(exc, ParseIssueError):
         return exc.issue
+    if isinstance(exc, RecursionError):
+        return ParseIssue("common.nesting_limit")
     return ParseIssue("common.library_error", detail=str(exc))
+
+
+def exception_detail(exc: BaseException) -> str | ParseIssue:
+    """The `detail` for an issue reporting *exc*: the exception's message,
+    except where it states a limit of Crush rather than anything about the
+    file -- Python's recursion limit, reached on deeply nested data -- which
+    is said in Crush's own words (common.nesting_limit)."""
+    if isinstance(exc, RecursionError):
+        return ParseIssue("common.nesting_limit")
+    return str(exc)
 
 
 # code -> English template. Placeholders are filled from params, plus
@@ -156,6 +170,12 @@ MESSAGES: dict[str, str] = {
     # -- Shared -----------------------------------------------------------
     # A library exception's own message, when there is no finer code.
     "common.library_error": QT_TRANSLATE_NOOP("ParseIssue", "{detail}", "common.library_error"),
+    "common.nesting_limit": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Not decoded: nested deeper than Crush can follow (Python's recursion "
+        "limit) — a limit of Crush, not a defect of the file",
+        "common.nesting_limit",
+    ),
     # -- JSON -------------------------------------------------------------
     "json.syntax_error": QT_TRANSLATE_NOOP(
         "ParseIssue",
@@ -168,6 +188,11 @@ MESSAGES: dict[str, str] = {
         "Not valid UTF-8 (first invalid byte at offset {offset:,}: {detail}); "
         "invalid bytes are shown as U+FFFD — Open as → Hex for the original bytes",
         "json.not_utf8",
+    ),
+    "json.format_not_decoded": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "JSON (not decoded)",
+        "json.format_not_decoded",
     ),
     # -- Logs (Multi-Log Studio) -------------------------------------------
     "log.format_detected": QT_TRANSLATE_NOOP(
@@ -1802,6 +1827,23 @@ MESSAGES: dict[str, str] = {
         "XML (parse error)",
         "xml.format_parse_failed",
     ),
+    "xml.library_limit": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Not read: the document exceeds a limit of the XML library (libxml2) — a "
+        "limit of Crush's reader, not a defect of the file: {detail}. The tree shows "
+        "only an excerpt around that position; full content: Open as → Text / Hex",
+        "xml.library_limit",
+    ),
+    "xml.format_library_limit": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "XML (not read: library limit)",
+        "xml.format_library_limit",
+    ),
+    "xml.entity_not_declared": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "not declared in the document's internal DTD subset (external DTDs are not read)",
+        "xml.entity_not_declared",
+    ),
     # -- ABX (Android Binary XML) -----------------------------------------
     "abx.truncated": QT_TRANSLATE_NOOP(
         "ParseIssue",
@@ -1843,6 +1885,12 @@ MESSAGES: dict[str, str] = {
         "abx.multiple_roots",
     ),
     "abx.xml_failed": QT_TRANSLATE_NOOP("ParseIssue", "{detail}", "abx.xml_failed"),
+    "abx.xml_library_limit": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The reconstructed XML exceeds a limit of the XML library (libxml2) — a limit "
+        "of Crush's reader, not a defect of the file: {detail}",
+        "abx.xml_library_limit",
+    ),
     "abx.offsets_unavailable": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "No byte offsets for Show Hex: the reconstructed XML can't be parsed into a tree",
@@ -2560,6 +2608,13 @@ MESSAGES: dict[str, str] = {
         "({detail}); the derived body holds the {size:,} B decoded before that point (input "
         "{input:,} B)",
         "chromium_cache.coding_partial",
+    ),
+    "chromium_cache.derived_limit": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Partial: decoding {coding} (input {input:,} B) stopped at {limit:,} B, Crush's limit "
+        "for a derived body — not a property of the file; the derived body holds the first "
+        "{limit:,} B, RAW is complete. Decode completely: button below",
+        "chromium_cache.derived_limit",
     ),
     "chromium_cache.cache_zstd_partial": QT_TRANSLATE_NOOP(
         "ParseIssue",
@@ -4903,24 +4958,25 @@ def render(issue: ParseIssue, *, localized: bool = False) -> str:
     """
     template = MESSAGES.get(issue.code)
     params = {k: _render_param(v, localized) for k, v in issue.params.items()}
+    detail = _render_param(issue.detail, localized)
     if template is None:
         parts = [f"[{issue.code}]"]
         if params:
             parts.append(", ".join(f"{k}={v}" for k, v in params.items()))
-        if issue.detail:
-            parts.append(issue.detail)
+        if detail:
+            parts.append(str(detail))
         return " ".join(parts)
     if localized and _translate is not None:
         translated = _translate(TRANSLATION_CONTEXT, template, issue.code)
         if translated and translated != template:
             try:
-                return translated.format(detail=issue.detail, **params)
+                return translated.format(detail=detail, **params)
             except (KeyError, IndexError, ValueError, AttributeError) as exc:
                 _log.warning(
                     "Translation of %s does not fit its params (%s); showing English",
                     issue.code, exc,
                 )
-    return template.format(detail=issue.detail, **params)
+    return template.format(detail=detail, **params)
 
 
 def render_value(value: Any, *, localized: bool = False) -> str:
