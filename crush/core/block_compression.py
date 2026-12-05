@@ -90,6 +90,9 @@ def lz77_decompress(data: bytes, out_size: int) -> bytes:
         start = len(out) - offset
         if start < 0:
             raise BlockCompressionError("match refers before the start of the output")
+        # Checked before copying: one match may declare up to 4 GiB.
+        if len(out) + length > out_size:
+            raise BlockCompressionError(f"output exceeds the expected {out_size} bytes")
         if offset >= length:
             out += out[start:start + length]
         else:
@@ -126,6 +129,8 @@ def lz4_block_decompress(data: bytes, out_size: int) -> bytes:
                     break
         if pos + literal_len > n:
             raise BlockCompressionError("literals cut off")
+        if len(out) + literal_len > out_size:
+            raise BlockCompressionError(f"output exceeds the expected {out_size} bytes")
         out += data[pos:pos + literal_len]
         pos += literal_len
         if pos >= n:
@@ -150,13 +155,14 @@ def lz4_block_decompress(data: bytes, out_size: int) -> bytes:
         start = len(out) - offset
         if start < 0:
             raise BlockCompressionError("match refers before the start of the output")
+        # Checked before copying, as for the literals.
+        if len(out) + match_len > out_size:
+            raise BlockCompressionError(f"output exceeds the expected {out_size} bytes")
         if offset >= match_len:
             out += out[start:start + match_len]
         else:
             for i in range(match_len):
                 out.append(out[start + i])
-        if len(out) > out_size:
-            raise BlockCompressionError(f"output exceeds the expected {out_size} bytes")
     if len(out) != out_size:
         raise BlockCompressionError(f"produced {len(out)} bytes, expected {out_size}")
     return bytes(out)

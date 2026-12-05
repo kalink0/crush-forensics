@@ -646,7 +646,7 @@ Displays JSON files as a collapsible, searchable tree. Arrays and objects can be
 
 ### XML Viewer
 
-Parses XML into a collapsible tree. Android `<map>`-style preference files are flattened for easier reading. Malformed XML shows an error node rather than crashing.
+Parses XML into a collapsible tree. Android `<map>`-style preference files are flattened for easier reading. Text after a child element is that child's `@tail`. An entity reference is a row `&name;` with the value the document's internal DTD declares for it in `@declared` (in attribute values, the XML library always shows the replacement text). Malformed XML shows an error node rather than crashing; a document past a limit of the XML library (more than 256 levels, a text node over 10 MB) says it is that limit, not malformed.
 
 ### PDF Viewer
 
@@ -756,7 +756,7 @@ Selecting a row reads that entry and fills the tabbed pane below:
 | **Structure: \<file\>** | One per file the entry is stored in: its decoded fields as a tree next to the file's hex; selecting a field highlights its bytes (header, key, streams, EOF records with their CRC check, stream 0 decoded, index record, rankings node) |
 | **Headers** | Status line and every response header in stored order; CacheStorage also the request headers |
 | **Certificates** | Each certificate's subject, issuer, serial number, validity, fingerprints and SANs; **Open certificate n (DER)** opens it in a new tab |
-| **Body** | RAW as stored, the derived (decompressed) body where the declared Content-Encoding applies (labelled *candidate* where it holds only under one reading of a heuristic kind), sparse ranges with their gaps; **Open … in new tab** hands the bytes to whichever viewer their content calls for |
+| **Body** | RAW as stored, the derived (decompressed) body where the declared Content-Encoding applies (labelled *candidate* where it holds only under one reading of a heuristic kind), sparse ranges with their gaps; **Open … in new tab** hands the bytes to whichever viewer their content calls for. A derived body stops at 512 MiB, Crush's limit, marked *partial* with the limit in the note; **Decode completely** decodes all of it behind the wait dialog |
 | **Streams** | Each stream's RAW bytes with where they are stored; **Open in new tab** |
 ### MMKV Viewer
 

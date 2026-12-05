@@ -475,6 +475,14 @@ il vostro supporto rende possibile questo progetto.</translation>
         <translation>{action} (candidato)</translation>
     </message>
     <message>
+        <source>Decode completely</source>
+        <translation>Decodifica completa</translation>
+    </message>
+    <message>
+        <source>Decode the whole body, without Crush&apos;s limit. Needs memory for all of it.</source>
+        <translation>Decodifica l&apos;intero corpo, senza il limite di Crush. Richiede memoria per tutto il corpo.</translation>
+    </message>
+    <message>
         <source>RAW</source>
         <translation>RAW</translation>
     </message>
@@ -497,6 +505,14 @@ il vostro supporto rende possibile questo progetto.</translation>
     <message>
         <source>Sparse children not in the body ({count})</source>
         <translation>Figli sparsi non presenti nel corpo ({count})</translation>
+    </message>
+    <message>
+        <source>Decoding the whole body…</source>
+        <translation>Decodifica dell&apos;intero corpo…</translation>
+    </message>
+    <message>
+        <source>The body couldn&apos;t be decoded completely: {error}</source>
+        <translation>Impossibile decodificare completamente il corpo: {error}</translation>
     </message>
     <message>
         <source>Child entry</source>
@@ -565,6 +581,10 @@ il vostro supporto rende possibile questo progetto.</translation>
     <message>
         <source>Reading entry {id} ({size:,} B)…</source>
         <translation>Lettura della voce {id} ({size:,} B)…</translation>
+    </message>
+    <message>
+        <source>Decoding the body of entry {id}…</source>
+        <translation>Decodifica del corpo della voce {id}…</translation>
     </message>
     <message>
         <source>The entry&apos;s details couldn&apos;t be read: {error}</source>
@@ -9340,6 +9360,11 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation>{detail}</translation>
     </message>
     <message>
+        <source>Not decoded: nested deeper than Crush can follow (Python&apos;s recursion limit) — a limit of Crush, not a defect of the file</source>
+        <comment>common.nesting_limit</comment>
+        <translation>Non decodificato: annidato più in profondità di quanto Crush possa seguire (limite di ricorsione di Python) — un limite di Crush, non un difetto del file</translation>
+    </message>
+    <message>
         <source>Not valid JSON: {detail}. The tree shows only an excerpt around the error position; full content: Open as → Text / Hex</source>
         <comment>json.syntax_error</comment>
         <translation>JSON non valido: {detail}. L&apos;albero mostra solo un estratto intorno alla posizione dell&apos;errore; contenuto completo: Apri come → Testo / Hex</translation>
@@ -9348,6 +9373,11 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <source>Not valid UTF-8 (first invalid byte at offset {offset:,}: {detail}); invalid bytes are shown as U+FFFD — Open as → Hex for the original bytes</source>
         <comment>json.not_utf8</comment>
         <translation>UTF-8 non valido (primo byte non valido all&apos;offset {offset:,}: {detail}); i byte non validi sono mostrati come U+FFFD — Apri come → Hex per i byte originali</translation>
+    </message>
+    <message>
+        <source>JSON (not decoded)</source>
+        <comment>json.format_not_decoded</comment>
+        <translation>JSON (non decodificato)</translation>
     </message>
     <message>
         <source>{name} (heuristic)</source>
@@ -10985,6 +11015,21 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation>XML (errore di analisi)</translation>
     </message>
     <message>
+        <source>Not read: the document exceeds a limit of the XML library (libxml2) — a limit of Crush&apos;s reader, not a defect of the file: {detail}. The tree shows only an excerpt around that position; full content: Open as → Text / Hex</source>
+        <comment>xml.library_limit</comment>
+        <translation>Non letto: il documento supera un limite della libreria XML (libxml2) — un limite del lettore di Crush, non un difetto del file: {detail}. L&apos;albero mostra solo un estratto intorno a quella posizione; contenuto completo: Apri come → Testo / Hex</translation>
+    </message>
+    <message>
+        <source>XML (not read: library limit)</source>
+        <comment>xml.format_library_limit</comment>
+        <translation>XML (non letto: limite della libreria)</translation>
+    </message>
+    <message>
+        <source>not declared in the document&apos;s internal DTD subset (external DTDs are not read)</source>
+        <comment>xml.entity_not_declared</comment>
+        <translation>non dichiarata nel sottoinsieme DTD interno del documento (i DTD esterni non vengono letti)</translation>
+    </message>
+    <message>
         <source>TRUNCATED: decode error at offset {offset} (0x{offset:x}): {detail} — {remaining} of {total} bytes not decoded</source>
         <comment>abx.truncated</comment>
         <translation>TRONCATO: errore di decodifica all&apos;offset {offset} (0x{offset:x}): {detail} — {remaining} di {total} byte non decodificati</translation>
@@ -11028,6 +11073,11 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <source>{detail}</source>
         <comment>abx.xml_failed</comment>
         <translation>{detail}</translation>
+    </message>
+    <message>
+        <source>The reconstructed XML exceeds a limit of the XML library (libxml2) — a limit of Crush&apos;s reader, not a defect of the file: {detail}</source>
+        <comment>abx.xml_library_limit</comment>
+        <translation>L&apos;XML ricostruito supera un limite della libreria XML (libxml2) — un limite del lettore di Crush, non un difetto del file: {detail}</translation>
     </message>
     <message>
         <source>No byte offsets for Show Hex: the reconstructed XML can&apos;t be parsed into a tree</source>
@@ -11688,6 +11738,11 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <source>Partial: the body doesn&apos;t decode completely as the declared Content-Encoding {coding} ({detail}); the derived body holds the {size:,} B decoded before that point (input {input:,} B)</source>
         <comment>chromium_cache.coding_partial</comment>
         <translation>Parziale: il body non si decodifica completamente secondo il Content-Encoding dichiarato {coding} ({detail}); il body derivato contiene i {size:,} B decodificati prima di quel punto (input {input:,} B)</translation>
+    </message>
+    <message>
+        <source>Partial: decoding {coding} (input {input:,} B) stopped at {limit:,} B, Crush&apos;s limit for a derived body — not a property of the file; the derived body holds the first {limit:,} B, RAW is complete. Decode completely: button below</source>
+        <comment>chromium_cache.derived_limit</comment>
+        <translation>Parziale: la decodifica di {coding} (input {input:,} B) si è fermata a {limit:,} B, il limite di Crush per un body derivato — non una proprietà del file; il body derivato contiene i primi {limit:,} B, RAW è completo. Decodifica completa: pulsante sotto</translation>
     </message>
     <message>
         <source>Partial: the body the cache stored zstd-compressed doesn&apos;t decompress completely ({detail}); the derived body holds the {size:,} B decompressed before that point (input {input:,} B)</source>

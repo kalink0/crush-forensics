@@ -61,7 +61,13 @@ class AbxNode:
     # TEXT / CDSECT tokens before the element's first child node: what an
     # XML parser makes the element's text.
     text: list[ByteRange] = field(default_factory=list)
+    # TEXT / CDSECT tokens after this node, up to its parent's next child
+    # node or end tag: what an XML parser makes the node's tail.
+    tail: list[ByteRange] = field(default_factory=list)
     has_child: bool = False
+    # The child node read last (while decoding: where a text token after
+    # it belongs).
+    last_child: AbxNode | None = field(default=None, repr=False, compare=False)
     # Outside every element: a comment before or after the root, or the
     # truncation marker after it. An XML parser keeps those out of the
     # root's subtree.
@@ -100,13 +106,20 @@ def decode_abx(data: bytes) -> AbxDecodeResult:
     def child_node(node: AbxNode) -> None:
         if node_stack:
             node_stack[-1].has_child = True
+            node_stack[-1].last_child = node
         else:
             node.top_level = True
         nodes.append(node)
 
     def text_token() -> None:
-        if node_stack and not node_stack[-1].has_child:
-            node_stack[-1].text.append((token_start_pos, reader.pos))
+        if not node_stack:
+            return
+        parent = node_stack[-1]
+        token = (token_start_pos, reader.pos)
+        if parent.last_child is None:
+            parent.text.append(token)
+        else:
+            parent.last_child.tail.append(token)
 
     def comment_token(end: int) -> None:
         child_node(AbxNode("comment", "", (token_start_pos, end)))

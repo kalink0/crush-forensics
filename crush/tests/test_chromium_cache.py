@@ -774,6 +774,99 @@ def test_partial_body_in_the_entry_detail(tmp_path: Path) -> None:
     assert body["note"].code == "chromium_cache.coding_partial_short"
 
 
+@pytest.mark.forensic(
+    category="Completeness",
+    subject="Chromium Disk Cache",
+    desc="A body decoding past Crush's limit must keep the decoded start, marked partial with "
+         "the limit named, never be cut silently",
+)
+@pytest.mark.parametrize("coding", ["gzip", "deflate", "br", "zstd"])
+def test_body_past_the_limit_stops_there_and_says_so(coding: str) -> None:
+    from crush.parsers.chromium_cache_content import stopped_at_limit
+
+    derived, note, partial = decode_body(_compressors()[coding](_TEXT), [coding], limit=1000)
+    assert partial and derived == _TEXT[:1000]
+    assert note is not None and note.code == "chromium_cache.derived_limit"
+    assert note.params["limit"] == 1000 and stopped_at_limit(note)
+
+
+def test_body_exactly_at_the_limit_is_complete() -> None:
+    for coding, compress in _compressors().items():
+        assert decode_body(compress(_TEXT), [coding], limit=len(_TEXT)) == (_TEXT, None, False)
+
+
+def test_body_stopped_at_the_limit_can_be_decoded_completely(tmp_path: Path) -> None:
+    folder = tmp_path / "Cache"
+    folder.mkdir()
+    (folder / "index").write_bytes(_fake_index())
+    encoded = gzip.compress(_TEXT, mtime=0)
+    _write_simple(folder, _HTTP_KEY, _response_info([("Content-Encoding", "gzip")]), encoded)
+    result, _vfs, _node = _parse_dir(tmp_path, "Cache")
+    store = result.data["__store"]
+    body = store.detail(0, body_limit=1000)["body"]
+    assert body["raw"] == encoded  # RAW untouched
+    assert body["derived"] == _TEXT[:1000] and body["derived_partial"]
+    assert body["derived_limited"] == 1000
+    full = body["decode_completely"]()["body"]
+    assert full["derived"] == _TEXT and not full["derived_partial"]
+    assert full["derived_limited"] is None and "decode_completely" not in full
+
+
+def test_viewer_decodes_a_big_body_behind_the_wait_dialog(
+    qapp, widgets, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from crush.viewers import chromium_cache_viewer as ccv
+
+    folder = tmp_path / "Cache"
+    folder.mkdir()
+    (folder / "index").write_bytes(_fake_index())
+    _write_simple(
+        folder, _HTTP_KEY, _response_info([("Content-Encoding", "gzip")]),
+        gzip.compress(_TEXT, mtime=0),
+    )
+    result, _vfs, _node = _parse_dir(tmp_path, "Cache")
+    waited: list[str] = []
+
+    def fake_busy_call(_owner: Any, text: str, work: Any, **_kw: Any) -> Any:
+        waited.append(text)
+        return work()
+
+    monkeypatch.setattr(ccv, "busy_call", fake_busy_call)
+    monkeypatch.setattr(ccv, "_QUICK_BODY_LIMIT", 1000)
+    viewer = widgets(ccv.ChromiumCacheViewer(result.data))
+    rows = next(w for w in viewer.findChildren(ccv._RowsWidget) if w._model.columns is ccv._ENTRY_COLUMNS)
+    shown: list[dict[str, Any]] = []
+    monkeypatch.setattr(rows._pane, "show_detail", lambda detail, _title: shown.append(detail))
+    rows._table.setCurrentIndex(rows._proxy.index(0, 0))
+    # Past the quick limit on the UI thread: read again behind the wait dialog.
+    assert waited == ["Decoding the body of entry 0…"]
+    assert shown[-1]["body"]["derived"] == _TEXT
+
+
+def test_viewer_offers_decode_completely_where_the_body_stopped(
+    qapp, widgets, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from PySide6.QtWidgets import QPushButton
+
+    from crush.viewers import chromium_cache_viewer as ccv
+
+    monkeypatch.setattr(ccv, "busy_call", lambda _o, _t, work, **_k: work())
+    pane = widgets(ccv._DetailPane())
+    full_body = {"raw": b"x", "derived": b"all of it", "derived_label": "gzip"}
+    body = {
+        "raw": b"x", "derived": b"all", "derived_partial": True, "derived_label": "gzip",
+        "derived_limited": 3, "decode_completely": lambda: {"body": full_body},
+    }
+    tab = widgets(pane._body_tab(body))
+    button = next(b for b in tab.findChildren(QPushButton) if b.text() == "Decode completely")
+    shown: list[dict[str, Any]] = []
+    monkeypatch.setattr(pane, "show_detail", lambda detail, _title: shown.append(detail))
+    button.click()
+    assert shown == [{"body": full_body}]
+    plain = widgets(pane._body_tab(dict(body, derived_limited=None, decode_completely=None)))
+    assert not [b for b in plain.findChildren(QPushButton) if b.text() == "Decode completely"]
+
+
 # -- single files ------------------------------------------------------------------
 
 

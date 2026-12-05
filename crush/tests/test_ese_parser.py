@@ -386,6 +386,22 @@ def test_lz77_rejects_bad_data() -> None:
         lz77_decompress(b"\xff\xff\xff\xff\x10\x00", 10)  # match before output start
 
 
+def test_lz77_match_beyond_declared_size_stops_before_copying() -> None:
+    # A literal, then one match declaring a 32-bit length of 400,000,000
+    # ([MS-XCA] 2.4: length 7 -> nibble 15 -> byte 255 -> u16 0 -> u32).
+    flags = struct.pack("<I", 0x40000000)  # bit 31: literal, bit 30: match
+    data = flags + b"a" + struct.pack("<H", 7) + b"\x0f\xff" + struct.pack("<HI", 0, 400_000_000)
+    with pytest.raises(BlockCompressionError, match="exceeds the expected 16 bytes"):
+        lz77_decompress(data, 16)
+
+
+def test_lz4_match_beyond_declared_size_stops_before_copying() -> None:
+    # Literal "a", then a match of 4 + 15 + 255 + 10 bytes at offset 1.
+    block = bytes([0x1F]) + b"a" + struct.pack("<H", 1) + b"\xff\x0a"
+    with pytest.raises(BlockCompressionError, match="exceeds the expected 8 bytes"):
+        lz4_block_decompress(block, 8)
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="uses ntdll's own Xpress compressor")
 def test_lz77_matches_windows_xpress() -> None:
     import ctypes

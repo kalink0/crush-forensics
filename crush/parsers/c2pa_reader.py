@@ -37,7 +37,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from crush.core.issues import ParseIssue
+from crush.core.issues import ParseIssue, exception_detail
 from crush.core.magic import ASF_HEADER_GUID
 from crush.parsers import jumbf
 from crush.parsers.apple_atx import AAPL_MAGIC
@@ -117,7 +117,7 @@ def _summarize_into(store: bytes, out: dict[str, Any], prefix: str) -> None:
     try:
         _summarize_store(store, rows)
     except Exception as exc:
-        rows.setdefault("C2PA", ParseIssue("c2pa.parse_failed", detail=str(exc)))
+        rows.setdefault("C2PA", ParseIssue("c2pa.parse_failed", detail=exception_detail(exc)))
     for key, value in rows.items():
         out[prefix + key[len("C2PA"):]] = value
 

@@ -52,6 +52,11 @@ _SORT_ROLE = Qt.ItemDataRole.UserRole + 1
 # An entry whose files are bigger than this is read behind a wait dialog
 # (the main window's threshold for parsing in the background).
 _BUSY_BYTES = 8 * 1024 * 1024
+# A small entry is read on the UI thread, but its body can decode to far
+# more (a few hundred bytes of brotli to hundreds of MB): there it is first
+# decoded only this far, and where that isn't all, read again behind the
+# wait dialog with the parser's own limit. Keeps a click responsive.
+_QUICK_BODY_LIMIT = 16 * 1024 * 1024
 
 # Row fields whose values are Crush's own words (marked GeneratedView where
 # the parser writes them): shown translated, exported in English.
@@ -240,6 +245,12 @@ def _label(text: str) -> QLabel:
     return label
 
 
+def _body_stopped(detail: dict[str, Any]) -> bool:
+    """Whether decoding *detail*'s body stopped at a limit."""
+    body = detail.get("body")
+    return body is not None and body.get("derived_limited") is not None
+
+
 class _DetailPane(QTabWidget):
     """What the store reads for one selected entry. A tab's widget is built
     when the tab is first shown (a structure tab holds a whole data file in
@@ -422,6 +433,15 @@ class _DetailPane(QTabWidget):
                 + (" (partial)" if partial else "") + (" (candidate, heuristic)" if candidate else ""),
             ))
             buttons.addWidget(open_derived)
+        complete = body.get("decode_completely")
+        if complete is not None:
+            decode_all = QPushButton(translate("ChromiumCacheViewer", "Decode completely"))
+            decode_all.setToolTip(translate(
+                "ChromiumCacheViewer",
+                "Decode the whole body, without Crush's limit. Needs memory for all of it.",
+            ))
+            decode_all.clicked.connect(lambda: self._decode_completely(complete))
+            buttons.addWidget(decode_all)
         buttons.addStretch()
         layout.addLayout(buttons)
         views = QTabWidget()
@@ -446,6 +466,22 @@ class _DetailPane(QTabWidget):
             ).format(count=len(rejected)))
         layout.addWidget(views, 1)
         return widget
+
+    def _decode_completely(self, complete: Any) -> None:
+        """The entry's details again, its body decoded without a limit
+        (behind the wait dialog); the Body tab stays selected."""
+        try:
+            detail = busy_call(
+                self, translate("ChromiumCacheViewer", "Decoding the whole body…"), complete,
+            )
+        except Exception as exc:  # noqa: BLE001 -- shown, not swallowed
+            QMessageBox.warning(
+                self, translate("ChromiumCacheViewer", "Decode completely"),
+                translate("ChromiumCacheViewer", "The body couldn't be decoded completely: {error}")
+                .format(error=str(exc)),
+            )
+            return
+        self.show_detail(detail, self._title)
 
     def _rejected_children_table(self, children: list[dict[str, Any]]) -> QWidget:
         """Sparse children that aren't part of the parent's data: one row per
@@ -613,7 +649,14 @@ class _RowsWidget(QWidget):
                     lambda: self._detail(row["id"]),
                 )
             else:
-                detail = self._detail(row["id"])
+                detail = self._detail(row["id"], body_limit=_QUICK_BODY_LIMIT)
+                if _body_stopped(detail):
+                    detail = busy_call(
+                        self,
+                        translate("ChromiumCacheViewer", "Decoding the body of entry {id}…").format(
+                            id=row["id"]),
+                        lambda: self._detail(row["id"]),
+                    )
         except Exception as exc:  # noqa: BLE001 -- shown, not swallowed
             self._pane.show_message(translate(
                 "ChromiumCacheViewer", "The entry's details couldn't be read: {error}"
