@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from crush.core import handover
 from crush.core.vfs import DirectoryVFS
 from crush.ui.main_window import MainWindow
 
@@ -92,12 +93,15 @@ def test_materialize_directory_node_cleans_up_tmp_dir_on_failure(
 
     win = MainWindow()
     try:
-        def _boom(node, vfs, dest):
+        def _boom(*args, **kwargs):
             raise OSError(28, "No space left on device")
 
-        monkeypatch.setattr(win, "_export_vfs_tree", _boom)
+        # The shared hand-off copy (crush/core/handover.py) fails partway.
+        monkeypatch.setattr(handover, "copy_jobs", _boom)
 
-        fake_node = type("Node", (), {"name": "root"})()
+        fake_node = type(
+            "Node", (), {"name": "root", "path": "/root", "is_dir": False, "size": 0}
+        )()
         result = win._materialize_directory_node_for_external(fake_node, _NotADirectoryVFS())
 
         assert result is None

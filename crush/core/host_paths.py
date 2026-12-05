@@ -16,15 +16,15 @@ to an external tool), it goes through this module:
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import re
-import shutil
 import unicodedata
 from collections.abc import Callable, Sequence
 from pathlib import Path, PurePath
 from typing import TYPE_CHECKING
 
-from crush.core.vfs_stream import CopyCancelledError
+from crush.core.vfs_stream import CopyCancelledError, HashingWriter, copy_stream
 
 if TYPE_CHECKING:
     from crush.core.vfs import VFS, VFSNode
@@ -153,6 +153,7 @@ def copy_tree(
     cancelled: Callable[[], bool] | None = None,
     include: Callable[[VFSNode], bool] | None = None,
     renamed: Callable[[str, Path], None] | None = None,
+    copied: Copied | None = None,
 ) -> None:
     """Copy *node* to the host path *dest*: a file to that file, a folder's
     entries below that folder, each name through one HostTree rooted at
@@ -163,17 +164,33 @@ def copy_tree(
     only above a copied file. *renamed(evidence path, host path)* is called
     for every entry whose host name differs from its evidence name.
     *cancelled()* turning true raises CopyCancelledError before the next
-    file.
+    file and between the chunks of a large one. *copied*, when given, hears
+    of every file copied, with its size and (a Copied's *hash_files*) its
+    SHA-256 from the same pass.
     """
     if not node.is_dir:
         if include is None or include(node):
             dest.parent.mkdir(parents=True, exist_ok=True)
-            _copy_file(node, vfs, dest)
+            _copy_file(node, vfs, dest, cancelled, copied)
         return
     tree = HostTree(dest)
     if include is None:
         dest.mkdir(parents=True, exist_ok=True)
-    _copy_children(node, vfs, tree, tree.root, False, cancelled, include, renamed)
+    _copy_children(node, vfs, tree, tree.root, False, cancelled, include, renamed, copied)
+
+
+class Copied:
+    """copy_tree's report of each file it copied: *on_file(node, host path,
+    size, sha256)*, the SHA-256 only when *hash_files* (else None)."""
+
+    def __init__(
+        self,
+        on_file: Callable[[VFSNode, Path, int, str | None], None],
+        *,
+        hash_files: bool = False,
+    ) -> None:
+        self.on_file = on_file
+        self.hash_files = hash_files
 
 
 def _copy_children(
@@ -185,6 +202,7 @@ def _copy_children(
     cancelled: Callable[[], bool] | None,
     include: Callable[[VFSNode], bool] | None,
     renamed: Callable[[str, Path], None] | None,
+    copied: Copied | None,
 ) -> None:
     for child in node.children:
         if cancelled is not None and cancelled():
@@ -204,13 +222,23 @@ def _copy_children(
                 child_target.mkdir(parents=True, exist_ok=True)
             _copy_children(
                 child, vfs, tree, child_target, above_changed or changed,
-                cancelled, include, renamed,
+                cancelled, include, renamed, copied,
             )
         else:
             child_target.parent.mkdir(parents=True, exist_ok=True)
-            _copy_file(child, vfs, child_target)
+            _copy_file(child, vfs, child_target, cancelled, copied)
 
 
-def _copy_file(node: VFSNode, vfs: VFS, target: Path) -> None:
+def _copy_file(
+    node: VFSNode,
+    vfs: VFS,
+    target: Path,
+    cancelled: Callable[[], bool] | None = None,
+    copied: Copied | None = None,
+) -> None:
+    hasher = hashlib.sha256() if copied is not None and copied.hash_files else None
     with vfs.open(node) as src, open(target, "wb") as dst:
-        shutil.copyfileobj(src, dst)
+        sink = HashingWriter(dst, hasher) if hasher is not None else dst
+        size = copy_stream(src, sink, cancelled=cancelled)  # type: ignore[arg-type]
+    if copied is not None:
+        copied.on_file(node, target, size, hasher.hexdigest() if hasher is not None else None)
