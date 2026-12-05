@@ -7992,6 +7992,14 @@ Aprire la posizione?</translation>
         <translation>Estrazione del file</translation>
     </message>
     <message>
+        <source>{count} sources</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copying for {tool}…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Unable to materialize source for Peach.</source>
         <translation>Impossibile materializzare la sorgente per Peach.</translation>
     </message>
@@ -8056,8 +8064,8 @@ Aprire la posizione?</translation>
         <translation>Alcune sorgenti non sono state materializzate e sono state saltate:</translation>
     </message>
     <message>
-        <source>Unable to materialize files for Peach: {exc}</source>
-        <translation>Impossibile materializzare i file per Peach: {exc}</translation>
+        <source>Unable to materialize files for Peach.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Sent {selected_count} Biome file(s) to Peach: {path}</source>

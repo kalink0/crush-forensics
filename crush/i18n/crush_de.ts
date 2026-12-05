@@ -7844,6 +7844,18 @@ Speicherort öffnen?</translation>
         <translation>Akquisitions-Hash überprüfen</translation>
     </message>
     <message>
+        <source>{count} sources</source>
+        <translation>{count} Quellen</translation>
+    </message>
+    <message>
+        <source>Copying for {tool}…</source>
+        <translation>Kopie für {tool} wird erstellt...</translation>
+    </message>
+    <message>
+        <source>Unable to materialize files for Peach.</source>
+        <translation>Die Dateien für Peach konnten nicht ermittelt werden.</translation>
+    </message>
+    <message>
         <source>Integrity mode does the following:
 - Records SHA-256 hashes when files are opened or exported.
 - Hashes ZIP/TAR/file sources on open (folders are not hashed).
@@ -8118,10 +8130,6 @@ Speicherort öffnen?</translation>
     <message>
         <source>Some sources could not be materialized and were skipped:</source>
         <translation>Einige Quellen konnten nicht aufbereitet werden und wurden daher ausgelassen:</translation>
-    </message>
-    <message>
-        <source>Unable to materialize files for Peach: {exc}</source>
-        <translation>Dateien konnten nicht für Peach materialisiert werden: {exc}</translation>
     </message>
     <message>
         <source>Sent {selected_count} Biome file(s) to Peach: {path}</source>

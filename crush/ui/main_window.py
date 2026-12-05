@@ -69,6 +69,8 @@ from crush.core import tempdir
 from crush.core.export_times import EVIDENCE_TIMES_FILE, evidence_time_lines, evidence_times_text
 from crush.core.hashing import HashStore
 from crush.core.host_paths import HostTree, copy_tree
+from crush.core import handover
+from crush.core.load_phase import LoadCancelled, check_cancelled
 from crush.core.host_paths import safe_name as _safe_name
 from crush.core.vfs import VFS, VFSNode, DirectoryVFS, FileVFS, has_no_content
 from crush.core.vfs_stream import CopyCancelledError
@@ -2084,6 +2086,12 @@ class _LoadState:
     # Integrity mode, and the analyst stopped hashing the source.
     hash_cancelled: bool = False
 
+
+
+def _name_matches(patterns: list[str]) -> Callable[[VFSNode], bool]:
+    """A file filter: its name, as stored in the evidence, matches one of
+    the fnmatch *patterns* (e.g. "applicationState.db*")."""
+    return lambda node: any(fnmatch.fnmatch(node.name, p) for p in patterns)
 
 class MainWindow(QMainWindow):
     _open_windows: list[MainWindow] = []
@@ -4866,6 +4874,83 @@ class MainWindow(QMainWindow):
                 self._logger.error("Open external failed: %s", exc)
             return None
 
+    def _hand_over(
+        self, jobs: list[handover.HandoverJob], *, tool: str, prefix: str,
+    ) -> Path | None:
+        """Copy *jobs* into a new temp folder for the external *tool* and
+        return that folder; the one way every folder hand-off copies.
+
+        As Open External's copy: the temp directory's free space is checked
+        first (the analyst can pick another directory or stop), the copy
+        runs behind a cancellable busy dialog, and in integrity mode each
+        file's SHA-256 -- from the same pass as its copy -- is logged and
+        recorded for its evidence entry. A summary line logs what was handed
+        over. On cancel or failure nothing is left behind and None is
+        returned (self._materialize_cancelled says which).
+        """
+        self._materialize_cancelled = False
+        needed = handover.needed_bytes(jobs)
+        what = f"'{jobs[0].node.name}'" if len(jobs) == 1 else translate(
+            "MainWindow", "{count} sources"
+        ).format(count=len(jobs))
+        if not extract_dialog.confirm_temp_space(self, self._settings, needed, what):
+            self._materialize_cancelled = True
+            return None
+        integrity = self.session.integrity_mode
+
+        def _cancelled() -> bool:
+            check_cancelled()  # raises LoadCancelled once the analyst stops it
+            return False
+
+        def _copy(root: Path) -> list[handover.HandedFile]:
+            return handover.copy_jobs(
+                jobs, root, hash_files=integrity, cancelled=_cancelled,
+                renamed=self._log_handoff_rename,
+            )
+
+        tmp_dir: Path | None = None
+        try:
+            # Inside the try: a temp directory that can't be written (read-
+            # only, full) is a failed hand-off the caller reports, not an
+            # uncaught error that ends a multi-source send.
+            tmp_dir = tempdir.mkdtemp(prefix=prefix)
+            root = tmp_dir
+            files = busy_call(
+                self, translate("MainWindow", "Copying for {tool}…").format(tool=tool),
+                lambda: _copy(root), cancellable=True,
+            )
+        except LoadCancelled:
+            if tmp_dir is not None:
+                shutil.rmtree(tmp_dir, ignore_errors=True)
+            self._materialize_cancelled = True
+            self._logger.warning("Hand-off to %s cancelled by the analyst: %s", tool, what)
+            return None
+        except BaseException as exc:
+            if tmp_dir is not None:
+                shutil.rmtree(tmp_dir, ignore_errors=True)
+            self._logger.error("Hand-off to %s failed: %s", tool, exc)
+            if not isinstance(exc, Exception):
+                raise
+            return None
+        self._logger.info(
+            "Hand-off to %s: %d file(s), %d B from %s -> %s",
+            tool, len(files), sum(f.size for f in files),
+            ", ".join(job.node.path for job in jobs), tmp_dir,
+        )
+        if integrity:
+            for f in files:
+                if has_no_content(f.node):
+                    self._logger.info("INTEGRITY not hashed: no content read  path=%s", f.node.path)
+                    continue
+                self._logger.info(
+                    "INTEGRITY sha256=%s  size=%d  path=%s", f.sha256, f.size, f.node.path,
+                )
+                # Every hash into the session first, the panel once below:
+                # a refresh per file costs seconds for thousands of files.
+                self._record_integrity_hash(f.vfs, f.node, f.sha256, refresh=False)
+            self._props_panel.refresh_hashes()
+        return tmp_dir
+
     def _log_handoff_rename(self, original_path: str, host_path: Path) -> None:
         if hasattr(self, "_logger"):
             self._logger.warning(
@@ -4880,7 +4965,7 @@ class MainWindow(QMainWindow):
         copy_tree(node, vfs, dest, renamed=self._log_handoff_rename)
 
     def _materialize_directory_node_for_external(
-        self, node: VFSNode, vfs: VFS
+        self, node: VFSNode, vfs: VFS, *, tool: str = "Peach",
     ) -> tuple[Path, Path | None] | None:
         """Resolve a VFS node (file or directory) to a real filesystem path,
         extracting it to a temp dir first if needed.
@@ -4899,30 +4984,17 @@ class MainWindow(QMainWindow):
         to clean up); otherwise it's the temp directory the caller should ask
         the external tool to delete once it's done with source_path.
         """
-        tmp_dir: Path | None = None
-        try:
-            if isinstance(vfs, DirectoryVFS) and not node.status and Path(node.path).exists():
-                return Path(node.path), None
-
-            if not extract_dialog.confirm_temp_space(
-                self, self._settings, vfs.total_size(node), f"'{node.name}'"
-            ):
-                return None
-            tmp_dir = tempdir.mkdtemp(prefix="crush-open-")
-            source_path = tmp_dir / _safe_name(node.name or "export")[0]
-            self._export_vfs_tree(node, vfs, source_path)
-            return source_path, tmp_dir
-        except Exception as exc:
-            # A partially-written tmp_dir must not survive a failed
-            # extraction -- e.g. running out of disk/tmpfs space partway
-            # through a large source silently left tens of GB behind here
-            # before this cleanup existed, found via a real "No space left
-            # on device" failure during Run Analyzer against a full OS image.
-            if tmp_dir is not None:
-                shutil.rmtree(tmp_dir, ignore_errors=True)
-            if hasattr(self, "_logger"):
-                self._logger.error("Materialize directory for external failed: %s", exc)
-            return None
+        if isinstance(vfs, DirectoryVFS) and not node.status and Path(node.path).exists():
+            return Path(node.path), None
+        # _hand_over removes a partly written copy on failure: e.g. running
+        # out of disk/tmpfs space partway through a large source once left
+        # tens of GB behind ("No space left on device" during Run Analyzer
+        # against a full OS image).
+        name = _safe_name(node.name or "export")[0]
+        tmp_dir = self._hand_over(
+            [handover.HandoverJob(node, vfs, name)], tool=tool, prefix="crush-open-",
+        )
+        return None if tmp_dir is None else (tmp_dir / name, tmp_dir)
 
     def _materialize_matching_files_for_external(
         self, node: VFSNode, vfs: VFS, filename_patterns: list[str]
@@ -4951,20 +5023,13 @@ class MainWindow(QMainWindow):
         (nothing to extract, exactly like the sibling); otherwise
         root_path and cleanup_dir are the same fresh temp directory.
         """
-        tmp_dir: Path | None = None
-        try:
-            if isinstance(vfs, DirectoryVFS) and not node.status and Path(node.path).exists():
-                return Path(node.path), None
-
-            tmp_dir = tempdir.mkdtemp(prefix="crush-analyze-")
-            self._export_vfs_tree_matching(node, vfs, tmp_dir, filename_patterns)
-            return tmp_dir, tmp_dir
-        except Exception as exc:
-            if tmp_dir is not None:
-                shutil.rmtree(tmp_dir, ignore_errors=True)
-            if hasattr(self, "_logger"):
-                self._logger.error("Materialize matching files for external failed: %s", exc)
-            return None
+        if isinstance(vfs, DirectoryVFS) and not node.status and Path(node.path).exists():
+            return Path(node.path), None
+        tmp_dir = self._hand_over(
+            [handover.HandoverJob(node, vfs, include=_name_matches(filename_patterns))],
+            tool="Run Analyzer", prefix="crush-analyze-",
+        )
+        return None if tmp_dir is None else (tmp_dir, tmp_dir)
 
     def _export_vfs_tree_matching(
         self, node: VFSNode, vfs: VFS, dest: Path, filename_patterns: list[str]
@@ -4978,7 +5043,7 @@ class MainWindow(QMainWindow):
         _export_vfs_tree."""
         copy_tree(
             node, vfs, dest,
-            include=lambda n: any(fnmatch.fnmatch(n.name, p) for p in filename_patterns),
+            include=_name_matches(filename_patterns),
             renamed=self._log_handoff_rename,
         )
 
@@ -5014,24 +5079,17 @@ class MainWindow(QMainWindow):
         )
 
         if is_ios_diagnostics_node(node):
-            try:
-                tmp_dir = tempdir.mkdtemp(prefix="crush-open-")
-                self._export_vfs_tree(node, vfs, tmp_dir / "diagnostics")
-                uuidtext_node = _find_uuidtext_sibling(node, vfs)
-                if uuidtext_node is not None:
-                    self._export_vfs_tree(uuidtext_node, vfs, tmp_dir / "uuidtext")
-                elif hasattr(self, "_logger"):
-                    self._logger.warning(
-                        "Send to Peach: no uuidtext sibling found for %s — "
-                        "message strings will not resolve", node.path
-                    )
-                return tmp_dir, tmp_dir
-            except Exception as exc:
-                if hasattr(self, "_logger"):
-                    self._logger.error(
-                        "Send to Peach: materialize failed for %s: %s", node.path, exc
-                    )
-                return None
+            jobs = [handover.HandoverJob(node, vfs, "diagnostics")]
+            uuidtext_node = _find_uuidtext_sibling(node, vfs)
+            if uuidtext_node is not None:
+                jobs.append(handover.HandoverJob(uuidtext_node, vfs, "uuidtext"))
+            else:
+                self._logger.warning(
+                    "Send to Peach: no uuidtext sibling found for %s — "
+                    "message strings will not resolve", node.path
+                )
+            tmp_dir = self._hand_over(jobs, tool="Peach", prefix="crush-open-")
+            return None if tmp_dir is None else (tmp_dir, tmp_dir)
 
         return self._materialize_directory_node_for_external(node, vfs)
 
@@ -5053,8 +5111,11 @@ class MainWindow(QMainWindow):
         backup-backed sources are extracted to a temp dir first, with
         --cleanup-dir telling peach to remove it once peach closes.
         """
+        self._materialize_cancelled = False
         resolved = self._resolve_peach_source(node, vfs)
         if resolved is None:
+            if self._materialize_cancelled:
+                return  # the analyst's own Cancel: nothing to report
             QMessageBox.warning(
                 self,
                 translate("MainWindow", "Send to Peach"),
@@ -5269,14 +5330,22 @@ class MainWindow(QMainWindow):
         # multi-segment pattern here too.
         filename_patterns = [str(p).rsplit("/", 1)[-1] for p in selected.get("paths", ["*"])] or ["*"]
 
+        # The copy is made here, on the UI thread: its space check may ask
+        # the analyst, and it has its own cancellable busy dialog. Only the
+        # module run goes to the background.
+        resolved = self._materialize_matching_files_for_external(node, vfs, filename_patterns)
+        if resolved is None:
+            if not self._materialize_cancelled:
+                QMessageBox.warning(
+                    self,
+                    translate("MainWindow", "Run Analyzer"),
+                    translate("MainWindow", "Unable to materialize source for the analyzer."),
+                )
+            return
+        source_path, cleanup_dir = resolved
+
         def _work() -> dict:
             from crush.core.analyzer_launcher import run_analyzer
-            resolved = self._materialize_matching_files_for_external(node, vfs, filename_patterns)
-            if resolved is None:
-                raise RuntimeError(
-                    translate("MainWindow", "Unable to materialize source for the analyzer.")
-                )
-            source_path, cleanup_dir = resolved
             try:
                 return run_analyzer(source_path, module_id=module_id)
             finally:
@@ -5309,7 +5378,9 @@ class MainWindow(QMainWindow):
 
         Failures on individual items are collected and reported together at
         the end rather than one dialog per failure; sources that resolved
-        fine are still sent even if others in the batch failed.
+        fine are still sent even if others in the batch failed. Cancel (in
+        a space check or a copy) stops the whole send instead: nothing goes
+        to peach, the copies made so far are removed, and no error is shown.
         """
         from crush.core.peach_launcher import launch_peach
 
@@ -5318,7 +5389,16 @@ class MainWindow(QMainWindow):
         failed: list[str] = []
 
         for node, vfs in items:
+            self._materialize_cancelled = False
             resolved = self._resolve_peach_source(node, vfs)
+            if resolved is None and self._materialize_cancelled:
+                for made in cleanup_dirs:
+                    shutil.rmtree(made, ignore_errors=True)
+                self._logger.info(
+                    "Send to Peach cancelled at %s: nothing sent, %d copied source(s) removed",
+                    node.path, len(cleanup_dirs),
+                )
+                return
             if resolved is None:
                 failed.append(node.path)
                 continue
@@ -5385,35 +5465,21 @@ class MainWindow(QMainWindow):
         so this wrapper is purely to satisfy that CLI heuristic -- it
         doesn't need to reflect where "streams" actually sat under *root*.
         """
-        tmp_root = tempdir.mkdtemp(prefix="crush-biome-")
-        streams_dir = tmp_root / "biome" / "streams"
-        root_prefix = root.path.replace("\\", "/").rstrip("/") + "/"
-        try:
-            streams_dir.mkdir(parents=True, exist_ok=True)
-            tree = HostTree(streams_dir)
-            for src_node in selected:
-                node_path = src_node.path.replace("\\", "/")
-                rel_parts = (
-                    node_path[len(root_prefix):].split("/")
-                    if node_path.startswith(root_prefix)
-                    else [src_node.name]
+        # The selected files, each at its path below *root*.
+        picked = {id(n) for n in selected}
+        tmp_root = self._hand_over(
+            [handover.HandoverJob(root, vfs, "biome/streams", include=lambda n: id(n) in picked)],
+            tool="Peach", prefix="crush-biome-",
+        )
+        if tmp_root is None:
+            if not self._materialize_cancelled:
+                QMessageBox.warning(
+                    self,
+                    translate("MainWindow", "Send Biome Streams to Peach"),
+                    translate("MainWindow", "Unable to materialize files for Peach."),
                 )
-                target, changed = tree.path(rel_parts)
-                if changed:
-                    self._log_handoff_rename(src_node.path, target)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                with vfs.open(src_node) as src, open(target, "wb") as out:
-                    shutil.copyfileobj(src, out)
-        except Exception as exc:
-            shutil.rmtree(tmp_root, ignore_errors=True)
-            QMessageBox.warning(
-                self,
-                translate("MainWindow", "Send Biome Streams to Peach"),
-                translate("MainWindow", "Unable to materialize files for Peach: {exc}").format(
-                    exc=exc
-                ),
-            )
             return
+        streams_dir = tmp_root / "biome" / "streams"
 
         from crush.core.peach_launcher import launch_peach
 
@@ -6852,14 +6918,18 @@ class MainWindow(QMainWindow):
         dialog.exec()
         dialog.deleteLater()
 
-    def _record_integrity_hash(self, vfs: VFS, node: VFSNode, digest: str | None) -> None:
+    def _record_integrity_hash(
+        self, vfs: VFS, node: VFSNode, digest: str | None, *, refresh: bool = True,
+    ) -> None:
         """An integrity SHA-256 covers the same bytes as Compute Hash: keep
         it, so the Properties panel shows it; a later Compute Hash reads the
-        entry again and is compared against it."""
+        entry again and is compared against it. *refresh=False* leaves the
+        panel to the caller, for one refresh after many files."""
         if not digest:
             return
         self.session.hashes.record(vfs, node, {"sha256": bytes.fromhex(digest)})
-        self._props_panel.refresh_hashes()
+        if refresh:
+            self._props_panel.refresh_hashes()
 
     def _hash_node_if_integrity(self, node: VFSNode, vfs: VFS) -> None:
         if not self.session.integrity_mode or node.is_dir:
