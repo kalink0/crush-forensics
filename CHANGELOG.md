@@ -24,6 +24,7 @@ All notable changes to Crush will be documented in this file.
 - A file whose block map or run list no longer reaches part of it is refused with that reason instead of as a file cut off by the end of the image.
 - A recoverable deleted FAT32, FAT16, FAT12 or exFAT file says its content is unverified instead of intact, as these filesystems don't record whether its clusters were reused.
 - Requires Pillow 13.0, pypdf 6.21.4 and brotli 1.2.1, the releases that fix known decoder flaws reachable from evidence files, and cryptography 50.0 (48.0.1 on Intel macOS, the last release with a wheel for it). Release and nightly builds install every Python package from a hashed lock file.
+- On Windows, Crush depends on python-magic-bin instead of python-magic, whose loader could load Git's msys libmagic from PATH and hang on import.
 - Images go to Pillow only as the formats Crush recognises (JPEG, PNG, GIF, BMP, TIFF, WebP, HEIF/HEIC, AVIF, JPEG XL); bytes none of them accepts say which formats were tried.
 
 ### Bug Fixes

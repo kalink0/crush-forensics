@@ -24,7 +24,11 @@ dependencies = [
     "biplist>=1.0.3",
     "lxml>=5.0",
     "construct>=2.10",
-    "python-magic>=0.4.27",
+    "python-magic>=0.4.27; sys_platform != 'win32'",
+    # Windows: python-magic-bin brings its own libmagic.dll and magic.mgc.
+    # Both packages install magic/, and python-magic's loader there can pick
+    # up Git's msys-magic-1.dll from PATH, whose import hangs.
+    "python-magic-bin>=0.4.14; sys_platform == 'win32'",
     "filetype>=1.2.0",
     "pypdf>=6.21.4",
     "pypdfium2>=4.0",
