@@ -5093,7 +5093,7 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
     </message>
     <message>
         <source>— (not decoded)</source>
-        <translation>— (nicht decodiert)</translation>
+        <translation>— (nicht dekodiert)</translation>
     </message>
     <message>
         <source> (no zone)</source>
@@ -6625,6 +6625,10 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
 <context>
     <name>ImageViewer</name>
     <message>
+        <source>Not decodable as any of: {formats}</source>
+        <translation>Konnte in keinem dieser Formate dekodiert werden: {formats}</translation>
+    </message>
+    <message>
         <source>Fit</source>
         <translation>Anpassen</translation>
     </message>
@@ -6643,7 +6647,7 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
     <message>
         <source>Unable to decode image.
 {reason}</source>
-        <translation>Bild konnte nicht decodiert werden.
+        <translation>Bild konnte nicht dekodiert werden.
 {reason}</translation>
     </message>
 </context>
@@ -12193,7 +12197,7 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
     <message>
         <source>stored as {type}: not decoded</source>
         <comment>coredata.value_not_date</comment>
-        <translation>als {type} gespeichert: nicht decodiert</translation>
+        <translation>als {type} gespeichert: nicht dekodiert</translation>
     </message>
     <message>
         <source>stored value 0, the reference date itself</source>
@@ -12203,12 +12207,12 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
     <message>
         <source>{value} is neither 0 nor 1: not decoded</source>
         <comment>coredata.value_not_boolean</comment>
-        <translation>{value} ist weder 0 noch 1: nicht decodiert</translation>
+        <translation>{value} ist weder 0 noch 1: nicht dekodiert</translation>
     </message>
     <message>
         <source>BLOB of {length:,} B, not 16: not decoded</source>
         <comment>coredata.value_not_uuid</comment>
-        <translation>BLOB mit {length:,} B, nicht 16: nicht decodiert</translation>
+        <translation>BLOB mit {length:,} B, nicht 16: nicht dekodiert</translation>
     </message>
     <message>
         <source>not resolved: {found} of the join tables {tables} exist</source>
@@ -12333,7 +12337,7 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
     <message>
         <source>Optimized Core Data model (starts with &quot;momv2$sr&quot;): not decoded, shown as hex</source>
         <comment>coredata.omo_not_decoded</comment>
-        <translation>Optimiertes Core-Data-Modell (beginnt mit &quot;momv2$sr&quot;): nicht decodiert, als Hex angezeigt</translation>
+        <translation>Optimiertes Core-Data-Modell (beginnt mit &quot;momv2$sr&quot;): nicht dekodiert, als Hex angezeigt</translation>
     </message>
     <message>
         <source>No Manifest Store found before offset {offset:,}; the structure is truncated there</source>

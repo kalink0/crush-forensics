@@ -6625,6 +6625,10 @@ Il file potrebbe essere proprietario, cifrato o non ancora catalogato.</translat
 <context>
     <name>ImageViewer</name>
     <message>
+        <source>Not decodable as any of: {formats}</source>
+        <translation>Non decodificabile in nessuno di questi formati: {formats}</translation>
+    </message>
+    <message>
         <source>Fit</source>
         <translation>Adatta</translation>
     </message>

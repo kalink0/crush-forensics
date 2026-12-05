@@ -1,0 +1,12 @@
+# Input for release-requirements.txt, next to pyproject.toml (dependencies
+# and the dev extra). Only what release builds need beyond those.
+# Regenerate the lock with the command in its header.
+
+# Freezes the app.
+pyinstaller
+# libmagic for python-magic on Windows (Linux/macOS use the system library).
+python-magic-bin; sys_platform == "win32"
+# Build backend of crush and crush-analyze: both are installed afterwards
+# with --no-build-isolation, so it must come from this lock.
+setuptools
+wheel
