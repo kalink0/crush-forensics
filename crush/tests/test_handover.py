@@ -189,3 +189,128 @@ def test_failed_or_cancelled_copy_leaves_nothing(
     assert win._resolve_peach_source(_find(zip_vfs, "private/var/db/diagnostics"), zip_vfs) is None
     assert win._materialize_cancelled is cancelled
     assert len(made) == 1 and not made[0].exists()
+
+
+# -- Review of #229 ------------------------------------------------------------
+
+
+class _Calls:
+    """What Send to Peach showed and launched."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        import crush.core.peach_launcher as peach_launcher
+        import crush.ui.main_window as main_window
+
+        self.warnings: list[str] = []
+        self.launched: list[list[Path]] = []
+        monkeypatch.setattr(
+            main_window.QMessageBox, "warning",
+            lambda parent, title, text, *a, **k: self.warnings.append(text),
+        )
+        monkeypatch.setattr(
+            peach_launcher, "launch_peach",
+            lambda sources, *, cleanup_dirs, override_path="": self.launched.append(list(sources)),
+        )
+
+
+_LOGS = ("private/var/mobile/Media/DCIM/IMG_0001.jpg",
+         "private/var/mobile/Library/FrontBoard/applicationState.db",
+         "private/var/mobile/Library/FrontBoard/applicationState.db-wal")
+
+
+def _cancel_at(monkeypatch: pytest.MonkeyPatch, index: int) -> list[int]:
+    """Copy normally, but cancel the hand-off number *index* (0-based)."""
+    real = handover.copy_jobs
+    calls: list[int] = []
+
+    def _copy(jobs: Any, root: Path, **kwargs: Any) -> Any:
+        calls.append(len(calls))
+        if len(calls) - 1 == index:
+            (root / "partial").write_bytes(b"half")
+            raise LoadCancelled()
+        return real(jobs, root, **kwargs)
+
+    monkeypatch.setattr(handover, "copy_jobs", _copy)
+    return calls
+
+
+def test_cancelled_single_send_is_not_an_error(
+    win: Any, zip_vfs: ZipVFS, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    made = _temp_dirs(monkeypatch)
+    calls = _Calls(monkeypatch)
+    _cancel_at(monkeypatch, 0)
+    win._send_to_peach(_find(zip_vfs, _LOGS[0]), zip_vfs)
+    assert calls.warnings == [] and calls.launched == []
+    assert len(made) == 1 and not made[0].exists()
+
+
+@pytest.mark.parametrize("cancelled", [0, 1])
+def test_cancel_stops_the_whole_batch(
+    win: Any, zip_vfs: ZipVFS, monkeypatch: pytest.MonkeyPatch, cancelled: int,
+) -> None:
+    made = _temp_dirs(monkeypatch)
+    calls = _Calls(monkeypatch)
+    copies = _cancel_at(monkeypatch, cancelled)
+    win._send_to_peach_batch([(_find(zip_vfs, p), zip_vfs) for p in _LOGS])
+    assert calls.warnings == [] and calls.launched == []  # nothing sent, nothing reported
+    assert len(copies) == cancelled + 1  # the sources after the cancelled one aren't copied
+    assert made and not any(d.exists() for d in made)  # the copies made so far are gone
+
+
+def _unwritable_temp(monkeypatch: pytest.MonkeyPatch, fail: set[int]) -> None:
+    """tempdir.mkdtemp fails (read-only or full) on the calls in *fail*."""
+    from crush.core import tempdir
+
+    original = tempdir.mkdtemp
+    count = [0]
+
+    def _mkdtemp(*args: Any, **kwargs: Any) -> Path:
+        count[0] += 1
+        if count[0] - 1 in fail:
+            raise PermissionError(13, "Permission denied", "temp")
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(tempdir, "mkdtemp", _mkdtemp)
+
+
+def test_unwritable_temp_dir_is_reported(
+    win: Any, zip_vfs: ZipVFS, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
+) -> None:
+    calls = _Calls(monkeypatch)
+    _unwritable_temp(monkeypatch, {0})
+    with caplog.at_level(logging.ERROR):
+        win._send_to_peach(_find(zip_vfs, _LOGS[0]), zip_vfs)
+    assert calls.warnings == ["Unable to materialize source for Peach."]
+    assert calls.launched == []
+    assert not win._materialize_cancelled
+    assert "Hand-off to Peach failed" in caplog.text and "Permission denied" in caplog.text
+
+
+def test_unwritable_temp_dir_does_not_end_the_batch(
+    win: Any, zip_vfs: ZipVFS, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = _Calls(monkeypatch)
+    _unwritable_temp(monkeypatch, {0})
+    win._send_to_peach_batch([(_find(zip_vfs, p), zip_vfs) for p in _LOGS])
+    assert len(calls.launched) == 1 and len(calls.launched[0]) == 2  # the other two are sent
+    assert len(calls.warnings) == 1 and _LOGS[0].split("/")[-1] in calls.warnings[0]
+    import shutil
+    for source in calls.launched[0]:
+        shutil.rmtree(source.parent, ignore_errors=True)
+
+
+def test_hashes_recorded_with_one_panel_refresh(
+    win: Any, zip_vfs: ZipVFS, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    refreshes: list[int] = []
+    monkeypatch.setattr(win._props_panel, "refresh_hashes", lambda: refreshes.append(1))
+    win.session.integrity_mode = True
+    resolved = win._materialize_directory_node_for_external(_find(zip_vfs, "private"), zip_vfs)
+    assert resolved is not None
+    for path, data in _FILES.items():
+        node = _find(zip_vfs, path)
+        assert win.session.hashes.get(zip_vfs, node)["sha256"] == [hashlib.sha256(data).digest()]
+    assert len(refreshes) == 1  # once for the hand-off, not once per file
+    import shutil
+    shutil.rmtree(resolved[1], ignore_errors=True)

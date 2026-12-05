@@ -4863,30 +4863,37 @@ class MainWindow(QMainWindow):
             self._materialize_cancelled = True
             return None
         integrity = self.session.integrity_mode
-        tmp_dir = tempdir.mkdtemp(prefix=prefix)
 
         def _cancelled() -> bool:
             check_cancelled()  # raises LoadCancelled once the analyst stops it
             return False
 
-        def _copy() -> list[handover.HandedFile]:
+        def _copy(root: Path) -> list[handover.HandedFile]:
             return handover.copy_jobs(
-                jobs, tmp_dir, hash_files=integrity, cancelled=_cancelled,
+                jobs, root, hash_files=integrity, cancelled=_cancelled,
                 renamed=self._log_handoff_rename,
             )
 
+        tmp_dir: Path | None = None
         try:
+            # Inside the try: a temp directory that can't be written (read-
+            # only, full) is a failed hand-off the caller reports, not an
+            # uncaught error that ends a multi-source send.
+            tmp_dir = tempdir.mkdtemp(prefix=prefix)
+            root = tmp_dir
             files = busy_call(
-                self, translate("MainWindow", "Copying for {tool}…").format(tool=tool), _copy,
-                cancellable=True,
+                self, translate("MainWindow", "Copying for {tool}…").format(tool=tool),
+                lambda: _copy(root), cancellable=True,
             )
         except LoadCancelled:
-            shutil.rmtree(tmp_dir, ignore_errors=True)
+            if tmp_dir is not None:
+                shutil.rmtree(tmp_dir, ignore_errors=True)
             self._materialize_cancelled = True
             self._logger.warning("Hand-off to %s cancelled by the analyst: %s", tool, what)
             return None
         except BaseException as exc:
-            shutil.rmtree(tmp_dir, ignore_errors=True)
+            if tmp_dir is not None:
+                shutil.rmtree(tmp_dir, ignore_errors=True)
             self._logger.error("Hand-off to %s failed: %s", tool, exc)
             if not isinstance(exc, Exception):
                 raise
@@ -4904,7 +4911,10 @@ class MainWindow(QMainWindow):
                 self._logger.info(
                     "INTEGRITY sha256=%s  size=%d  path=%s", f.sha256, f.size, f.node.path,
                 )
-                self._record_integrity_hash(f.vfs, f.node, f.sha256)
+                # Every hash into the session first, the panel once below:
+                # a refresh per file costs seconds for thousands of files.
+                self._record_integrity_hash(f.vfs, f.node, f.sha256, refresh=False)
+            self._props_panel.refresh_hashes()
         return tmp_dir
 
     def _log_handoff_rename(self, original_path: str, host_path: Path) -> None:
@@ -5067,8 +5077,11 @@ class MainWindow(QMainWindow):
         backup-backed sources are extracted to a temp dir first, with
         --cleanup-dir telling peach to remove it once peach closes.
         """
+        self._materialize_cancelled = False
         resolved = self._resolve_peach_source(node, vfs)
         if resolved is None:
+            if self._materialize_cancelled:
+                return  # the analyst's own Cancel: nothing to report
             QMessageBox.warning(
                 self,
                 translate("MainWindow", "Send to Peach"),
@@ -5331,7 +5344,9 @@ class MainWindow(QMainWindow):
 
         Failures on individual items are collected and reported together at
         the end rather than one dialog per failure; sources that resolved
-        fine are still sent even if others in the batch failed.
+        fine are still sent even if others in the batch failed. Cancel (in
+        a space check or a copy) stops the whole send instead: nothing goes
+        to peach, the copies made so far are removed, and no error is shown.
         """
         from crush.core.peach_launcher import launch_peach
 
@@ -5340,7 +5355,16 @@ class MainWindow(QMainWindow):
         failed: list[str] = []
 
         for node, vfs in items:
+            self._materialize_cancelled = False
             resolved = self._resolve_peach_source(node, vfs)
+            if resolved is None and self._materialize_cancelled:
+                for made in cleanup_dirs:
+                    shutil.rmtree(made, ignore_errors=True)
+                self._logger.info(
+                    "Send to Peach cancelled at %s: nothing sent, %d copied source(s) removed",
+                    node.path, len(cleanup_dirs),
+                )
+                return
             if resolved is None:
                 failed.append(node.path)
                 continue
@@ -6858,14 +6882,18 @@ class MainWindow(QMainWindow):
         dialog.exec()
         dialog.deleteLater()
 
-    def _record_integrity_hash(self, vfs: VFS, node: VFSNode, digest: str | None) -> None:
+    def _record_integrity_hash(
+        self, vfs: VFS, node: VFSNode, digest: str | None, *, refresh: bool = True,
+    ) -> None:
         """An integrity SHA-256 covers the same bytes as Compute Hash: keep
         it, so the Properties panel shows it; a later Compute Hash reads the
-        entry again and is compared against it."""
+        entry again and is compared against it. *refresh=False* leaves the
+        panel to the caller, for one refresh after many files."""
         if not digest:
             return
         self.session.hashes.record(vfs, node, {"sha256": bytes.fromhex(digest)})
-        self._props_panel.refresh_hashes()
+        if refresh:
+            self._props_panel.refresh_hashes()
 
     def _hash_node_if_integrity(self, node: VFSNode, vfs: VFS) -> None:
         if not self.session.integrity_mode or node.is_dir:
