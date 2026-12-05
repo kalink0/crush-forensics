@@ -8281,12 +8281,14 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
 - Hashes ZIP/TAR/file sources on open (folders are not hashed).
 - Writes those hashes to the log.
 - Creates a crush-export-hashes.txt file next to exported data.
+- Creates a crush-export-evidence-times.txt file next to exported data: every time the evidence stores for each exported file.
 - You can turn it off for faster opening of large ZIP/TAR sources and faster browsing.</source>
         <translation>Integrity mode esegue le seguenti operazioni:
 - Registra gli hash SHA-256 quando i file vengono aperti o esportati.
 - Calcola l&apos;hash delle sorgenti ZIP/TAR/file all&apos;apertura (l&apos;hash delle cartelle non viene calcolato).
 - Scrive tali hash nel log.
 - Crea un file crush-export-hashes.txt accanto ai dati esportati.
+- Crea un file crush-export-evidence-times.txt accanto ai dati esportati: tutti i timestamp che la fonte di prova memorizza per ogni file esportato.
 - Puoi disattivarlo per aprire più rapidamente sorgenti ZIP/TAR di grandi dimensioni e navigare più velocemente.</translation>
     </message>
     <message>
@@ -14994,8 +14996,36 @@ Totale: {total:.2f} s</translation>
         <translation>Esporta CSV</translation>
     </message>
     <message>
-        <source>Exported: {path}</source>
-        <translation>Esportato: {path}</translation>
+        <source>The rows beyond the ones shown can&apos;t be read for this table, so it can&apos;t be exported completely. Nothing was exported.</source>
+        <translation>Le righe oltre a quelle mostrate non possono essere lette per questa tabella, quindi non può essere esportata completamente. Non è stato esportato nulla.</translation>
+    </message>
+    <message>
+        <source>Exporting CSV…</source>
+        <translation>Esportazione CSV…</translation>
+    </message>
+    <message>
+        <source>Export cancelled: nothing saved</source>
+        <translation>Esportazione annullata: non è stato salvato nulla</translation>
+    </message>
+    <message>
+        <source>Reading the rows failed after {read:,} rows: {error}
+
+{written:,} rows were written. The file is incomplete; its last line says so.</source>
+        <translation>La lettura delle righe non è riuscita dopo {read:,} righe: {error}
+
+Sono state scritte {written:,} righe. Il file è incompleto; la sua ultima riga lo indica.</translation>
+    </message>
+    <message>
+        <source>Exported incomplete: {path}</source>
+        <translation>Esportato in modo incompleto: {path}</translation>
+    </message>
+    <message>
+        <source>Exported {count:,} rows: {path}</source>
+        <translation>{count:,} righe esportate: {path}</translation>
+    </message>
+    <message>
+        <source>All {count:,} rows were exported in the database&apos;s order: the grid&apos;s sorting applies only to the rows it shows.</source>
+        <translation>Tutte le {count:,} righe sono state esportate nell&apos;ordine del database: l&apos;ordinamento della griglia vale solo per le righe che mostra.</translation>
     </message>
     <message>
         <source>Copy cell</source>

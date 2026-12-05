@@ -7844,6 +7844,22 @@ Speicherort öffnen?</translation>
         <translation>Akquisitions-Hash überprüfen</translation>
     </message>
     <message>
+        <source>Integrity mode does the following:
+- Records SHA-256 hashes when files are opened or exported.
+- Hashes ZIP/TAR/file sources on open (folders are not hashed).
+- Writes those hashes to the log.
+- Creates a crush-export-hashes.txt file next to exported data.
+- Creates a crush-export-evidence-times.txt file next to exported data: every time the evidence stores for each exported file.
+- You can turn it off for faster opening of large ZIP/TAR sources and faster browsing.</source>
+        <translation>Der Integritätsmodus führt Folgendes aus:
+- Erfasst SHA-256-Hashes, wenn Dateien geöffnet oder exportiert werden.
+- Erstellt beim Öffnen Hashes von ZIP-/TAR-Dateien und Dateiquellen (Ordner werden nicht gehasht).
+- Schreibt diese Hashes in das Protokoll.
+- Erstellt eine Datei namens „crush-export-hashes.txt“ neben den exportierten Daten.
+- Erstellt eine Datei namens „crush-export-evidence-times.txt“ neben den exportierten Daten: alle Zeitstempel, die das Beweismittel für jede exportierte Datei speichert.
+- Sie können diese Funktion deaktivieren, um das Öffnen großer ZIP-/TAR-Quellen und das Durchsuchen zu beschleunigen.</translation>
+    </message>
+    <message>
         <source>{count} chunk(s) fail their own checksum.</source>
         <translation>{count} Chunks haben die eigene Prüfsumme nicht bestanden.</translation>
     </message>
@@ -8322,20 +8338,6 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
     <message>
         <source>Export log failed</source>
         <translation>Log Export fehlgeschlagen</translation>
-    </message>
-    <message>
-        <source>Integrity mode does the following:
-- Records SHA-256 hashes when files are opened or exported.
-- Hashes ZIP/TAR/file sources on open (folders are not hashed).
-- Writes those hashes to the log.
-- Creates a crush-export-hashes.txt file next to exported data.
-- You can turn it off for faster opening of large ZIP/TAR sources and faster browsing.</source>
-        <translation>Der Integritätsmodus führt Folgendes aus:
-- Erfasst SHA-256-Hashes, wenn Dateien geöffnet oder exportiert werden.
-- Erstellt beim Öffnen Hashes von ZIP-/TAR-Dateien und Dateiquellen (Ordner werden nicht gehasht).
-- Schreibt diese Hashes in das Protokoll.
-- Erstellt eine Datei namens „crush-export-hashes.txt“ neben den exportierten Daten.
-- Sie können diese Funktion deaktivieren, um das Öffnen großer ZIP-/TAR-Quellen und das Durchsuchen zu beschleunigen.</translation>
     </message>
     <message>
         <source>Toggle Integrity Mode</source>
@@ -14970,10 +14972,6 @@ Gesamt: {total:.2f} s</translation>
         <translation>Als CSV exportieren</translation>
     </message>
     <message>
-        <source>Exported: {path}</source>
-        <translation>Exportiert: {path}</translation>
-    </message>
-    <message>
         <source>Copy cell</source>
         <translation>Zelle kopieren</translation>
     </message>
@@ -15096,6 +15094,38 @@ Gesamt: {total:.2f} s</translation>
     <message>
         <source>Open without the 0x01 prefix (heuristic: byte pattern; {note})</source>
         <translation>Ohne das Präfix 0x01 öffnen (heuristisch: Byte-Muster; {note})</translation>
+    </message>
+    <message>
+        <source>The rows beyond the ones shown can&apos;t be read for this table, so it can&apos;t be exported completely. Nothing was exported.</source>
+        <translation>Die Zeilen über die angezeigten hinaus können für diese Tabelle nicht gelesen werden, daher kann sie nicht vollständig exportiert werden. Es wurde nichts exportiert.</translation>
+    </message>
+    <message>
+        <source>Exporting CSV…</source>
+        <translation>CSV wird exportiert…</translation>
+    </message>
+    <message>
+        <source>Export cancelled: nothing saved</source>
+        <translation>Export abgebrochen: nichts gespeichert</translation>
+    </message>
+    <message>
+        <source>Reading the rows failed after {read:,} rows: {error}
+
+{written:,} rows were written. The file is incomplete; its last line says so.</source>
+        <translation>Das Lesen der Zeilen ist nach {read:,} Zeilen fehlgeschlagen: {error}
+
+{written:,} Zeilen wurden geschrieben. Die Datei ist unvollständig; ihre letzte Zeile weist darauf hin.</translation>
+    </message>
+    <message>
+        <source>Exported incomplete: {path}</source>
+        <translation>Unvollständig exportiert: {path}</translation>
+    </message>
+    <message>
+        <source>Exported {count:,} rows: {path}</source>
+        <translation>{count:,} Zeilen exportiert: {path}</translation>
+    </message>
+    <message>
+        <source>All {count:,} rows were exported in the database&apos;s order: the grid&apos;s sorting applies only to the rows it shows.</source>
+        <translation>Alle {count:,} Zeilen wurden in der Reihenfolge der Datenbank exportiert: Die Sortierung der Tabelle gilt nur für die angezeigten Zeilen.</translation>
     </message>
     <message>
         <source>Row {row_num}  ·  {col_name}</source>

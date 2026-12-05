@@ -7,7 +7,6 @@ from collections.abc import Callable
 from typing import Any, NamedTuple
 
 import bisect
-import csv
 import html
 import re
 import sqlite3
@@ -66,7 +65,7 @@ from PySide6.QtWidgets import (
 
 from crush.core.byte_strings import DEFAULT_MIN_CHARS
 from crush.core.cell_locator import CellLocator
-from crush.core.cell_values import DecodedValue, RenderedBytes, cell_text
+from crush.core.cell_values import DecodedValue, RenderedBytes
 from crush.core.sql_ident import quote_ident
 from crush.core.sqlite_freeblocks import scan_database_freeblocks
 from crush.core.sqlite_freelist import (
@@ -114,6 +113,7 @@ from crush.core.work_priority import (
     release_foreground_io,
 )
 from crush.core.issues import ParseIssue, render_value
+from crush.core.load_phase import LoadCancelled
 from crush.ui.busy_dialog import busy_call, run_with_busy_dialog
 from crush.ui.elided_label import ElidedLabel
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
@@ -121,6 +121,9 @@ from crush.viewers.blob_inspector import BlobInspector
 from crush.viewers import coredata_views as _cdv
 from crush.viewers.open_bytes import request_open_bytes
 from crush.viewers.hex_viewer import HexViewer
+from crush.viewers.table_export import BASE64_SUFFIX, ExportResult, iter_value_rows, write_csv
+from crush.viewers.table_export import Cell as _ExportCell
+from crush.viewers.table_export import grid_texts as _grid_texts
 from crush.ui.i18n import translate
 from crush.viewers.generated_text import (
     EXPORT_TEXT_ROLE as _EXPORT_TEXT_ROLE,
@@ -137,6 +140,8 @@ from crush.viewers.generated_text import (
 
 _MAX_COL_WIDTH = 400
 _QUERY_ROW_LIMIT = 10_000
+# Rows of a view the grid shows (a view is read here, not by the parser).
+_VIEW_ROW_LIMIT = 10_000
 _COLUMN_SIZE_SAMPLE = 250
 _VIRTUAL_PATH_BAD_CHARS = re.compile(r"[\\/:\x00-\x1f]+")
 
@@ -297,6 +302,18 @@ class _CdCell(NamedTuple):
     rowid: Any
     entity: str | None
     derived: str | None
+
+
+class _FullExport(NamedTuple):
+    """What a CSV export reads every row of when the grid shows only the
+    first ones: a table or view (*table*) or a query (*query*). *base_rows*:
+    the grid's rows of it, before any it adds (WAL, pre-rollback state);
+    *source_column*: whether the grid shows a source column."""
+
+    table: str
+    query: str
+    base_rows: int
+    source_column: bool
 
 
 def _rows_label(total: int) -> str:
@@ -1550,6 +1567,10 @@ class TableViewer(QWidget):
         self._query_model: _QueryResultModel | None = None
         self._query_results_active = False
         self._last_executed_query = ""
+        # Where a CSV export reads every row when the grid shows only the
+        # first ones (see _load_table_impl / _load_table_from_query); None
+        # when the grid shows them all.
+        self._full_export: _FullExport | None = None
         self._proxy_model = _NumericSortProxy()
         self._proxy_model.setSourceModel(self._source_model)
         self._proxy_model.setFilterCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
@@ -1791,6 +1812,7 @@ class TableViewer(QWidget):
         # (when leaving query-results mode), so it must run *before* it's
         # switched off here, or that reset would win.
         self._activate_standard_model()
+        self._full_export = None
         self._proxy_model.setDynamicSortFilter(False)
         try:
             self._load_table_impl(table_name)
@@ -1877,13 +1899,14 @@ class TableViewer(QWidget):
                 return
             try:
                 cur = conn.execute(
-                    f"SELECT * FROM {quote_ident(table_name)} LIMIT 10001"  # noqa: S608
+                    f"SELECT * FROM {quote_ident(table_name)} "  # noqa: S608
+                    f"LIMIT {_VIEW_ROW_LIMIT + 1}"
                 )
                 raw_rows = cur.fetchall()
-                was_truncated = len(raw_rows) > 10_000
+                was_truncated = len(raw_rows) > _VIEW_ROW_LIMIT
                 table = {
                     "columns": [d[0] for d in cur.description or []],
-                    "rows": [list(r) for r in raw_rows[:10_000]],
+                    "rows": [list(r) for r in raw_rows[:_VIEW_ROW_LIMIT]],
                     "truncated": was_truncated,
                 }
             except Exception as exc:
@@ -2007,22 +2030,25 @@ class TableViewer(QWidget):
                 row_item.setToolTip(source_tooltip)
             items = [row_item]
             for val in row_data:
+                # The cell's text, made where the CSV export makes it for
+                # rows the grid doesn't show (table_export.grid_texts).
+                text = _grid_texts(val)[1]
                 if isinstance(val, _Gen):
                     # Crush's own words in a table another viewer generated
                     # (e.g. Realm's Summary notes): translated, English kept.
                     cell = _gen_item(val)
                 elif val is None:
-                    cell = QStandardItem("")
+                    cell = QStandardItem(text)
                     cell.setForeground(Qt.GlobalColor.gray)
                 elif isinstance(val, (bytes, bytearray, memoryview)):
                     blob = val if isinstance(val, bytes) else bytes(val)
-                    cell = QStandardItem(f"<BLOB {len(blob):,} B>")
+                    cell = QStandardItem(text)
                     cell.setForeground(Qt.GlobalColor.blue)
                     cell.setData(blob, Qt.ItemDataRole.UserRole)
                 elif isinstance(val, (DecodedValue, RenderedBytes)):
                     # Text and the stored bytes behind it; the type says
                     # which one is the value (crush/core/cell_values.py).
-                    cell = QStandardItem(val.text)
+                    cell = QStandardItem(text)
                     cell.setData(bytes(val.raw), Qt.ItemDataRole.UserRole)
                     if isinstance(val, DecodedValue):
                         cell.setData(True, _COPY_AS_TEXT_ROLE)
@@ -2035,7 +2061,7 @@ class TableViewer(QWidget):
                     # (queryable via json_each(), or already resolved in the
                     # auto-generated "v_<table>" view). A two-part item shows
                     # its text (ESE multi-valued text and dates).
-                    cell = QStandardItem(str([cell_text(v) for v in val]) if val else "[]")
+                    cell = QStandardItem(text)
                     cell.setForeground(Qt.GlobalColor.gray if not val else QColor("#8844cc"))
                     cell.setToolTip(
                         translate(
@@ -2046,7 +2072,7 @@ class TableViewer(QWidget):
                     cell.setData(val, Qt.ItemDataRole.UserRole)
                 elif isinstance(val, dict):
                     # Realm Dictionary<K,Mixed> columns decode to a Python dict.
-                    cell = QStandardItem(str(val) if val else "{}")
+                    cell = QStandardItem(text)
                     cell.setForeground(Qt.GlobalColor.gray if not val else QColor("#2a9d8f"))
                     cell.setToolTip(
                         translate(
@@ -2056,7 +2082,7 @@ class TableViewer(QWidget):
                     )
                     cell.setData(val, Qt.ItemDataRole.UserRole)
                 else:
-                    cell = QStandardItem(str(val))
+                    cell = QStandardItem(text)
                     if row_color:
                         cell.setForeground(row_color)
                 if isinstance(val, (int, float)):
@@ -2121,10 +2147,14 @@ class TableViewer(QWidget):
             )
 
         self._resize_and_cap()
-        table_meta = self._data.get(table_name, {}) if isinstance(self._data, dict) else {}
-        was_truncated = isinstance(table_meta, dict) and table_meta.get("truncated", False)
+        # The table's own flag: also set for a view read above, which is
+        # not in self._data.
+        was_truncated = bool(table.get("truncated", False))
         total = len(rows)
         if was_truncated:
+            self._full_export = _FullExport(
+                table=table_name, query="", base_rows=total, source_column=show_source_col,
+            )
             label = (
                 translate("TableViewer", "(first {total:,} row — use SQL to load more)")
                 if total == 1
@@ -5464,7 +5494,12 @@ class TableViewer(QWidget):
         resize_started = time.perf_counter()
         self._resize_and_cap()
         resize_elapsed = time.perf_counter() - resize_started
+        self._full_export = None
         if table.get("truncated", False):
+            self._full_export = _FullExport(
+                table="", query=self._last_executed_query, base_rows=len(rows),
+                source_column=False,
+            )
             label = (
                 translate("TableViewer", "(first {total:,} row)")
                 if len(rows) == 1
@@ -5484,23 +5519,168 @@ class TableViewer(QWidget):
         )
         if not path:
             return
+        width = self._proxy_model.columnCount()
+        full = self._full_export
+        work: Callable[[], ExportResult]
+        if full is None:
+            # Everything the grid shows, in its order and with its filter.
+            rows = [self._grid_export_cells(r) for r in range(self._proxy_model.rowCount())]
+            headers = [_export_header_text(self._proxy_model, c) for c in range(width)]
+
+            def header(base64_cols: list[bool], _ts: list[tuple[int, int]]) -> list[str]:
+                return [h + (BASE64_SUFFIX if b else "") for h, b in zip(headers, base64_cols)]
+
+            def work() -> ExportResult:
+                return write_csv(path, rows, header, width)
+        else:
+            all_rows = self._all_rows_source(full)
+            if all_rows is None:
+                QMessageBox.warning(
+                    self, translate("TableViewer", "Export CSV"),
+                    translate(
+                        "TableViewer",
+                        "The rows beyond the ones shown can't be read for this table, so it "
+                        "can't be exported completely. Nothing was exported.",
+                    ),
+                )
+                return
+            work = self._full_export_work(path, full, all_rows, width)
         try:
-            with open(path, "w", newline="", encoding="utf-8") as f:
-                writer = csv.writer(f)
-                headers = [
-                    _export_header_text(self._proxy_model, i)
-                    for i in range(self._proxy_model.columnCount())
-                ]
-                writer.writerow(headers)
-                for row in range(self._proxy_model.rowCount()):
-                    row_values: list[str] = []
-                    for col in range(self._proxy_model.columnCount()):
-                        idx = self._proxy_model.index(row, col)
-                        row_values.append(_export_cell_text(self._proxy_model, idx))
-                    writer.writerow(row_values)
-            self._sql_status.setText(translate("TableViewer", "Exported: {path}").format(path=path))
-        except Exception as exc:
+            result = busy_call(
+                self, translate("TableViewer", "Exporting CSV…"), work, cancellable=True,
+            )
+        except LoadCancelled:
+            self._sql_status.setText(translate("TableViewer", "Export cancelled: nothing saved"))
+            return
+        except Exception as exc:  # noqa: BLE001 -- e.g. the file can't be written
             self._sql_status.setText(str(exc))
+            return
+        if result.error is not None:
+            message = translate(
+                "TableViewer",
+                "Reading the rows failed after {read:,} rows: {error}\n\n"
+                "{written:,} rows were written. The file is incomplete; its last line says so.",
+            ).format(read=result.rows_read, error=result.error, written=result.rows_written)
+            self._sql_status.setText(
+                translate("TableViewer", "Exported incomplete: {path}").format(path=path)
+            )
+            QMessageBox.warning(self, translate("TableViewer", "Export CSV"), message)
+            return
+        self._sql_status.setText(
+            translate("TableViewer", "Exported {count:,} rows: {path}").format(
+                count=result.rows_written, path=path
+            )
+        )
+        # Sorted by "Row" (column 0, the grid's default) the order is the
+        # database's, its numbers in the file; by another column it isn't.
+        if full is not None and self._proxy_model.sortColumn() > 0:
+            QMessageBox.information(
+                self, translate("TableViewer", "Export CSV"),
+                translate(
+                    "TableViewer",
+                    "All {count:,} rows were exported in the database's order: the grid's "
+                    "sorting applies only to the rows it shows.",
+                ).format(count=result.rows_written),
+            )
+
+    def _grid_export_cells(self, row: int) -> list[_ExportCell]:
+        """Row *row* of the grid as export cells: the text it shows (and
+        exports), and the stored bytes of a cell whose bytes are the value
+        -- as Copy cell takes them -- unless a timestamp format decoded it."""
+        proxy = self._proxy_model
+        cells: list[_ExportCell] = []
+        for col in range(proxy.columnCount()):
+            idx = proxy.index(row, col)
+            shown = proxy.data(idx)
+            blob = _coerce_blob(proxy.data(idx, Qt.ItemDataRole.UserRole))
+            if blob is not None:
+                fmt = self._col_ts_formats.get(col)
+                if proxy.data(idx, _COPY_AS_TEXT_ROLE) or (
+                    fmt is not None and _decode_cell(blob, fmt)[0] is not None
+                ):
+                    blob = None
+            cells.append(_ExportCell(
+                "" if shown is None else str(shown), _export_cell_text(proxy, idx), blob,
+            ))
+        return cells
+
+    def _all_rows_source(self, full: _FullExport) -> Callable[[], Any] | None:
+        """A function giving every row of what *full* names, or None when
+        the rows beyond the shown ones can't be read."""
+        if full.query:
+            open_path = self._recovered_db_path or self._db_path
+            if not open_path or not open_path.exists():
+                return None
+            sql = full.query
+
+            def query_rows() -> Any:
+                # As _ensure_db() opens it, a connection of this thread's own.
+                conn = sqlite3.connect(f"file:{open_path}?mode=ro", uri=True)
+                try:
+                    cursor = conn.execute(sql)
+                    while batch := cursor.fetchmany(1000):
+                        for row in batch:
+                            yield list(row)
+                finally:
+                    conn.close()
+
+            return query_rows
+        reader = self._data.get("__all_rows") if isinstance(self._data, dict) else None
+        if not callable(reader):
+            return None
+        table = full.table
+        return lambda: reader(table)
+
+    def _full_export_work(
+        self, path: str, full: _FullExport, all_rows: Callable[[], Any], width: int,
+    ) -> Callable[[], ExportResult]:
+        """The export of every row (off the UI thread): the database's rows
+        made into cells as the grid makes them, the rows the grid adds after
+        them (WAL, pre-rollback state) as shown, the grid's filter applied
+        to the cells' grid texts, and the header with each timestamp
+        column's counts over the exported rows."""
+        ts_formats = dict(self._col_ts_formats)
+        added = [
+            self._grid_export_cells(self._proxy_model.mapFromSource(
+                self._source_model.index(r, 0)
+            ).row())
+            for r in range(full.base_rows, self._source_model.rowCount())
+            if self._proxy_model.mapFromSource(self._source_model.index(r, 0)).isValid()
+        ] if not full.query else []
+        bases = [self._export_base_header(c) for c in range(width)]
+        regex = QRegularExpression(self._proxy_model.filterRegularExpression())
+        matches = None
+        if regex.pattern():
+            def matches(shown: list[str]) -> bool:
+                return any(regex.match(text).hasMatch() for text in shown)
+
+        def header(base64_cols: list[bool], ts_counts: list[tuple[int, int]]) -> list[str]:
+            out: list[str] = []
+            for col, base in enumerate(bases):
+                fmt = ts_formats.get(col)
+                text = _ts_header_pair(base, base, fmt, *ts_counts[col])[0] if fmt else base
+                out.append(text + (BASE64_SUFFIX if base64_cols[col] else ""))
+            return out
+
+        def work() -> ExportResult:
+            rows = iter_value_rows(
+                all_rows(), ts_formats, source_column=full.source_column, then=added,
+            )
+            return write_csv(path, rows, header, width, matches)
+
+        return work
+
+    def _export_base_header(self, col: int) -> str:
+        """Column *col*'s header in English without a timestamp format's
+        suffix (the export adds it with its own counts)."""
+        if self._query_results_active and self._query_model is not None:
+            return self._query_model.column_name(col)
+        if col in self._col_ts_formats:
+            item = self._source_model.horizontalHeaderItem(col)
+            original = item.data(_TS_ORIGINAL_TEXT_ROLE) if item is not None else None
+            if original:
+                return str(original)
+        return _export_header_text(self._proxy_model, col)
 
     def _on_context_menu(self, pos: object) -> None:
         index = self._table_view.indexAt(pos)
