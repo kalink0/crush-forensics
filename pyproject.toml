@@ -40,7 +40,10 @@ dependencies = [
     # astc_decomp_faster).
     "texture2ddecoder>=1.0.5",
     "py7zr>=0.21",
-    "cryptography>=50.0",
+    # Intel macOS: 48.0.1 is the last release with a wheel for that platform
+    # (see release-requirements.in).
+    "cryptography>=50.0; sys_platform != 'darwin' or platform_machine != 'x86_64'",
+    "cryptography>=48.0.1; sys_platform == 'darwin' and platform_machine == 'x86_64'",
     # ewfprobe decrypts Apple disk images, AD-encrypted sets and encrypted
     # AFF, and reads private keys, with it (as Cryptodome).
     "pycryptodomex>=3.20",

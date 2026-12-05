@@ -28,8 +28,9 @@ jobs:
       matrix:
         # One per build platform and the builds' Python: pip-audit only checks
         # the lock entries whose markers match the runner (python-magic-bin on
-        # Windows, macholib on macOS, av by Python version).
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Windows, macholib on macOS, av by Python version, cryptography on
+        # Intel macOS).
+        os: [ubuntu-latest, windows-latest, macos-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -45,5 +46,19 @@ jobs:
         run: python -m pip install pip-audit==2.10.1
 
       # --disable-pip: reads the pinned versions without installing them.
+      #
+      # Intel macOS only: the lock pins cryptography 48.0.1 there (no newer
+      # wheel for that platform, see release-requirements.in). These three
+      # advisories against it are ignored because Crush calls none of the
+      # affected APIs: GHSA-g6cj-pr64-35w5 (PKCS#7 EnvelopedData decryption),
+      # GHSA-jwv3-5hgf-82ww and GHSA-m2h6-j472-rp4c (X.509 verifier). Crush
+      # only loads certificates and uses PKCS#7 padding. Any other advisory
+      # still fails the job.
       - name: Audit release lock
-        run: python -m pip_audit -r release-requirements.txt --disable-pip --require-hashes --progress-spinner off
+        shell: bash
+        run: |
+          ignore=()
+          if [ "${{ matrix.os }}" = "macos-15-intel" ]; then
+            ignore=(--ignore-vuln GHSA-g6cj-pr64-35w5 --ignore-vuln GHSA-jwv3-5hgf-82ww --ignore-vuln GHSA-m2h6-j472-rp4c)
+          fi
+          python -m pip_audit -r release-requirements.txt --disable-pip --require-hashes --progress-spinner off "${ignore[@]}"
