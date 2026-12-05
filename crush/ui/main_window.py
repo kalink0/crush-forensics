@@ -780,7 +780,8 @@ class _ExportWorker(QObject):
         rel_path = target.name
         if self._hash_base is not None:
             try:
-                rel_path = str(target.relative_to(self._hash_base))
+                # "/" on every OS, as the filtered and ZIP exports write it.
+                rel_path = target.relative_to(self._hash_base).as_posix()
             except Exception:
                 rel_path = target.name
         self._time_lines.extend(evidence_time_lines(self._vfs, node, rel_path))

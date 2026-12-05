@@ -41,6 +41,7 @@ All notable changes to Crush will be documented in this file.
 - A SQLite table, view or index whose name holds `]` now shows its own rows, row count and columns instead of those of another table or rows written into the name.
 - Selecting a Chromium cache entry whose small body decodes to gigabytes no longer freezes Crush or fills its memory.
 - A SQLite view with more than 10,000 rows now says in its row count that only the first ones are shown.
+- On Windows, a folder export's hash list writes paths with `/`, as the filtered and ZIP exports do, instead of `\`.
 - An ESE value whose compressed data would decompress to more than the uncompressed size its header declares is refused at once instead of after minutes and gigabytes of memory.
 - Text after a child element in an XML or ABX file is shown in the tree (as `@tail`) instead of being left out.
 - XML past a limit of the XML library (more than 256 levels, a text node over 10 MB), and data nested deeper than Crush can follow, are reported as those limits instead of as malformed XML or a failed parse.
