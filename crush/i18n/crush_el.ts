@@ -8819,6 +8819,10 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>PNG text problems</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Page records</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10129,8 +10133,33 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>PNG eXIf chunk not checked yet; tEXt chunks are shown under PNG text, zTXt and iTXt chunks are not read</source>
-        <comment>exif.png_not_checked</comment>
+        <source>Present in {count} places; the first (TIFF data at offset {offset:,}) is shown</source>
+        <comment>exif.present_multiple</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only in a Brotli-compressed &apos;brob&apos; box (offset {offset:,}); not decompressed</source>
+        <comment>exif.compressed</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No EXIF found before offset {offset:,}; the structure is truncated there</source>
+        <comment>exif.not_found_truncated</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No EXIF found before offset {offset:,}; the structure is not valid there</source>
+        <comment>exif.not_found_invalid</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&apos;Exif&apos; box at offset {offset:,} is too short for its TIFF header offset</source>
+        <comment>exif.jxl_box_short</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&apos;Exif&apos; box at offset {offset:,}: TIFF header offset {value:,} lies outside the box</source>
+        <comment>exif.jxl_tiff_offset</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10221,6 +10250,36 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
     <message>
         <source>Longitude {lon} recorded, latitude missing</source>
         <comment>exif.gps_longitude_only</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Chunks end early at offset {offset:,}; text chunks after it are not read</source>
+        <comment>png_text.truncated</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,}: keyword or header fields incomplete; not read</source>
+        <comment>png_text.malformed</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,} ({keyword}): compression method {method} is not defined by PNG; not read</source>
+        <comment>png_text.method</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,} ({keyword}): could not be decompressed: {detail}</source>
+        <comment>png_text.inflate_failed</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,} ({keyword}): the compressed data ends early; the text shown is what it holds</source>
+        <comment>png_text.inflate_incomplete</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,} ({keyword}): shown up to {limit:,} decompressed bytes; it holds more</source>
+        <comment>png_text.cut</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>

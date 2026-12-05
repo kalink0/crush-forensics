@@ -76,8 +76,8 @@ def test_exif_status_row_is_always_present() -> None:
     assert exif_metadata(_image_bytes("JPEG"))["EXIF"] == ParseIssue("exif.not_present")
     assert exif_metadata(_image_bytes("GIF"))["EXIF"] == ParseIssue("exif.not_defined")
     assert exif_metadata(_image_bytes("BMP"))["EXIF"] == ParseIssue("exif.not_defined")
-    assert exif_metadata(_image_bytes("WEBP"))["EXIF"] == ParseIssue("exif.not_checked")
-    assert exif_metadata(_image_bytes("PNG"))["EXIF"] == ParseIssue("exif.png_not_checked")
+    assert exif_metadata(_image_bytes("WEBP"))["EXIF"] == ParseIssue("exif.not_present")
+    assert exif_metadata(_image_bytes("PNG"))["EXIF"] == ParseIssue("exif.not_present")
 
 
 @pytest.mark.forensic(

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 - now Marco Neumann (kalink0)
-"""Pure-Python EXIF extractor for JPEG, TIFF, PNG, HEIF/HEIC/AVIF, and JPEG XL.
+"""Pure-Python EXIF extractor for JPEG, TIFF, PNG, WebP, HEIF/HEIC/AVIF, and JPEG XL.
 
 Extracts the most forensically relevant fields:
   - Device: Make, Model, Software, SerialNumber, LensModel
@@ -9,15 +9,28 @@ Extracts the most forensically relevant fields:
   - Camera: ISO, Aperture, ExposureTime, FocalLength
   - Image:  Width, Height, Orientation
 
-JPEG XL, WebP and the PNG eXIf chunk are not read yet; exif_metadata()
-says so in its "EXIF" status row rather than returning nothing.
+Where the TIFF block is in PNG, WebP and JPEG XL: exif_containers.py.
 """
 from __future__ import annotations
 
 import struct
+import zlib
 from typing import Any
 
 from crush.core.issues import ParseIssue, ParseIssueError, issue_from_exception
+from crush.parsers.exif_containers import (
+    JXL_CONTAINER_SIGNATURE,
+    PNG_SIGNATURE,
+    ContainerScan,
+    is_webp,
+    scan_jpeg_xl,
+    scan_png,
+    scan_status,
+    scan_webp,
+)
+
+# Statuses of locate_tiff_block() that come with a TIFF block.
+FOUND = frozenset({"exif.present", "exif.present_multiple"})
 
 # TIFF datatype byte sizes
 _TYPE_SIZE: dict[int, int] = {
@@ -87,19 +100,21 @@ def exif_metadata(raw: bytes) -> dict[str, Any]:
     out.update(fields)
     if problems:
         out["EXIF problems"] = problems
-    if raw[:8] == b"\x89PNG\r\n\x1a\n":
+    if raw[:8] == PNG_SIGNATURE:
         # Not EXIF: free keyword/text pairs, every one shown as stored, in
         # stored order (a keyword may repeat).
-        text = _extract_png_text(raw)
-        if text:
-            out["PNG text"] = "\n".join(f"{k}: {v}" for k, v in text)
+        lines, text_problems = _extract_png_text(raw)
+        if lines:
+            out["PNG text"] = "\n".join(lines)
+        if text_problems:
+            out["PNG text problems"] = text_problems
     return out
 
 
 def _read_exif(raw: bytes, problems: list[ParseIssue]) -> tuple[dict[str, Any], ParseIssue]:
     """(raw tag values, status) for image bytes, by content."""
     tiff_data, _, status = locate_tiff_block(raw)
-    if status.code != "exif.present":
+    if status.code not in FOUND:
         return {}, status
     return _parse_tiff(tiff_data, problems), status
 
@@ -107,9 +122,9 @@ def _read_exif(raw: bytes, problems: list[ParseIssue]) -> tuple[dict[str, Any], 
 def locate_tiff_block(raw: bytes) -> tuple[bytes, int | None, ParseIssue]:
     """The EXIF TIFF block in image bytes, by content: (block, its offset
     in *raw* or None where the container library hands over a copy,
-    status). The status is "exif.present" when a block was found,
-    otherwise why there is none (b"" then). Raises when the container
-    can't be read (HEIF via pillow-heif)."""
+    status). The status is in FOUND when a block was found (the first,
+    when there are several), otherwise why there is none (b"" then).
+    Raises when the container can't be read (HEIF via pillow-heif)."""
     present = ParseIssue("exif.present")
     if raw[:2] == b"\xFF\xD8":
         span = _jpeg_exif_span(raw)
@@ -118,9 +133,13 @@ def locate_tiff_block(raw: bytes) -> tuple[bytes, int | None, ParseIssue]:
         return raw[span[0]:span[1]], span[0], present
     if raw[:2] in (b"II", b"MM"):
         return raw, 0, present
-    if raw[:8] == b"\x89PNG\r\n\x1a\n":
-        # tEXt chunks are no EXIF; exif_metadata() shows them on their own.
-        return b"", None, ParseIssue("exif.png_not_checked")
+    if raw[:8] == PNG_SIGNATURE:
+        # Text chunks are no EXIF; exif_metadata() shows them on their own.
+        return _from_scan(raw, scan_png(raw))
+    if is_webp(raw):
+        return _from_scan(raw, scan_webp(raw))
+    if raw[:12] == JXL_CONTAINER_SIGNATURE:
+        return _from_scan(raw, scan_jpeg_xl(raw))
     if _is_isobmff_image(raw):
         return _heif_tiff_block(raw)
     if raw[:6] in (b"GIF87a", b"GIF89a") or raw[:2] == b"BM" or raw[:2] == b"\xFF\x0A":
@@ -128,6 +147,14 @@ def locate_tiff_block(raw: bytes) -> tuple[bytes, int | None, ParseIssue]:
         # has no box structure to carry one (only the container form does).
         return b"", None, ParseIssue("exif.not_defined")
     return b"", None, ParseIssue("exif.not_checked")
+
+
+def _from_scan(raw: bytes, scan: ContainerScan) -> tuple[bytes, int | None, ParseIssue]:
+    status = scan_status(scan)
+    first = scan.blocks[0] if scan.blocks else None
+    if status.code not in FOUND or not isinstance(first, tuple):
+        return b"", None, status
+    return raw[first[0]:first[1]], first[0], status
 
 
 def format_for_metadata(exif: dict[str, Any]) -> dict[str, Any]:
@@ -370,25 +397,91 @@ def _dms_to_decimal(dms: Any, ref: str) -> float | None:
     return -deg if ref in ("S", "W") else deg
 
 
-def _extract_png_text(raw: bytes) -> list[tuple[str, str]]:
-    """Every tEXt chunk's (keyword, text), in stored order. PNG 1.2 section
-    4.2.3.1: Latin-1, keyword and text separated by one NUL."""
-    result: list[tuple[str, str]] = []
+# Decompressed bytes shown per zTXt/iTXt chunk; past it the chunk is cut
+# and "PNG text problems" says so.
+PNG_TEXT_LIMIT = 1 << 20
+
+
+def _extract_png_text(raw: bytes) -> tuple[list[str], list[ParseIssue]]:
+    """Every tEXt, zTXt and iTXt chunk as one line, in stored order (a
+    keyword may repeat), and what could not be read (PNG Specification,
+    Third Edition, 11.3.3). tEXt and zTXt are Latin-1, iTXt UTF-8; a zTXt
+    or iTXt line names its chunk type, an iTXt line also its language
+    tag and translated keyword when set."""
+    lines: list[str] = []
+    problems: list[ParseIssue] = []
     pos = 8
-    while pos + 8 <= len(raw):
-        clen = struct.unpack_from(">I", raw, pos)[0]
-        ctype = raw[pos + 4: pos + 8]
-        cdata = raw[pos + 8: pos + 8 + clen]
-        if ctype == b"tEXt":
-            sep = cdata.find(b"\x00")
-            if sep >= 0:
-                k = cdata[:sep].decode("latin-1", errors="replace")
-                v = cdata[sep + 1:].decode("latin-1", errors="replace")
-                result.append((k, v))
-        elif ctype == b"IEND":
+    while pos < len(raw):
+        if pos + 12 > len(raw):
+            problems.append(ParseIssue("png_text.truncated", {"offset": pos}))
             break
-        pos += 8 + clen + 4
-    return result
+        length = struct.unpack_from(">I", raw, pos)[0]
+        chunk_type = raw[pos + 4:pos + 8]
+        if pos + 12 + length > len(raw):
+            problems.append(ParseIssue("png_text.truncated", {"offset": pos}))
+            break
+        data = raw[pos + 8:pos + 8 + length]
+        if chunk_type in (b"tEXt", b"zTXt", b"iTXt"):
+            line = _png_text_line(chunk_type.decode("ascii"), data, pos, problems)
+            if line is not None:
+                lines.append(line)
+        elif chunk_type == b"IEND":
+            break
+        pos += 12 + length
+    return lines, problems
+
+
+def _png_text_line(chunk: str, data: bytes, offset: int, problems: list[ParseIssue]) -> str | None:
+    sep = data.find(b"\x00")
+    minimum = {"tEXt": 0, "zTXt": 1, "iTXt": 2}[chunk]
+    if sep < 0 or len(data) < sep + 1 + minimum:
+        problems.append(ParseIssue("png_text.malformed", {"chunk": chunk, "offset": offset}))
+        return None
+    keyword = data[:sep].decode("latin-1")
+    where = {"chunk": chunk, "offset": offset, "keyword": keyword}
+    rest = data[sep + 1:]
+    if chunk == "tEXt":
+        return f"{keyword}: {rest.decode('latin-1')}"
+    if chunk == "zTXt":
+        text = _png_inflate(rest[0], rest[1:], where, problems)
+        return None if text is None else f"{keyword} (zTXt): {text.decode('latin-1')}"
+    compressed, method = rest[0], rest[1]
+    fields = rest[2:].split(b"\x00", 2)
+    if len(fields) < 3:
+        problems.append(ParseIssue("png_text.malformed", {"chunk": chunk, "offset": offset}))
+        return None
+    language, translated, body = fields
+    if compressed:
+        inflated = _png_inflate(method, body, where, problems)
+        if inflated is None:
+            return None
+        body = inflated
+    label = ", ".join(
+        part for part in ("iTXt", language.decode("ascii", errors="replace"),
+                          translated.decode("utf-8", errors="replace")) if part
+    )
+    return f"{keyword} ({label}): {body.decode('utf-8', errors='replace')}"
+
+
+def _png_inflate(
+    method: int, data: bytes, where: dict[str, Any], problems: list[ParseIssue],
+) -> bytes | None:
+    """zlib (method 0, the only one PNG defines) up to PNG_TEXT_LIMIT bytes;
+    None when not decompressed at all."""
+    if method != 0:
+        problems.append(ParseIssue("png_text.method", {**where, "method": method}))
+        return None
+    inflater = zlib.decompressobj()
+    try:
+        out = inflater.decompress(data, PNG_TEXT_LIMIT)
+    except zlib.error as exc:
+        problems.append(ParseIssue("png_text.inflate_failed", where, detail=str(exc)))
+        return None
+    if inflater.unconsumed_tail:
+        problems.append(ParseIssue("png_text.cut", {**where, "limit": PNG_TEXT_LIMIT}))
+    elif not inflater.eof:
+        problems.append(ParseIssue("png_text.inflate_incomplete", where))
+    return out
 
 
 # ---------------------------------------------------------------------------

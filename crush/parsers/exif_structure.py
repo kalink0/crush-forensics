@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from crush.core.issues import ParseIssue, ParseIssueError, issue_from_exception
-from crush.parsers.exif_reader import locate_tiff_block
+from crush.parsers.exif_reader import FOUND, locate_tiff_block
 from crush.parsers.exif_tags import GPS_TAGS, INTEROP_TAGS, TIFF_TAGS
 
 # TIFF type -> byte size of one value: TIFF 6.0 types 1-12, IFD (13, Adobe
@@ -138,7 +138,7 @@ def read_exif_structure(raw: bytes) -> ExifStructure:
     """The EXIF structure of image bytes *raw*, by content."""
     try:
         tiff, tiff_offset, status = locate_tiff_block(raw)
-        if status.code != "exif.present":
+        if status.code not in FOUND:
             return ExifStructure(status)
         return _walk(tiff, tiff_offset, status)
     except Exception as exc:

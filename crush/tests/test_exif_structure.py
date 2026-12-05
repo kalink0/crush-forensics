@@ -90,9 +90,9 @@ def test_tiff_file_is_its_own_block() -> None:
 
 
 @pytest.mark.parametrize(("fmt", "code"), [
-    ("PNG", "exif.png_not_checked"),
+    ("PNG", "exif.not_present"),
     ("GIF", "exif.not_defined"),
-    ("WEBP", "exif.not_checked"),
+    ("WEBP", "exif.not_present"),
 ])
 def test_status_without_exif_is_the_exif_rows_status(fmt: str, code: str) -> None:
     out = io.BytesIO()

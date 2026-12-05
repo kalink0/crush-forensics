@@ -1042,11 +1042,35 @@ MESSAGES: dict[str, str] = {
         "Not checked for this format yet",
         "exif.not_checked",
     ),
-    "exif.png_not_checked": QT_TRANSLATE_NOOP(
+    "exif.present_multiple": QT_TRANSLATE_NOOP(
         "ParseIssue",
-        "PNG eXIf chunk not checked yet; tEXt chunks are shown under PNG text, "
-        "zTXt and iTXt chunks are not read",
-        "exif.png_not_checked",
+        "Present in {count} places; the first (TIFF data at offset {offset:,}) is shown",
+        "exif.present_multiple",
+    ),
+    "exif.compressed": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Only in a Brotli-compressed 'brob' box (offset {offset:,}); not decompressed",
+        "exif.compressed",
+    ),
+    "exif.not_found_truncated": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "No EXIF found before offset {offset:,}; the structure is truncated there",
+        "exif.not_found_truncated",
+    ),
+    "exif.not_found_invalid": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "No EXIF found before offset {offset:,}; the structure is not valid there",
+        "exif.not_found_invalid",
+    ),
+    "exif.jxl_box_short": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "'Exif' box at offset {offset:,} is too short for its TIFF header offset",
+        "exif.jxl_box_short",
+    ),
+    "exif.jxl_tiff_offset": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "'Exif' box at offset {offset:,}: TIFF header offset {value:,} lies outside the box",
+        "exif.jxl_tiff_offset",
     ),
     "exif.not_defined": QT_TRANSLATE_NOOP(
         "ParseIssue",
@@ -1139,6 +1163,40 @@ MESSAGES: dict[str, str] = {
         "ParseIssue",
         "Longitude {lon} recorded, latitude missing",
         "exif.gps_longitude_only",
+    ),
+    # -- PNG text chunks (tEXt, zTXt, iTXt) --------------------------------
+    "png_text.truncated": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Chunks end early at offset {offset:,}; text chunks after it are not read",
+        "png_text.truncated",
+    ),
+    "png_text.malformed": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{chunk} chunk at offset {offset:,}: keyword or header fields incomplete; not read",
+        "png_text.malformed",
+    ),
+    "png_text.method": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{chunk} chunk at offset {offset:,} ({keyword}): compression method {method} "
+        "is not defined by PNG; not read",
+        "png_text.method",
+    ),
+    "png_text.inflate_failed": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{chunk} chunk at offset {offset:,} ({keyword}): could not be decompressed: {detail}",
+        "png_text.inflate_failed",
+    ),
+    "png_text.inflate_incomplete": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{chunk} chunk at offset {offset:,} ({keyword}): the compressed data ends early; "
+        "the text shown is what it holds",
+        "png_text.inflate_incomplete",
+    ),
+    "png_text.cut": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{chunk} chunk at offset {offset:,} ({keyword}): shown up to {limit:,} "
+        "decompressed bytes; it holds more",
+        "png_text.cut",
     ),
     # -- XMP --------------------------------------------------------------
     "xmp.present": QT_TRANSLATE_NOOP("ParseIssue", "Present", "xmp.present"),

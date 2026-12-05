@@ -8898,6 +8898,10 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>PNG-Text</translation>
     </message>
     <message>
+        <source>PNG text problems</source>
+        <translation>PNG-Text-Probleme</translation>
+    </message>
+    <message>
         <source>Page records</source>
         <translation>Page-Datensätze</translation>
     </message>
@@ -9938,6 +9942,36 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>Für dieses Format noch nicht geprüft</translation>
     </message>
     <message>
+        <source>Present in {count} places; the first (TIFF data at offset {offset:,}) is shown</source>
+        <comment>exif.present_multiple</comment>
+        <translation>An {count} Stellen vorhanden; die erste (TIFF-Daten bei Offset {offset:,}) wird angezeigt</translation>
+    </message>
+    <message>
+        <source>Only in a Brotli-compressed &apos;brob&apos; box (offset {offset:,}); not decompressed</source>
+        <comment>exif.compressed</comment>
+        <translation>Nur in einer Brotli-komprimierten &apos;brob&apos;-Box (Offset {offset:,}); nicht dekomprimiert</translation>
+    </message>
+    <message>
+        <source>No EXIF found before offset {offset:,}; the structure is truncated there</source>
+        <comment>exif.not_found_truncated</comment>
+        <translation>Kein EXIF vor Offset {offset:,} gefunden; die Struktur ist dort abgeschnitten</translation>
+    </message>
+    <message>
+        <source>No EXIF found before offset {offset:,}; the structure is not valid there</source>
+        <comment>exif.not_found_invalid</comment>
+        <translation>Kein EXIF vor Offset {offset:,} gefunden; die Struktur ist dort ungültig</translation>
+    </message>
+    <message>
+        <source>&apos;Exif&apos; box at offset {offset:,} is too short for its TIFF header offset</source>
+        <comment>exif.jxl_box_short</comment>
+        <translation>&apos;Exif&apos;-Box bei Offset {offset:,} ist zu kurz für ihren TIFF-Header-Offset</translation>
+    </message>
+    <message>
+        <source>&apos;Exif&apos; box at offset {offset:,}: TIFF header offset {value:,} lies outside the box</source>
+        <comment>exif.jxl_tiff_offset</comment>
+        <translation>&apos;Exif&apos;-Box bei Offset {offset:,}: TIFF-Header-Offset {value:,} liegt außerhalb der Box</translation>
+    </message>
+    <message>
         <source>Not defined for this format</source>
         <comment>exif.not_defined</comment>
         <translation>Für dieses Format nicht definiert</translation>
@@ -10026,6 +10060,36 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>Longitude {lon} recorded, latitude missing</source>
         <comment>exif.gps_longitude_only</comment>
         <translation>Längengrad {lon} erfasst, Breitengrad fehlt</translation>
+    </message>
+    <message>
+        <source>Chunks end early at offset {offset:,}; text chunks after it are not read</source>
+        <comment>png_text.truncated</comment>
+        <translation>Chunks enden vorzeitig bei Offset {offset:,}; Text-Chunks danach werden nicht gelesen</translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,}: keyword or header fields incomplete; not read</source>
+        <comment>png_text.malformed</comment>
+        <translation>{chunk}-Chunk bei Offset {offset:,}: Keyword oder Header-Felder unvollständig; nicht gelesen</translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,} ({keyword}): compression method {method} is not defined by PNG; not read</source>
+        <comment>png_text.method</comment>
+        <translation>{chunk}-Chunk bei Offset {offset:,} ({keyword}): Kompressionsmethode {method} ist in PNG nicht definiert; nicht gelesen</translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,} ({keyword}): could not be decompressed: {detail}</source>
+        <comment>png_text.inflate_failed</comment>
+        <translation>{chunk}-Chunk bei Offset {offset:,} ({keyword}): konnte nicht dekomprimiert werden: {detail}</translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,} ({keyword}): the compressed data ends early; the text shown is what it holds</source>
+        <comment>png_text.inflate_incomplete</comment>
+        <translation>{chunk}-Chunk bei Offset {offset:,} ({keyword}): die komprimierten Daten enden vorzeitig; angezeigt wird der Text, den sie enthalten</translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,} ({keyword}): shown up to {limit:,} decompressed bytes; it holds more</source>
+        <comment>png_text.cut</comment>
+        <translation>{chunk}-Chunk bei Offset {offset:,} ({keyword}): angezeigt bis {limit:,} dekomprimierte Bytes; er enthält mehr</translation>
     </message>
     <message>
         <source>Present</source>
@@ -12156,11 +12220,6 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>flagged encrypted (fscrypt) and not decrypted: the content is the stored ciphertext, which can run past the recorded size to the end of its last block</source>
         <comment>entry.raw_encrypted_as_stored</comment>
         <translation>als verschlüsselt (fscrypt) gekennzeichnet und nicht entschlüsselt: Der Inhalt ist der gespeicherte Chiffretext, der über die aufgezeichnete Größe hinaus bis zum Ende seines letzten Blocks reichen kann</translation>
-    </message>
-    <message>
-        <source>PNG eXIf chunk not checked yet; tEXt chunks are shown under PNG text, zTXt and iTXt chunks are not read</source>
-        <comment>exif.png_not_checked</comment>
-        <translation>PNG-eXIf-Chunk noch nicht geprüft; tEXt-Chunks werden unter „PNG-Text“ angezeigt, zTXt- und iTXt-Chunks werden nicht gelesen</translation>
     </message>
     <message>
         <source>The WAL header declares a page size of {page_size:,} B, not a power of two from 512 to 65,536, so SQLite ignores the whole file: no frame is part of the current database state</source>
