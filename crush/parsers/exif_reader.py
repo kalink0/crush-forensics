@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 - now Marco Neumann (kalink0)
-"""Pure-Python EXIF extractor for JPEG, TIFF, PNG, HEIF/HEIC/AVIF, and JPEG XL.
+"""Pure-Python EXIF extractor for JPEG, TIFF, PNG, WebP, HEIF/HEIC/AVIF, and JPEG XL.
 
 Extracts the most forensically relevant fields:
   - Device: Make, Model, Software, SerialNumber, LensModel
@@ -9,15 +9,27 @@ Extracts the most forensically relevant fields:
   - Camera: ISO, Aperture, ExposureTime, FocalLength
   - Image:  Width, Height, Orientation
 
-JPEG XL, WebP and the PNG eXIf chunk are not read yet; exif_metadata()
-says so in its "EXIF" status row rather than returning nothing.
+Where the TIFF block is in PNG, WebP and JPEG XL: exif_containers.py.
 """
 from __future__ import annotations
 
+import re
 import struct
+import zlib
+from collections.abc import Sequence
 from typing import Any
 
 from crush.core.issues import ParseIssue, ParseIssueError, issue_from_exception
+from crush.parsers.exif_containers import (
+    JXL_CONTAINER_SIGNATURE,
+    PNG_SIGNATURE,
+    ContainerScan,
+    LocatedBlock,
+    is_webp,
+    scan_jpeg_xl,
+    scan_png,
+    scan_webp,
+)
 
 # TIFF datatype byte sizes
 _TYPE_SIZE: dict[int, int] = {
@@ -74,48 +86,96 @@ def exif_metadata(raw: bytes) -> dict[str, Any]:
     """Properties-panel rows for the EXIF in *raw*: always an "EXIF" status
     row first (present / not present / not checked for this format /
     parse failure), then the formatted fields, then "EXIF problems" for
-    tags that were present but could not be read."""
-    problems: list[ParseIssue] = []
-    try:
-        exif, status = _read_exif(raw, problems)
-    except Exception as exc:
-        return {"EXIF": ParseIssue("exif.parse_failed", {"reason": issue_from_exception(exc)})}
-    fields = format_for_metadata(exif)
-    if status.code == "exif.present" and not fields:
-        status = ParseIssue("exif.present_no_listed_fields")
-    out: dict[str, Any] = {"EXIF": status}
-    out.update(fields)
-    if problems:
-        out["EXIF problems"] = problems
-    if raw[:8] == b"\x89PNG\r\n\x1a\n":
+    tags that were present but could not be read and for what the search
+    for EXIF did not cover.
+
+    Of several EXIF blocks, one is shown and the status row counts them;
+    read_exif_structure() in crush/parsers/exif_structure.py has all."""
+    out = _exif_rows(raw)
+    if raw[:8] == PNG_SIGNATURE:
         # Not EXIF: free keyword/text pairs, every one shown as stored, in
         # stored order (a keyword may repeat).
-        text = _extract_png_text(raw)
-        if text:
-            out["PNG text"] = "\n".join(f"{k}: {v}" for k, v in text)
+        entries, text_problems = _extract_png_text(raw)
+        if entries:
+            out["PNG text"] = _numbered(entries)
+        if text_problems:
+            out["PNG text problems"] = text_problems
     return out
 
 
-def _read_exif(raw: bytes, problems: list[ParseIssue]) -> tuple[dict[str, Any], ParseIssue]:
-    """(raw tag values, status) for image bytes, by content."""
-    present = ParseIssue("exif.present")
+def _exif_rows(raw: bytes) -> dict[str, Any]:
+    try:
+        blocks, status, issues = locate_exif(raw)
+    except Exception as exc:
+        return {"EXIF": ParseIssue("exif.parse_failed", {"reason": issue_from_exception(exc)})}
+    problems: list[ParseIssue] = []
+    fields: dict[str, Any] = {}
+    if blocks:
+        block = shown_block(blocks)
+        problems.extend(block.notes)
+        if block.failure is not None:
+            status = block.failure
+        else:
+            try:
+                fields = format_for_metadata(_parse_tiff(block.data, problems))
+            except Exception as exc:
+                status = ParseIssue("exif.parse_failed", {"reason": issue_from_exception(exc)})
+            else:
+                if not fields:
+                    status = ParseIssue("exif.present_no_listed_fields")
+        status = counted_status(blocks, status)
+    problems.extend(issues)
+    out: dict[str, Any] = {"EXIF": status, **fields}
+    if problems:
+        out["EXIF problems"] = problems
+    return out
+
+
+def shown_block(blocks: Sequence[LocatedBlock]) -> LocatedBlock:
+    """The block the Properties panel shows: the first in stored order
+    that isn't compressed, the first when all are."""
+    return next((block for block in blocks if not block.compressed), blocks[0])
+
+
+def counted_status(blocks: Sequence[LocatedBlock], status: ParseIssue) -> ParseIssue:
+    """*status*, that of shown_block(), with the number of blocks when
+    there are several."""
+    if len(blocks) < 2:
+        return status
+    return ParseIssue("exif.present_multiple", {
+        "count": len(blocks), "offset": shown_block(blocks).offset, "status": status,
+    })
+
+
+def locate_exif(raw: bytes) -> tuple[list[LocatedBlock], ParseIssue, list[ParseIssue]]:
+    """The EXIF blocks in image bytes, by content: (every block in stored
+    order, status, what the search did not cover). Without blocks the
+    status says why; with blocks it is "exif.present" and each block
+    carries its own. Raises when the container can't be read (HEIF via
+    pillow-heif)."""
     if raw[:2] == b"\xFF\xD8":
-        tiff_data = _find_jpeg_exif(raw)
-        if not tiff_data:
-            return {}, ParseIssue("exif.not_present")
-        return _parse_tiff(tiff_data, problems), present
+        return _from_scan(ContainerScan(_jpeg_exif_blocks(raw)))
     if raw[:2] in (b"II", b"MM"):
-        return _parse_tiff(raw, problems), present
-    if raw[:8] == b"\x89PNG\r\n\x1a\n":
-        # tEXt chunks are no EXIF; exif_metadata() shows them on their own.
-        return {}, ParseIssue("exif.png_not_checked")
+        return _from_scan(ContainerScan([LocatedBlock(0, raw, 0)]))
+    if raw[:8] == PNG_SIGNATURE:
+        # Text chunks are no EXIF; exif_metadata() shows them on their own.
+        return _from_scan(scan_png(raw))
+    if is_webp(raw):
+        return _from_scan(scan_webp(raw))
+    if raw[:12] == JXL_CONTAINER_SIGNATURE:
+        return _from_scan(scan_jpeg_xl(raw))
     if _is_isobmff_image(raw):
-        return _extract_heif_exif(raw, problems)
+        return _heif_exif(raw)
     if raw[:6] in (b"GIF87a", b"GIF89a") or raw[:2] == b"BM" or raw[:2] == b"\xFF\x0A":
         # GIF and BMP define no EXIF embedding; a bare JPEG XL codestream
         # has no box structure to carry one (only the container form does).
-        return {}, ParseIssue("exif.not_defined")
-    return {}, ParseIssue("exif.not_checked")
+        return [], ParseIssue("exif.not_defined"), []
+    return [], ParseIssue("exif.not_checked"), []
+
+
+def _from_scan(scan: ContainerScan) -> tuple[list[LocatedBlock], ParseIssue, list[ParseIssue]]:
+    status = ParseIssue("exif.present") if scan.blocks else scan.status_without_blocks()
+    return scan.blocks, status, scan.issues()
 
 
 def format_for_metadata(exif: dict[str, Any]) -> dict[str, Any]:
@@ -231,26 +291,30 @@ def _rationals_text(value: Any) -> str:
     return ", ".join(f"{v[0]}/{v[1]}" if isinstance(v, tuple) else str(v) for v in items)
 
 
-def _find_jpeg_exif(raw: bytes) -> bytes:
-    """Scan JPEG markers and return the TIFF payload from APP1 EXIF, or b''."""
+def _jpeg_exif_blocks(raw: bytes) -> list[LocatedBlock]:
+    """Every APP1 EXIF segment before the first scan (SOS), its TIFF
+    payload cut at the end of *raw* when the segment runs past it."""
+    blocks: list[LocatedBlock] = []
     pos = 2  # skip SOI (FF D8)
     while pos + 2 <= len(raw):
         if raw[pos] != 0xFF:
             break
         marker = raw[pos + 1]
+        if marker in (0xD9, 0xDA):  # EOI, SOS
+            break
         # Standalone markers (no length field)
-        if marker == 0x01 or 0xD0 <= marker <= 0xD9:
+        if marker == 0x01 or 0xD0 <= marker <= 0xD8:
             pos += 2
             continue
         if pos + 4 > len(raw):
             break
         seg_len = struct.unpack_from(">H", raw, pos + 2)[0]
-        if marker == 0xE1:  # APP1
-            seg = raw[pos + 4: pos + 2 + seg_len]
-            if seg[:6] == b"Exif\x00\x00":
-                return seg[6:]
+        if marker == 0xE1 and raw[pos + 4: pos + 10] == b"Exif\x00\x00":  # APP1
+            end = min(pos + 2 + seg_len, len(raw))
+            if pos + 10 <= end:
+                blocks.append(LocatedBlock(pos, raw[pos + 10:end], pos + 10))
         pos += 2 + seg_len
-    return b""
+    return blocks
 
 
 def _parse_tiff(data: bytes, problems: list[ParseIssue]) -> dict[str, Any]:
@@ -356,25 +420,115 @@ def _dms_to_decimal(dms: Any, ref: str) -> float | None:
     return -deg if ref in ("S", "W") else deg
 
 
-def _extract_png_text(raw: bytes) -> list[tuple[str, str]]:
-    """Every tEXt chunk's (keyword, text), in stored order. PNG 1.2 section
-    4.2.3.1: Latin-1, keyword and text separated by one NUL."""
-    result: list[tuple[str, str]] = []
+# Decompressed bytes shown per zTXt/iTXt chunk; past it the chunk is cut
+# and "PNG text problems" says so.
+PNG_TEXT_LIMIT = 1 << 20
+
+
+def _extract_png_text(raw: bytes) -> tuple[list[str], list[ParseIssue]]:
+    """Every tEXt, zTXt and iTXt chunk as "keyword: text", in stored order
+    (a keyword may repeat), and what could not be read (PNG Specification,
+    Third Edition, 11.3.3). tEXt and zTXt are Latin-1, iTXt UTF-8; a zTXt
+    or iTXt entry names its chunk type, an iTXt entry also its language
+    tag and translated keyword when set."""
+    entries: list[str] = []
+    problems: list[ParseIssue] = []
     pos = 8
-    while pos + 8 <= len(raw):
-        clen = struct.unpack_from(">I", raw, pos)[0]
-        ctype = raw[pos + 4: pos + 8]
-        cdata = raw[pos + 8: pos + 8 + clen]
-        if ctype == b"tEXt":
-            sep = cdata.find(b"\x00")
-            if sep >= 0:
-                k = cdata[:sep].decode("latin-1", errors="replace")
-                v = cdata[sep + 1:].decode("latin-1", errors="replace")
-                result.append((k, v))
-        elif ctype == b"IEND":
+    while True:
+        if pos + 12 > len(raw):  # also: the data ends without an IEND chunk
+            problems.append(ParseIssue("png_text.truncated", {"offset": pos}))
             break
-        pos += 8 + clen + 4
-    return result
+        length = struct.unpack_from(">I", raw, pos)[0]
+        chunk_type = raw[pos + 4:pos + 8]
+        if pos + 12 + length > len(raw):
+            problems.append(ParseIssue("png_text.truncated", {"offset": pos}))
+            break
+        data = raw[pos + 8:pos + 8 + length]
+        if chunk_type in (b"tEXt", b"zTXt", b"iTXt"):
+            entry = _png_text_entry(chunk_type.decode("ascii"), data, pos, problems)
+            if entry is not None:
+                entries.append(entry)
+        elif chunk_type == b"IEND":
+            break
+        pos += 12 + length
+    return entries, problems
+
+
+# What str.splitlines() ends a line at.
+_LINE_BREAK = re.compile("\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]")
+
+
+def _numbered(entries: list[str]) -> str:
+    """The entries as one text: each starts its own line with its number,
+    the further lines of a text with line breaks are indented, so only a
+    line that isn't starts an entry."""
+    return "\n".join(
+        f"[{number}] " + _LINE_BREAK.sub(lambda found: found.group() + "    ", entry)
+        for number, entry in enumerate(entries, 1)
+    )
+
+
+def _png_text_entry(chunk: str, data: bytes, offset: int, problems: list[ParseIssue]) -> str | None:
+    sep = data.find(b"\x00")
+    minimum = {"tEXt": 0, "zTXt": 1, "iTXt": 2}[chunk]
+    if sep < 0 or len(data) < sep + 1 + minimum:
+        problems.append(ParseIssue("png_text.malformed", {"chunk": chunk, "offset": offset}))
+        return None
+    keyword = data[:sep].decode("latin-1")
+    where = {"chunk": chunk, "offset": offset, "keyword": keyword}
+    rest = data[sep + 1:]
+    data_end = offset + 8 + len(data)
+    if chunk == "tEXt":
+        return f"{keyword}: {rest.decode('latin-1')}"
+    if chunk == "zTXt":
+        text = _png_inflate(rest[0], rest[1:], data_end, where, problems)
+        return None if text is None else f"{keyword} (zTXt): {text.decode('latin-1')}"
+    compressed, method = rest[0], rest[1]
+    fields = rest[2:].split(b"\x00", 2)
+    if len(fields) < 3:
+        problems.append(ParseIssue("png_text.malformed", {"chunk": chunk, "offset": offset}))
+        return None
+    language, translated, body = fields
+    if compressed:
+        inflated = _png_inflate(method, body, data_end, where, problems)
+        if inflated is None:
+            return None
+        body = inflated
+    label = "iTXt"
+    if language:
+        label += f", language tag: {language.decode('ascii', errors='replace')}"
+    if translated:
+        label += f", translated keyword: {translated.decode('utf-8', errors='replace')}"
+    return f"{keyword} ({label}): {body.decode('utf-8', errors='replace')}"
+
+
+def _png_inflate(
+    method: int, data: bytes, data_end: int, where: dict[str, Any], problems: list[ParseIssue],
+) -> bytes | None:
+    """zlib (method 0, the only one PNG defines) up to PNG_TEXT_LIMIT bytes;
+    None when not decompressed at all. *data_end* is where *data* ends in
+    the file."""
+    if method != 0:
+        problems.append(ParseIssue("png_text.method", {**where, "method": method}))
+        return None
+    inflater = zlib.decompressobj()
+    try:
+        # One byte more than shown, to tell "holds more" from "ends there".
+        out = inflater.decompress(data, PNG_TEXT_LIMIT + 1)
+    except zlib.error as exc:
+        problems.append(ParseIssue("png_text.inflate_failed", where, detail=str(exc)))
+        return None
+    if len(out) > PNG_TEXT_LIMIT:
+        problems.append(ParseIssue("png_text.cut", {**where, "limit": PNG_TEXT_LIMIT}))
+    elif not inflater.eof:
+        problems.append(ParseIssue("png_text.inflate_incomplete", where))
+    if inflater.unused_data:
+        # The compressed data is the last field of its chunk.
+        count = len(inflater.unused_data)
+        problems.append(ParseIssue("png_text.trailing_data", {
+            **where, "count": count, "tail": data_end - count,
+        }))
+    return out[:PNG_TEXT_LIMIT]
 
 
 # ---------------------------------------------------------------------------
@@ -393,18 +547,18 @@ def _is_isobmff_image(raw: bytes) -> bool:
     return len(raw) >= 12 and raw[4:8] == b"ftyp" and raw[8:12] in _ISOBMFF_IMAGE_BRANDS
 
 
-def _extract_heif_exif(
-    raw: bytes, problems: list[ParseIssue],
-) -> tuple[dict[str, Any], ParseIssue]:
-    """Extract EXIF from a HEIF/HEIC/AVIF file via pillow-heif (optional dep)."""
+def _heif_exif(raw: bytes) -> tuple[list[LocatedBlock], ParseIssue, list[ParseIssue]]:
+    """The EXIF TIFF block of a HEIF/HEIC/AVIF file via pillow-heif
+    (optional dep), which hands over a copy: its offset in the file is
+    not known (None)."""
     try:
         import pillow_heif
     except ImportError:
-        return {}, ParseIssue("exif.heif_plugin_missing")
+        return [], ParseIssue("exif.heif_plugin_missing"), []
     heif = pillow_heif.open_heif(raw, convert_hdr_to_8bit=False)
     exif_bytes: bytes = heif.info.get("exif", b"") or b""
     if not exif_bytes:
-        return {}, ParseIssue("exif.not_present")
+        return [], ParseIssue("exif.not_present"), []
     # pillow-heif may include a 4-byte length prefix before the TIFF block
     if exif_bytes[:4] == b"Exif" or exif_bytes[4:8] == b"Exif":
         # Strip any leading length word so we land on "Exif\x00\x00<TIFF>"
@@ -416,4 +570,4 @@ def _extract_heif_exif(
         skip = struct.unpack_from(">I", exif_bytes)[0]
         if 4 < skip < len(exif_bytes):
             exif_bytes = exif_bytes[skip:]
-    return _parse_tiff(exif_bytes, problems), ParseIssue("exif.present")
+    return [LocatedBlock(None, exif_bytes)], ParseIssue("exif.present"), []

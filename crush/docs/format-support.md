@@ -225,7 +225,9 @@ Limitations
 
 Limitations
 - EXIF coverage is not complete; only a subset of tags is shown.
-- EXIF is not read yet from WebP, box-form JPEG XL or the PNG `eXIf` chunk (PNG `tEXt` chunks are read; `zTXt`/`iTXt` are not); the `EXIF` row says "not checked" for these.
+- When a file holds more than one EXIF block, the Properties panel shows the first that isn't compressed; the `EXIF` row gives their number.
+- JPEG XL: an `Exif` box inside a Brotli-compressed `brob` box is reported, not decompressed.
+- PNG: a `zTXt`/`iTXt` text is shown up to 1 MiB decompressed; a longer one is cut and listed under `PNG text problems`.
 - Only the first frame of a multi-frame file is displayed.
 - Decoding depends on Qt image codecs installed on the system, with Pillow (plus pillow-heif / pillow-jxl-plugin) as fallback; when neither can decode a file, the viewer shows Pillow's reason.
 - HEIF/HEIC/AVIF: the TIFF block's start offset inside the container's `exif` payload is located by pattern/offset heuristics (pillow-heif doesn't expose it directly) — on an HEIF variant whose prefix doesn't match, the `EXIF` row reports a parse failure.

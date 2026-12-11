@@ -8910,6 +8910,10 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>PNG-Text</translation>
     </message>
     <message>
+        <source>PNG text problems</source>
+        <translation>PNG-Text-Probleme</translation>
+    </message>
+    <message>
         <source>Page records</source>
         <translation>Page-Datensätze</translation>
     </message>
@@ -9950,6 +9954,46 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>Für dieses Format noch nicht geprüft</translation>
     </message>
     <message>
+        <source>No EXIF found before offset {offset:,}; the structure is truncated there</source>
+        <comment>exif.not_found_truncated</comment>
+        <translation>Kein EXIF vor Offset {offset:,} gefunden; die Struktur ist dort abgeschnitten</translation>
+    </message>
+    <message>
+        <source>No EXIF found before offset {offset:,}; the structure is not valid there</source>
+        <comment>exif.not_found_invalid</comment>
+        <translation>Kein EXIF vor Offset {offset:,} gefunden; die Struktur ist dort ungültig</translation>
+    </message>
+    <message>
+        <source>The file&apos;s structure is truncated at offset {offset:,}; not searched for EXIF after it</source>
+        <comment>exif.scan_truncated</comment>
+        <translation>Die Struktur der Datei ist bei Offset {offset:,} abgeschnitten; danach wurde nicht nach EXIF gesucht</translation>
+    </message>
+    <message>
+        <source>The file&apos;s structure is not valid at offset {offset:,}; not searched for EXIF after it</source>
+        <comment>exif.scan_invalid</comment>
+        <translation>Die Struktur der Datei ist bei Offset {offset:,} ungültig; danach wurde nicht nach EXIF gesucht</translation>
+    </message>
+    <message>
+        <source>{count:,} bytes after the RIFF chunk (from offset {offset:,}) not searched for EXIF</source>
+        <comment>exif.riff_trailing_data</comment>
+        <translation>{count:,} Bytes nach dem RIFF-Chunk (ab Offset {offset:,}) nicht nach EXIF durchsucht</translation>
+    </message>
+    <message>
+        <source>The JPEG identifier &apos;Exif&apos; and two NUL bytes are in front of the TIFF data (offset {offset:,}); the {container} specification does not have it there</source>
+        <comment>exif.app1_identifier</comment>
+        <translation>Vor den TIFF-Daten steht die JPEG-Kennung &apos;Exif&apos; mit zwei NUL-Bytes (Offset {offset:,}); die {container}-Spezifikation sieht sie dort nicht vor</translation>
+    </message>
+    <message>
+        <source>&apos;Exif&apos; box at offset {offset:,} is too short for its TIFF header offset</source>
+        <comment>exif.jxl_box_short</comment>
+        <translation>&apos;Exif&apos;-Box bei Offset {offset:,} ist zu kurz für ihren TIFF-Header-Offset</translation>
+    </message>
+    <message>
+        <source>&apos;Exif&apos; box at offset {offset:,}: TIFF header offset {value:,} lies outside the box</source>
+        <comment>exif.jxl_tiff_offset</comment>
+        <translation>&apos;Exif&apos;-Box bei Offset {offset:,}: TIFF-Header-Offset {value:,} liegt außerhalb der Box</translation>
+    </message>
+    <message>
         <source>Not defined for this format</source>
         <comment>exif.not_defined</comment>
         <translation>Für dieses Format nicht definiert</translation>
@@ -9985,6 +10029,41 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>{tag}: Value Offset {offset} liegt außerhalb der EXIF-Daten</translation>
     </message>
     <message>
+        <source>{ifd}: its next-IFD offset (at offset {offset}) lies outside the EXIF data</source>
+        <comment>exif.next_offset_truncated</comment>
+        <translation>{ifd}: sein Next-IFD-Offset (bei Offset {offset}) liegt außerhalb der EXIF-Daten</translation>
+    </message>
+    <message>
+        <source>{ifd}: next-IFD offset {offset} is set; IFDs chained after this kind of IFD are not read</source>
+        <comment>exif.next_ifd_not_followed</comment>
+        <translation>{ifd}: Next-IFD-Offset {offset} ist gesetzt; auf diese Art IFD folgende IFDs werden nicht gelesen</translation>
+    </message>
+    <message>
+        <source>{ifd}: offset {offset} is the IFD already read as {first}; not read again</source>
+        <comment>exif.ifd_loop</comment>
+        <translation>{ifd}: Offset {offset} ist das bereits als {first} gelesene IFD; nicht erneut gelesen</translation>
+    </message>
+    <message>
+        <source>{tag}: TIFF type {dtype} is no IFD offset type (LONG or IFD); not followed</source>
+        <comment>exif.pointer_type</comment>
+        <translation>{tag}: TIFF-Typ {dtype} ist kein Typ für IFD-Offsets (LONG oder IFD); nicht verfolgt</translation>
+    </message>
+    <message>
+        <source>{tag}: {count} IFD offsets, only the first {limit} are followed</source>
+        <comment>exif.pointer_limit</comment>
+        <translation>{tag}: {count} IFD-Offsets, nur die ersten {limit} werden verfolgt</translation>
+    </message>
+    <message>
+        <source>{tag}: holds {count:,} values, only the first {limit:,} are decoded</source>
+        <comment>exif.value_limit</comment>
+        <translation>{tag}: enthält {count:,} Werte, nur die ersten {limit:,} werden dekodiert</translation>
+    </message>
+    <message>
+        <source>Stopped before the IFD at offset {offset}: the limit of {ifds} IFDs or {entries} entries is reached; the rest is not read</source>
+        <comment>exif.walk_limit</comment>
+        <translation>Vor dem IFD bei Offset {offset} angehalten: die Grenze von {ifds} IFDs oder {entries} Einträgen ist erreicht; der Rest wird nicht gelesen</translation>
+    </message>
+    <message>
         <source>{tag}: TIFF type {dtype} is not decoded</source>
         <comment>exif.unknown_type</comment>
         <translation>{tag}: TIFF-Typ {dtype} wird nicht dekodiert</translation>
@@ -10008,6 +10087,41 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>Longitude {lon} recorded, latitude missing</source>
         <comment>exif.gps_longitude_only</comment>
         <translation>Längengrad {lon} erfasst, Breitengrad fehlt</translation>
+    </message>
+    <message>
+        <source>Chunks end early at offset {offset:,}; text chunks after it are not read</source>
+        <comment>png_text.truncated</comment>
+        <translation>Chunks enden vorzeitig bei Offset {offset:,}; Text-Chunks danach werden nicht gelesen</translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,}: keyword or header fields incomplete; not read</source>
+        <comment>png_text.malformed</comment>
+        <translation>{chunk}-Chunk bei Offset {offset:,}: Keyword oder Header-Felder unvollständig; nicht gelesen</translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,} ({keyword}): compression method {method} is not defined by PNG; not read</source>
+        <comment>png_text.method</comment>
+        <translation>{chunk}-Chunk bei Offset {offset:,} ({keyword}): Kompressionsmethode {method} ist in PNG nicht definiert; nicht gelesen</translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,} ({keyword}): could not be decompressed: {detail}</source>
+        <comment>png_text.inflate_failed</comment>
+        <translation>{chunk}-Chunk bei Offset {offset:,} ({keyword}): konnte nicht dekomprimiert werden: {detail}</translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,} ({keyword}): the compressed data ends early; the text shown is what it holds</source>
+        <comment>png_text.inflate_incomplete</comment>
+        <translation>{chunk}-Chunk bei Offset {offset:,} ({keyword}): die komprimierten Daten enden vorzeitig; angezeigt wird der Text, den sie enthalten</translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,} ({keyword}): shown up to {limit:,} decompressed bytes; it holds more</source>
+        <comment>png_text.cut</comment>
+        <translation>{chunk}-Chunk bei Offset {offset:,} ({keyword}): angezeigt bis {limit:,} dekomprimierte Bytes; er enthält mehr</translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,} ({keyword}): {count:,} bytes after the end of the compressed data (from offset {tail:,}) are not shown</source>
+        <comment>png_text.trailing_data</comment>
+        <translation>{chunk}-Chunk bei Offset {offset:,} ({keyword}): {count:,} Bytes nach dem Ende der komprimierten Daten (ab Offset {tail:,}) werden nicht angezeigt</translation>
     </message>
     <message>
         <source>Present</source>
@@ -12140,11 +12254,6 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>als verschlüsselt (fscrypt) gekennzeichnet und nicht entschlüsselt: Der Inhalt ist der gespeicherte Chiffretext, der über die aufgezeichnete Größe hinaus bis zum Ende seines letzten Blocks reichen kann</translation>
     </message>
     <message>
-        <source>PNG eXIf chunk not checked yet; tEXt chunks are shown under PNG text, zTXt and iTXt chunks are not read</source>
-        <comment>exif.png_not_checked</comment>
-        <translation>PNG-eXIf-Chunk noch nicht geprüft; tEXt-Chunks werden unter „PNG-Text“ angezeigt, zTXt- und iTXt-Chunks werden nicht gelesen</translation>
-    </message>
-    <message>
         <source>The WAL header declares a page size of {page_size:,} B, not a power of two from 512 to 65,536, so SQLite ignores the whole file: no frame is part of the current database state</source>
         <comment>sqlite_wal.header_page_size_invalid</comment>
         <translation>Der WAL-Header gibt eine Page-Größe von {page_size:,} B an, keine Zweierpotenz von 512 bis 65.536, daher ignoriert SQLite die ganze Datei: Kein Frame gehört zum aktuellen Datenbankzustand</translation>
@@ -12413,6 +12522,16 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>Optimized Core Data model (starts with &quot;momv2$sr&quot;): not decoded, shown as hex</source>
         <comment>coredata.omo_not_decoded</comment>
         <translation>Optimiertes Core-Data-Modell (beginnt mit &quot;momv2$sr&quot;): nicht dekodiert, als Hex angezeigt</translation>
+    </message>
+    <message>
+        <source>{count} EXIF blocks in the file; shown here is the one at offset {offset:,}: {status}</source>
+        <comment>exif.present_multiple</comment>
+        <translation>{count} EXIF-Blöcke in der Datei; hier angezeigt wird der bei Offset {offset:,}: {status}</translation>
+    </message>
+    <message>
+        <source>In a Brotli-compressed &apos;brob&apos; box (offset {offset:,}); not decompressed</source>
+        <comment>exif.compressed</comment>
+        <translation>In einer Brotli-komprimierten &apos;brob&apos;-Box (Offset {offset:,}); nicht dekomprimiert</translation>
     </message>
     <message>
         <source>No Manifest Store found before offset {offset:,}; the structure is truncated there</source>
