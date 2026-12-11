@@ -1044,12 +1044,12 @@ MESSAGES: dict[str, str] = {
     ),
     "exif.present_multiple": QT_TRANSLATE_NOOP(
         "ParseIssue",
-        "Present in {count} places; the first (TIFF data at offset {offset:,}) is shown",
+        "{count} EXIF blocks in the file; shown here is the one at offset {offset:,}: {status}",
         "exif.present_multiple",
     ),
     "exif.compressed": QT_TRANSLATE_NOOP(
         "ParseIssue",
-        "Only in a Brotli-compressed 'brob' box (offset {offset:,}); not decompressed",
+        "In a Brotli-compressed 'brob' box (offset {offset:,}); not decompressed",
         "exif.compressed",
     ),
     "exif.not_found_truncated": QT_TRANSLATE_NOOP(
@@ -1061,6 +1061,29 @@ MESSAGES: dict[str, str] = {
         "ParseIssue",
         "No EXIF found before offset {offset:,}; the structure is not valid there",
         "exif.not_found_invalid",
+    ),
+    "exif.scan_truncated": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The file's structure is truncated at offset {offset:,}; not searched for EXIF "
+        "after it",
+        "exif.scan_truncated",
+    ),
+    "exif.scan_invalid": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The file's structure is not valid at offset {offset:,}; not searched for EXIF "
+        "after it",
+        "exif.scan_invalid",
+    ),
+    "exif.riff_trailing_data": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{count:,} bytes after the RIFF chunk (from offset {offset:,}) not searched for EXIF",
+        "exif.riff_trailing_data",
+    ),
+    "exif.app1_identifier": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The JPEG identifier 'Exif' and two NUL bytes are in front of the TIFF data "
+        "(offset {offset:,}); the {container} specification does not have it there",
+        "exif.app1_identifier",
     ),
     "exif.jxl_box_short": QT_TRANSLATE_NOOP(
         "ParseIssue",
@@ -1202,6 +1225,12 @@ MESSAGES: dict[str, str] = {
         "{chunk} chunk at offset {offset:,} ({keyword}): shown up to {limit:,} "
         "decompressed bytes; it holds more",
         "png_text.cut",
+    ),
+    "png_text.trailing_data": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{chunk} chunk at offset {offset:,} ({keyword}): {count:,} bytes after the end of "
+        "the compressed data (from offset {tail:,}) are not shown",
+        "png_text.trailing_data",
     ),
     # -- XMP --------------------------------------------------------------
     "xmp.present": QT_TRANSLATE_NOOP("ParseIssue", "Present", "xmp.present"),

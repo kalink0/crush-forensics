@@ -13,7 +13,8 @@
     decompressed.
 Some writers put the JPEG APP1 identifier "Exif\\0\\0" in front of the TIFF
 block in a PNG or WebP chunk, which neither specification has; when the
-data starts with it, the TIFF block starts after it.
+data starts with it, the TIFF block starts after it and the block's notes
+say so.
 
 Each scan reads the container's own chunk/box structure to its end and
 says where it stopped when the structure ends early, so "no EXIF" is only
@@ -31,23 +32,63 @@ JXL_CONTAINER_SIGNATURE = bytes.fromhex("0000000c4a584c200d0a870a")
 _APP1_IDENTIFIER = b"Exif\x00\x00"
 
 
+@dataclass(frozen=True)
+class LocatedBlock:
+    """One EXIF item of a file: the TIFF block in it, or why there is none
+    to read."""
+
+    # Of the chunk, box or segment holding it, in the file; 0 for a TIFF
+    # file, None where it isn't known (HEIF).
+    offset: int | None
+    data: bytes = field(default=b"", repr=False)  # the TIFF block
+    tiff_offset: int | None = None  # of the TIFF block in the file, as known
+    # Why the item holds no TIFF block that can be read: "exif.compressed"
+    # or "exif.parse_failed"; None when *data* is the block.
+    failure: ParseIssue | None = None
+    notes: tuple[ParseIssue, ...] = ()
+
+    @property
+    def compressed(self) -> bool:
+        return self.failure is not None and self.failure.code == "exif.compressed"
+
+
 @dataclass
 class ContainerScan:
-    # Each EXIF item in stored order: the (start, end) of its TIFF block in
-    # the file, or why the block can't be located inside the item.
-    blocks: list[tuple[int, int] | ParseIssue] = field(default_factory=list)
-    compressed: list[int] = field(default_factory=list)  # 'brob' box offsets
+    blocks: list[LocatedBlock] = field(default_factory=list)  # in stored order
     stopped_at: int | None = None  # where the structure ended early
     truncated: bool = False  # True: ran past the end; False: not valid
+    notes: list[ParseIssue] = field(default_factory=list)
 
     def stop(self, offset: int, truncated: bool) -> None:
         self.stopped_at = offset
         self.truncated = truncated
 
-    def add_chunk_data(self, raw: bytes, start: int, end: int) -> None:
-        if start + 6 <= end and raw[start:start + 6] == _APP1_IDENTIFIER:
+    def add_chunk(self, raw: bytes, offset: int, size: int, container: str) -> None:
+        """The EXIF chunk at *offset* (PNG and WebP: 8 bytes of length and
+        type, then *size* data bytes)."""
+        start, end = offset + 8, offset + 8 + size
+        notes: tuple[ParseIssue, ...] = ()
+        if raw[start:min(start + 6, end)] == _APP1_IDENTIFIER:
+            notes = (ParseIssue("exif.app1_identifier", {
+                "offset": start, "container": container,
+            }),)
             start += 6
-        self.blocks.append((start, end))
+        self.blocks.append(LocatedBlock(offset, raw[start:end], start, notes=notes))
+
+    def issues(self) -> list[ParseIssue]:
+        """What the scan did not cover. Where the structure ended early is
+        only here when there are blocks: without any, the status says it."""
+        out = list(self.notes)
+        if self.blocks and self.stopped_at is not None:
+            code = "exif.scan_truncated" if self.truncated else "exif.scan_invalid"
+            out.insert(0, ParseIssue(code, {"offset": self.stopped_at}))
+        return out
+
+    def status_without_blocks(self) -> ParseIssue:
+        if self.stopped_at is None:
+            return ParseIssue("exif.not_present")
+        code = "exif.not_found_truncated" if self.truncated else "exif.not_found_invalid"
+        return ParseIssue(code, {"offset": self.stopped_at})
 
 
 def is_webp(raw: bytes) -> bool:
@@ -57,8 +98,8 @@ def is_webp(raw: bytes) -> bool:
 def scan_png(raw: bytes) -> ContainerScan:
     result = ContainerScan()
     pos = 8
-    while pos < len(raw):
-        if pos + 12 > len(raw):
+    while True:
+        if pos + 12 > len(raw):  # also: the data ends without an IEND chunk
             result.stop(pos, True)
             break
         length = int.from_bytes(raw[pos:pos + 4], "big")
@@ -67,7 +108,7 @@ def scan_png(raw: bytes) -> ContainerScan:
             result.stop(pos, True)
             break
         if chunk_type == b"eXIf":
-            result.add_chunk_data(raw, pos + 8, pos + 8 + length)
+            result.add_chunk(raw, pos, length, "PNG")
         elif chunk_type == b"IEND":
             break
         pos += 12 + length
@@ -76,7 +117,8 @@ def scan_png(raw: bytes) -> ContainerScan:
 
 def scan_webp(raw: bytes) -> ContainerScan:
     result = ContainerScan()
-    riff_end = 8 + int.from_bytes(raw[4:8], "little")
+    riff_size = int.from_bytes(raw[4:8], "little")
+    riff_end = 8 + riff_size
     if riff_end < 12:
         result.stop(4, False)
         return result
@@ -93,8 +135,13 @@ def scan_webp(raw: bytes) -> ContainerScan:
             result.stop(pos, False)
             break
         if raw[pos:pos + 4] == b"EXIF":
-            result.add_chunk_data(raw, pos + 8, pos + 8 + size)
+            result.add_chunk(raw, pos, size, "WebP")
         pos += 8 + size + (size & 1)  # chunks are padded to an even length
+    data_end = riff_end + (riff_size & 1)
+    if result.stopped_at is None and len(raw) > data_end:
+        result.notes.append(ParseIssue("exif.riff_trailing_data", {
+            "count": len(raw) - data_end, "offset": data_end,
+        }))
     return result
 
 
@@ -110,38 +157,21 @@ def scan_jpeg_xl(raw: bytes) -> ContainerScan:
         if box.box_type == b"Exif":
             result.blocks.append(_jxl_exif_block(raw, pos, box.content_start, box.content_end))
         elif box.box_type == b"brob" and raw[box.content_start:box.content_start + 4] == b"Exif":
-            result.compressed.append(pos)
+            result.blocks.append(LocatedBlock(
+                pos, failure=ParseIssue("exif.compressed", {"offset": pos}),
+            ))
         pos = box.content_end
     return result
 
 
-def _jxl_exif_block(raw: bytes, box: int, start: int, end: int) -> tuple[int, int] | ParseIssue:
+def _jxl_exif_block(raw: bytes, box: int, start: int, end: int) -> LocatedBlock:
     if start + 4 > end:
-        return ParseIssue("exif.jxl_box_short", {"offset": box})
+        reason = ParseIssue("exif.jxl_box_short", {"offset": box})
+        return LocatedBlock(box, failure=ParseIssue("exif.parse_failed", {"reason": reason}))
     tiff = start + 4 + int.from_bytes(raw[start:start + 4], "big")
     if tiff >= end:
-        return ParseIssue("exif.jxl_tiff_offset", {
+        reason = ParseIssue("exif.jxl_tiff_offset", {
             "offset": box, "value": tiff - start - 4,
         })
-    return tiff, end
-
-
-def scan_status(scan: ContainerScan) -> ParseIssue:
-    """The "EXIF" row's status after a scan: found (once or more often),
-    found only compressed, or not found -- with where the structure ended
-    when it ended early."""
-    if scan.blocks:
-        first = scan.blocks[0]
-        if isinstance(first, ParseIssue):
-            return ParseIssue("exif.parse_failed", {"reason": first})
-        if len(scan.blocks) > 1:
-            return ParseIssue("exif.present_multiple", {
-                "count": len(scan.blocks), "offset": first[0],
-            })
-        return ParseIssue("exif.present")
-    if scan.compressed:
-        return ParseIssue("exif.compressed", {"offset": scan.compressed[0]})
-    if scan.stopped_at is not None:
-        code = "exif.not_found_truncated" if scan.truncated else "exif.not_found_invalid"
-        return ParseIssue(code, {"offset": scan.stopped_at})
-    return ParseIssue("exif.not_present")
+        return LocatedBlock(box, failure=ParseIssue("exif.parse_failed", {"reason": reason}))
+    return LocatedBlock(box, raw[tiff:end], tiff)

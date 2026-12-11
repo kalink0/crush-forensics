@@ -10141,12 +10141,12 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Present in {count} places; the first (TIFF data at offset {offset:,}) is shown</source>
+        <source>{count} EXIF blocks in the file; shown here is the one at offset {offset:,}: {status}</source>
         <comment>exif.present_multiple</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Only in a Brotli-compressed &apos;brob&apos; box (offset {offset:,}); not decompressed</source>
+        <source>In a Brotli-compressed &apos;brob&apos; box (offset {offset:,}); not decompressed</source>
         <comment>exif.compressed</comment>
         <translation type="unfinished"></translation>
     </message>
@@ -10158,6 +10158,26 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
     <message>
         <source>No EXIF found before offset {offset:,}; the structure is not valid there</source>
         <comment>exif.not_found_invalid</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file&apos;s structure is truncated at offset {offset:,}; not searched for EXIF after it</source>
+        <comment>exif.scan_truncated</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file&apos;s structure is not valid at offset {offset:,}; not searched for EXIF after it</source>
+        <comment>exif.scan_invalid</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{count:,} bytes after the RIFF chunk (from offset {offset:,}) not searched for EXIF</source>
+        <comment>exif.riff_trailing_data</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The JPEG identifier &apos;Exif&apos; and two NUL bytes are in front of the TIFF data (offset {offset:,}); the {container} specification does not have it there</source>
+        <comment>exif.app1_identifier</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10293,6 +10313,11 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
     <message>
         <source>{chunk} chunk at offset {offset:,} ({keyword}): shown up to {limit:,} decompressed bytes; it holds more</source>
         <comment>png_text.cut</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,} ({keyword}): {count:,} bytes after the end of the compressed data (from offset {tail:,}) are not shown</source>
+        <comment>png_text.trailing_data</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>

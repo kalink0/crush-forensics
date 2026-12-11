@@ -12,9 +12,12 @@ the specs in crush/parsers/exif_tags.py names, with its value bytes as
 stored. A MakerNote is one UNDEFINED value like any other: its vendor
 format is not decoded.
 
+A file can hold more than one EXIF block; each is read on its own, with
+its own status, and one that can't be read is listed with the reason.
+
 Offsets are relative to the start of the TIFF block (its byte-order mark);
-ExifStructure.tiff_offset is where that block starts in the image bytes,
-None where it isn't known (HEIF: pillow-heif hands over a copy).
+ExifBlock.tiff_offset is where that block starts in the image bytes, None
+where it isn't known (HEIF: pillow-heif hands over a copy).
 
 An entry or IFD that can't be read is listed with the reason, never
 dropped; a value that is unreadable keeps its entry. An IFD that more than
@@ -27,7 +30,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from crush.core.issues import ParseIssue, ParseIssueError, issue_from_exception
-from crush.parsers.exif_reader import FOUND, locate_tiff_block
+from crush.parsers.exif_containers import LocatedBlock
+from crush.parsers.exif_reader import counted_status, locate_exif, shown_block
 from crush.parsers.exif_tags import GPS_TAGS, INTEROP_TAGS, TIFF_TAGS
 
 # TIFF type -> byte size of one value: TIFF 6.0 types 1-12, IFD (13, Adobe
@@ -48,10 +52,10 @@ _NUMERIC_FORMATS: dict[int, str] = {
 }
 
 # Values decoded per entry (numbers; bytes of ASCII, UTF-8, UNDEFINED);
-# ExifStructure.value_bytes() gives all of them.
+# ExifBlock.value_bytes() gives all of them.
 DECODE_LIMIT = 4096
 # A crafted chain can make IFDs overlap and point at each other: past
-# these, the walk stops and says so.
+# these (all EXIF blocks of a file together), the walk stops and says so.
 IFD_LIMIT = 10_000
 ENTRY_LIMIT = 200_000
 
@@ -111,9 +115,9 @@ class ExifIfd:
     declared: int  # entry count as stored
     entries: tuple[ExifEntry, ...]
     # The next-IFD offset after the entries; None when it lies outside
-    # the data (the IFD is then cut short, see ExifStructure.issues).
+    # the data (the IFD is then cut short, see ExifBlock.issues).
     next_offset: int | None
-    parent: int | None = None  # index into ExifStructure.ifds
+    parent: int | None = None  # index into ExifBlock.ifds
     via_tag: int | None = None  # the parent's pointer tag
 
     def label(self) -> str:
@@ -121,8 +125,15 @@ class ExifIfd:
 
 
 @dataclass(frozen=True)
-class ExifStructure:
-    status: ParseIssue  # as exif_metadata()'s "EXIF" row
+class ExifBlock:
+    """One EXIF block of a file."""
+
+    # "exif.present", or why it can't be read: "exif.parse_failed",
+    # "exif.compressed".
+    status: ParseIssue
+    # Of the chunk, box or segment holding the block, in the image bytes
+    # (0 for a TIFF file, None where it isn't known).
+    offset: int | None = None
     tiff_offset: int | None = None
     byte_order: str = ""  # "II" (little-endian) or "MM" (big-endian)
     ifds: tuple[ExifIfd, ...] = ()
@@ -136,22 +147,55 @@ class ExifStructure:
         return self.data[entry.value_offset:entry.value_offset + entry.size]
 
 
+@dataclass(frozen=True)
+class ExifStructure:
+    # As exif_metadata()'s "EXIF" row, which also says when none of the
+    # fields it lists is set.
+    status: ParseIssue
+    blocks: tuple[ExifBlock, ...] = ()  # every one, in stored order
+    # What the search for EXIF did not cover: where the file's structure
+    # ended early, data outside it.
+    issues: tuple[ParseIssue, ...] = ()
+
+
 def read_exif_structure(raw: bytes) -> ExifStructure:
     """The EXIF structure of image bytes *raw*, by content."""
     try:
-        tiff, tiff_offset, status = locate_tiff_block(raw)
-        if status.code not in FOUND:
-            return ExifStructure(status)
-        return _walk(tiff, tiff_offset, status)
+        located, status, issues = locate_exif(raw)
     except Exception as exc:
         return ExifStructure(ParseIssue("exif.parse_failed", {"reason": issue_from_exception(exc)}))
+    budget = _Budget()
+    blocks = tuple(_read_block(block, budget) for block in located)
+    if blocks:
+        shown = blocks[located.index(shown_block(located))]
+        status = counted_status(located, shown.status)
+    return ExifStructure(status, blocks, tuple(issues))
+
+
+@dataclass
+class _Budget:
+    """IFDs and entries read so far, over all blocks of a file."""
+
+    ifds: int = 0
+    entries: int = 0
+
+
+def _read_block(block: LocatedBlock, budget: _Budget) -> ExifBlock:
+    status = block.failure
+    if status is None:
+        try:
+            return _walk(block, budget)
+        except Exception as exc:
+            status = ParseIssue("exif.parse_failed", {"reason": issue_from_exception(exc)})
+    return ExifBlock(status, block.offset, block.tiff_offset, issues=block.notes, data=block.data)
 
 
 # An IFD still to read: (offset, kind, index, parent, via_tag).
 _Pending = tuple[int, str, int, int | None, int | None]
 
 
-def _walk(data: bytes, tiff_offset: int | None, status: ParseIssue) -> ExifStructure:
+def _walk(block: LocatedBlock, budget: _Budget) -> ExifBlock:
+    data = block.data
     if len(data) < 8 or data[:2] not in (b"II", b"MM"):
         raise ParseIssueError(ParseIssue("exif.bad_tiff_header"))
     endian = "<" if data[:2] == b"II" else ">"
@@ -159,9 +203,8 @@ def _walk(data: bytes, tiff_offset: int | None, status: ParseIssue) -> ExifStruc
         raise ParseIssueError(ParseIssue("exif.bad_tiff_header"))
 
     ifds: list[ExifIfd] = []
-    issues: list[ParseIssue] = []
+    issues: list[ParseIssue] = list(block.notes)
     read_at: dict[int, str] = {}  # IFD offset -> label it was read as
-    entries_read = 0
     # Depth-first with an explicit stack (a crafted chain can be deep).
     stack: list[_Pending] = [(struct.unpack_from(f"{endian}I", data, 4)[0], "ifd", 0, None, None)]
     while stack:
@@ -175,13 +218,14 @@ def _walk(data: bytes, tiff_offset: int | None, status: ParseIssue) -> ExifStruc
         if offset + 2 > len(data):
             issues.append(ParseIssue("exif.ifd_out_of_range", {"offset": offset}))
             continue
-        if len(ifds) >= IFD_LIMIT or entries_read >= ENTRY_LIMIT:
+        if budget.ifds >= IFD_LIMIT or budget.entries >= ENTRY_LIMIT:
             issues.append(ParseIssue("exif.walk_limit", {
                 "ifds": IFD_LIMIT, "entries": ENTRY_LIMIT, "offset": offset,
             }))
             break
         ifd = _read_ifd(data, offset, endian, kind, index, parent, via_tag, issues)
-        entries_read += len(ifd.entries)
+        budget.ifds += 1
+        budget.entries += len(ifd.entries)
         read_at[offset] = label
         position = len(ifds)
         ifds.append(ifd)
@@ -216,9 +260,10 @@ def _walk(data: bytes, tiff_offset: int | None, status: ParseIssue) -> ExifStruc
             }))
         stack.extend(reversed(pointed))
 
-    return ExifStructure(
-        status=status,
-        tiff_offset=tiff_offset,
+    return ExifBlock(
+        status=ParseIssue("exif.present"),
+        offset=block.offset,
+        tiff_offset=block.tiff_offset,
         byte_order=data[:2].decode("ascii"),
         ifds=tuple(ifds),
         issues=tuple(issues),
@@ -294,7 +339,7 @@ def decode_value(data: bytes, dtype: int, count: int, endian: str) -> Any:
     ASCII and UTF-8 lose only the NUL bytes that end the value; a NUL
     inside it stays (TIFF 6.0 allows several NUL-terminated strings in one
     value). ASCII bytes above 0x7F and invalid UTF-8 come out as U+FFFD;
-    ExifStructure.value_bytes() has the bytes as stored.
+    ExifBlock.value_bytes() has the bytes as stored.
     """
     if dtype in (2, 129):
         return data.rstrip(b"\x00").decode("ascii" if dtype == 2 else "utf-8", errors="replace")

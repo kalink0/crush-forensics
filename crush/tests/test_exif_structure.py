@@ -10,7 +10,7 @@ import pytest
 
 from crush.core.issues import ParseIssue
 from crush.parsers import exif_structure
-from crush.parsers.exif_structure import DECODE_LIMIT, read_exif_structure
+from crush.parsers.exif_structure import DECODE_LIMIT, ExifBlock, read_exif_structure
 
 PIL_Image = pytest.importorskip("PIL.Image")
 
@@ -41,8 +41,15 @@ def _u32(value: int, endian: str = "<") -> bytes:
     return struct.pack(f"{endian}I", value)
 
 
+def _block(raw: bytes) -> ExifBlock:
+    """The file's only EXIF block."""
+    blocks = read_exif_structure(raw).blocks
+    assert len(blocks) == 1
+    return blocks[0]
+
+
 def _labels(raw: bytes) -> list[str]:
-    return [ifd.label() for ifd in read_exif_structure(raw).ifds]
+    return [ifd.label() for ifd in _block(raw).ifds]
 
 
 # -- where the TIFF block is ----------------------------------------------------
@@ -56,7 +63,7 @@ def test_jpeg_offsets_point_at_the_stored_bytes() -> None:
     PIL_Image.new("RGB", (4, 4)).save(out, "JPEG", exif=exif)
     raw = out.getvalue()
 
-    result = read_exif_structure(raw)
+    result = _block(raw)
 
     assert result.status == ParseIssue("exif.present")
     assert result.tiff_offset == raw.index(b"Exif\x00\x00") + 6
@@ -82,7 +89,7 @@ def test_jpeg_offsets_point_at_the_stored_bytes() -> None:
 
 def test_tiff_file_is_its_own_block() -> None:
     raw = _tiff({8: _ifd([(0x0100, 3, 1, struct.pack("<H", 4))])})
-    result = read_exif_structure(raw)
+    result = _block(raw)
     assert result.tiff_offset == 0
     assert result.byte_order == "II"
     assert result.ifds[0].entries[0].name == "ImageWidth"
@@ -99,7 +106,7 @@ def test_status_without_exif_is_the_exif_rows_status(fmt: str, code: str) -> Non
     PIL_Image.new("RGB", (4, 4)).save(out, fmt)
     result = read_exif_structure(out.getvalue())
     assert result.status == ParseIssue(code)
-    assert result.ifds == ()
+    assert result.blocks == ()
 
 
 def test_jpeg_without_exif_is_not_present() -> None:
@@ -126,7 +133,7 @@ def test_walk_order_is_depth_first_from_ifd0() -> None:
         200: _ifd([(0x0001, 2, 2, b"N\x00")]),
         300: _ifd([(0x0103, 3, 1, struct.pack("<H", 6))]),
     })
-    result = read_exif_structure(raw)
+    result = _block(raw)
     assert [ifd.label() for ifd in result.ifds] == [
         "IFD0", "Exif IFD", "Interoperability IFD", "GPS IFD", "IFD1",
     ]
@@ -150,7 +157,7 @@ def test_subifds_are_each_read() -> None:
         120: _ifd([(0x00FE, 4, 1, _u32(1))]),
         160: _ifd([(0x00FE, 4, 1, _u32(1))]),
     })
-    result = read_exif_structure(raw)
+    result = _block(raw)
     assert _labels(raw) == ["IFD0", "SubIFD 0", "SubIFD 1"]
     assert [ifd.offset for ifd in result.ifds] == [8, 120, 160]
     assert all(ifd.via_tag == 0x014A and ifd.parent == 0 for ifd in result.ifds[1:])
@@ -159,7 +166,7 @@ def test_subifds_are_each_read() -> None:
 def test_an_ifd_reached_twice_is_read_once() -> None:
     # IFD0's next is itself; its Exif pointer leads to IFD0 too.
     raw = _tiff({8: _ifd([(0x8769, 4, 1, _u32(8))], next_offset=8)})
-    result = read_exif_structure(raw)
+    result = _block(raw)
     assert _labels(raw) == ["IFD0"]
     assert result.issues == (
         ParseIssue("exif.ifd_loop", {"ifd": "Exif IFD", "offset": 8, "first": "IFD0"}),
@@ -169,7 +176,7 @@ def test_an_ifd_reached_twice_is_read_once() -> None:
 
 def test_pointer_of_wrong_type_is_not_followed() -> None:
     raw = _tiff({8: _ifd([(0x8769, 3, 1, struct.pack("<H", 100))]), 100: _ifd([])})
-    result = read_exif_structure(raw)
+    result = _block(raw)
     assert _labels(raw) == ["IFD0"]
     assert result.issues == (
         ParseIssue("exif.pointer_type", {"tag": "ExifIFDPointer", "dtype": 3}),
@@ -180,14 +187,14 @@ def test_pointer_of_wrong_type_is_not_followed() -> None:
 
 def test_pointer_out_of_range_is_reported() -> None:
     raw = _tiff({8: _ifd([(0x8825, 4, 1, _u32(10_000))])})
-    assert read_exif_structure(raw).issues == (
+    assert _block(raw).issues == (
         ParseIssue("exif.ifd_out_of_range", {"offset": 10_000}),
     )
 
 
 def test_next_offset_of_a_sub_ifd_is_kept_not_followed() -> None:
     raw = _tiff({8: _ifd([(0x8769, 4, 1, _u32(100))]), 100: _ifd([], next_offset=200)})
-    result = read_exif_structure(raw)
+    result = _block(raw)
     assert _labels(raw) == ["IFD0", "Exif IFD"]
     assert result.ifds[1].next_offset == 200
     assert result.issues == (
@@ -198,7 +205,7 @@ def test_next_offset_of_a_sub_ifd_is_kept_not_followed() -> None:
 def test_truncated_ifd_keeps_the_entries_that_fit() -> None:
     ifd = _ifd([(0x010F, 2, 2, b"A\x00"), (0x0110, 2, 2, b"B\x00"), (0x0131, 2, 2, b"C\x00")])
     raw = _tiff({8: ifd}, size=8 + 2 + 12 + 5)  # one entry and 5 bytes of the next
-    result = read_exif_structure(raw)
+    result = _block(raw)
     assert [e.name for e in result.ifds[0].entries] == ["Make"]
     assert result.ifds[0].declared == 3
     assert result.ifds[0].next_offset is None
@@ -210,7 +217,7 @@ def test_truncated_ifd_keeps_the_entries_that_fit() -> None:
 def test_next_offset_outside_the_data_is_reported() -> None:
     ifd = _ifd([(0x010F, 2, 2, b"A\x00")])
     raw = _tiff({8: ifd}, size=8 + 2 + 12 + 2)
-    result = read_exif_structure(raw)
+    result = _block(raw)
     assert len(result.ifds[0].entries) == 1
     assert result.ifds[0].next_offset is None
     assert result.issues == (
@@ -221,7 +228,7 @@ def test_next_offset_outside_the_data_is_reported() -> None:
 def test_walk_stops_at_its_limit_and_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(exif_structure, "IFD_LIMIT", 2)
     raw = _tiff({8: _ifd([], next_offset=100), 100: _ifd([], next_offset=200), 200: _ifd([])})
-    result = read_exif_structure(raw)
+    result = _block(raw)
     assert _labels(raw) == ["IFD0", "IFD1"]
     assert result.issues == (
         ParseIssue("exif.walk_limit", {
@@ -257,7 +264,7 @@ def test_every_type_is_decoded_as_stored_big_endian() -> None:
         332: b"ab\x00cd\x00\x00\x00",  # inner NUL kept, trailing ones not
         340: "Größe".encode() + b"\x00\x00"[: 7 - len("Größe".encode())],
     }, endian=e)
-    result = read_exif_structure(raw)
+    result = _block(raw)
     assert result.byte_order == "MM"
     values = {entry.tag: entry.value for entry in result.ifds[0].entries}
     assert values == {
@@ -286,7 +293,7 @@ def test_unreadable_entries_are_listed_with_the_reason() -> None:
         (0x0110, 2, 64, _u32(10_000)),               # value beyond the data
         (0x0131, 2, 4, b"App\x00"),
     ])})
-    entries = read_exif_structure(raw).ifds[0].entries
+    entries = _block(raw).ifds[0].entries
     assert [e.name for e in entries] == ["Make", "Model", "Software"]
     assert entries[0].issue == ParseIssue("exif.unknown_type", {"tag": "Make", "dtype": 99})
     assert entries[0].value is None and entries[0].value_offset is None
@@ -301,7 +308,7 @@ def test_makernote_is_one_undecoded_value() -> None:
     note = b"VENDOR\x00\x01" + bytes(range(40))
     raw = _tiff({8: _ifd([(0x8769, 4, 1, _u32(100))]), 100: _ifd([(0x927C, 7, len(note), _u32(200))]),
                  200: note})
-    result = read_exif_structure(raw)
+    result = _block(raw)
     entry = result.ifds[1].entries[0]
     assert entry.name == "MakerNote"
     assert entry.value == note
@@ -313,7 +320,7 @@ def test_long_value_decodes_up_to_the_limit_and_keeps_all_bytes() -> None:
     count = DECODE_LIMIT + 1
     values = struct.pack(f"<{count}H", *range(count))
     raw = _tiff({8: _ifd([(0x0111, 3, count, _u32(100))]), 100: values}, size=100 + len(values))
-    result = read_exif_structure(raw)
+    result = _block(raw)
     entry = result.ifds[0].entries[0]
     assert entry.count == count
     assert entry.value == tuple(range(DECODE_LIMIT))
@@ -334,7 +341,7 @@ def test_long_text_and_bytes_cut_at_the_limit_say_so(dtype: int) -> None:
     ):
         raw = _tiff({8: _ifd([(0x010E, dtype, count, _u32(100))]), 100: b"x" * count},
                     size=100 + count)
-        entry = read_exif_structure(raw).ifds[0].entries[0]
+        entry = _block(raw).ifds[0].entries[0]
         assert len(entry.value) == DECODE_LIMIT
         assert entry.issue == issue
 
@@ -347,8 +354,43 @@ def test_subifd_pointer_beyond_the_decode_limit_says_so(monkeypatch: pytest.Monk
         120: _ifd([]),
         160: _ifd([]),
     })
-    result = read_exif_structure(raw)
+    result = _block(raw)
     assert _labels(raw) == ["IFD0", "SubIFD 0"]
     assert result.issues == (
         ParseIssue("exif.pointer_limit", {"tag": "SubIFDs", "count": 2, "limit": 1}),
     )
+
+
+# -- several EXIF blocks ----------------------------------------------------------
+
+def _jpeg(*payloads: bytes) -> bytes:
+    segments = b"".join(
+        b"\xff\xe1" + struct.pack(">H", 2 + 6 + len(p)) + b"Exif\x00\x00" + p for p in payloads
+    )
+    return b"\xff\xd8" + segments + b"\xff\xda\x00\x02" + bytes(8) + b"\xff\xd9"
+
+
+def test_jpeg_with_two_exif_segments_returns_both() -> None:
+    first = _tiff({8: _ifd([(0x010F, 2, 4, b"One\x00")])}, size=64)
+    second = _tiff({8: _ifd([(0x010F, 2, 4, b"Two\x00")])}, size=64)
+    result = read_exif_structure(_jpeg(first, second))
+    assert [b.ifds[0].entries[0].value for b in result.blocks] == ["One", "Two"]
+    assert [b.offset for b in result.blocks] == [2, 2 + 10 + 64]
+    assert [b.tiff_offset for b in result.blocks] == [12, 12 + 10 + 64]
+    assert result.status == ParseIssue("exif.present_multiple", {
+        "count": 2, "offset": 2, "status": ParseIssue("exif.present"),
+    })
+
+
+def test_exif_after_the_jpegs_end_is_not_this_images() -> None:
+    other = _jpeg(_tiff({8: _ifd([])}, size=32))
+    raw = b"\xff\xd8\xff\xd9" + other
+    assert read_exif_structure(raw).status == ParseIssue("exif.not_present")
+
+
+def test_walk_limit_covers_all_blocks_together(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(exif_structure, "IFD_LIMIT", 1)
+    block = _tiff({8: _ifd([])}, size=32)
+    result = read_exif_structure(_jpeg(block, block))
+    assert [len(b.ifds) for b in result.blocks] == [1, 0]
+    assert [i.code for i in result.blocks[1].issues] == ["exif.walk_limit"]

@@ -99,7 +99,8 @@ def test_png_text_chunks_are_all_shown() -> None:
     info.add_text("Comment", "second")  # a keyword may repeat
     meta = exif_metadata(_image_bytes("PNG", pnginfo=info))
     assert meta["PNG text"] == (
-        "Creation Time: 2024:05:01 12:00:00\nAuthor: Alice\nComment: first\nComment: second"
+        "[1] Creation Time: 2024:05:01 12:00:00\n[2] Author: Alice\n"
+        "[3] Comment: first\n[4] Comment: second"
     )
     assert "PNG text" not in exif_metadata(_image_bytes("PNG"))
 

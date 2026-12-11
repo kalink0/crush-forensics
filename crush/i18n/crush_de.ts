@@ -9954,16 +9954,6 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>Für dieses Format noch nicht geprüft</translation>
     </message>
     <message>
-        <source>Present in {count} places; the first (TIFF data at offset {offset:,}) is shown</source>
-        <comment>exif.present_multiple</comment>
-        <translation>An {count} Stellen vorhanden; die erste (TIFF-Daten bei Offset {offset:,}) wird angezeigt</translation>
-    </message>
-    <message>
-        <source>Only in a Brotli-compressed &apos;brob&apos; box (offset {offset:,}); not decompressed</source>
-        <comment>exif.compressed</comment>
-        <translation>Nur in einer Brotli-komprimierten &apos;brob&apos;-Box (Offset {offset:,}); nicht dekomprimiert</translation>
-    </message>
-    <message>
         <source>No EXIF found before offset {offset:,}; the structure is truncated there</source>
         <comment>exif.not_found_truncated</comment>
         <translation>Kein EXIF vor Offset {offset:,} gefunden; die Struktur ist dort abgeschnitten</translation>
@@ -9972,6 +9962,26 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>No EXIF found before offset {offset:,}; the structure is not valid there</source>
         <comment>exif.not_found_invalid</comment>
         <translation>Kein EXIF vor Offset {offset:,} gefunden; die Struktur ist dort ungültig</translation>
+    </message>
+    <message>
+        <source>The file&apos;s structure is truncated at offset {offset:,}; not searched for EXIF after it</source>
+        <comment>exif.scan_truncated</comment>
+        <translation>Die Struktur der Datei ist bei Offset {offset:,} abgeschnitten; danach wurde nicht nach EXIF gesucht</translation>
+    </message>
+    <message>
+        <source>The file&apos;s structure is not valid at offset {offset:,}; not searched for EXIF after it</source>
+        <comment>exif.scan_invalid</comment>
+        <translation>Die Struktur der Datei ist bei Offset {offset:,} ungültig; danach wurde nicht nach EXIF gesucht</translation>
+    </message>
+    <message>
+        <source>{count:,} bytes after the RIFF chunk (from offset {offset:,}) not searched for EXIF</source>
+        <comment>exif.riff_trailing_data</comment>
+        <translation>{count:,} Bytes nach dem RIFF-Chunk (ab Offset {offset:,}) nicht nach EXIF durchsucht</translation>
+    </message>
+    <message>
+        <source>The JPEG identifier &apos;Exif&apos; and two NUL bytes are in front of the TIFF data (offset {offset:,}); the {container} specification does not have it there</source>
+        <comment>exif.app1_identifier</comment>
+        <translation>Vor den TIFF-Daten steht die JPEG-Kennung &apos;Exif&apos; mit zwei NUL-Bytes (Offset {offset:,}); die {container}-Spezifikation sieht sie dort nicht vor</translation>
     </message>
     <message>
         <source>&apos;Exif&apos; box at offset {offset:,} is too short for its TIFF header offset</source>
@@ -10107,6 +10117,11 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>{chunk} chunk at offset {offset:,} ({keyword}): shown up to {limit:,} decompressed bytes; it holds more</source>
         <comment>png_text.cut</comment>
         <translation>{chunk}-Chunk bei Offset {offset:,} ({keyword}): angezeigt bis {limit:,} dekomprimierte Bytes; er enthält mehr</translation>
+    </message>
+    <message>
+        <source>{chunk} chunk at offset {offset:,} ({keyword}): {count:,} bytes after the end of the compressed data (from offset {tail:,}) are not shown</source>
+        <comment>png_text.trailing_data</comment>
+        <translation>{chunk}-Chunk bei Offset {offset:,} ({keyword}): {count:,} Bytes nach dem Ende der komprimierten Daten (ab Offset {tail:,}) werden nicht angezeigt</translation>
     </message>
     <message>
         <source>Present</source>
@@ -12507,6 +12522,16 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>Optimized Core Data model (starts with &quot;momv2$sr&quot;): not decoded, shown as hex</source>
         <comment>coredata.omo_not_decoded</comment>
         <translation>Optimiertes Core-Data-Modell (beginnt mit &quot;momv2$sr&quot;): nicht dekodiert, als Hex angezeigt</translation>
+    </message>
+    <message>
+        <source>{count} EXIF blocks in the file; shown here is the one at offset {offset:,}: {status}</source>
+        <comment>exif.present_multiple</comment>
+        <translation>{count} EXIF-Blöcke in der Datei; hier angezeigt wird der bei Offset {offset:,}: {status}</translation>
+    </message>
+    <message>
+        <source>In a Brotli-compressed &apos;brob&apos; box (offset {offset:,}); not decompressed</source>
+        <comment>exif.compressed</comment>
+        <translation>In einer Brotli-komprimierten &apos;brob&apos;-Box (Offset {offset:,}); nicht dekomprimiert</translation>
     </message>
     <message>
         <source>No Manifest Store found before offset {offset:,}; the structure is truncated there</source>
