@@ -318,7 +318,25 @@ def test_long_value_decodes_up_to_the_limit_and_keeps_all_bytes() -> None:
     assert entry.count == count
     assert entry.value == tuple(range(DECODE_LIMIT))
     assert not entry.complete
+    assert entry.issue == ParseIssue("exif.value_limit", {
+        "tag": "StripOffsets", "count": count, "limit": DECODE_LIMIT,
+    })
     assert result.value_bytes(entry) == values
+
+
+@pytest.mark.parametrize("dtype", [2, 7, 129])
+def test_long_text_and_bytes_cut_at_the_limit_say_so(dtype: int) -> None:
+    for count, issue in (
+        (DECODE_LIMIT, None),
+        (DECODE_LIMIT + 1, ParseIssue("exif.value_limit", {
+            "tag": "ImageDescription", "count": DECODE_LIMIT + 1, "limit": DECODE_LIMIT,
+        })),
+    ):
+        raw = _tiff({8: _ifd([(0x010E, dtype, count, _u32(100))]), 100: b"x" * count},
+                    size=100 + count)
+        entry = read_exif_structure(raw).ifds[0].entries[0]
+        assert len(entry.value) == DECODE_LIMIT
+        assert entry.issue == issue
 
 
 def test_subifd_pointer_beyond_the_decode_limit_says_so(monkeypatch: pytest.MonkeyPatch) -> None:

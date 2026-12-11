@@ -10194,6 +10194,11 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>{tag}: holds {count:,} values, only the first {limit:,} are decoded</source>
+        <comment>exif.value_limit</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Stopped before the IFD at offset {offset}: the limit of {ifds} IFDs or {entries} entries is reached; the rest is not read</source>
         <comment>exif.walk_limit</comment>
         <translation type="unfinished"></translation>

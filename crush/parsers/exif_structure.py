@@ -87,6 +87,8 @@ class ExifEntry:
     # bytes (UNDEFINED), otherwise a tuple of numbers ((numerator,
     # denominator) for rationals); None when the value is not located.
     value: Any
+    # Why the value is not located, or that *value* holds only the first
+    # DECODE_LIMIT values.
     issue: ParseIssue | None = None
 
     def label(self) -> str:
@@ -279,7 +281,10 @@ def _read_entry(data: bytes, pos: int, endian: str, names: dict[int, str]) -> Ex
                              }))
     shown = min(count, DECODE_LIMIT)
     value = decode_value(data[value_offset:value_offset + unit * shown], dtype, shown, endian)
-    return ExifEntry(tag, name, dtype, count, pos, value_offset, size, value)
+    issue = None
+    if shown < count:
+        issue = ParseIssue("exif.value_limit", {"tag": label, "count": count, "limit": shown})
+    return ExifEntry(tag, name, dtype, count, pos, value_offset, size, value, issue)
 
 
 def decode_value(data: bytes, dtype: int, count: int, endian: str) -> Any:
