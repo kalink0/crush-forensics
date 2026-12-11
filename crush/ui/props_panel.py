@@ -46,6 +46,26 @@ _SELECTABLE = (
 )
 
 
+def _plain_label(text: str) -> QLabel:
+    """A wrapping, selectable label for text that is or may be from the
+    evidence (names, paths, metadata values): shown as it is, never read as
+    markup, which a QLabel otherwise does when the text looks like HTML."""
+    label = QLabel(text)
+    label.setTextFormat(Qt.TextFormat.PlainText)
+    label.setWordWrap(True)
+    label.setTextInteractionFlags(_SELECTABLE)
+    return label
+
+
+def _header_label(text: str) -> QLabel:
+    label = _plain_label(text)
+    label.setWordWrap(False)
+    font = label.font()
+    font.setBold(True)
+    label.setFont(font)
+    return label
+
+
 class PropertiesPanel(QScrollArea):
     # (node, vfs) — emitted when the user clicks "Open Format Info…"; the
     # panel itself has no format knowledge base access, that's up to whoever
@@ -101,14 +121,10 @@ class PropertiesPanel(QScrollArea):
         self._current_metadata = metadata
 
         # File name as header
-        header = QLabel(f"<b>{node.name}</b>")  # i18n: keep -- markup/layout only
-        header.setTextInteractionFlags(_SELECTABLE)
-        self._layout.addRow(header)
+        self._layout.addRow(_header_label(node.name))
 
         # Path (may be long — allow wrapping)
-        path_label = QLabel(node.path)
-        path_label.setWordWrap(True)
-        path_label.setTextInteractionFlags(_SELECTABLE)
+        path_label = _plain_label(node.path)
         self._layout.addRow(translate("PropertiesPanel", "Path:"), path_label)
 
         # iTunes backups store files flat under a fileID (SHA1) sharded
@@ -119,9 +135,7 @@ class PropertiesPanel(QScrollArea):
         if isinstance(inner_vfs, ITunesBackupVFS):
             original = inner_vfs.original_backup_path(inner_node)
             if original is not None:
-                orig_label = QLabel(original)
-                orig_label.setWordWrap(True)
-                orig_label.setTextInteractionFlags(_SELECTABLE)
+                orig_label = _plain_label(original)
                 self._layout.addRow(translate("PropertiesPanel", "Backup File ID:"), orig_label)
 
         # An iOS container folder (GUID-named): its owner's identifier from
@@ -129,11 +143,7 @@ class PropertiesPanel(QScrollArea):
         if vfs is not None:
             container = read_identifier(node, vfs)
             if container is not None:
-                id_label = QLabel(render_value(container, localized=True))
-                # The identifier is text from the evidence, never markup.
-                id_label.setTextFormat(Qt.TextFormat.PlainText)
-                id_label.setWordWrap(True)
-                id_label.setTextInteractionFlags(_SELECTABLE)
+                id_label = _plain_label(render_value(container, localized=True))
                 self._layout.addRow(
                     translate("PropertiesPanel", "Container Identifier:"), id_label
                 )
@@ -196,9 +206,7 @@ class PropertiesPanel(QScrollArea):
         # CatalogText -- both are shown in the UI language.
         toggle_added = False
         for key, val in metadata.items():
-            lbl = QLabel(render_value(val, localized=True))
-            lbl.setWordWrap(True)
-            lbl.setTextInteractionFlags(_SELECTABLE)
+            lbl = _plain_label(render_value(val, localized=True))
             shown_key = translate("MetadataLabel", key)  # i18n: keep -- marked in metadata_labels
             self._layout.addRow(
                 translate("PropertiesPanel", "{key}:").format(key=shown_key), lbl
@@ -256,23 +264,17 @@ class PropertiesPanel(QScrollArea):
         name = title or analyzer.get(
             "name", analyzer.get("id", translate("PropertiesPanel", "Analyzer result"))
         )
-        header = QLabel(f"<b>{name}</b>")  # i18n: keep -- markup/layout only
-        header.setTextInteractionFlags(_SELECTABLE)
-        self._layout.addRow(header)
+        self._layout.addRow(_header_label(str(name)))
 
         if relevance:
-            relevance_lbl = QLabel(render_value(relevance, localized=True))
-            relevance_lbl.setWordWrap(True)
-            relevance_lbl.setTextInteractionFlags(_SELECTABLE)
+            relevance_lbl = _plain_label(render_value(relevance, localized=True))
             self._layout.addRow(relevance_lbl)
             if isinstance(relevance, CatalogText) and relevance.knowledge:
                 self._follow(relevance_lbl, relevance)
                 self._add_knowledge_toggle()
 
         def _row(label: str, value: object) -> None:
-            lbl = QLabel(str(value) if value not in (None, "") else "—")
-            lbl.setWordWrap(True)
-            lbl.setTextInteractionFlags(_SELECTABLE)
+            lbl = _plain_label(str(value) if value not in (None, "") else "—")
             self._layout.addRow(translate("PropertiesPanel", "{label}:").format(label=label), lbl)
 
         _row(translate("PropertiesPanel", "Module ID"), analyzer.get("id"))
