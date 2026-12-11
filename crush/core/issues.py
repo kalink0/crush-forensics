@@ -1083,6 +1083,43 @@ MESSAGES: dict[str, str] = {
         "{tag}: value offset {offset} lies outside the EXIF data",
         "exif.value_out_of_range",
     ),
+    "exif.next_offset_truncated": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{ifd}: its next-IFD offset (at offset {offset}) lies outside the EXIF data",
+        "exif.next_offset_truncated",
+    ),
+    "exif.next_ifd_not_followed": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{ifd}: next-IFD offset {offset} is set; IFDs chained after this kind of IFD "
+        "are not read",
+        "exif.next_ifd_not_followed",
+    ),
+    "exif.ifd_loop": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{ifd}: offset {offset} is the IFD already read as {first}; not read again",
+        "exif.ifd_loop",
+    ),
+    "exif.pointer_type": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{tag}: TIFF type {dtype} is no IFD offset type (LONG or IFD); not followed",
+        "exif.pointer_type",
+    ),
+    "exif.pointer_limit": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{tag}: {count} IFD offsets, only the first {limit} are followed",
+        "exif.pointer_limit",
+    ),
+    "exif.value_limit": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{tag}: holds {count:,} values, only the first {limit:,} are decoded",
+        "exif.value_limit",
+    ),
+    "exif.walk_limit": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Stopped before the IFD at offset {offset}: the limit of {ifds} IFDs or "
+        "{entries} entries is reached; the rest is not read",
+        "exif.walk_limit",
+    ),
     "exif.unknown_type": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "{tag}: TIFF type {dtype} is not decoded",

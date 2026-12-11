@@ -98,24 +98,36 @@ def exif_metadata(raw: bytes) -> dict[str, Any]:
 
 def _read_exif(raw: bytes, problems: list[ParseIssue]) -> tuple[dict[str, Any], ParseIssue]:
     """(raw tag values, status) for image bytes, by content."""
+    tiff_data, _, status = locate_tiff_block(raw)
+    if status.code != "exif.present":
+        return {}, status
+    return _parse_tiff(tiff_data, problems), status
+
+
+def locate_tiff_block(raw: bytes) -> tuple[bytes, int | None, ParseIssue]:
+    """The EXIF TIFF block in image bytes, by content: (block, its offset
+    in *raw* or None where the container library hands over a copy,
+    status). The status is "exif.present" when a block was found,
+    otherwise why there is none (b"" then). Raises when the container
+    can't be read (HEIF via pillow-heif)."""
     present = ParseIssue("exif.present")
     if raw[:2] == b"\xFF\xD8":
-        tiff_data = _find_jpeg_exif(raw)
-        if not tiff_data:
-            return {}, ParseIssue("exif.not_present")
-        return _parse_tiff(tiff_data, problems), present
+        span = _jpeg_exif_span(raw)
+        if span is None:
+            return b"", None, ParseIssue("exif.not_present")
+        return raw[span[0]:span[1]], span[0], present
     if raw[:2] in (b"II", b"MM"):
-        return _parse_tiff(raw, problems), present
+        return raw, 0, present
     if raw[:8] == b"\x89PNG\r\n\x1a\n":
         # tEXt chunks are no EXIF; exif_metadata() shows them on their own.
-        return {}, ParseIssue("exif.png_not_checked")
+        return b"", None, ParseIssue("exif.png_not_checked")
     if _is_isobmff_image(raw):
-        return _extract_heif_exif(raw, problems)
+        return _heif_tiff_block(raw)
     if raw[:6] in (b"GIF87a", b"GIF89a") or raw[:2] == b"BM" or raw[:2] == b"\xFF\x0A":
         # GIF and BMP define no EXIF embedding; a bare JPEG XL codestream
         # has no box structure to carry one (only the container form does).
-        return {}, ParseIssue("exif.not_defined")
-    return {}, ParseIssue("exif.not_checked")
+        return b"", None, ParseIssue("exif.not_defined")
+    return b"", None, ParseIssue("exif.not_checked")
 
 
 def format_for_metadata(exif: dict[str, Any]) -> dict[str, Any]:
@@ -231,8 +243,10 @@ def _rationals_text(value: Any) -> str:
     return ", ".join(f"{v[0]}/{v[1]}" if isinstance(v, tuple) else str(v) for v in items)
 
 
-def _find_jpeg_exif(raw: bytes) -> bytes:
-    """Scan JPEG markers and return the TIFF payload from APP1 EXIF, or b''."""
+def _jpeg_exif_span(raw: bytes) -> tuple[int, int] | None:
+    """(start, end) in *raw* of the TIFF payload of the first APP1 EXIF
+    segment, or None. The end is the segment's end, cut at the end of
+    *raw* when the segment runs past it."""
     pos = 2  # skip SOI (FF D8)
     while pos + 2 <= len(raw):
         if raw[pos] != 0xFF:
@@ -245,12 +259,12 @@ def _find_jpeg_exif(raw: bytes) -> bytes:
         if pos + 4 > len(raw):
             break
         seg_len = struct.unpack_from(">H", raw, pos + 2)[0]
-        if marker == 0xE1:  # APP1
-            seg = raw[pos + 4: pos + 2 + seg_len]
-            if seg[:6] == b"Exif\x00\x00":
-                return seg[6:]
+        if marker == 0xE1 and raw[pos + 4: pos + 10] == b"Exif\x00\x00":  # APP1
+            end = min(pos + 2 + seg_len, len(raw))
+            if pos + 10 <= end:
+                return pos + 10, end
         pos += 2 + seg_len
-    return b""
+    return None
 
 
 def _parse_tiff(data: bytes, problems: list[ParseIssue]) -> dict[str, Any]:
@@ -393,18 +407,18 @@ def _is_isobmff_image(raw: bytes) -> bool:
     return len(raw) >= 12 and raw[4:8] == b"ftyp" and raw[8:12] in _ISOBMFF_IMAGE_BRANDS
 
 
-def _extract_heif_exif(
-    raw: bytes, problems: list[ParseIssue],
-) -> tuple[dict[str, Any], ParseIssue]:
-    """Extract EXIF from a HEIF/HEIC/AVIF file via pillow-heif (optional dep)."""
+def _heif_tiff_block(raw: bytes) -> tuple[bytes, int | None, ParseIssue]:
+    """The EXIF TIFF block of a HEIF/HEIC/AVIF file via pillow-heif
+    (optional dep), which hands over a copy: its offset in the file is
+    not known (None)."""
     try:
         import pillow_heif
     except ImportError:
-        return {}, ParseIssue("exif.heif_plugin_missing")
+        return b"", None, ParseIssue("exif.heif_plugin_missing")
     heif = pillow_heif.open_heif(raw, convert_hdr_to_8bit=False)
     exif_bytes: bytes = heif.info.get("exif", b"") or b""
     if not exif_bytes:
-        return {}, ParseIssue("exif.not_present")
+        return b"", None, ParseIssue("exif.not_present")
     # pillow-heif may include a 4-byte length prefix before the TIFF block
     if exif_bytes[:4] == b"Exif" or exif_bytes[4:8] == b"Exif":
         # Strip any leading length word so we land on "Exif\x00\x00<TIFF>"
@@ -416,4 +430,4 @@ def _extract_heif_exif(
         skip = struct.unpack_from(">I", exif_bytes)[0]
         if 4 < skip < len(exif_bytes):
             exif_bytes = exif_bytes[skip:]
-    return _parse_tiff(exif_bytes, problems), ParseIssue("exif.present")
+    return exif_bytes, None, ParseIssue("exif.present")
