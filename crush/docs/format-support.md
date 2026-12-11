@@ -225,7 +225,7 @@ Limitations
 
 Limitations
 - EXIF coverage is not complete; only a subset of tags is shown.
-- Only the first EXIF block of a file is shown; the `EXIF` row says how many there are when there is more than one.
+- When a file holds more than one EXIF block, the Properties panel shows the first that isn't compressed; the `EXIF` row gives their number.
 - JPEG XL: an `Exif` box inside a Brotli-compressed `brob` box is reported, not decompressed.
 - PNG: a `zTXt`/`iTXt` text is shown up to 1 MiB decompressed; a longer one is cut and listed under `PNG text problems`.
 - Only the first frame of a multi-frame file is displayed.
