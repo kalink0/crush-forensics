@@ -2,6 +2,12 @@
 
 All notable changes to Crush will be documented in this file.
 
+## Unreleased
+
+### Bug Fixes
+
+- Fixed file names, paths and metadata values that look like HTML (e.g. an EXIF or PNG comment `<b>text</b>`) being shown as formatted text in the Properties panel; they are now shown as stored.
+
 ## v0.27.0 - 2026-12-05
 
 **Focus: ESE database support; hex provenance for ABX and binary plists; export into ZIP archives; Italian translation; bundled qnxprobe updated to v1.88.**

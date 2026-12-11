@@ -68,6 +68,6 @@ def test_reading_the_properties_panel_leaves_no_item_wrappers(qapp) -> None:  # 
     before = len(_item_wrappers())
     for _ in range(3):
         panel.update_properties(node, {"Format": "Test", "Status": "ok"})
-        assert "<b>x.bin</b>" in label_texts(panel._layout)
+        assert "x.bin" in label_texts(panel._layout)
     assert len(_item_wrappers()) == before
     panel.deleteLater()
