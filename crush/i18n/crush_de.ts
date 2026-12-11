@@ -10044,6 +10044,11 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>{tag}: {count} IFD-Offsets, nur die ersten {limit} werden verfolgt</translation>
     </message>
     <message>
+        <source>{tag}: holds {count:,} values, only the first {limit:,} are decoded</source>
+        <comment>exif.value_limit</comment>
+        <translation>{tag}: enthält {count:,} Werte, nur die ersten {limit:,} werden dekodiert</translation>
+    </message>
+    <message>
         <source>Stopped before the IFD at offset {offset}: the limit of {ifds} IFDs or {entries} entries is reached; the rest is not read</source>
         <comment>exif.walk_limit</comment>
         <translation>Vor dem IFD bei Offset {offset} angehalten: die Grenze von {ifds} IFDs oder {entries} Einträgen ist erreicht; der Rest wird nicht gelesen</translation>

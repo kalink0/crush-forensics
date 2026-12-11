@@ -1133,6 +1133,11 @@ MESSAGES: dict[str, str] = {
         "{tag}: {count} IFD offsets, only the first {limit} are followed",
         "exif.pointer_limit",
     ),
+    "exif.value_limit": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{tag}: holds {count:,} values, only the first {limit:,} are decoded",
+        "exif.value_limit",
+    ),
     "exif.walk_limit": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "Stopped before the IFD at offset {offset}: the limit of {ifds} IFDs or "
