@@ -154,7 +154,7 @@ def locate_exif(raw: bytes) -> tuple[list[LocatedBlock], ParseIssue, list[ParseI
     carries its own. Raises when the container can't be read (HEIF via
     pillow-heif)."""
     if raw[:2] == b"\xFF\xD8":
-        return _from_scan(ContainerScan(_jpeg_exif_blocks(raw)))
+        return _from_scan(_scan_jpeg(raw))
     if raw[:2] in (b"II", b"MM"):
         return _from_scan(ContainerScan([LocatedBlock(0, raw, 0)]))
     if raw[:8] == PNG_SIGNATURE:
@@ -291,15 +291,26 @@ def _rationals_text(value: Any) -> str:
     return ", ".join(f"{v[0]}/{v[1]}" if isinstance(v, tuple) else str(v) for v in items)
 
 
-def _jpeg_exif_blocks(raw: bytes) -> list[LocatedBlock]:
-    """Every APP1 EXIF segment before the first scan (SOS), its TIFF
-    payload cut at the end of *raw* when the segment runs past it."""
-    blocks: list[LocatedBlock] = []
+def _scan_jpeg(raw: bytes) -> ContainerScan:
+    """Every APP1 EXIF segment before the first scan (SOS), and where the
+    marker structure ended early (ITU T.81 B.1.1). A segment running past
+    the end of *raw* still yields its TIFF payload, cut there."""
+    result = ContainerScan()
     pos = 2  # skip SOI (FF D8)
-    while pos + 2 <= len(raw):
+    while True:
+        if pos >= len(raw):  # the data ends before SOS or EOI
+            result.stop(pos, True)
+            break
         if raw[pos] != 0xFF:
+            result.stop(pos, False)
+            break
+        if pos + 2 > len(raw):
+            result.stop(pos, True)
             break
         marker = raw[pos + 1]
+        if marker == 0xFF:  # fill byte before a marker (ITU T.81 B.1.1.2)
+            pos += 1
+            continue
         if marker in (0xD9, 0xDA):  # EOI, SOS
             break
         # Standalone markers (no length field)
@@ -307,14 +318,22 @@ def _jpeg_exif_blocks(raw: bytes) -> list[LocatedBlock]:
             pos += 2
             continue
         if pos + 4 > len(raw):
+            result.stop(pos, True)
             break
         seg_len = struct.unpack_from(">H", raw, pos + 2)[0]
+        if seg_len < 2:  # the length counts its own two bytes
+            result.stop(pos, False)
+            break
+        seg_end = pos + 2 + seg_len
         if marker == 0xE1 and raw[pos + 4: pos + 10] == b"Exif\x00\x00":  # APP1
-            end = min(pos + 2 + seg_len, len(raw))
+            end = min(seg_end, len(raw))
             if pos + 10 <= end:
-                blocks.append(LocatedBlock(pos, raw[pos + 10:end], pos + 10))
-        pos += 2 + seg_len
-    return blocks
+                result.blocks.append(LocatedBlock(pos, raw[pos + 10:end], pos + 10))
+        if seg_end > len(raw):
+            result.stop(pos, True)
+            break
+        pos = seg_end
+    return result
 
 
 def _parse_tiff(data: bytes, problems: list[ParseIssue]) -> dict[str, Any]:

@@ -10116,7 +10116,7 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
     <message>
         <source>{chunk} chunk at offset {offset:,} ({keyword}): shown up to {limit:,} decompressed bytes; it holds more</source>
         <comment>png_text.cut</comment>
-        <translation>{chunk}-Chunk bei Offset {offset:,} ({keyword}): angezeigt bis {limit:,} dekomprimierte Bytes; er enthält mehr</translation>
+        <translation>{chunk}-Chunk bei Offset {offset:,} ({keyword}): bis zu {limit:,} dekomprimierten Bytes angezeigt; er enthält mehr</translation>
     </message>
     <message>
         <source>{chunk} chunk at offset {offset:,} ({keyword}): {count:,} bytes after the end of the compressed data (from offset {tail:,}) are not shown</source>

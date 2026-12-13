@@ -6,7 +6,12 @@ All notable changes to Crush will be documented in this file.
 
 ### New Features
 
-- Added to images -> Support for EXIF in PNG (`eXIf` chunk), WebP (`EXIF` chunk) and box-form JPEG XL (`Exif` box), and for PNG `zTXt` and `iTXt` text chunks, shown under **PNG text** with `tEXt`, numbered in stored order. The `EXIF` row says how many EXIF blocks a file holds when there are several (also in a JPEG), when the only one is Brotli-compressed, and where the file's structure ended early instead of "Not present". **EXIF problems** lists what was not searched and an `Exif` identifier that PNG and WebP don't define. ([@Gear-I](https://github.com/Gear-I), [#241](https://github.com/kalink0/crush-forensics/pull/241))
+- Added to images -> Support for EXIF in PNG, WebP and JPEG XL and for PNG `zTXt`/`iTXt` text; the `EXIF` row counts several EXIF blocks and names where a file's structure ends early. ([@Gear-I](https://github.com/Gear-I), [#240](https://github.com/kalink0/crush-forensics/pull/240), [#241](https://github.com/kalink0/crush-forensics/pull/241))
+
+### Bug Fixes
+
+- Fixed the `C2PA` row of a JPEG, PNG or GIF and the `EXIF` row of a JPEG saying "Not present" when the file ends before its end marker; they now name the offset where the scan stopped.
+- Fixed EXIF in a JPEG not being found when fill bytes stand before a marker.
 
 ## v0.27.0 - 2026-12-05
 

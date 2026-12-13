@@ -1,6 +1,6 @@
-"""EXIF in PNG (eXIf), WebP (EXIF chunk) and box-form JPEG XL (Exif box),
-and the PNG text chunks (tEXt, zTXt, iTXt). Files are hand-made or written
-by Pillow in the test."""
+"""EXIF in PNG (eXIf), WebP (EXIF chunk), box-form JPEG XL (Exif box) and
+the JPEG marker scan for APP1, and the PNG text chunks (tEXt, zTXt, iTXt).
+Files are hand-made or written by Pillow in the test."""
 from __future__ import annotations
 
 import io
@@ -274,6 +274,198 @@ def test_jxl_box_running_past_the_end_is_truncated() -> None:
 
 def test_bare_jxl_codestream_still_has_no_exif_defined() -> None:
     assert exif_metadata(b"\xff\x0a" + bytes(20))["EXIF"] == ParseIssue("exif.not_defined")
+
+
+# -- JPEG APP1 ------------------------------------------------------------------
+
+SOI = b"\xFF\xD8"
+APP0 = b"\xFF\xE0" + struct.pack(">H", 6) + b"JFIF"
+
+
+def _app1(tiff: bytes = TIFF) -> bytes:
+    return b"\xFF\xE1" + struct.pack(">H", 2 + 6 + len(tiff)) + b"Exif\x00\x00" + tiff
+
+
+@pytest.mark.parametrize("end", [b"\xFF\xD9", b"\xFF\xDA\x00\x02\x00"], ids=["eoi", "sos"])
+def test_complete_jpeg_has_no_stop(end: bytes) -> None:
+    meta = exif_metadata(SOI + _app1() + end)
+    assert meta["EXIF"] == ParseIssue("exif.present")
+    assert "EXIF problems" not in meta
+    assert exif_metadata(SOI + APP0 + end)["EXIF"] == ParseIssue("exif.not_present")
+
+
+def test_jpeg_ending_on_a_segment_boundary_is_truncated_not_absent() -> None:
+    raw = SOI + APP0
+    assert exif_metadata(raw)["EXIF"] == ParseIssue("exif.not_found_truncated", {"offset": len(raw)})
+    assert read_exif_structure(raw).status == ParseIssue("exif.not_found_truncated", {"offset": len(raw)})
+
+
+def test_jpeg_exif_before_a_missing_end_names_the_stop() -> None:
+    raw = SOI + _app1()
+    stop = ParseIssue("exif.scan_truncated", {"offset": len(raw)})
+    meta = exif_metadata(raw)
+    assert meta["EXIF"] == ParseIssue("exif.present")
+    assert meta["Make"] == "Cam"
+    assert meta["EXIF problems"] == [stop]
+    assert read_exif_structure(raw).issues == (stop,)
+
+
+def test_jpeg_exif_segment_cut_at_the_end_is_read_and_says_where() -> None:
+    raw = SOI + _app1(TIFF + bytes(40))[:-20]
+    meta = exif_metadata(raw)
+    assert meta["Make"] == "Cam"
+    assert meta["EXIF problems"] == [ParseIssue("exif.scan_truncated", {"offset": 2})]
+
+
+@pytest.mark.parametrize("cut", [1, 3], ids=["marker", "length"])
+def test_jpeg_marker_header_cut_at_the_end_is_truncated(cut: int) -> None:
+    raw = SOI + APP0 + b"\xFF\xE1\x00\x10"[:cut]
+    assert exif_metadata(raw)["EXIF"] == ParseIssue("exif.not_found_truncated", {"offset": len(SOI + APP0)})
+
+
+def test_fill_bytes_before_the_app1_marker_are_skipped() -> None:
+    raw = SOI + APP0 + b"\xFF\xFF\xFF" + _app1() + b"\xFF\xD9"
+    meta = exif_metadata(raw)
+    assert meta["EXIF"] == ParseIssue("exif.present")
+    assert meta["Make"] == "Cam"
+    assert "EXIF problems" not in meta
+    assert read_exif_structure(raw).blocks[0].offset == len(SOI + APP0) + 3
+
+
+def test_jpeg_non_marker_byte_is_invalid_not_absent() -> None:
+    raw = SOI + APP0 + b"\x00\x00" + _app1() + b"\xFF\xD9"
+    assert exif_metadata(raw)["EXIF"] == ParseIssue("exif.not_found_invalid", {"offset": len(SOI + APP0)})
+
+
+def test_jpeg_segment_length_below_two_is_invalid() -> None:
+    raw = SOI + _app1() + b"\xFF\xE2\x00\x01" + _app1() + b"\xFF\xD9"
+    stop = ParseIssue("exif.scan_invalid", {"offset": len(SOI + _app1())})
+    meta = exif_metadata(raw)
+    assert meta["EXIF"] == ParseIssue("exif.present")
+    assert meta["EXIF problems"] == [stop]
+
+
+# -- Forensic checks ------------------------------------------------------------
+
+KNOWN = {"Make": "KnownMake", "Model": "Model X-1", "DateTime": "2024:05:01 12:34:56"}
+
+
+def _known_tiff() -> bytes:
+    """Little-endian TIFF, IFD0 with Make, Model and DateTime (KNOWN),
+    each value stored after the IFD."""
+    tags = [(0x010F, KNOWN["Make"]), (0x0110, KNOWN["Model"]), (0x0132, KNOWN["DateTime"])]
+    values = b""
+    data_start = 8 + 2 + 12 * len(tags) + 4
+    ifd = struct.pack("<H", len(tags))
+    for tag, text in tags:
+        value = text.encode("ascii") + b"\x00"
+        ifd += struct.pack("<HHII", tag, 2, len(value), data_start + len(values))
+        values += value
+    return b"II*\x00" + struct.pack("<I", 8) + ifd + struct.pack("<I", 0) + values
+
+
+def _assert_known(raw: bytes) -> None:
+    meta = exif_metadata(raw)
+    assert meta["EXIF"] == ParseIssue("exif.present")
+    assert {key: meta[key] for key in KNOWN} == KNOWN
+    assert "EXIF problems" not in meta
+
+
+@pytest.mark.forensic(
+    category="Known-output Verification",
+    subject="Image",
+    desc="PNG with Make/Model/DateTime in an eXIf chunk must report exactly those known values",
+)
+def test_png_exif_known_output() -> None:
+    _assert_known(_png(_chunk(b"eXIf", _known_tiff())))
+
+
+@pytest.mark.forensic(
+    category="Known-output Verification",
+    subject="Image",
+    desc="WebP with Make/Model/DateTime in an EXIF chunk must report exactly those known values",
+)
+def test_webp_exif_known_output() -> None:
+    _assert_known(_webp(_riff_chunk(b"VP8 ", b"\x00" * 10), _riff_chunk(b"EXIF", _known_tiff())))
+
+
+@pytest.mark.forensic(
+    category="Known-output Verification",
+    subject="Image",
+    desc="Box-form JPEG XL with Make/Model/DateTime in an Exif box must report exactly those known values",
+)
+def test_jxl_exif_known_output() -> None:
+    _assert_known(_jxl(_box(b"Exif", struct.pack(">I", 0) + _known_tiff()), _box(b"jxlc", b"\xff\x0a")))
+
+
+@pytest.mark.forensic(
+    category="Completeness",
+    subject="Image",
+    desc="Every PNG zTXt and iTXt chunk is shown, decompressed, keyword and text as stored, "
+    "in stored order among the tEXt chunks (none dropped)",
+)
+def test_every_png_text_chunk_kind_is_shown_in_stored_order() -> None:
+    raw = _png(
+        _chunk(b"tEXt", b"Author\x00Alice"),
+        _chunk(b"zTXt", b"Comment\x00\x00" + zlib.compress(b"packed \xe9")),
+        _chunk(b"iTXt", b"Title\x00\x00\x00de\x00Titel\x00Gr\xc3\xb6\xc3\x9fe"),
+        _chunk(b"tEXt", b"Comment\x00plain"),
+        _chunk(b"iTXt", b"Description\x00\x01\x00\x00\x00" + zlib.compress("zipped ü".encode())),
+        _chunk(b"zTXt", b"Comment\x00\x00" + zlib.compress(b"again")),
+    )
+    meta = exif_metadata(raw)
+    assert meta["PNG text"] == (
+        "[1] Author: Alice\n"
+        "[2] Comment (zTXt): packed é\n"
+        "[3] Title (iTXt, language tag: de, translated keyword: Titel): Größe\n"
+        "[4] Comment: plain\n"
+        "[5] Description (iTXt): zipped ü\n"
+        "[6] Comment (zTXt): again"
+    )
+    assert "PNG text problems" not in meta
+
+
+def _named(make: str) -> bytes:
+    return TIFF.replace(b"Cam\x00", make.encode("ascii") + b"\x00")
+
+
+@pytest.mark.forensic(
+    category="Completeness",
+    subject="Image",
+    desc="Every EXIF block of a file is counted (several PNG eXIf chunks, a plain and a "
+    "Brotli-compressed JPEG XL Exif box, two JPEG APP1 segments) and the structure walk "
+    "returns each with its offset and status",
+)
+def test_every_exif_block_is_counted_and_returned() -> None:
+    present = ParseIssue("exif.present")
+    # PNG: three eXIf chunks.
+    chunks = [_chunk(b"eXIf", _named(name)) for name in ("One", "Two", "Six")]
+    png = _png(*chunks)
+    png_offsets = [FIRST, FIRST + len(chunks[0]), FIRST + len(chunks[0]) + len(chunks[1])]
+    # JPEG XL: a plain Exif box, then a brob box holding one.
+    plain = _box(b"Exif", struct.pack(">I", 0) + _named("Jxl"))
+    jxl = _jxl(plain, _box(b"brob", b"Exif" + b"\x8b\x00\x80"))
+    jxl_offsets = [len(_jxl()), len(_jxl()) + len(plain)]
+    # JPEG: two APP1 Exif segments.
+    first = _app1(_named("Jp1"))
+    jpeg = SOI + first + _app1(_named("Jp2")) + b"\xFF\xD9"
+    jpeg_offsets = [2, 2 + len(first)]
+
+    cases = [
+        (png, png_offsets, [present] * 3, ["One", "Two", "Six"]),
+        (jxl, jxl_offsets, [present, ParseIssue("exif.compressed", {"offset": jxl_offsets[1]})], ["Jxl"]),
+        (jpeg, jpeg_offsets, [present] * 2, ["Jp1", "Jp2"]),
+    ]
+    for raw, offsets, statuses, makes in cases:
+        status = ParseIssue("exif.present_multiple", {
+            "count": len(offsets), "offset": offsets[0], "status": present,
+        })
+        assert exif_metadata(raw)["EXIF"] == status
+        structure = read_exif_structure(raw)
+        assert structure.status == status
+        assert [b.offset for b in structure.blocks] == offsets
+        assert [b.status for b in structure.blocks] == statuses
+        assert [b.ifds[0].entries[0].value for b in structure.blocks if b.ifds] == makes
 
 
 # -- PNG text chunks ------------------------------------------------------------

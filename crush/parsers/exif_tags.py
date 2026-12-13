@@ -192,6 +192,7 @@ TIFF_TAGS: dict[int, str] = {
     0xA460: "CompositeImage",
     0xA461: "SourceImageNumberOfCompositeImage",
     0xA462: "SourceExposureTimesOfCompositeImage",
+    # Exif 2.2
     0xA500: "Gamma",
 }
 
