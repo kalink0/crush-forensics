@@ -2066,23 +2066,24 @@ class TableViewer(QWidget):
                     # its text (ESE multi-valued text and dates).
                     cell = QStandardItem(text)
                     cell.setForeground(Qt.GlobalColor.gray if not val else QColor("#8844cc"))
-                    cell.setToolTip(
+                    # Plain: "v_<table>" would otherwise be read as markup.
+                    cell.setToolTip(plain_tooltip(
                         translate(
                             "TableViewer",
                             'List/Set column — {val_count} item(s). Stored as JSON text in SQL exports; query with json_each(...) or use the matching "v_<table>" view for already-resolved link names.',
                         ).format(val_count=len(val))
-                    )
+                    ))
                     cell.setData(val, Qt.ItemDataRole.UserRole)
                 elif isinstance(val, dict):
                     # Realm Dictionary<K,Mixed> columns decode to a Python dict.
                     cell = QStandardItem(text)
                     cell.setForeground(Qt.GlobalColor.gray if not val else QColor("#2a9d8f"))
-                    cell.setToolTip(
+                    cell.setToolTip(plain_tooltip(
                         translate(
                             "TableViewer",
                             "Dictionary column — {val_count} entries. Stored as JSON text in SQL exports; query with json_each(..., 'value').",
                         ).format(val_count=len(val))
-                    )
+                    ))
                     cell.setData(val, Qt.ItemDataRole.UserRole)
                 else:
                     cell = QStandardItem(text)

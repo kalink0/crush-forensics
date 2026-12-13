@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 from crush.ui.i18n import translate
-from crush.ui.plain_text import make_plain
+from crush.ui.plain_text import make_plain, plain_tooltip
 from crush.viewers.value_field import show_value
 
 _ROW_STATUS_COLORS = {
@@ -81,7 +81,9 @@ class _AnalyzerResultModel(QAbstractTableModel):
         if role == Qt.ItemDataRole.BackgroundRole:
             return _ROW_STATUS_COLORS.get(row.get("_row_status", "ok"))
         if role == Qt.ItemDataRole.ToolTipRole:
-            return row.get("_row_warning")
+            # Like the banner: a warning can quote file names the module read.
+            warning = row.get("_row_warning")
+            return plain_tooltip(str(warning)) if warning else None
         return None
 
 

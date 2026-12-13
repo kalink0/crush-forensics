@@ -156,7 +156,7 @@ def test_folder_discovery_names_the_folder_as_stored(
 # -- progress dialog -----------------------------------------------------------
 
 def test_extract_progress_names_the_file_as_stored(
-    qapp: QApplication, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    qapp: QApplication, widgets, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,  # noqa: ANN001
 ) -> None:
     seen: list[tuple[str, Qt.TextFormat]] = []
 
@@ -184,7 +184,7 @@ def test_extract_progress_names_the_file_as_stored(
     monkeypatch.setattr(extract_dialog, "QProgressDialog", _Recording)
     node = VFSNode(name=MARKUP, path=f"/{MARKUP}", is_dir=False, size=10)
     extract_dialog.copy_node_with_progress(
-        QWidget(), _Broken(), node, tmp_path / "x.bin", title="Test"
+        widgets(QWidget()), _Broken(), node, tmp_path / "x.bin", title="Test"
     )
     assert (f"Extracting {MARKUP}", Qt.TextFormat.PlainText) in seen
 
@@ -200,3 +200,40 @@ def test_tree_tooltip_shows_the_name_as_stored(qapp: QApplication, widgets) -> N
         VFSNode(name=MARKUP, path=f"/{MARKUP}", is_dir=False), None,  # type: ignore[arg-type]
     )
     assert _rendered(row[0].toolTip()) == MARKUP
+
+
+def test_analyzer_row_warning_tooltip_shows_the_warning_as_stored(qapp: QApplication) -> None:
+    from crush.viewers.analyzer_result_viewer import _AnalyzerResultModel
+
+    warning = f"Could not read {MARKUP}"
+    model = _AnalyzerResultModel(
+        [{"key": "a", "label": "A"}], [{"a": 1, "_row_warning": warning}, {"a": 2}],
+    )
+    tip = Qt.ItemDataRole.ToolTipRole
+    assert _rendered(model.data(model.index(0, 0), tip)) == warning
+    assert model.data(model.index(1, 0), tip) is None  # no warning: no tooltip
+
+
+def test_log_filter_chip_tooltip_shows_the_value_as_stored(
+    qapp: QApplication, widgets, tmp_path: Path,  # noqa: ANN001
+) -> None:
+    from PySide6.QtWidgets import QPushButton
+
+    from crush.core.vfs import DirectoryVFS
+    from crush.viewers.multi_log_viewer import MultiLogViewer
+
+    (tmp_path / "x.log").write_bytes(b"2024-07-16 18:35:04 hello\n")
+    vfs = DirectoryVFS(tmp_path)
+    node = next(c for c in vfs.root().children if c.name == "x.log")
+    viewer = widgets(MultiLogViewer(node, vfs))
+    for worker in viewer._workers.values():
+        worker.wait(10_000)
+    qapp.processEvents()
+
+    viewer._model.set_column_filter("message", MARKUP)
+    viewer._refresh_col_filter_bar()
+    layout = viewer._col_filter_chip_layout
+    chips = [layout.itemAt(i).widget() for i in range(layout.count())]
+    (chip,) = [c for c in chips if isinstance(c, QPushButton)]
+    assert _rendered(chip.toolTip()) == f"Remove filter: message = {MARKUP!r}"
+    viewer.close()

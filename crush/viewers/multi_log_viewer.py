@@ -1722,9 +1722,10 @@ class MultiLogViewer(QWidget):
             label = f"{col_name} = {value!r}"
             chip = QPushButton(translate("MultiLogViewer", "✕  {label}").format(label=label))
             chip.setFixedHeight(22)
-            chip.setToolTip(
+            # The label quotes the filtered cell value from the log.
+            chip.setToolTip(plain_tooltip(
                 translate("MultiLogViewer", "Remove filter: {label}").format(label=label)
-            )
+            ))
             chip.clicked.connect(
                 lambda _checked=False, c=col_name: self._remove_col_filter(c)
             )
