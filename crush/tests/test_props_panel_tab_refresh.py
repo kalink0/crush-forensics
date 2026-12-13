@@ -34,11 +34,11 @@ def test_clicking_the_current_tab_after_a_tree_click_shows_its_file_again(
 ) -> None:
     win, vfs, _node = _open_json(tmp_path, widgets)
     opened = _labels(win)
-    assert "<b>a.json</b>" in opened
+    assert "a.json" in opened
 
     # A click on the folder in the tree shows the folder's properties...
     win._on_node_selected(vfs.root(), vfs)
-    assert "<b>a.json</b>" not in _labels(win)
+    assert "a.json" not in _labels(win)
 
     # ...and clicking the (still current) tab brings the file's back.
     bar = win._viewer_tabs.tabBar()
