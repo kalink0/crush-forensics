@@ -51,7 +51,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMenu,
-    QMessageBox,
     QPushButton,
     QPlainTextEdit,
     QSizePolicy,
@@ -125,6 +124,7 @@ from crush.viewers.table_export import BASE64_SUFFIX, ExportResult, iter_value_r
 from crush.viewers.table_export import Cell as _ExportCell
 from crush.viewers.table_export import grid_texts as _grid_texts
 from crush.ui.i18n import translate
+from crush.ui.plain_text import PlainMessageBox, make_plain, plain_tooltip
 from crush.viewers.generated_text import (
     EXPORT_TEXT_ROLE as _EXPORT_TEXT_ROLE,
     Gen as _Gen,
@@ -253,9 +253,10 @@ def _ts_header_tooltip(fmt: str, decoded: int, failed: int) -> str | None:
 
 
 def _ts_cell_tooltip(fmt: str, problem: object) -> str:
-    return translate("TableViewer", "Not decoded as {format}: {problem}. Shown as stored.").format(
-        format=_ts_suffix(fmt), problem=render_value(problem, localized=True)
-    )
+    # The problem can quote the cell's value: shown literally.
+    return plain_tooltip(translate(
+        "TableViewer", "Not decoded as {format}: {problem}. Shown as stored."
+    ).format(format=_ts_suffix(fmt), problem=render_value(problem, localized=True)))
 
 
 def _valid_structure_range(value: object) -> bool:
@@ -1552,7 +1553,9 @@ class TableViewer(QWidget):
         sql_layout.addWidget(export_controls)
         sql_outer.addWidget(sql_row)
 
-        self._sql_status = QLabel("")
+        # Status and detail labels name tables, columns, entities and files
+        # of the evidence: plain text, never read as markup.
+        self._sql_status = make_plain(QLabel(""))
         self._sql_status.setContentsMargins(4, 0, 0, 2)
         self._sql_status.setWordWrap(True)
         self._sql_status.setSizePolicy(
@@ -1633,7 +1636,7 @@ class TableViewer(QWidget):
         cell_detail_layout = QVBoxLayout(self._cell_detail_panel)
         cell_detail_layout.setContentsMargins(4, 2, 4, 2)
         cell_detail_layout.setSpacing(2)
-        self._cell_detail_label = QLabel(translate("TableViewer", "—  No cell selected"))
+        self._cell_detail_label = make_plain(QLabel(translate("TableViewer", "—  No cell selected")))
         self._cell_detail_label.setStyleSheet("color: gray; font-size: 11px;")
         cell_detail_layout.addWidget(self._cell_detail_label)
         self._cell_detail_view = QPlainTextEdit()
@@ -1648,7 +1651,7 @@ class TableViewer(QWidget):
         # Why a generated view (Freelist Recovery, Freeblocks, Unallocated,
         # WAL history) is empty or partial -- hidden unless a scan reported
         # something (see _set_source_status).
-        self._source_status = QLabel("")
+        self._source_status = make_plain(QLabel(""))
         self._source_status.setWordWrap(True)
         self._source_status.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self._source_status.setStyleSheet("padding: 2px 8px; color: palette(mid);")
@@ -1679,9 +1682,9 @@ class TableViewer(QWidget):
         row_detail_layout = QVBoxLayout(self._row_detail_panel)
         row_detail_layout.setContentsMargins(0, 0, 0, 0)
         row_detail_layout.setSpacing(2)
-        self._row_detail_label = QLabel(
+        self._row_detail_label = make_plain(QLabel(
             translate("TableViewer", "Select a row to show its payload with every candidate reading.")
-        )
+        ))
         self._row_detail_label.setWordWrap(True)
         self._row_detail_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self._row_detail_label.setStyleSheet("padding: 2px 8px; color: palette(mid);")
@@ -1730,7 +1733,7 @@ class TableViewer(QWidget):
         hex_panel_layout = QVBoxLayout(self._hex_panel)
         hex_panel_layout.setContentsMargins(0, 0, 0, 0)
         hex_panel_layout.setSpacing(2)
-        self._hex_file_label = QLabel("")
+        self._hex_file_label = make_plain(QLabel(""))
         self._hex_file_label.setStyleSheet("color: gray; font-size: 11px;")
         hex_panel_layout.addWidget(self._hex_file_label)
         self._hex_viewer = HexViewer(b"")
@@ -2027,7 +2030,7 @@ class TableViewer(QWidget):
             if source_tooltip:
                 # Why the injected row's source has its status (e.g. an
                 # Invalid WAL frame's reason), next to the label saying which.
-                row_item.setToolTip(source_tooltip)
+                row_item.setToolTip(plain_tooltip(source_tooltip))
             items = [row_item]
             for val in row_data:
                 # The cell's text, made where the CSV export makes it for
@@ -2063,23 +2066,24 @@ class TableViewer(QWidget):
                     # its text (ESE multi-valued text and dates).
                     cell = QStandardItem(text)
                     cell.setForeground(Qt.GlobalColor.gray if not val else QColor("#8844cc"))
-                    cell.setToolTip(
+                    # Plain: "v_<table>" would otherwise be read as markup.
+                    cell.setToolTip(plain_tooltip(
                         translate(
                             "TableViewer",
                             'List/Set column — {val_count} item(s). Stored as JSON text in SQL exports; query with json_each(...) or use the matching "v_<table>" view for already-resolved link names.',
                         ).format(val_count=len(val))
-                    )
+                    ))
                     cell.setData(val, Qt.ItemDataRole.UserRole)
                 elif isinstance(val, dict):
                     # Realm Dictionary<K,Mixed> columns decode to a Python dict.
                     cell = QStandardItem(text)
                     cell.setForeground(Qt.GlobalColor.gray if not val else QColor("#2a9d8f"))
-                    cell.setToolTip(
+                    cell.setToolTip(plain_tooltip(
                         translate(
                             "TableViewer",
                             "Dictionary column — {val_count} entries. Stored as JSON text in SQL exports; query with json_each(..., 'value').",
                         ).format(val_count=len(val))
-                    )
+                    ))
                     cell.setData(val, Qt.ItemDataRole.UserRole)
                 else:
                     cell = QStandardItem(text)
@@ -2096,7 +2100,7 @@ class TableViewer(QWidget):
                 src = _gen_item(source_label) if source_label else QStandardItem("")
                 src.setEditable(False)
                 if source_tooltip:
-                    src.setToolTip(source_tooltip)
+                    src.setToolTip(plain_tooltip(source_tooltip))
                 if row_color:
                     src.setForeground(row_color)
                 items.append(src)
@@ -2760,7 +2764,7 @@ class TableViewer(QWidget):
 
                 status_item = _item(_Gen(f["status"]))
                 if f["reason"] is not None:
-                    status_item.setToolTip(render_value(f["reason"], localized=True))
+                    status_item.setToolTip(plain_tooltip(render_value(f["reason"], localized=True)))
 
                 self._source_model.appendRow([
                     frame_item,
@@ -4952,7 +4956,9 @@ class TableViewer(QWidget):
                 meta["Core Data entity"] = cell.entity
             status = store.file_status(name, file)
             if file is None:
-                act.setToolTip(render_value(status, localized=True) if status is not None else "")
+                act.setToolTip(
+                    plain_tooltip(render_value(status, localized=True)) if status is not None else ""
+                )
             actions[act] = lambda: self._open_cd_file(file, meta, status)
         if store.is_inline_value(raw):
             offered, note = store.inline_action(table, column)
@@ -4989,7 +4995,9 @@ class TableViewer(QWidget):
                 continue
             info = self._coredata.entity_by_ent(item.data(Qt.ItemDataRole.UserRole))
             if info is not None:
-                item.setToolTip(translate("TableViewer", "Core Data entity: {name}").format(name=info.name))
+                item.setToolTip(plain_tooltip(
+                    translate("TableViewer", "Core Data entity: {name}").format(name=info.name)
+                ))
 
     def _load_db_info(self) -> None:
         """Show all PRAGMA settings with decoded enum values and descriptions."""
@@ -5535,7 +5543,7 @@ class TableViewer(QWidget):
         else:
             all_rows = self._all_rows_source(full)
             if all_rows is None:
-                QMessageBox.warning(
+                PlainMessageBox.warning(
                     self, translate("TableViewer", "Export CSV"),
                     translate(
                         "TableViewer",
@@ -5564,7 +5572,7 @@ class TableViewer(QWidget):
             self._sql_status.setText(
                 translate("TableViewer", "Exported incomplete: {path}").format(path=path)
             )
-            QMessageBox.warning(self, translate("TableViewer", "Export CSV"), message)
+            PlainMessageBox.warning(self, translate("TableViewer", "Export CSV"), message)
             return
         self._sql_status.setText(
             translate("TableViewer", "Exported {count:,} rows: {path}").format(
@@ -5574,7 +5582,7 @@ class TableViewer(QWidget):
         # Sorted by "Row" (column 0, the grid's default) the order is the
         # database's, its numbers in the file; by another column it isn't.
         if full is not None and self._proxy_model.sortColumn() > 0:
-            QMessageBox.information(
+            PlainMessageBox.information(
                 self, translate("TableViewer", "Export CSV"),
                 translate(
                     "TableViewer",
@@ -5894,7 +5902,7 @@ class TableViewer(QWidget):
             ]
             uncovered = sum(1 for v in values if not _ts_sql_covers(v, active))
             if uncovered:
-                QMessageBox.information(
+                PlainMessageBox.information(
                     self,
                     translate("TableViewer", "SQL expression copied"),
                     translate(

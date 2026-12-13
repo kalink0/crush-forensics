@@ -15,6 +15,7 @@ from crush.core.zip_writer import ZipOptions
 from crush.ui.fs_panel import FilesystemPanel
 from crush.ui.main_window import MainWindow, ZipSourceItem, _ExportZipWorker
 from crush.ui.zip_export_dialog import ZipExportDialog
+from crush.ui.plain_text import PlainMessageBox
 
 
 def _source(tmp_path: Path) -> DirectoryVFS:
@@ -191,7 +192,7 @@ def test_flow_checks_clashes_where_the_chosen_structure_puts_entries(
         return 0
 
     monkeypatch.setattr(QMessageBox, "exec", fake_exec)
-    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.No)
+    monkeypatch.setattr(PlainMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.No)
     win = MainWindow()
     try:
         win._export_selection_zip([_item(vfs, "var", "www", "index.html")])
@@ -350,7 +351,7 @@ def test_flow_labels_sources_with_what_they_were_opened_from(
         MainWindow, "_zip_export_dialog",
         lambda self, default_name, items: (out, ZipOptions(source_path=True)),
     )
-    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.No)
+    monkeypatch.setattr(PlainMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.No)
     win = MainWindow()
     try:
         win.session.add_source_vfs(first, tmp_path / "phone-a" / "userdata")

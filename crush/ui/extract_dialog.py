@@ -20,13 +20,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from PySide6.QtCore import QEventLoop, QObject, QSettings, QThread, Qt, Signal
-from PySide6.QtWidgets import QFileDialog, QMessageBox, QProgressDialog, QWidget
+from PySide6.QtWidgets import QFileDialog, QLabel, QMessageBox, QProgressDialog, QWidget
 
 from crush.core import tempdir
 from crush.core.vfs import VFS, VFSNode
 from crush.core.vfs_stream import CopyCancelledError, HashingWriter, copy_stream
 from crush.ui.log_scope import window_log_scope
 from crush.ui.i18n import translate
+from crush.ui.plain_text import PlainMessageBox, make_plain
 
 TEMP_DIR_SETTING = "log_temp_dir"
 
@@ -73,7 +74,7 @@ def confirm_temp_space(parent: QWidget, settings: QSettings, needed: int, what: 
         try:
             check = tempdir.check_space(needed)
         except OSError as exc:
-            QMessageBox.critical(
+            PlainMessageBox.critical(
                 parent,
                 translate("ExtractDialog", "Temp directory unusable"),
                 translate(
@@ -87,7 +88,7 @@ def confirm_temp_space(parent: QWidget, settings: QSettings, needed: int, what: 
         if check.enough_space and not check.ram_warning:
             return True
 
-        box = QMessageBox(parent)
+        box = PlainMessageBox(parent)
         box.setIcon(QMessageBox.Icon.Warning)
         box.setWindowTitle(translate("ExtractDialog", "Temp directory"))
         if not check.enough_space:
@@ -272,6 +273,9 @@ def copy_node_with_progress(
         _PROGRESS_STEPS,
         parent,
     )
+    # Its label names the file: plain text (the dialog's one QLabel).
+    for label in dialog.findChildren(QLabel):
+        make_plain(label)
     dialog.setWindowTitle(title)
     dialog.setWindowModality(Qt.WindowModality.ApplicationModal)
     dialog.setMinimumDuration(0)

@@ -56,8 +56,8 @@ def viewer(qapp: Any, widgets: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPa
 def _export(tv: TableViewer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
     out = tmp_path / "out.csv"
     monkeypatch.setattr(tv_module.QFileDialog, "getSaveFileName", lambda *a, **k: (str(out), ""))
-    monkeypatch.setattr(tv_module.QMessageBox, "information", lambda *a, **k: None)
-    monkeypatch.setattr(tv_module.QMessageBox, "warning", lambda *a, **k: None)
+    monkeypatch.setattr(tv_module.PlainMessageBox, "information", lambda *a, **k: None)
+    monkeypatch.setattr(tv_module.PlainMessageBox, "warning", lambda *a, **k: None)
     tv._export_csv()
     with out.open(encoding="utf-8", newline="") as f:
         return list(csv.reader(f))

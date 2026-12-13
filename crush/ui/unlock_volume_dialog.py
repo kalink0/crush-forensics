@@ -20,12 +20,12 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QMessageBox,
     QPushButton,
     QVBoxLayout,
     QWidget,
 )
 from crush.ui.i18n import translate
+from crush.ui.plain_text import PlainMessageBox
 
 _MIN_WIDTH_CHARS = 90
 
@@ -134,7 +134,7 @@ class UnlockVolumeDialog(QDialog):
             try:
                 Path(key).read_bytes()
             except OSError as exc:
-                QMessageBox.warning(
+                PlainMessageBox.warning(
                     self,
                     translate("UnlockVolumeDialog", "Unlock Volume"),
                     translate(

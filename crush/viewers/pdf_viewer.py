@@ -34,6 +34,7 @@ from crush.ui.fonts import monospace_font
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.viewers.text_viewer import TextView
 from crush.ui.i18n import translate
+from crush.ui.plain_text import make_plain
 
 # ~144 DPI (PDF page units are 72/inch) -- sharp enough for on-screen
 # reading without rendering every page at a wasteful resolution.
@@ -41,7 +42,8 @@ _RENDER_SCALE = 2.0
 
 
 def _status_label(text: str) -> QLabel:
-    label = QLabel(text)
+    # Plain: statuses can quote names and values of the PDF.
+    label = make_plain(QLabel(text))
     label.setWordWrap(True)
     label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
     label.setStyleSheet("padding: 4px 8px; color: palette(mid);")

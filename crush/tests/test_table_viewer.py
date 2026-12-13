@@ -8,7 +8,7 @@ import struct
 from pathlib import Path
 
 from PySide6.QtCore import QModelIndex, Qt
-from PySide6.QtGui import QTextCursor
+from PySide6.QtGui import QTextCursor, QTextDocument
 
 from crush.core.sqlite_freeblocks import scan_database_freeblocks
 from crush.core.sqlite_unallocated import scan_database_unallocated
@@ -19,6 +19,13 @@ from crush.viewers.table_viewer import (
     _STRUCTURE_BYTE_RANGE_ROLE,
     _STRUCTURE_FILE_KIND_ROLE,
 )
+
+
+def _shown(tooltip: str) -> str:
+    """The text a (rich-text) tooltip shows."""
+    doc = QTextDocument()
+    doc.setHtml(tooltip)
+    return doc.toPlainText()
 
 
 def _make_viewer() -> TableViewer:
@@ -777,7 +784,7 @@ def test_wal_invalid_frames_show_log_end_and_reason(qapp, widgets, tmp_path: Pat
         tv._wal_toggle.setChecked(True)
         tv._load_table("messages")
         model = tv._source_model
-        tips = [model.item(r, 0).toolTip() for r in range(model.rowCount())]
+        tips = [_shown(model.item(r, 0).toolTip()) for r in range(model.rowCount())]
         assert any(t.startswith("Frame checksum does not match") for t in tips)
 
         tv._load_wal_frames()

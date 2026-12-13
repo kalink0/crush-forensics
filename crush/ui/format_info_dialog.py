@@ -24,6 +24,7 @@ from crush.core.vfs import VFSNode
 from crush.ui.fonts import MONOSPACE_CSS
 from crush.ui.i18n import translate
 from crush.ui.knowledge_toggle import follow_knowledge_original, knowledge_original_checkbox
+from crush.ui.plain_text import make_plain
 
 
 class FormatInfoDialog(QDialog):
@@ -70,7 +71,11 @@ class FormatInfoDialog(QDialog):
             title = node.name
         else:
             title = fmt.name if fmt else translate("FormatInfoDialog", "Format Info")
-        header = QLabel(f"<b>{title}</b>")  # i18n: keep -- markup/layout only
+        # The file name as it is: plain text, bold by font.
+        header = make_plain(QLabel(title))
+        font = header.font()
+        font.setBold(True)
+        header.setFont(font)
         header.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(header)
 

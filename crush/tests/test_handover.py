@@ -204,7 +204,7 @@ class _Calls:
         self.warnings: list[str] = []
         self.launched: list[list[Path]] = []
         monkeypatch.setattr(
-            main_window.QMessageBox, "warning",
+            main_window.PlainMessageBox, "warning",
             lambda parent, title, text, *a, **k: self.warnings.append(text),
         )
         monkeypatch.setattr(

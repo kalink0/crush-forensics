@@ -17,6 +17,7 @@ import pytest
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from crush.core.vfs import DirectoryVFS, FileVFS
+from crush.ui.plain_text import PlainMessageBox
 
 
 @pytest.fixture
@@ -519,7 +520,7 @@ def test_disk_image_warning_with_the_next_source_queued_concerns_its_source(
         win._on_load_thread_finished()
         seen.append(bool(started))
 
-    monkeypatch.setattr(QMessageBox, "warning", warning)
+    monkeypatch.setattr(PlainMessageBox, "warning", warning)
     recent: list[str] = []
     monkeypatch.setattr(win, "_add_to_recent_files", lambda p, **kw: recent.append(p))
     _load(win, DirectoryVFS(a_path), a_path, append=False, as_disk_image=True)

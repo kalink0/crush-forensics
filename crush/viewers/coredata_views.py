@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
 
 from crush.core.issues import ParseIssue, render_value
 from crush.ui.i18n import translate
+from crush.ui.plain_text import make_plain, plain_tooltip
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.viewers.generated_text import (
     EXPORT_TEXT_ROLE,
@@ -348,7 +349,7 @@ class RowsModel(_SelfSortingModel):
         if role == EXPORT_TEXT_ROLE:
             return english if english != display else None
         if role == Qt.ItemDataRole.ToolTipRole and header.tooltip is not None:
-            return render_value(header.tooltip, localized=True)
+            return plain_tooltip(render_value(header.tooltip, localized=True))
         if role == Qt.ItemDataRole.ForegroundRole and header.heuristic:
             return STATUS_COLOR
         return None
@@ -369,7 +370,8 @@ class RowsModel(_SelfSortingModel):
         if role == Qt.ItemDataRole.UserRole:
             return cell.raw
         if role == Qt.ItemDataRole.ToolTipRole:
-            return cell.tooltip
+            # Tooltips quote values of the store: shown literally.
+            return plain_tooltip(cell.tooltip) if cell.tooltip else None
         if role == Qt.ItemDataRole.ForegroundRole:
             return cell.color
         if role == EXPORT_TEXT_ROLE:
@@ -520,7 +522,7 @@ class RecordModel(_SelfSortingModel):
                 return bytes(raw)
             return None if is_name else raw
         if role == Qt.ItemDataRole.ToolTipRole:
-            return render_value(status, localized=True) if status is not None else None
+            return plain_tooltip(render_value(status, localized=True)) if status is not None else None
         if role == Qt.ItemDataRole.ForegroundRole:
             if status is not None and (is_decoded or is_name):
                 return STATUS_COLOR
@@ -589,8 +591,8 @@ class EntityTreePanel(QWidget):
             status_item = QStandardItem(status_text)
             status_item.setEditable(False)
             if status is not None:
-                name_item.setToolTip(status_text)
-                status_item.setToolTip(status_text)
+                name_item.setToolTip(plain_tooltip(status_text))
+                status_item.setToolTip(plain_tooltip(status_text))
                 name_item.setForeground(STATUS_COLOR)
                 status_item.setForeground(STATUS_COLOR)
             count = store.entity_row_count(info.name, counts)
@@ -600,7 +602,7 @@ class EntityTreePanel(QWidget):
                 # Not counted: the reason, never a blank cell.
                 count_item = QStandardItem(render_value(count, localized=True))
                 count_item.setData(render_value(count), EXPORT_TEXT_ROLE)
-                count_item.setToolTip(render_value(count, localized=True))
+                count_item.setToolTip(plain_tooltip(render_value(count, localized=True)))
                 count_item.setForeground(STATUS_COLOR)
             else:
                 count_item = QStandardItem("" if count is None else f"{count:,}")
@@ -662,7 +664,10 @@ class RecordDetailPanel(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(2)
-        self.label = QLabel(translate("CoreDataView", "Select a record to show its properties and relationships."))
+        # Plain: the heading names the record's entity and table.
+        self.label = make_plain(QLabel(
+            translate("CoreDataView", "Select a record to show its properties and relationships.")
+        ))
         self.label.setWordWrap(True)
         self.label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.label.setStyleSheet("padding: 2px 8px; color: palette(mid);")
@@ -934,7 +939,9 @@ class ModelView(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(2)
         if source.model_issues:
-            status = QLabel("\n".join(render_value(i, localized=True) for i in source.model_issues))
+            status = make_plain(
+                QLabel("\n".join(render_value(i, localized=True) for i in source.model_issues))
+            )
             status.setWordWrap(True)
             status.setStyleSheet("padding: 2px 8px; color: #cc8800;")
             layout.addWidget(status)
@@ -974,7 +981,7 @@ def _append_detail(parent: QStandardItem, node: Any) -> None:
     items = [QStandardItem(node.key), QStandardItem(node.value), QStandardItem(node.class_name)]
     for it in items:
         it.setEditable(False)
-    items[1].setToolTip(node.value)
+    items[1].setToolTip(plain_tooltip(node.value))
     parent.appendRow(items)
     for child in node.children:
         _append_detail(items[0], child)
@@ -1232,7 +1239,7 @@ def fill_standard_model(model: QStandardItemModel, headers: list[Header], rows: 
         if item is None:
             continue
         if header.tooltip is not None:
-            item.setToolTip(render_value(header.tooltip, localized=True))
+            item.setToolTip(plain_tooltip(render_value(header.tooltip, localized=True)))
         if header.heuristic:
             item.setForeground(STATUS_COLOR)
     for n, cells in enumerate(rows, start=1):
@@ -1246,7 +1253,7 @@ def fill_standard_model(model: QStandardItemModel, headers: list[Header], rows: 
             if cell.raw is not None:
                 item.setData(cell.raw, Qt.ItemDataRole.UserRole)
             if cell.tooltip:
-                item.setToolTip(cell.tooltip)
+                item.setToolTip(plain_tooltip(cell.tooltip))
             if cell.color is not None:
                 item.setForeground(cell.color)
             if cell.export is not None:

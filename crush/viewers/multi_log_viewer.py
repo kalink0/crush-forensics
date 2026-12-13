@@ -75,7 +75,6 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMenu,
-    QMessageBox,
     QPlainTextEdit,
     QProgressBar,
     QPushButton,
@@ -98,6 +97,7 @@ from crush.ui.log_scope import window_log_scope
 from crush.ui.fonts import MONOSPACE_CSS, monospace_font
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.ui.i18n import translate
+from crush.ui.plain_text import PlainMessageBox, plain_tooltip
 from crush.viewers.generated_text import gen_text
 
 _log = logging.getLogger("crush")
@@ -1065,7 +1065,7 @@ class MultiLogModel(QAbstractTableModel):
                     return color
 
         if role == Qt.ItemDataRole.ToolTipRole and col == _COL_MSG:
-            return message if "\n" in message else None
+            return plain_tooltip(message) if "\n" in message else None
         if role == Qt.ItemDataRole.ToolTipRole and col == _COL_TS:
             return _ts_tooltip(ts_flags)
         if role == Qt.ItemDataRole.ToolTipRole and col == _COL_LVL and level_note:
@@ -1722,9 +1722,10 @@ class MultiLogViewer(QWidget):
             label = f"{col_name} = {value!r}"
             chip = QPushButton(translate("MultiLogViewer", "✕  {label}").format(label=label))
             chip.setFixedHeight(22)
-            chip.setToolTip(
+            # The label quotes the filtered cell value from the log.
+            chip.setToolTip(plain_tooltip(
                 translate("MultiLogViewer", "Remove filter: {label}").format(label=label)
-            )
+            ))
             chip.clicked.connect(
                 lambda _checked=False, c=col_name: self._remove_col_filter(c)
             )
@@ -1857,9 +1858,9 @@ class MultiLogViewer(QWidget):
                 part += f' <a href="{sid}">ⓘ</a>'
             parts.append(part)
         self._fmt_label.setText("  |  ".join(parts))
-        self._fmt_label.setToolTip(
+        self._fmt_label.setToolTip(plain_tooltip(
             "\n\n".join(self._source_details(sid) for sid in sorted(self._source_meta))
-        )
+        ))
 
     def _source_details(self, source_id: int) -> str:
         fmt, metadata = self._source_meta.get(source_id, ("", {}))
@@ -1872,10 +1873,9 @@ class MultiLogViewer(QWidget):
 
     def _show_source_details(self, link: str) -> None:
         sid = int(link)
-        box = QMessageBox(self)
+        box = PlainMessageBox(self)
         box.setWindowTitle(translate("MultiLogViewer", "Log source details"))
         box.setText(self._source_details(sid))
-        box.setTextFormat(Qt.TextFormat.PlainText)
         box.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         box.exec()
 
@@ -2306,7 +2306,7 @@ class FolderDiscoveryDialog(QDialog):
                     "FolderDiscoveryDialog",
                     "Found <b>{count}</b> log files in <b>{folder}</b>. Select the files to load:",
                 )
-            ).format(count=n, folder=folder_name)
+            ).format(count=n, folder=html.escape(folder_name))
         )
         header.setWordWrap(True)
         root.addWidget(header)

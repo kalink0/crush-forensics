@@ -10,6 +10,7 @@ import pytest
 from PySide6.QtGui import QKeySequence
 from shiboken6 import isValid
 from PySide6.QtWidgets import QApplication, QLabel, QMessageBox
+from crush.ui.plain_text import PlainMessageBox
 
 
 class _Asked(list):  # type: ignore[type-arg]
@@ -37,7 +38,7 @@ def asked(monkeypatch: pytest.MonkeyPatch) -> _Asked:
         calls.append(args)
         return calls.answer
 
-    monkeypatch.setattr(QMessageBox, "question", staticmethod(question))
+    monkeypatch.setattr(PlainMessageBox, "question", staticmethod(question))
     return calls
 
 

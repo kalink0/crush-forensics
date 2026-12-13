@@ -205,7 +205,7 @@ def _csv_export(widgets: Any, db: Path, out: Path, monkeypatch: pytest.MonkeyPat
     tv: TableViewer = widgets(TableViewer(SQLiteParser().parse(node, vfs).data, source_name=db.name))
     tv._load_table("t")
     monkeypatch.setattr(tv_module.QFileDialog, "getSaveFileName", lambda *a, **k: (str(out), ""))
-    monkeypatch.setattr(tv_module.QMessageBox, "information", lambda *a, **k: None)
+    monkeypatch.setattr(tv_module.PlainMessageBox, "information", lambda *a, **k: None)
     tv._export_csv()
     with out.open(encoding="utf-8", newline="") as f:
         return list(csv.reader(f))

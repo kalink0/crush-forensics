@@ -20,6 +20,7 @@ from crush.core.vfs import DirectoryVFS
 from crush.core.zip_writer import SplitWriter, ZipOptions, existing_parts, part_path
 from crush.ui.main_window import MainWindow, _ExportZipWorker, _zip_item
 from crush.ui.zip_export_dialog import ZipExportDialog, with_zip_suffix
+from crush.ui.plain_text import PlainMessageBox
 
 
 def _source(tmp_path: Path) -> DirectoryVFS:
@@ -298,7 +299,7 @@ def test_dialog_refuses_mismatched_passwords(
     qapp: Any, tmp_path: Path, monkeypatch: Any
 ) -> None:
     warned: list[str] = []
-    monkeypatch.setattr(QMessageBox, "warning", lambda _p, _t, text, *a: warned.append(text))
+    monkeypatch.setattr(PlainMessageBox, "warning", lambda _p, _t, text, *a: warned.append(text))
     dialog = ZipExportDialog(None, str(tmp_path / "out.zip"))
     try:
         dialog._encrypt.setChecked(True)
@@ -338,7 +339,7 @@ def test_flow_asks_before_replacing_parts(
         asked.append(text)  # then "Open location?" after the export: no
         return answer if len(asked) == 1 else QMessageBox.StandardButton.No
 
-    monkeypatch.setattr(QMessageBox, "question", question)
+    monkeypatch.setattr(PlainMessageBox, "question", question)
 
     win = MainWindow()
     try:
@@ -526,7 +527,7 @@ def test_dialog_keeps_export_off_until_a_full_path_is_there(qapp: Any, tmp_path:
 
 def test_dialog_refuses_a_relative_path(qapp: Any, monkeypatch: Any) -> None:
     warned: list[str] = []
-    monkeypatch.setattr(QMessageBox, "warning", lambda _p, _t, text, *a: warned.append(text))
+    monkeypatch.setattr(PlainMessageBox, "warning", lambda _p, _t, text, *a: warned.append(text))
     dialog = ZipExportDialog(None, "evidence.zip")
     try:
         dialog._accept()
@@ -562,7 +563,7 @@ def test_writing_into_a_source_folder_is_asked_about(
     asked: list[str] = []
     reply = QMessageBox.StandardButton.Yes if answer == "yes" else QMessageBox.StandardButton.No
     monkeypatch.setattr(
-        QMessageBox, "warning", lambda _p, _t, text, *a: asked.append(text) or reply
+        PlainMessageBox, "warning", lambda _p, _t, text, *a: asked.append(text) or reply
     )
     win = _window_with_dialog_answer(monkeypatch, [str(inside), str(elsewhere)])
     try:
@@ -585,7 +586,7 @@ def test_writing_beside_a_source_file_is_asked_about(
     vfs = _source(tmp_path)
     asked: list[str] = []
     monkeypatch.setattr(
-        QMessageBox, "warning",
+        PlainMessageBox, "warning",
         lambda _p, _t, text, *a: asked.append(text) or QMessageBox.StandardButton.Yes,
     )
     win = _window_with_dialog_answer(monkeypatch, [str(image.parent / "out.zip")])

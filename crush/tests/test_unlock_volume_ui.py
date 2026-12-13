@@ -11,11 +11,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
+from PySide6.QtWidgets import QApplication, QDialog
 
 from crush.core.load_phase import PHASE_SEARCH_VOLUMES
 from crush.core.vfs import RawImageVFS
 from crush.tests.conftest import FIXTURES_DIR
+from crush.ui.plain_text import PlainMessageBox
 
 _LUKS_PASSPHRASE = "correct horse battery staple"
 
@@ -82,7 +83,7 @@ def test_a_secret_that_opens_nothing_keeps_the_volume_locked_and_says_why(
     container = next(c for c in old.root().children if c.name == "lba0")
     _answer(monkeypatch, "not it")
     shown: list[str] = []
-    monkeypatch.setattr(QMessageBox, "information", lambda _p, _t, text: shown.append(text))
+    monkeypatch.setattr(PlainMessageBox, "information", lambda _p, _t, text: shown.append(text))
 
     window._unlock_volume(container, old)
 

@@ -70,6 +70,7 @@ from crush.viewers.hex_viewer import HexViewer
 from crush.viewers.open_bytes import can_open_bytes as request_can_open
 from crush.viewers.open_bytes import request_open_bytes, source_path_of
 from crush.ui.i18n import translate
+from crush.ui.plain_text import PlainMessageBox
 
 if TYPE_CHECKING:
     from crush.parsers.base import ParseResult
@@ -1507,7 +1508,7 @@ class _BlobPanel(QWidget):
     def _export_rendered_image(self) -> None:
         image = self._rendered_image()
         if image is None:
-            QMessageBox.information(
+            PlainMessageBox.information(
                 self,
                 translate("_BlobPanel", "Export rendered image"),
                 translate(
@@ -1550,7 +1551,7 @@ class _BlobPanel(QWidget):
             return
         sidecar = sidecar_path(path)
         if Path(sidecar).exists():
-            answer = QMessageBox.question(
+            answer = PlainMessageBox.question(
                 self,
                 translate("_BlobPanel", "Export"),
                 translate("_BlobPanel", "{name} already exists. Overwrite it?").format(
@@ -1579,7 +1580,7 @@ class _BlobPanel(QWidget):
             Path(path).write_bytes(data)
             Path(sidecar).write_text(sidecar_json(content), encoding="utf-8")
         except OSError as exc:
-            QMessageBox.warning(self, translate("_BlobPanel", "Export"), str(exc))
+            PlainMessageBox.warning(self, translate("_BlobPanel", "Export"), str(exc))
 
     def _copy_current(self) -> None:
         if self._stack.currentWidget() is self._hex_view:

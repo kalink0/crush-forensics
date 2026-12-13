@@ -9,9 +9,10 @@ from pathlib import Path
 from typing import Any, Callable
 
 import pytest
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication
 
 from crush.core.vfs import DirectoryVFS
+from crush.ui.plain_text import PlainMessageBox
 
 
 @pytest.fixture
@@ -21,7 +22,7 @@ def warnings(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
     def fake_warning(parent: Any, title: str, text: str, *a: Any, **k: Any) -> None:
         seen.append((title, text))
 
-    monkeypatch.setattr(QMessageBox, "warning", fake_warning)
+    monkeypatch.setattr(PlainMessageBox, "warning", fake_warning)
     return seen
 
 

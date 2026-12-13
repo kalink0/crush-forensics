@@ -25,6 +25,7 @@ from PySide6.QtWidgets import QFileDialog, QMessageBox
 
 from crush.core.vfs import VFS, DirectoryVFS, VFSNode
 from crush.ui.main_window import MainWindow, _safe_name
+from crush.ui.plain_text import PlainMessageBox
 
 
 class _FakeVFS(VFS):
@@ -116,7 +117,7 @@ def test_export_node_sanitizes_unsafe_child_names_and_records_renames(
     dest_dir.mkdir()
 
     monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *a, **k: str(dest_dir))
-    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.Yes)
+    monkeypatch.setattr(PlainMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.Yes)
 
     win = MainWindow()
     try:
@@ -156,7 +157,7 @@ def test_export_multi_nodes_sanitizes_virtual_path_components(qapp, qtbot, tmp_p
     # worker's finished signal — must be mocked or the test blocks waiting
     # for a real click (see conftest._no_real_external_open for the same
     # failure mode biting this suite before).
-    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.No)
+    monkeypatch.setattr(PlainMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.No)
 
     win = MainWindow()
     try:
