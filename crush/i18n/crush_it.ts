@@ -10308,7 +10308,7 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
     <message>
         <source>{ifd}: its next-IFD offset (at offset {offset}) lies outside the EXIF data</source>
         <comment>exif.next_offset_truncated</comment>
-        <translation>{ifd}: il suo offset del prossimo IFD (all&apos;offset {offset}) è fuori dai dati EXIF</translation>
+        <translation>{ifd}: l&apos;offset dell&apos;IFD successivo (all&apos;offset {offset}) è fuori dai dati EXIF</translation>
     </message>
     <message>
         <source>{ifd}: next-IFD offset {offset} is set; IFDs chained after this kind of IFD are not read</source>
