@@ -40,6 +40,7 @@ from crush.ui.hash_dialog import add_hash_actions, content_note
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.ui.i18n import translate
 from crush.ui.knowledge_toggle import follow_knowledge_original, knowledge_original_checkbox
+from crush.ui.plain_text import plain_label
 
 _SELECTABLE = (
     Qt.TextInteractionFlag.TextSelectableByMouse
@@ -47,20 +48,8 @@ _SELECTABLE = (
 )
 
 
-def _plain_label(text: str) -> QLabel:
-    """A wrapping, selectable label for text that is or may be from the
-    evidence (names, paths, metadata values): shown as it is, never read as
-    markup, which a QLabel otherwise does when the text looks like HTML."""
-    label = QLabel(text)
-    label.setTextFormat(Qt.TextFormat.PlainText)
-    label.setWordWrap(True)
-    label.setTextInteractionFlags(_SELECTABLE)
-    return label
-
-
 def _header_label(text: str) -> QLabel:
-    label = _plain_label(text)
-    label.setWordWrap(False)
+    label = plain_label(text, wrap=False)
     font = label.font()
     font.setBold(True)
     label.setFont(font)
@@ -125,7 +114,7 @@ class PropertiesPanel(QScrollArea):
         self._layout.addRow(_header_label(node.name))
 
         # Path (may be long — allow wrapping)
-        path_label = _plain_label(node.path)
+        path_label = plain_label(node.path)
         self._layout.addRow(translate("PropertiesPanel", "Path:"), path_label)
 
         # iTunes backups store files flat under a fileID (SHA1) sharded
@@ -136,7 +125,7 @@ class PropertiesPanel(QScrollArea):
         if isinstance(inner_vfs, ITunesBackupVFS):
             original = inner_vfs.original_backup_path(inner_node)
             if original is not None:
-                orig_label = _plain_label(original)
+                orig_label = plain_label(original)
                 self._layout.addRow(translate("PropertiesPanel", "Backup File ID:"), orig_label)
 
         # An iOS container folder (GUID-named): its owner's identifier from
@@ -144,7 +133,7 @@ class PropertiesPanel(QScrollArea):
         if vfs is not None:
             container = read_identifier(node, vfs)
             if container is not None:
-                id_label = _plain_label(render_value(container, localized=True))
+                id_label = plain_label(render_value(container, localized=True))
                 self._layout.addRow(
                     translate("PropertiesPanel", "Container Identifier:"), id_label
                 )
@@ -207,7 +196,7 @@ class PropertiesPanel(QScrollArea):
         # CatalogText -- both are shown in the UI language.
         toggle_added = False
         for key, val in metadata.items():
-            lbl = _plain_label(render_value(val, localized=True))
+            lbl = plain_label(render_value(val, localized=True))
             shown_key = translate("MetadataLabel", key)  # i18n: keep -- marked in metadata_labels
             self._layout.addRow(
                 translate("PropertiesPanel", "{key}:").format(key=shown_key), lbl
@@ -268,14 +257,14 @@ class PropertiesPanel(QScrollArea):
         self._layout.addRow(_header_label(str(name)))
 
         if relevance:
-            relevance_lbl = _plain_label(render_value(relevance, localized=True))
+            relevance_lbl = plain_label(render_value(relevance, localized=True))
             self._layout.addRow(relevance_lbl)
             if isinstance(relevance, CatalogText) and relevance.knowledge:
                 self._follow(relevance_lbl, relevance)
                 self._add_knowledge_toggle()
 
         def _row(label: str, value: object) -> None:
-            lbl = _plain_label(str(value) if value not in (None, "") else "—")
+            lbl = plain_label(str(value) if value not in (None, "") else "—")
             self._layout.addRow(translate("PropertiesPanel", "{label}:").format(label=label), lbl)
 
         _row(translate("PropertiesPanel", "Module ID"), analyzer.get("id"))

@@ -8,9 +8,10 @@ from pathlib import Path
 from typing import IO, Any
 
 import pytest
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication
 
 from crush.core.vfs import DirectoryVFS, VFSNode
+from crush.ui.plain_text import PlainMessageBox
 
 REASON = "Not contained in this source: its content wasn't exported"
 
@@ -33,7 +34,7 @@ def warnings(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     def fake_warning(parent: Any, title: str, text: str, *a: Any, **k: Any) -> None:
         seen.append(text)
 
-    monkeypatch.setattr(QMessageBox, "warning", fake_warning)
+    monkeypatch.setattr(PlainMessageBox, "warning", fake_warning)
     return seen
 
 

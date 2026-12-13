@@ -21,6 +21,7 @@ from PySide6.QtWidgets import QMessageBox
 from crush.core.vfs import VFS, DirectoryVFS, VFSNode
 from crush.core.zip_writer import ZipOptions
 from crush.ui.fs_panel import _ROLE_NODE, FilesystemPanel
+from crush.ui.plain_text import PlainMessageBox
 from crush.ui.main_window import (
     MainWindow,
     ZipSourceItem,
@@ -331,7 +332,7 @@ def test_menu_flow_asks_before_adding_to_an_existing_archive(
         return 0
 
     monkeypatch.setattr(QMessageBox, "exec", fake_exec)
-    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.No)
+    monkeypatch.setattr(PlainMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.No)
 
     win = MainWindow()
     try:
@@ -353,7 +354,7 @@ def test_menu_flow_adds_the_zip_suffix(
     from crush.ui.zip_export_dialog import with_zip_suffix
 
     _choose_in_dialog(monkeypatch, with_zip_suffix(str(tmp_path / "evidence")))
-    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.No)
+    monkeypatch.setattr(PlainMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.No)
 
     win = MainWindow()
     try:
@@ -616,7 +617,7 @@ def test_menu_flow_asks_replace_or_beside_when_an_entry_is_there(
         return 0
 
     monkeypatch.setattr(QMessageBox, "exec", fake_exec)
-    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.No)
+    monkeypatch.setattr(PlainMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.No)
 
     win = MainWindow()
     try:

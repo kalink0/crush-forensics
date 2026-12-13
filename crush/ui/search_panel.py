@@ -32,6 +32,7 @@ from crush.core.ts_decode import unix_to_utc
 from crush.core.vfs import VFS, VFSNode
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.ui.i18n import translate
+from crush.ui.plain_text import make_plain, plain_tooltip
 
 _ROLE_NODE = Qt.ItemDataRole.UserRole + 1
 _ROLE_VFS = Qt.ItemDataRole.UserRole + 2
@@ -157,7 +158,7 @@ class SearchPanel(QWidget):
         self._vfs = vfs
         label = node.path if node.path != "/" else vfs.root().name
         self._scope_label.setText(label)
-        self._scope_label.setToolTip(label)
+        self._scope_label.setToolTip(plain_tooltip(label))
         self._run_search()
 
     # ------------------------------------------------------------------
@@ -175,9 +176,10 @@ class SearchPanel(QWidget):
         sb.setContentsMargins(6, 4, 6, 4)
         sb.setSpacing(6)
         sb.addWidget(QLabel(translate("SearchPanel", "Scope:")))
-        self._scope_label = QLabel(
+        # Plain: shows a path of the evidence.
+        self._scope_label = make_plain(QLabel(
             translate("SearchPanel", "(none — right-click a folder in the tree)")
-        )
+        ))
         self._scope_label.setWordWrap(False)
         sb.addWidget(self._scope_label, 1)
         layout.addWidget(scope_bar)

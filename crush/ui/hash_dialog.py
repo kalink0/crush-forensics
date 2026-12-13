@@ -40,7 +40,6 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QMenu,
-    QMessageBox,
     QProgressDialog,
     QTableView,
     QVBoxLayout,
@@ -60,6 +59,7 @@ from crush.core.issues import render_value
 from crush.core.vfs import VFS, VFSNode, has_no_content
 from crush.ui.extract_dialog import format_size
 from crush.ui.i18n import translate
+from crush.ui.plain_text import PlainMessageBox, plain_tooltip
 from crush.ui.log_scope import window_log_scope
 
 _PROGRESS_STEPS = 1000
@@ -373,7 +373,9 @@ class HashResultModel(QAbstractTableModel):
             Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.ToolTipRole,
         ):
             return None
-        return self.cells(self._run.rows[index.row()])[index.column()]
+        text = self.cells(self._run.rows[index.row()])[index.column()]
+        # The cells hold paths of the evidence: the tooltip shows them literally.
+        return plain_tooltip(text) if role == Qt.ItemDataRole.ToolTipRole else text
 
     def cells(self, row: HashRow) -> list[str]:
         return [
@@ -576,7 +578,7 @@ class HashResultDialog(QDialog):
         try:
             Path(path).write_text(self._text(fmt), encoding="utf-8")
         except OSError as exc:
-            QMessageBox.warning(
+            PlainMessageBox.warning(
                 self, translate("HashDialog", "Save Hashes"),
                 translate("HashDialog", "The list could not be saved:\n{error}").format(error=exc),
             )

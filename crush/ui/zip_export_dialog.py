@@ -19,7 +19,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QMessageBox,
     QPushButton,
     QRadioButton,
     QSpinBox,
@@ -29,6 +28,7 @@ from PySide6.QtWidgets import (
 
 from crush.core.zip_writer import LEVELS, MIN_SPLIT_SIZE, ZipMethod, ZipOptions
 from crush.ui.i18n import translate
+from crush.ui.plain_text import PlainMessageBox
 
 # Decimal units, as drive and disc sizes are given: "4 GB" fits on FAT32
 # (at most 4 GiB - 1 B per file) and a 4.7 GB DVD holds two such parts.
@@ -321,7 +321,7 @@ class ZipExportDialog(QDialog):
     def _accept(self) -> None:
         title = translate("ZipExportDialog", "Export to ZIP archive")
         if full_archive_path(self._path.text()) is None:
-            QMessageBox.warning(
+            PlainMessageBox.warning(
                 self, title,
                 translate(
                     "ZipExportDialog",
@@ -330,7 +330,7 @@ class ZipExportDialog(QDialog):
             )
             return
         if not self.archive_path().parent.is_dir():
-            QMessageBox.warning(
+            PlainMessageBox.warning(
                 self, title,
                 translate("ZipExportDialog", "The folder {folder} doesn't exist.").format(
                     folder=self.archive_path().parent
@@ -339,10 +339,10 @@ class ZipExportDialog(QDialog):
             return
         if self._encrypt.isChecked():
             if not self._password.text():
-                QMessageBox.warning(self, title, translate("ZipExportDialog", "Enter a password."))
+                PlainMessageBox.warning(self, title, translate("ZipExportDialog", "Enter a password."))
                 return
             if self._password.text() != self._confirm.text():
-                QMessageBox.warning(
+                PlainMessageBox.warning(
                     self, title, translate("ZipExportDialog", "The passwords don't match.")
                 )
                 return

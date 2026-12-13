@@ -7,21 +7,26 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QResizeEvent
 from PySide6.QtWidgets import QLabel, QWidget
 
+from crush.ui.plain_text import make_plain, plain_tooltip
+
 
 class ElidedLabel(QLabel):
     """Takes its full text width when there is room; when there isn't, it
     shrinks before its neighbours and shows the text cut with "…" -- never
     silently clipped, so a cut count or size can't be read as a different
-    number. The whole text is always its tooltip; text() returns it."""
+    number. The whole text is always its tooltip; text() returns it. Text
+    and tooltip are plain: the text can name tables or entities of the
+    evidence."""
 
     def __init__(self, text: str = "", parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._full_text = ""
+        make_plain(self)
         self.setText(text)
 
     def setText(self, text: str) -> None:  # type: ignore[override]
         self._full_text = text
-        self.setToolTip(text)
+        self.setToolTip(plain_tooltip(text))
         self._show_fitting()
         self.updateGeometry()
 

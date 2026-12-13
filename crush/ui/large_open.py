@@ -18,6 +18,7 @@ from PySide6.QtWidgets import QMessageBox, QWidget
 from crush.core.sysmem import available_memory
 from crush.ui.extract_dialog import format_size
 from crush.ui.i18n import translate
+from crush.ui.plain_text import PlainMessageBox
 
 # Share of free RAM above which opening a file is put to the user.
 WARN_FRACTION = 0.25
@@ -71,7 +72,7 @@ def confirm_large_open(
     if result.level is Level.OK:
         return Decision.PROCEED
 
-    box = QMessageBox(parent)
+    box = PlainMessageBox(parent)
     box.setIcon(QMessageBox.Icon.Warning)
     box.setWindowTitle(translate("LargeOpen", "Large file"))
     ram = (

@@ -14,6 +14,7 @@ from crush.core.issues import ParseIssue, render_value
 from crush.viewers.text_viewer import TextView
 from crush.viewers.tree_viewer import TreeViewer
 from crush.ui.i18n import translate
+from crush.ui.plain_text import make_plain
 
 
 class TreeTextViewer(QWidget):
@@ -54,7 +55,7 @@ class TreeTextViewer(QWidget):
         # archive that couldn't be resolved and is shown as stored): said
         # above the tabs, not only in the Properties panel.
         if status is not None:
-            label = QLabel(render_value(status, localized=True))
+            label = make_plain(QLabel(render_value(status, localized=True)))
             label.setObjectName("tree_text_status")
             label.setWordWrap(True)
             label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)

@@ -9,6 +9,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 from crush.ui.i18n import translate
+from crush.ui.plain_text import make_plain
 
 
 class LoadingDialog(QDialog):
@@ -32,7 +33,8 @@ class LoadingDialog(QDialog):
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(8)
 
-        self._label = QLabel(text)
+        # Plain: the text often names the file being loaded.
+        self._label = make_plain(QLabel(text))
         self._label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self._label)
         # How far the load got: a running count, never a percentage (the

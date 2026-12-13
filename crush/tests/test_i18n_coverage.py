@@ -70,6 +70,7 @@ CONVERTED: list[str] = [
 # shown to the analyst.
 UI_CALLS = {
     "QAction", "QCheckBox", "QDockWidget", "QGroupBox", "QLabel", "QMessageBox", "QProgressDialog",
+    "PlainMessageBox", "plain_label", "plain_tooltip",
     "QPushButton", "QRadioButton", "QToolButton",
     "addAction", "addButton", "addItem", "addItems", "addMenu", "addRow", "addSection",
     "addTab", "critical", "getExistingDirectory", "getInt", "getItem", "getOpenFileName",
@@ -90,6 +91,7 @@ UI_CALLS = {
 KEEP_MARKER = "# i18n: keep"
 # Also logger methods -- the log stays English. Counted only on QMessageBox.
 MESSAGE_BOX_ONLY = {"critical", "information", "question", "warning"}
+MESSAGE_BOX_CLASSES = {"QMessageBox", "PlainMessageBox"}
 
 
 def _call_name(node: ast.Call) -> str:
@@ -115,7 +117,7 @@ def is_ui_call(node: ast.Call) -> bool:
         return (
             isinstance(func, ast.Attribute)
             and isinstance(func.value, ast.Name)
-            and func.value.id == "QMessageBox"
+            and func.value.id in MESSAGE_BOX_CLASSES
         )
     return True
 

@@ -87,6 +87,7 @@ from crush.ui.props_panel import PropertiesPanel
 from crush.ui.loading_dialog import LoadingDialog
 from crush.ui.drop_overlay import DropOverlay, local_paths
 from crush.ui.i18n import translate
+from crush.ui.plain_text import PlainMessageBox, make_plain, plain_tooltip
 
 
 class _LoadSourceWorker(QObject):
@@ -477,16 +478,20 @@ class _RecentFileButton(QWidget):
     def __init__(self, path: str, as_disk_image: bool = False) -> None:
         super().__init__()
         self._path = path
-        self.setToolTip(path)
+        self.setToolTip(plain_tooltip(path))
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         p = Path(path)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(8, 4, 8, 4)
         layout.setSpacing(12)
-        name = QLabel(f"<b>{p.name}</b>")  # i18n: keep -- markup/layout only
-        directory = QLabel(
-            f"<span style='color:gray'>{p.parent}</span>"  # i18n: keep -- markup/layout only
-        )
+        # Name and folder as they are on disk: plain text, bold and grey by
+        # font and style rather than markup around them.
+        name = make_plain(QLabel(p.name))
+        font = name.font()
+        font.setBold(True)
+        name.setFont(font)
+        directory = make_plain(QLabel(str(p.parent)))
+        directory.setStyleSheet("color: gray;")
         directory.setSizePolicy(directory.sizePolicy().horizontalPolicy(), directory.sizePolicy().verticalPolicy())
         layout.addWidget(name)
         if as_disk_image:
@@ -2514,7 +2519,7 @@ class MainWindow(QMainWindow):
         i18n.save_language(self._settings, code)
         self._settings.sync()
         self._logger.info("UI language set to %s (applies after restart)", code)
-        box = QMessageBox(self)
+        box = PlainMessageBox(self)
         box.setIcon(QMessageBox.Icon.Information)
         box.setWindowTitle(translate("MainWindow", "Language"))
         box.setText(translate("MainWindow", "The new language applies after Crush is restarted."))
@@ -2538,7 +2543,7 @@ class MainWindow(QMainWindow):
             relaunch.relaunch()
         except OSError as exc:
             self._logger.error("Restart failed: %s", exc)
-            QMessageBox.warning(
+            PlainMessageBox.warning(
                 self,
                 translate("MainWindow", "Language"),
                 translate(
@@ -2582,7 +2587,7 @@ class MainWindow(QMainWindow):
         )
         if path is None:
             if not self._materialize_cancelled:
-                QMessageBox.warning(
+                PlainMessageBox.warning(
                     self,
                     translate("MainWindow", "Open in New Window"),
                     translate(
@@ -2877,7 +2882,7 @@ class MainWindow(QMainWindow):
         """The question before *vfs* (opened from *path*) replaces the
         sources this window shows, and what each of its buttons answers.
         Replace is the default."""
-        box = QMessageBox(self)
+        box = PlainMessageBox(self)
         box.setIcon(QMessageBox.Icon.Question)
         box.setWindowTitle(translate("MainWindow", "Open {name}").format(name=Path(path).name))
         box.setText(translate("MainWindow", "Close the sources open in this window?"))
@@ -3024,7 +3029,7 @@ class MainWindow(QMainWindow):
         path = state.path
         offer_hex = bool(path) and Path(path).is_file()
 
-        box = QMessageBox(self)
+        box = PlainMessageBox(self)
         box.setIcon(QMessageBox.Icon.Critical)
         box.setWindowTitle(translate("MainWindow", "Load error"))
         box.setText(shown)
@@ -3042,7 +3047,7 @@ class MainWindow(QMainWindow):
         try:
             data = Path(path).read_bytes()
         except Exception as exc:
-            QMessageBox.warning(
+            PlainMessageBox.warning(
                 self,
                 translate("MainWindow", "Open as Hex"),
                 translate("MainWindow", "Could not read {path!r}: {exc}").format(
@@ -3114,7 +3119,7 @@ class MainWindow(QMainWindow):
         self._add_to_recent_files(path, as_disk_image=opened_as_image)
         if asked_as_image and not opened_as_image:
             # Asked for explicitly, so a status-bar line alone is too easy to miss.
-            QMessageBox.warning(
+            PlainMessageBox.warning(
                 self,
                 translate("MainWindow", "Open Disk Image"),
                 (
@@ -3203,7 +3208,7 @@ class MainWindow(QMainWindow):
         safe_root_name, _ = _safe_name(node.name or "export")
         target_root = Path(dest_dir) / safe_root_name
         if target_root.exists():
-            reply = QMessageBox.question(
+            reply = PlainMessageBox.question(
                 self,
                 translate("MainWindow", "Overwrite?"),
                 translate("MainWindow", "{target_root} already exists. Overwrite?").format(
@@ -3216,7 +3221,7 @@ class MainWindow(QMainWindow):
                 return
 
         if self._thread_is_running(getattr(self, "_export_thread", None)):
-            QMessageBox.information(
+            PlainMessageBox.information(
                 self,
                 translate("MainWindow", "Export"),
                 translate("MainWindow", "An export is already running."),
@@ -3312,7 +3317,7 @@ class MainWindow(QMainWindow):
                 )
             else:
                 continue
-            reply = QMessageBox.warning(
+            reply = PlainMessageBox.warning(
                 self,
                 translate("MainWindow", "Export to ZIP archive"),
                 text.format(source=source, target=target),
@@ -3347,7 +3352,7 @@ class MainWindow(QMainWindow):
         if not target.exists():
             return str(target), "new", "number", options
         if target.is_dir():
-            QMessageBox.warning(
+            PlainMessageBox.warning(
                 self,
                 translate("MainWindow", "Export to ZIP archive"),
                 translate("MainWindow", "{path} is a folder, not a ZIP archive.").format(
@@ -3356,7 +3361,7 @@ class MainWindow(QMainWindow):
             )
             return None
         if not zipfile.is_zipfile(target):
-            reply = QMessageBox.question(
+            reply = PlainMessageBox.question(
                 self,
                 translate("MainWindow", "Overwrite?"),
                 translate(
@@ -3371,7 +3376,7 @@ class MainWindow(QMainWindow):
                 return None
             return str(target), "replace", "number", options
 
-        box = QMessageBox(self)
+        box = PlainMessageBox(self)
         box.setIcon(QMessageBox.Icon.Question)
         box.setWindowTitle(translate("MainWindow", "Export to ZIP archive"))
         box.setText(
@@ -3413,7 +3418,7 @@ class MainWindow(QMainWindow):
         parts = zip_writer.existing_parts(target)
         if not parts:
             return str(target), "new", "number", options
-        reply = QMessageBox.question(
+        reply = PlainMessageBox.question(
             self,
             translate("MainWindow", "Overwrite?"),
             (
@@ -3447,7 +3452,7 @@ class MainWindow(QMainWindow):
             with zipfile.ZipFile(target) as zf:
                 taken = _ArchiveNames(zf.namelist())
         except Exception as exc:
-            QMessageBox.critical(
+            PlainMessageBox.critical(
                 self, translate("MainWindow", "Export to ZIP archive"), i18n.exception_text(exc)
             )
             return None
@@ -3459,7 +3464,7 @@ class MainWindow(QMainWindow):
             shown += "\n" + translate("MainWindow", "… and {n} more").format(
                 n=len(clashing) - 10
             )
-        box = QMessageBox(self)
+        box = PlainMessageBox(self)
         box.setIcon(QMessageBox.Icon.Question)
         box.setWindowTitle(translate("MainWindow", "Export to ZIP archive"))
         box.setText(
@@ -3504,7 +3509,7 @@ class MainWindow(QMainWindow):
         if not items:
             return
         if self._thread_is_running(getattr(self, "_export_thread", None)):
-            QMessageBox.information(
+            PlainMessageBox.information(
                 self,
                 translate("MainWindow", "Export"),
                 translate("MainWindow", "An export is already running."),
@@ -3578,7 +3583,7 @@ class MainWindow(QMainWindow):
         if not dest_dir:
             return
         if self._thread_is_running(getattr(self, "_export_thread", None)):
-            QMessageBox.information(
+            PlainMessageBox.information(
                 self,
                 translate("MainWindow", "Export"),
                 translate("MainWindow", "An export is already running."),
@@ -3647,7 +3652,7 @@ class MainWindow(QMainWindow):
                     dest=dest, n=not_exported
                 )
             )
-            choice = QMessageBox.warning(
+            choice = PlainMessageBox.warning(
                 self,
                 translate("MainWindow", "Export finished with files not exported"),
                 translate("MainWindow", "Export finished:\n{dest}\n\n{missing}\n\nOpen location?").format(
@@ -3658,7 +3663,7 @@ class MainWindow(QMainWindow):
             )
         else:
             self._status.showMessage(translate("MainWindow", "Exported to: {dest}").format(dest=dest))
-            choice = QMessageBox.question(
+            choice = PlainMessageBox.question(
                 self,
                 translate("MainWindow", "Export complete"),
                 translate("MainWindow", "Export finished:\n{dest}\n\nOpen location?").format(dest=dest),
@@ -3681,7 +3686,7 @@ class MainWindow(QMainWindow):
             "Export cancelled: {dest} is incomplete ({n} files exported); marked in {name}.",
         ).format(dest=dest, n=exported, name=_EXPORT_CANCELLED_FILE)
         self._status.showMessage(text)
-        choice = QMessageBox.warning(
+        choice = PlainMessageBox.warning(
             self,
             translate("MainWindow", "Export cancelled"),
             translate("MainWindow", "{text}\n\nOpen location?").format(text=text),
@@ -3698,7 +3703,7 @@ class MainWindow(QMainWindow):
             translate("MainWindow", "Export failed: {message}").format(message=shown)
         )
         self._logger.error("Export failed: %s", message)
-        QMessageBox.critical(self, translate("MainWindow", "Export failed"), shown)
+        PlainMessageBox.critical(self, translate("MainWindow", "Export failed"), shown)
 
     def _export_logarchive_node(self, node: VFSNode, vfs: VFS) -> None:
         dest_dir = QFileDialog.getExistingDirectory(
@@ -3708,7 +3713,7 @@ class MainWindow(QMainWindow):
             return
 
         if self._thread_is_running(getattr(self, "_logarchive_thread", None)):
-            QMessageBox.information(
+            PlainMessageBox.information(
                 self,
                 translate("MainWindow", "Export"),
                 translate("MainWindow", "An export is already running."),
@@ -3724,7 +3729,7 @@ class MainWindow(QMainWindow):
                 node.path, dest_path,
             )
         if dest_path.exists():
-            reply = QMessageBox.question(
+            reply = PlainMessageBox.question(
                 self,
                 translate("MainWindow", "Overwrite?"),
                 translate("MainWindow", "{dest_path} already exists. Overwrite?").format(
@@ -3765,7 +3770,7 @@ class MainWindow(QMainWindow):
             self._logarchive_progress.close()
         self._status.showMessage(translate("MainWindow", "Saved: {dest}").format(dest=dest))
         self._logger.info("Logarchive exported to: %s", dest)
-        choice = QMessageBox.question(
+        choice = PlainMessageBox.question(
             self,
             translate("MainWindow", "Export complete"),
             translate("MainWindow", ".logarchive saved:\n{dest}\n\nOpen location?").format(
@@ -3796,7 +3801,7 @@ class MainWindow(QMainWindow):
             translate("MainWindow", "Export failed: {message}").format(message=shown)
         )
         self._logger.error("Logarchive export failed: %s", message)
-        QMessageBox.critical(self, translate("MainWindow", "Export failed"), shown)
+        PlainMessageBox.critical(self, translate("MainWindow", "Export failed"), shown)
 
     def _guard_large_open(self, node: VFSNode, vfs: VFS) -> bool:
         """False when the file should not be loaded here: too big to load
@@ -3901,7 +3906,7 @@ class MainWindow(QMainWindow):
                 self._status.showMessage(message)
         except Exception as exc:
             self._status.showMessage(translate("MainWindow", "Parse error: {exc}").format(exc=i18n.exception_text(exc)))
-            QMessageBox.warning(self, translate("MainWindow", "Parse error"), i18n.exception_text(exc))
+            PlainMessageBox.warning(self, translate("MainWindow", "Parse error"), i18n.exception_text(exc))
 
     # Modes that load the whole file into memory. "default" is absent on
     # purpose: it ends in _open_node(), which asks itself.
@@ -3927,7 +3932,7 @@ class MainWindow(QMainWindow):
             from crush.parsers.base import ParseResult
             hex_bytes, why = self._read_hex_bytes(vfs, node)
             if hex_bytes is None:
-                QMessageBox.warning(
+                PlainMessageBox.warning(
                     self,
                     translate("MainWindow", "Hex view"),
                     translate("MainWindow", "Unable to load hex view: {reason}").format(reason=why),
@@ -3995,7 +4000,7 @@ class MainWindow(QMainWindow):
             )
             found = _discover_log_nodes(node, vfs)
             if not found:
-                QMessageBox.information(
+                PlainMessageBox.information(
                     self,
                     translate("MainWindow", "Multi-Log Studio"),
                     translate("MainWindow", "No log files found in '{name}'.").format(
@@ -4030,7 +4035,7 @@ class MainWindow(QMainWindow):
             )
             found = _discover_log_nodes(node, vfs)
             if not found:
-                QMessageBox.information(
+                PlainMessageBox.information(
                     self,
                     translate("MainWindow", "Send to Peach"),
                     translate("MainWindow", "No log files found in '{name}'.").format(
@@ -4065,7 +4070,7 @@ class MainWindow(QMainWindow):
             from crush.viewers.multi_log_viewer import FolderDiscoveryDialog
             found = discover_segb_nodes(node, vfs)
             if not found:
-                QMessageBox.information(
+                PlainMessageBox.information(
                     self,
                     translate("MainWindow", "Send Biome Streams to Peach"),
                     translate("MainWindow", "No SEGB files found in '{name}'.").format(
@@ -4100,7 +4105,7 @@ class MainWindow(QMainWindow):
                 self._status.showMessage(
                     translate("MainWindow", "Protobuf parse error: {exc}").format(exc=exc)
                 )
-                QMessageBox.warning(self, translate("MainWindow", "Protobuf parse error"), i18n.exception_text(exc))
+                PlainMessageBox.warning(self, translate("MainWindow", "Protobuf parse error"), i18n.exception_text(exc))
             return
         if mode == "flatbuffers":
             self._hash_node_if_integrity(node, vfs)
@@ -4126,7 +4131,7 @@ class MainWindow(QMainWindow):
                 self._status.showMessage(
                     translate("MainWindow", "FlatBuffers parse error: {exc}").format(exc=exc)
                 )
-                QMessageBox.warning(
+                PlainMessageBox.warning(
                     self, translate("MainWindow", "FlatBuffers parse error"), i18n.exception_text(exc)
                 )
             return
@@ -4146,7 +4151,7 @@ class MainWindow(QMainWindow):
                 self._status.showMessage(
                     translate("MainWindow", "MMKV parse error: {exc}").format(exc=exc)
                 )
-                QMessageBox.warning(self, translate("MainWindow", "MMKV parse error"), i18n.exception_text(exc))
+                PlainMessageBox.warning(self, translate("MainWindow", "MMKV parse error"), i18n.exception_text(exc))
             return
         if mode == "mmkv_encrypted":
             self._hash_node_if_integrity(node, vfs)
@@ -4217,7 +4222,7 @@ class MainWindow(QMainWindow):
             return
         except RuntimeError as exc:
             self._logger.error("Unlock failed for %s: %s", vfs.root().name, exc)
-            QMessageBox.warning(self, translate("MainWindow", "Unlock Volume"), str(exc))
+            PlainMessageBox.warning(self, translate("MainWindow", "Unlock Volume"), str(exc))
             return
         self._logger.info(
             "Volume secrets tried on %s (%d given so far; never stored)",
@@ -4235,13 +4240,13 @@ class MainWindow(QMainWindow):
             still = next((c for c in new_vfs.root().children if c.path == node.path), None)
             still_info = new_vfs.volume_info(still) if still is not None else None
             why = (still_info or {}).get("note") or (still.status if still is not None else "")
-            QMessageBox.information(
+            PlainMessageBox.information(
                 self, translate("MainWindow", "Unlock Volume"),
                 translate("MainWindow", "No volume was opened.")
                 + ("\n\n" + render_value(why, localized=True) if why else ""),
             )
         if not_restored:
-            QMessageBox.information(
+            PlainMessageBox.information(
                 self, translate("MainWindow", "Unlock Volume"),
                 translate(
                     "MainWindow",
@@ -4362,7 +4367,7 @@ class MainWindow(QMainWindow):
             VerifyResultDialog(self, title, verify_report_html(result, findings)).exec()
 
         def _on_error(message: str) -> None:
-            QMessageBox.warning(
+            PlainMessageBox.warning(
                 self, title,
                 translate("MainWindow", "Could not verify: {message}").format(message=message),
             )
@@ -4404,7 +4409,7 @@ class MainWindow(QMainWindow):
             self._status.showMessage(
                 translate("MainWindow", "SQLCipher decrypt error: {exc}").format(exc=exc)
             )
-            QMessageBox.warning(self, translate("MainWindow", "SQLCipher decrypt error"), i18n.exception_text(exc))
+            PlainMessageBox.warning(self, translate("MainWindow", "SQLCipher decrypt error"), i18n.exception_text(exc))
             return
 
         result = self._enrich_with_format_info(parser, node, vfs, result)
@@ -4451,7 +4456,7 @@ class MainWindow(QMainWindow):
             self._status.showMessage(
                 translate("MainWindow", "Realm decrypt error: {exc}").format(exc=exc)
             )
-            QMessageBox.warning(self, translate("MainWindow", "Realm decrypt error"), i18n.exception_text(exc))
+            PlainMessageBox.warning(self, translate("MainWindow", "Realm decrypt error"), i18n.exception_text(exc))
             return
 
         result = self._enrich_with_format_info(parser, node, vfs, result)
@@ -4484,7 +4489,7 @@ class MainWindow(QMainWindow):
                 translate("MainWindow", "Load cancelled: encryption key required")
             )
             if dialog.is_hex():
-                QMessageBox.warning(
+                PlainMessageBox.warning(
                     self,
                     translate("MainWindow", "MMKV decrypt error"),
                     translate("MainWindow", "Not a valid hex string."),
@@ -4501,7 +4506,7 @@ class MainWindow(QMainWindow):
             self._status.showMessage(
                 translate("MainWindow", "MMKV decrypt error: {exc}").format(exc=exc)
             )
-            QMessageBox.warning(self, translate("MainWindow", "MMKV decrypt error"), i18n.exception_text(exc))
+            PlainMessageBox.warning(self, translate("MainWindow", "MMKV decrypt error"), i18n.exception_text(exc))
             return
 
         result = self._enrich_with_format_info(parser, node, vfs, result)
@@ -4544,7 +4549,7 @@ class MainWindow(QMainWindow):
             self._status.showMessage(
                 translate("MainWindow", "PDF decrypt error: {exc}").format(exc=exc)
             )
-            QMessageBox.warning(self, translate("MainWindow", "PDF decrypt error"), i18n.exception_text(exc))
+            PlainMessageBox.warning(self, translate("MainWindow", "PDF decrypt error"), i18n.exception_text(exc))
             return
 
         result = self._enrich_with_format_info(parser, node, vfs, result)
@@ -4602,7 +4607,7 @@ class MainWindow(QMainWindow):
             if _on_host(node, vfs):
                 self._open_local_file(Path(node.path))
             else:
-                QMessageBox.information(
+                PlainMessageBox.information(
                     self,
                     translate("MainWindow", "Open External"),
                     translate(
@@ -4615,7 +4620,7 @@ class MainWindow(QMainWindow):
         )
         if path is None:
             if not self._materialize_cancelled:
-                QMessageBox.warning(
+                PlainMessageBox.warning(
                     self,
                     translate("MainWindow", "Open External"),
                     translate("MainWindow", "Unable to materialize file."),
@@ -4735,7 +4740,7 @@ class MainWindow(QMainWindow):
             ) or ParserRegistry.best(node, vfs)
 
         if parser is None:
-            QMessageBox.warning(
+            PlainMessageBox.warning(
                 self,
                 translate("MainWindow", "No parser found"),
                 translate(
@@ -4759,7 +4764,7 @@ class MainWindow(QMainWindow):
             )
         except Exception as exc:
             self._status.showMessage(translate("MainWindow", "Parse error: {exc}").format(exc=i18n.exception_text(exc)))
-            QMessageBox.warning(self, translate("MainWindow", "Parse error"), i18n.exception_text(exc))
+            PlainMessageBox.warning(self, translate("MainWindow", "Parse error"), i18n.exception_text(exc))
 
     def _open_bytes_as_artifact(
         self, data: bytes, name: str, source_path: str = ""
@@ -4795,7 +4800,7 @@ class MainWindow(QMainWindow):
             self._status.showMessage(
                 translate("MainWindow", "Artifact parse error: {exc}").format(exc=exc)
             )
-            QMessageBox.warning(self, translate("MainWindow", "Parse error"), i18n.exception_text(exc))
+            PlainMessageBox.warning(self, translate("MainWindow", "Parse error"), i18n.exception_text(exc))
 
     def _open_table_as_tab(self, title: str, viewer_data: dict) -> None:
         """Open an already-resolved table (e.g. from the Realm Views tab) as
@@ -5115,7 +5120,7 @@ class MainWindow(QMainWindow):
         if resolved is None:
             if self._materialize_cancelled:
                 return  # the analyst's own Cancel: nothing to report
-            QMessageBox.warning(
+            PlainMessageBox.warning(
                 self,
                 translate("MainWindow", "Send to Peach"),
                 translate("MainWindow", "Unable to materialize source for Peach:\n{reason}").format(
@@ -5138,7 +5143,7 @@ class MainWindow(QMainWindow):
                 translate("MainWindow", "Sent to Peach: {path}").format(path=node.path)
             )
         except (FileNotFoundError, RuntimeError, OSError) as exc:
-            QMessageBox.warning(self, translate("MainWindow", "Send to Peach"), i18n.exception_text(exc))
+            PlainMessageBox.warning(self, translate("MainWindow", "Send to Peach"), i18n.exception_text(exc))
 
     # Friendlier labels than crush-analyze's own manifest "name" field,
     # which is LEAPP's own internal artifact name (e.g. "Application
@@ -5252,7 +5257,7 @@ class MainWindow(QMainWindow):
             self._run_analyzer_pick_and_run(node, vfs, modules)
 
         def _list_error(message: str) -> None:
-            QMessageBox.warning(
+            PlainMessageBox.warning(
                 self,
                 translate("MainWindow", "Run Analyzer"),
                 translate("MainWindow", "Could not list analyzer modules:\n{message}").format(
@@ -5300,7 +5305,7 @@ class MainWindow(QMainWindow):
 
         curated = [m for m in modules if m["id"] in CURATED_MODULE_IDS]
         if not curated:
-            QMessageBox.information(
+            PlainMessageBox.information(
                 self,
                 translate("MainWindow", "Run Analyzer"),
                 translate("MainWindow", "No analyzer modules are available."),
@@ -5337,7 +5342,7 @@ class MainWindow(QMainWindow):
         resolved = self._materialize_matching_files_for_external(node, vfs, filename_patterns)
         if resolved is None:
             if not self._materialize_cancelled:
-                QMessageBox.warning(
+                PlainMessageBox.warning(
                     self,
                     translate("MainWindow", "Run Analyzer"),
                     translate(
@@ -5359,7 +5364,7 @@ class MainWindow(QMainWindow):
             self._open_analyzer_result_tab(node, result, module_id)
 
         def _on_error(message: str) -> None:
-            QMessageBox.warning(
+            PlainMessageBox.warning(
                 self,
                 translate("MainWindow", "Run Analyzer"),
                 translate("MainWindow", "Analyzer failed:\n{message}").format(message=message),
@@ -5411,7 +5416,7 @@ class MainWindow(QMainWindow):
                 cleanup_dirs.append(cleanup_dir)
 
         if not sources:
-            QMessageBox.warning(
+            PlainMessageBox.warning(
                 self,
                 translate("MainWindow", "Send to Peach"),
                 translate(
@@ -5436,7 +5441,7 @@ class MainWindow(QMainWindow):
                 msg += translate("MainWindow", "  ({count} skipped)").format(count=len(failed))
             self._status.showMessage(msg)
             if failed:
-                QMessageBox.warning(
+                PlainMessageBox.warning(
                     self, translate("MainWindow", "Send to Peach"),
                     translate(
                         "MainWindow", "Some sources could not be materialized and were skipped:"
@@ -5445,7 +5450,7 @@ class MainWindow(QMainWindow):
                     + "\n".join(failed),
                 )
         except (FileNotFoundError, RuntimeError, OSError) as exc:
-            QMessageBox.warning(self, translate("MainWindow", "Send to Peach"), i18n.exception_text(exc))
+            PlainMessageBox.warning(self, translate("MainWindow", "Send to Peach"), i18n.exception_text(exc))
 
     def _send_biome_to_peach(
         self, root: VFSNode, vfs: VFS, selected: list[VFSNode]
@@ -5481,7 +5486,7 @@ class MainWindow(QMainWindow):
         )
         if tmp_root is None:
             if not self._materialize_cancelled:
-                QMessageBox.warning(
+                PlainMessageBox.warning(
                     self,
                     translate("MainWindow", "Send Biome Streams to Peach"),
                     translate("MainWindow", "Unable to materialize files for Peach:\n{reason}").format(
@@ -5502,7 +5507,7 @@ class MainWindow(QMainWindow):
                 ).format(selected_count=len(selected), path=root.path)
             )
         except (FileNotFoundError, RuntimeError, OSError) as exc:
-            QMessageBox.warning(
+            PlainMessageBox.warning(
                 self, translate("MainWindow", "Send Biome Streams to Peach"), str(exc)
             )
 
@@ -5548,7 +5553,7 @@ class MainWindow(QMainWindow):
             launch_peach([], override_path=override)
             self._status.showMessage(translate("MainWindow", "Opened Peach"))
         except (FileNotFoundError, RuntimeError) as exc:
-            QMessageBox.warning(self, translate("MainWindow", "Open Peach"), i18n.exception_text(exc))
+            PlainMessageBox.warning(self, translate("MainWindow", "Open Peach"), i18n.exception_text(exc))
 
     def _open_local_file(self, path: str | Path) -> None:
         from crush.ui import open_url
@@ -5569,7 +5574,7 @@ class MainWindow(QMainWindow):
             else:
                 subprocess.Popen([app_path, str(path)])
         except Exception as exc:
-            QMessageBox.warning(self, translate("MainWindow", "Open External"), i18n.exception_text(exc))
+            PlainMessageBox.warning(self, translate("MainWindow", "Open External"), i18n.exception_text(exc))
 
     def _on_node_selected(self, node: VFSNode, vfs: VFS) -> None:
         metadata: dict[str, str] = {
@@ -5749,9 +5754,9 @@ class MainWindow(QMainWindow):
             else:
                 tabbed = QTabWidget()
                 tabbed.addTab(base_view, translate("MainWindow", "View"))
-                label = QLabel(
+                label = make_plain(QLabel(
                     translate("MainWindow", "Unable to load hex view: {reason}").format(reason=why)
-                )
+                ))
                 label.setWordWrap(True)
                 tabbed.addTab(label, translate("MainWindow", "Hex"))
                 widget = tabbed
@@ -5807,7 +5812,7 @@ class MainWindow(QMainWindow):
         else:
             title = translate("MainWindow", "Exit Crush?")
             text = translate("MainWindow", "No tabs are open. Close the application?")
-        reply = QMessageBox.question(
+        reply = PlainMessageBox.question(
             self,
             title,
             text,
@@ -5894,7 +5899,7 @@ class MainWindow(QMainWindow):
             source_path = str(widget.property("crush_source_path") or "")
             if source_path:
                 tooltip.append(f"Source: {source_path}")
-            self._viewer_tabs.setTabToolTip(i, "\n".join(tooltip))
+            self._viewer_tabs.setTabToolTip(i, plain_tooltip("\n".join(tooltip)))
 
     def _show_tab_context_menu(self, pos: object) -> None:
         tab_bar = self._viewer_tabs.tabBar()
@@ -6423,7 +6428,7 @@ class MainWindow(QMainWindow):
         if prefix is None:
             return None
 
-        answer = QMessageBox.question(
+        answer = PlainMessageBox.question(
             self,
             translate("MainWindow", "iTunes Backup Detected"),
             translate(
@@ -6449,7 +6454,7 @@ class MainWindow(QMainWindow):
                 return False
         except Exception:
             return False
-        answer = QMessageBox.question(
+        answer = PlainMessageBox.question(
             self,
             translate("MainWindow", "AFF4 Container Detected"),
             translate(
@@ -6471,7 +6476,7 @@ class MainWindow(QMainWindow):
 
         if not sparse_bundle_kind(Path(path)):
             return False
-        answer = QMessageBox.question(
+        answer = PlainMessageBox.question(
             self,
             translate("MainWindow", "Apple Sparse Bundle Detected"),
             translate(
@@ -6574,7 +6579,7 @@ class MainWindow(QMainWindow):
 
     def _export_log(self) -> None:
         if not hasattr(self, "_log_path"):
-            QMessageBox.information(
+            PlainMessageBox.information(
                 self,
                 translate("MainWindow", "Export log"),
                 translate("MainWindow", "No log file yet."),
@@ -6598,7 +6603,7 @@ class MainWindow(QMainWindow):
                 translate("MainWindow", "Log exported to: {dest_path}").format(dest_path=dest_path)
             )
         except Exception as exc:
-            QMessageBox.critical(self, translate("MainWindow", "Export log failed"), str(exc))
+            PlainMessageBox.critical(self, translate("MainWindow", "Export log failed"), str(exc))
 
     _LOG_COLORS = {
         "ERROR":    "#e74c3c",
@@ -6889,7 +6894,7 @@ class MainWindow(QMainWindow):
         if action == toggle_action:
             self._toggle_integrity_mode()
         elif action == info_action:
-            QMessageBox.information(
+            PlainMessageBox.information(
                 self, translate("MainWindow", "Integrity Mode"), self._integrity_mode_description()
             )
 
@@ -6995,7 +7000,7 @@ class MainWindow(QMainWindow):
             path=node.path, exc=i18n.exception_text(exc)
         )
         self._status.showMessage(text)
-        QMessageBox.warning(self, translate("MainWindow", "Cannot open file"), text)
+        PlainMessageBox.warning(self, translate("MainWindow", "Cannot open file"), text)
 
     def _warn_unrecognised_folder(self, node: VFSNode) -> None:
         """No folder format recognises the folder *node*: say so in a box,
@@ -7008,7 +7013,7 @@ class MainWindow(QMainWindow):
             "open a file or subfolder inside it.",
         ).format(path=node.path)
         self._status.showMessage(text)
-        QMessageBox.warning(self, translate("MainWindow", "Cannot open folder"), text)
+        PlainMessageBox.warning(self, translate("MainWindow", "Cannot open folder"), text)
 
     def _read_hex_bytes(self, vfs: VFS, node: VFSNode) -> tuple[bytes | None, str]:
         """The node's bytes, or None and why they couldn't be read."""
@@ -7162,7 +7167,7 @@ class MainWindow(QMainWindow):
         else:
             for path in recent:
                 action = self._recent_menu.addAction(self._recent_label(path))
-                action.setToolTip(path)
+                action.setToolTip(plain_tooltip(path))
                 action.triggered.connect(lambda checked=False, p=path: self._load_recent(p))
             self._recent_menu.addSeparator()
             self._recent_menu.addAction(

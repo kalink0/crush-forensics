@@ -49,6 +49,7 @@ from crush.ui.hash_dialog import add_hash_menu
 from crush.ui.log_scope import window_log_scope
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.ui.i18n import translate
+from crush.ui.plain_text import plain_tooltip
 
 _IMAGE_TYPE_LABELS: frozenset[str] = frozenset({
     "image", "heic", "heif", "avif", "jxl", "atx", "ktx",
@@ -581,7 +582,7 @@ class FilesystemPanel(QWidget):
         name_item.setData(vfs, _ROLE_VFS)
         name_item.setData(False, _ROLE_LOADED)
         name_item.setEditable(False)
-        name_item.setToolTip(node.name)
+        name_item.setToolTip(plain_tooltip(node.name))
 
         size_item = QStandardItem(_format_size(node.size) if not node.is_dir else "")
         size_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
@@ -1368,14 +1369,14 @@ class FilesystemPanel(QWidget):
             name_item.setData(vfs, _ROLE_VFS)
             name_item.setData((identifier or node.name).lower(), _ROLE_SORT)
             name_item.setEditable(False)
-            name_item.setToolTip(node.name)
+            name_item.setToolTip(plain_tooltip(node.name))
             if identifier:
                 self._apply_container_label(name_item, node, identifier)
 
             path_item = QStandardItem(r['path'])
             path_item.setData(r['path'].lower(), _ROLE_SORT)
             path_item.setEditable(False)
-            path_item.setToolTip(r['path'])
+            path_item.setToolTip(plain_tooltip(r['path']))
 
             size_item = QStandardItem(_format_size(node.size) if not node.is_dir else "")
             size_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
@@ -1890,12 +1891,12 @@ class FilesystemPanel(QWidget):
         shown = identifier if self._show_container_names and identifier else None
         try:
             item.setText(shown or node.name)
-            item.setToolTip(
+            item.setToolTip(plain_tooltip(
                 translate("FilesystemPanel", "{identifier}\nFolder: {name}").format(
                     identifier=shown, name=node.name
                 )
                 if shown else node.name
-            )
+            ))
             font = item.font()
             font.setItalic(bool(shown))
             item.setFont(font)

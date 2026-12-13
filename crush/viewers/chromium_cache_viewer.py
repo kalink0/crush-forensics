@@ -27,7 +27,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QMessageBox,
     QPushButton,
     QSplitter,
     QTableView,
@@ -42,6 +41,7 @@ from PySide6.QtWidgets import (
 from crush.core.issues import CatalogText, ParseIssue, render_value
 from crush.ui.busy_dialog import busy_call
 from crush.ui.i18n import translate
+from crush.ui.plain_text import PlainMessageBox, make_plain, plain_tooltip
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.viewers.generated_text import EXPORT_TEXT_ROLE, gen_text
 from crush.viewers.hex_viewer import HexViewer
@@ -150,8 +150,11 @@ class _RowsModel(QAbstractTableModel):
         row = self.rows[index.row()]
         _header, shown, sort_field = self.columns[index.column()]
         value = row.get(shown)
-        if role in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.ToolTipRole):
+        if role == Qt.ItemDataRole.DisplayRole:
             return _display(shown, value)
+        if role == Qt.ItemDataRole.ToolTipRole:
+            # URLs and keys of the cache: the tooltip shows them literally.
+            return plain_tooltip(_display(shown, value))
         if role == EXPORT_TEXT_ROLE:
             return _english(shown, value)
         if role == _SORT_ROLE:
@@ -239,7 +242,8 @@ class _Filter(QSortFilterProxyModel):
 
 
 def _label(text: str) -> QLabel:
-    label = QLabel(text)
+    # Plain: entry details quote header values of the cache.
+    label = make_plain(QLabel(text))
     label.setWordWrap(True)
     label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
     return label
@@ -475,7 +479,7 @@ class _DetailPane(QTabWidget):
                 self, translate("ChromiumCacheViewer", "Decoding the whole body…"), complete,
             )
         except Exception as exc:  # noqa: BLE001 -- shown, not swallowed
-            QMessageBox.warning(
+            PlainMessageBox.warning(
                 self, translate("ChromiumCacheViewer", "Decode completely"),
                 translate("ChromiumCacheViewer", "The body couldn't be decoded completely: {error}")
                 .format(error=str(exc)),
@@ -689,7 +693,7 @@ class _RowsWidget(QWidget):
             busy_call(self, translate("ChromiumCacheViewer", "Exporting {count:,} rows…").format(
                 count=len(rows)), write)
         except RuntimeError as exc:
-            QMessageBox.warning(
+            PlainMessageBox.warning(
                 self, translate("ChromiumCacheViewer", "Export CSV"),
                 translate("ChromiumCacheViewer", "The CSV file couldn't be written: {error}").format(
                     error=str(exc)),

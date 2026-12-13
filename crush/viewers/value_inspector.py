@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 )
 from crush.core.ts_decode import decode_ts
 from crush.ui.i18n import translate
+from crush.ui.plain_text import plain_tooltip
 
 _MUTED = QColor(140, 140, 140)
 _GROUP_BG = QColor(240, 240, 240)
@@ -863,7 +864,7 @@ class ValueInspector(QDialog):
                 lbl_item = QTableWidgetItem(shown)
                 val_item = QTableWidgetItem(val_text)
                 lbl_item.setToolTip(shown)
-                val_item.setToolTip(val_text)
+                val_item.setToolTip(plain_tooltip(val_text))
                 if not applicable:
                     lbl_item.setForeground(_MUTED)
                     val_item.setForeground(_MUTED)

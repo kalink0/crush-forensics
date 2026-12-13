@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QFileDialog, QMessageBox
 
 from crush.core.vfs import DirectoryVFS
 from crush.ui.main_window import MainWindow
+from crush.ui.plain_text import PlainMessageBox
 
 
 def _make_source(tmp_path: Path) -> tuple[Path, "DirectoryVFS"]:
@@ -34,7 +35,7 @@ def test_export_node_asks_before_overwriting_existing_target(qapp, tmp_path, mon
         questions.append(args)
         return QMessageBox.StandardButton.No
 
-    monkeypatch.setattr(QMessageBox, "question", fake_question)
+    monkeypatch.setattr(PlainMessageBox, "question", fake_question)
 
     win = MainWindow()
     try:
@@ -53,7 +54,7 @@ def test_export_node_proceeds_when_overwrite_confirmed(qapp, qtbot, tmp_path, mo
     (dest_dir / source_dir.name).mkdir()
 
     monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *a, **k: str(dest_dir))
-    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.Yes)
+    monkeypatch.setattr(PlainMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.Yes)
 
     win = MainWindow()
     try:
@@ -82,7 +83,7 @@ def test_export_node_does_not_prompt_when_target_is_new(qapp, qtbot, tmp_path, m
 
     monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *a, **k: str(dest_dir))
     questions = []
-    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: questions.append(a))
+    monkeypatch.setattr(PlainMessageBox, "question", lambda *a, **k: questions.append(a))
 
     win = MainWindow()
     try:

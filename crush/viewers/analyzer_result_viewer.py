@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 from crush.ui.i18n import translate
+from crush.ui.plain_text import make_plain
 from crush.viewers.value_field import show_value
 
 _ROW_STATUS_COLORS = {
@@ -125,7 +126,8 @@ class AnalyzerResultViewer(QWidget):
 
         banner_text, is_error = _banner(result)
         if banner_text:
-            banner = QLabel(banner_text)
+            # Plain: warnings can quote file names the module read.
+            banner = make_plain(QLabel(banner_text))
             banner.setObjectName("analyzer_banner")
             banner.setWordWrap(True)
             colors = "background: #f8d7da; color: #58151c;" if is_error else \
