@@ -193,7 +193,10 @@ def extract_from_jpeg(raw: bytes) -> ScanResult:
     result = ScanResult()
     segments: dict[bytes, list[tuple[int, bytes, int]]] = {}
     pos = 2
-    while pos < len(raw):
+    while True:
+        if pos >= len(raw):  # the data ends before SOS or EOI
+            result.stop(pos, True)
+            break
         if raw[pos] != 0xFF:
             result.stop(pos, False)
             break
@@ -248,8 +251,8 @@ def extract_from_png(raw: bytes) -> ScanResult:
     """Every 'caBX' ancillary chunk's data, the JUMBF stream directly (A.3.2)."""
     result = ScanResult()
     pos = 8
-    while pos < len(raw):
-        if pos + 8 > len(raw):
+    while True:
+        if pos + 12 > len(raw):  # also: the data ends without an IEND chunk
             result.stop(pos, True)
             break
         clen = int.from_bytes(raw[pos:pos + 4], "big")
@@ -342,7 +345,10 @@ def extract_from_gif(raw: bytes) -> ScanResult:
         result.stop(13, True)
         return result
 
-    while pos < len(raw):
+    while True:
+        if pos >= len(raw):  # the data ends before the Trailer
+            result.stop(pos, True)
+            break
         marker = raw[pos]
         if marker == 0x21:  # Extension Introducer
             if pos + 2 > len(raw):
