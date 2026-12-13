@@ -588,6 +588,32 @@ def test_gif_c2pa_extension_with_other_block_version_is_reported() -> None:
     assert summarize_c2pa(gif) == {"C2PA": ParseIssue("c2pa.gif_block_version", {"version": "1.1", "offset": 13})}
 
 
+def _png_head() -> bytes:
+    return b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", b"\x00" * 13)
+
+
+def _jpeg_head() -> bytes:
+    return b"\xFF\xD8" + b"\xFF\xE0" + struct.pack(">H", 6) + b"JFIF"
+
+
+@pytest.mark.parametrize(("head", "end"), [
+    (_png_head(), _png_chunk(b"IEND", b"")),
+    (_jpeg_head(), b"\xFF\xD9"),
+    (_jpeg_head(), b"\xFF\xDA\x00\x02\x00"),
+    (_gif(_gif_ext(0xFE, b"comment"))[:-1], b"\x3B"),
+], ids=["png", "jpeg-eoi", "jpeg-sos", "gif"])
+def test_image_ending_on_a_boundary_before_its_end_marker_is_truncated(head: bytes, end: bytes) -> None:
+    assert summarize_c2pa(head) == {"C2PA": ParseIssue("c2pa.not_found_truncated", {"offset": len(head)})}
+    assert summarize_c2pa(head + end) == {"C2PA": ParseIssue("c2pa.not_present")}
+
+
+def test_store_found_before_a_missing_end_marker_still_names_the_stop() -> None:
+    jpeg = b"\xFF\xD8" + _app11(b"\x00\x01", 1, _store("one/1"))
+    result = summarize_c2pa(jpeg)
+    assert result["C2PA Generator"] == "one/1"
+    assert result["C2PA scan notes"] == [ParseIssue("c2pa.scan_truncated", {"offset": len(jpeg)})]
+
+
 def _tiff(ifds: list[list[tuple[int, int, bytes]]], big: bool = False) -> bytes:
     """Little-endian TIFF/BigTIFF, IFDs chained in order; each entry (tag,
     type, value bytes), values stored after each IFD."""

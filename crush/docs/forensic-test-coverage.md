@@ -18,7 +18,7 @@ In the tables, a number is how many checks exist; **not tested** means there is 
 
 ## Overview
 
-343 checks in total.
+348 checks in total.
 
 ### Sources
 
@@ -99,7 +99,7 @@ In the tables, a number is how many checks exist; **not tested** means there is 
 | [FlatBuffers](#flatbuffers) | 2 | 1 | 1 | 1 | not tested | 1 |
 | [FlatBuffers with schema](#flatbuffers-with-schema) | 1 | 1 | 1 | 1 | not tested | 1 |
 | [PDF](#pdf) | 2 | 1 | 1 | 1 | not tested | 1 |
-| [Image](#image) | 2 | 1 | 1 | 1 | 1 | 1 |
+| [Image](#image) | 2 | 1 | 1 | 4 | 3 | 1 |
 | [Apple ATX](#apple-atx) | 2 | 1 | 1 | 1 | not tested | 1 |
 | [Apple KTX](#apple-ktx) | 2 | 1 | 1 | 1 | not tested | 1 |
 | [Audio/video](#audiovideo) | 2 | 2 | 1 | 3 | not tested | 2 |
@@ -670,7 +670,12 @@ No forensic checks.
 - **Source Immutability** — ImageParser.parse on a JPEG with EXIF must not change mtime or ctime of the source file ([test_forensic.py](../../crush/tests/test_forensic.py), `test_image_exif_parser_does_not_change_timestamps`)
 - **No Side Effects** — ImageParser.parse on a JPEG with EXIF must not create any sibling files next to the source ([test_forensic.py](../../crush/tests/test_forensic.py), `test_image_exif_parse_creates_no_sibling_files`)
 - **Read-only Media** — ImageParser.parse on a JPEG with EXIF must work when the source file is chmod 0o444 ([test_forensic.py](../../crush/tests/test_forensic.py), `test_image_exif_parser_works_on_readonly_media`)
+- **Known-output Verification** — PNG with Make/Model/DateTime in an eXIf chunk must report exactly those known values ([test_exif_containers.py](../../crush/tests/test_exif_containers.py), `test_png_exif_known_output`)
+- **Known-output Verification** — WebP with Make/Model/DateTime in an EXIF chunk must report exactly those known values ([test_exif_containers.py](../../crush/tests/test_exif_containers.py), `test_webp_exif_known_output`)
+- **Known-output Verification** — Box-form JPEG XL with Make/Model/DateTime in an Exif box must report exactly those known values ([test_exif_containers.py](../../crush/tests/test_exif_containers.py), `test_jxl_exif_known_output`)
 - **Known-output Verification** — Synthetic JPEG with Make/Model/DateTime EXIF tags must report exactly those known values ([test_forensic.py](../../crush/tests/test_forensic.py), `test_image_exif_fixture_known_output`)
+- **Completeness** — Every PNG zTXt and iTXt chunk is shown, decompressed, keyword and text as stored, in stored order among the tEXt chunks (none dropped) ([test_exif_containers.py](../../crush/tests/test_exif_containers.py), `test_every_png_text_chunk_kind_is_shown_in_stored_order`)
+- **Completeness** — Every EXIF block of a file is counted (several PNG eXIf chunks, a plain and a Brotli-compressed JPEG XL Exif box, two JPEG APP1 segments) and the structure walk returns each with its offset and status ([test_exif_containers.py](../../crush/tests/test_exif_containers.py), `test_every_exif_block_is_counted_and_returned`)
 - **Completeness** — Every PNG tEXt chunk is shown, keyword and text as stored, in stored order (none dropped as an unknown EXIF tag) ([test_media_issues.py](../../crush/tests/test_media_issues.py), `test_png_text_chunks_are_all_shown`)
 - **Reproducibility** — Parsing the same JPEG with EXIF twice must produce identical results ([test_forensic.py](../../crush/tests/test_forensic.py), `test_image_exif_parse_is_reproducible`)
 
