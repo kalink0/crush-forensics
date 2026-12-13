@@ -12,7 +12,7 @@ All notable changes to Crush will be documented in this file.
 
 - Fixed the `C2PA` row of a JPEG, PNG or GIF and the `EXIF` row of a JPEG saying "Not present" when the file ends before its end marker; they now name the offset where the scan stopped.
 - Fixed EXIF in a JPEG not being found when fill bytes stand before a marker.
-- Fixed file names, paths and metadata values that look like HTML (e.g. an EXIF or PNG comment `<b>text</b>`) being shown as formatted text in the Properties panel; they are now shown as stored.
+- Fixed the Properties panel showing names, paths and metadata values that look like HTML as formatted text; they are shown as stored. ([@Gear-I](https://github.com/Gear-I), [#242](https://github.com/kalink0/crush-forensics/pull/242))
 
 ## v0.27.0 - 2026-12-05
 

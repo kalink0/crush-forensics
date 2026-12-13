@@ -3,6 +3,7 @@
 """Properties panel — right dock, shows file metadata for the selected artifact."""
 from __future__ import annotations
 
+import html
 from collections.abc import Callable
 from typing import Any
 
@@ -294,9 +295,13 @@ class PropertiesPanel(QScrollArea):
             repo_name = source.get("repo", "").rstrip("/").rsplit("/", 1)[-1]
             commit = source.get("commit", "")
             link_text = f"{repo_name} @ {commit[:8]}" if commit else repo_name
+            # Rich text for the link, so the values going into it are escaped:
+            # the label shows them as they are in the result.
+            url = html.escape(str(source.get("url", "")), quote=True)
             link = QLabel(
-                f'<a href="{source.get("url", "")}">{link_text}</a>'  # i18n: keep -- markup only
+                f'<a href="{url}">{html.escape(link_text, quote=True)}</a>'  # i18n: keep -- markup only
             )
+            link.setTextFormat(Qt.TextFormat.RichText)
             link.linkActivated.connect(open_url)
             link.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
             if commit:
@@ -333,7 +338,8 @@ class PropertiesPanel(QScrollArea):
         )
 
         status = result.get("status", "ok")
-        status_lbl = QLabel(status)
+        status_lbl = QLabel(str(status))
+        status_lbl.setTextFormat(Qt.TextFormat.PlainText)
         status_lbl.setTextInteractionFlags(_SELECTABLE)
         if status == "error":
             status_lbl.setStyleSheet("color: #b02a37; font-weight: bold;")

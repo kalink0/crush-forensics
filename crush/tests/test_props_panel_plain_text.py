@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import pytest
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QTextDocument
 from PySide6.QtWidgets import QApplication, QLabel
 
 from crush.core.issues import ParseIssue
@@ -60,3 +61,32 @@ def test_analyzer_result_texts_are_plain_text(
     labels = _labels_with(panel, MARKUP)
     assert [w.text() for w in labels] == [f"T {MARKUP}", f"R {MARKUP}", f"/in/{MARKUP}"]
     assert all(w.textFormat() == Qt.TextFormat.PlainText for w in labels)
+
+
+def test_analyzer_status_is_plain_text(
+    qapp: QApplication, widgets,  # noqa: ANN001
+) -> None:
+    panel = widgets(PropertiesPanel())
+    panel.show_analyzer_result({"analyzer": {"id": "x"}, "status": MARKUP})
+    (label,) = _labels_with(panel, MARKUP)
+    assert label.text() == MARKUP
+    assert label.textFormat() == Qt.TextFormat.PlainText
+
+
+def test_analyzer_source_link_shows_values_as_stored(
+    qapp: QApplication, widgets,  # noqa: ANN001
+) -> None:
+    panel = widgets(PropertiesPanel())
+    url = 'https://example.org/a?x=1&y="2"<b>'
+    panel.show_analyzer_result({"analyzer": {"id": "x", "source": {
+        "repo": "https://example.org/<i>Acme &amp;", "commit": "<b>c</b>0123456", "url": url,
+    }}})
+    (label,) = [w for w in layout_widgets(panel._layout)
+                if isinstance(w, QLabel) and "href=" in w.text()]
+    assert label.textFormat() == Qt.TextFormat.RichText
+    doc = QTextDocument()
+    doc.setHtml(label.text())
+    assert doc.toPlainText() == "<i>Acme &amp; @ <b>c</b>"
+    block = doc.begin()
+    hrefs = {frag.fragment().charFormat().anchorHref() for frag in block}
+    assert hrefs == {url}
