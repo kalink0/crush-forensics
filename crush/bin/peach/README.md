@@ -15,7 +15,8 @@ after launch, peach runs completely independently once started.
 
 | Platform | Filename |
 |---|---|
-| Linux x86\_64 | `peach-linux` |
+| Linux x86\_64 | `peach-linux-x86_64` |
+| Linux aarch64 | `peach-linux-aarch64` |
 | macOS (universal: arm64+x86\_64) | `peach-macos` |
 | Windows x86\_64 | `peach-windows.exe` |
 
@@ -31,7 +32,7 @@ Run the helper script from the repository root:
 python scripts/download_peach_binaries.py
 ```
 
-This downloads all three platform binaries from the pinned release version
+This downloads all four platform binaries from the pinned release version
 and places them in this directory with the correct filenames.
 
 ## Why binaries are not committed to git

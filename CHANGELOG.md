@@ -7,6 +7,12 @@ All notable changes to Crush will be documented in this file.
 ### New Features
 
 - Added to images -> Support for EXIF in PNG, WebP and JPEG XL and for PNG `zTXt`/`iTXt` text; the `EXIF` row counts several EXIF blocks and names where a file's structure ends early. ([@Gear-I](https://github.com/Gear-I), [#240](https://github.com/kalink0/crush-forensics/pull/240), [#241](https://github.com/kalink0/crush-forensics/pull/241))
+- Added to the release builds -> Support for Linux aarch64 (ARM64) as an AppImage.
+
+### Changed
+
+- The Linux AppImage names its architecture: `crush-linux-x86_64-<version>.AppImage` and `crush-linux-aarch64-<version>.AppImage`.
+- Bundled [peach-forensics](https://github.com/kalink0/peach-forensics) updated to v0.12.0 (from v0.11.0).
 
 ### Bug Fixes
 
