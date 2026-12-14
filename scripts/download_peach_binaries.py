@@ -28,7 +28,7 @@ from pathlib import Path
 
 # The only place the bundled version is set: the release and nightly
 # workflows run this script too.
-VERSION = "0.11.0"
+VERSION = "0.12.0"
 
 # (release_asset_name, target_filename_in_bin_dir, sha256)
 # sha256 of the release asset (GitHub shows it as the asset's digest).
@@ -36,19 +36,24 @@ VERSION = "0.11.0"
 # to ship two arch-specific downloads (peach-macos-arm / peach-macos-intel).
 _ASSETS: list[tuple[str, str, str]] = [
     (
-        f"peach-linux-v{VERSION}.tar.gz",
-        "peach-linux",
-        "d1d92d7966b26bcab6f52a3d891aa1ec2b433175dde6197813ea99e4131a1d14",
+        f"peach-linux-x86_64-v{VERSION}.tar.gz",
+        "peach-linux-x86_64",
+        "4b252c089c53cca48e25a9f82ccfaf05961d1e99edf1c59d44cddaaecbae6df0",
+    ),
+    (
+        f"peach-linux-aarch64-v{VERSION}.tar.gz",
+        "peach-linux-aarch64",
+        "1e66d171857e86c00c5dcb287c7a4e6ae6e591c48db54d17d2e0f2a6b0a0d43e",
     ),
     (
         f"peach-macos-v{VERSION}.tar.gz",
         "peach-macos",
-        "bfe00b05d6f6367d77482fa7dbe36bb3ad006c6bcc012cecb9954718831db57b",
+        "bfd644d1c9b2728a45f568dabc65ed1585f74933324c070e6052b4059758cec6",
     ),
     (
         f"peach-windows-v{VERSION}.zip",
         "peach-windows.exe",
-        "3e3cc841de4bfb56b5b71eef6d889c38a87546a988c33f7c9643688060e8df9e",
+        "08dd72e12efebd341f1db34b3d288891655d010ba3af5ac6410a60d4ec545115",
     ),
 ]
 

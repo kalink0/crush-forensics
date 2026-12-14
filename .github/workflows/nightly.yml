@@ -72,7 +72,7 @@ jobs:
       matrix:
         # Linux pinned: the AppImage needs the build system's glibc (2.39 on
         # 24.04), so a moving ubuntu-latest would raise that floor unannounced.
-        os: [ubuntu-24.04, windows-latest, macos-latest, macos-15-intel]
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-latest, macos-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -107,6 +107,15 @@ jobs:
             echo "MACOS_UL_BINARY=unifiedlog_iterator-x86_64-apple-darwin" >> $GITHUB_ENV
             echo "MACOS_ARTIFACT_NAME=crush-macos-intel" >> $GITHUB_ENV
           fi
+
+      # Linux: the runner's architecture (x86_64 or aarch64) names the
+      # bundled tool binaries and the AppImage, as in build.yml.
+      - name: Set Linux build vars
+        if: runner.os == 'Linux'
+        run: |
+          linux_arch="$(uname -m)"
+          echo "LINUX_ARCH=${linux_arch}" >> $GITHUB_ENV
+          echo "LINUX_ARTIFACT_NAME=crush-linux-${linux_arch}" >> $GITHUB_ENV
 
       - name: Install system deps (Linux)
         if: runner.os == 'Linux'
@@ -203,11 +212,11 @@ jobs:
             --add-data "crush/i18n:crush/i18n" \
             --add-data "crush/resources/icons/crush_icon_128.svg:crush/resources/icons/" \
             --add-data "crush_icon_256.png:crush/resources/icons/" \
-            --add-data "crush/bin/unifiedlog_iterator/unifiedlog_iterator-x86_64-unknown-linux-gnu:crush/bin/unifiedlog_iterator/" \
+            --add-data "crush/bin/unifiedlog_iterator/unifiedlog_iterator-${LINUX_ARCH}-unknown-linux-gnu:crush/bin/unifiedlog_iterator/" \
             --add-data "crush/bin/unifiedlog_iterator/VERSION.txt:crush/bin/unifiedlog_iterator/" \
-            --add-data "crush/bin/peach/peach-linux:crush/bin/peach/" \
+            --add-data "crush/bin/peach/peach-linux-${LINUX_ARCH}:crush/bin/peach/" \
             --add-data "crush/bin/peach/VERSION.txt:crush/bin/peach/" \
-            --add-data "crush/bin/flatc/flatc-linux-x86_64:crush/bin/flatc/" \
+            --add-data "crush/bin/flatc/flatc-linux-${LINUX_ARCH}:crush/bin/flatc/" \
             --add-data "crush/bin/flatc/VERSION.txt:crush/bin/flatc/" \
             crush/__main__.py
 
@@ -301,7 +310,7 @@ jobs:
       # Same script as the release build: tool versions pinned there only.
       - name: Package artifact (Linux → AppImage)
         if: runner.os == 'Linux'
-        run: python scripts/package_appimage.py crush-linux-${BUILD_ID}.AppImage
+        run: python scripts/package_appimage.py "${LINUX_ARTIFACT_NAME}-${BUILD_ID}.AppImage"
 
       - name: Package artifact (macOS → ZIP)
         if: runner.os == 'macOS'
@@ -360,7 +369,7 @@ jobs:
       # frozen build only has them if its PyInstaller hook bundled them.
       - name: Smoke test analyzer modules (Linux)
         if: runner.os == 'Linux'
-        run: python scripts/smoke_test_frozen_analyzers.py ./crush-linux-${BUILD_ID}.AppImage --appimage-extract-and-run
+        run: python scripts/smoke_test_frozen_analyzers.py "./${LINUX_ARTIFACT_NAME}-${BUILD_ID}.AppImage" --appimage-extract-and-run
 
       - name: Smoke test analyzer modules (macOS)
         if: runner.os == 'macOS'
@@ -374,8 +383,8 @@ jobs:
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: crush-linux
-          path: crush-linux-${{ env.BUILD_ID }}.AppImage
+          name: ${{ env.LINUX_ARTIFACT_NAME }}
+          path: ${{ env.LINUX_ARTIFACT_NAME }}-${{ env.BUILD_ID }}.AppImage
           retention-days: 1
 
       - name: Upload artifact (macOS)
@@ -400,10 +409,15 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download Linux artifact
+      - name: Download Linux x86_64 artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: crush-linux
+          name: crush-linux-x86_64
+
+      - name: Download Linux aarch64 artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: crush-linux-aarch64
 
       - name: Download macOS artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -434,13 +448,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           DATE=$(date -u '+%Y-%m-%d')
-          BUILD_ID=$(ls crush-linux-*.AppImage | sed 's/crush-linux-\(.*\)\.AppImage/\1/')
+          BUILD_ID=$(ls crush-windows-*.zip | sed 's/crush-windows-\(.*\)\.zip/\1/')
           gh release create nightly \
             --repo ${{ github.repository }} \
             --title "Nightly Build (${DATE})" \
             --notes "Automated nightly build from \`main\`. Not a stable release." \
             --prerelease \
-            crush-linux-${BUILD_ID}.AppImage \
+            crush-linux-x86_64-${BUILD_ID}.AppImage \
+            crush-linux-aarch64-${BUILD_ID}.AppImage \
             crush-macos-${BUILD_ID}.zip \
             crush-macos-intel-${BUILD_ID}.zip \
             crush-windows-${BUILD_ID}.zip

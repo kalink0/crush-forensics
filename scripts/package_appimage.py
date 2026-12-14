@@ -4,9 +4,10 @@
 """Package the PyInstaller build (dist/crush) as a Linux AppImage.
 
 Run from the repository root after PyInstaller and the icon step:
-    python scripts/package_appimage.py crush-linux-<version>.AppImage
+    python scripts/package_appimage.py crush-linux-<arch>-<version>.AppImage
 
-The release and nightly workflows both call this, so the appimagetool and
+The AppImage is built for the host's architecture (x86_64 or aarch64). The
+release and nightly workflows both call this, so the appimagetool and
 AppImage runtime versions are pinned here and nowhere else. The type2
 runtime is static: the AppImage runs without libfuse2, which current
 distributions no longer install.
@@ -16,6 +17,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -29,18 +31,20 @@ from pathlib import Path
 # ---------------------------------------------------------------------------
 
 APPIMAGETOOL_VERSION = "1.9.1"
-APPIMAGETOOL_SHA256 = "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0"
 RUNTIME_VERSION = "20251108"
-RUNTIME_SHA256 = "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d"
 
-_APPIMAGETOOL_URL = (
-    "https://github.com/AppImage/appimagetool/releases/download/"
-    f"{APPIMAGETOOL_VERSION}/appimagetool-x86_64.AppImage"
-)
-_RUNTIME_URL = (
-    "https://github.com/AppImage/type2-runtime/releases/download/"
-    f"{RUNTIME_VERSION}/runtime-x86_64"
-)
+# platform.machine() of the build host -> (appimagetool SHA-256, runtime
+# SHA-256). The AppImage is built for the host's architecture.
+_SHA256: dict[str, tuple[str, str]] = {
+    "x86_64": (
+        "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0",
+        "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d",
+    ),
+    "aarch64": (
+        "f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158",
+        "00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444",
+    ),
+}
 
 _APPRUN = """#!/bin/bash
 HERE="$(dirname "$(readlink -f "$0")")"
@@ -77,12 +81,26 @@ def main() -> None:
                         help="PNG icon (default: crush_icon_256.png)")
     args = parser.parse_args()
 
+    arch = platform.machine()
+    if arch not in _SHA256:
+        sys.exit(f"No AppImage tooling pinned for architecture {arch!r} "
+                 f"(supported: {', '.join(_SHA256)})")
+    tool_sha256, runtime_sha256 = _SHA256[arch]
+    tool_url = (
+        "https://github.com/AppImage/appimagetool/releases/download/"
+        f"{APPIMAGETOOL_VERSION}/appimagetool-{arch}.AppImage"
+    )
+    runtime_url = (
+        "https://github.com/AppImage/type2-runtime/releases/download/"
+        f"{RUNTIME_VERSION}/runtime-{arch}"
+    )
+
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         tool = work / "appimagetool"
-        runtime = work / "runtime-x86_64"
-        _download(_APPIMAGETOOL_URL, tool, APPIMAGETOOL_SHA256)
-        _download(_RUNTIME_URL, runtime, RUNTIME_SHA256)
+        runtime = work / f"runtime-{arch}"
+        _download(tool_url, tool, tool_sha256)
+        _download(runtime_url, runtime, runtime_sha256)
         tool.chmod(0o755)
 
         appdir = work / "AppDir"
@@ -97,7 +115,7 @@ def main() -> None:
             [str(tool), "--appimage-extract-and-run", "--runtime-file", str(runtime),
              str(appdir), str(args.output.resolve())],
             check=True,
-            env={**os.environ, "ARCH": "x86_64"},
+            env={**os.environ, "ARCH": arch},
         )
 
 

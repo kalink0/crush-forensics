@@ -17,10 +17,10 @@ from collections.abc import Sequence
 from pathlib import Path
 
 # Maps (sys.platform, platform.machine()) -> binary filename inside _BINARY_DIR.
-# No linux/aarch64 entry -- peach's own release matrix doesn't build one.
 # macOS is a single universal (arm64+x86_64) binary as of peach v0.2.1.
 _PLATFORM_BINARY_MAP: dict[tuple[str, str], str] = {
-    ("linux",  "x86_64"): "peach-linux",
+    ("linux",  "x86_64"): "peach-linux-x86_64",
+    ("linux",  "aarch64"): "peach-linux-aarch64",
     ("darwin", "x86_64"): "peach-macos",
     ("darwin", "arm64"):  "peach-macos",
     ("win32",  "AMD64"):  "peach-windows.exe",
