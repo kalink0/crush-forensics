@@ -1204,15 +1204,14 @@ class EseDatabase:
 def _tagged_start(rec: bytes) -> int:
     """Where a record's tagged area starts: after its fixed columns, the
     variable columns' offset entries and their data."""
-    last_var: int
-    end_fixed: int
-    _, last_var, end_fixed = struct.unpack_from("<BBH", rec, 0)
+    _, raw_last_var, raw_end_fixed = struct.unpack_from("<BBH", rec, 0)
+    last_var, end_fixed = int(raw_last_var), int(raw_end_fixed)
     n_var = last_var - 127 if last_var >= 128 else 0
     last_end = 0  # of the last variable column whose offset entry is there
     for i in range(n_var):
         if end_fixed + 2 * i + 2 > len(rec):
             break
-        last_end = struct.unpack_from("<H", rec, end_fixed + 2 * i)[0] & 0x7FFF
+        last_end = int(struct.unpack_from("<H", rec, end_fixed + 2 * i)[0]) & 0x7FFF
     return end_fixed + 2 * n_var + last_end
 
 
