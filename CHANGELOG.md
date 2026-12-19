@@ -8,11 +8,13 @@ All notable changes to Crush will be documented in this file.
 
 - Added to images -> Support for EXIF in PNG, WebP and JPEG XL and for PNG `zTXt`/`iTXt` text; the `EXIF` row counts several EXIF blocks and names where a file's structure ends early. ([@Gear-I](https://github.com/Gear-I), [#240](https://github.com/kalink0/crush-forensics/pull/240), [#241](https://github.com/kalink0/crush-forensics/pull/241))
 - Added to the release builds -> Support for Linux aarch64 (ARM64) as an AppImage.
+- Added to the context menu -> Support for sending selected files and folders to programs the analyst sets up (**Tools → External Tools…**, **Send to**); entries from archives and images are copied first, and the copies are removed when the window closes.
 
 ### Changed
 
 - The Linux AppImage names its architecture: `crush-linux-x86_64-<version>.AppImage` and `crush-linux-aarch64-<version>.AppImage`.
 - Bundled [peach-forensics](https://github.com/kalink0/peach-forensics) updated to v0.12.0 (from v0.11.0).
+- The tree's context menu groups hand-offs in submenus: **Send to** (Peach and external tools), **Open With** (was **Open External**) and, for a file, **Multi-Log Studio**.
 
 ### Bug Fixes
 
@@ -20,6 +22,7 @@ All notable changes to Crush will be documented in this file.
 - Fixed EXIF in a JPEG not being found when fill bytes stand before a marker.
 - Fixed the Properties panel showing names, paths and metadata values that look like HTML as formatted text; they are shown as stored. ([@Gear-I](https://github.com/Gear-I), [#242](https://github.com/kalink0/crush-forensics/pull/242))
 - Fixed names, values and messages from the evidence that look like HTML being shown as formatted text in dialogs, message boxes, tooltips and viewer status lines; they are shown as stored.
+- Fixed **Open External (Choose App…)** in the Linux AppImage starting the chosen app with Crush's bundled libraries, which could make it fail to start.
 
 ## v0.27.0 - 2026-12-05
 

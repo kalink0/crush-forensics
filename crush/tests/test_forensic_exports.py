@@ -374,3 +374,44 @@ def test_hand_off_is_reproducible(hand_off: Any) -> None:
     first, _ = copy()
     second, _ = copy()
     assert first != second and _tree(first) == _tree(second)
+
+
+@pytest.mark.forensic(
+    category="Completeness", subject="Copy for an external tool",
+    desc="Send to an external tool passes every selected entry from an archive, "
+         "entries with the same name each with its exact bytes",
+)
+def test_send_to_external_tool_passes_every_entry(
+    hand_off: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import zipfile
+
+    from crush.core import external_tools
+    from crush.core.external_tools import ExternalTool
+    from crush.core.vfs import ZipVFS
+
+    _copy, evidence, _temp, win = hand_off
+    archive = evidence / "same-names.zip"
+    same = {"one/data.db": b"first", "two/data.db": b"second", "sub/deeper/c.txt": b"gamma"}
+    with zipfile.ZipFile(archive, "w") as zf:
+        for rel, data in same.items():
+            zf.writestr(rel, data)
+    program = tmp_path / "tool"
+    program.write_bytes(b"")
+    launched: list[list[str]] = []
+    monkeypatch.setattr(external_tools, "launch", lambda cmd: launched.append(cmd) or 1)
+    vfs = ZipVFS(archive)
+    try:
+        entries = []
+        for rel in same:
+            node = vfs.root()
+            for part in rel.split("/"):
+                node = next(c for c in node.children if c.name == part)
+            entries.append((node, vfs))
+        win._send_to_external_tool(
+            ExternalTool("T", str(program), ("{paths}",)), entries
+        )
+        [command] = launched
+        assert [Path(p).read_bytes() for p in command[1:]] == list(same.values())
+    finally:
+        vfs.close()

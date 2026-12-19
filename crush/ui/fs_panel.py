@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
 
 
 from crush.core import ios_containers
+from crush.core.external_tools import ExternalTool
 from crush.core.issues import ParseIssue
 from crush.core.hashing import (
     DISPLAY_NAMES,
@@ -50,6 +51,24 @@ from crush.ui.log_scope import window_log_scope
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.ui.i18n import translate
 from crush.ui.plain_text import plain_tooltip
+
+def _tree_position(index: QModelIndex) -> list[int]:
+    """Where *index* stands in its tree, top to bottom: the rows from the
+    top level down to it."""
+    rows: list[int] = []
+    while index.isValid():
+        rows.append(index.row())
+        index = index.parent()
+    return rows[::-1]
+
+
+def _submenu(menu: QMenu, title: str) -> QMenu:
+    """A submenu parented to *menu*, so it lives as long as *menu* does
+    (one from menu.addMenu(title) goes once the caller's reference does)."""
+    sub = QMenu(title, menu)
+    menu.addMenu(sub)
+    return sub
+
 
 _IMAGE_TYPE_LABELS: frozenset[str] = frozenset({
     "image", "heic", "heif", "avif", "jxl", "atx", "ktx",
@@ -245,6 +264,9 @@ class FilesystemPanel(QWidget):
     open_in_new_window_requested = Signal(object, object)  # (VFSNode, VFS)
     open_disk_image_in_new_window_requested = Signal(object, object)  # (VFSNode, VFS)
     send_to_peach_batch_requested = Signal(object)  # list[(VFSNode, VFS)]
+    # (ExternalTool, list[(VFSNode, VFS)]) -- in the tree's order
+    send_to_external_tool_requested = Signal(object, object)
+    configure_external_tools_requested = Signal()
     # (list[(VFSNode, VFS)], algorithms) -- folders are hashed all the way down
     hash_requested = Signal(object, object)
     load_finished = Signal()
@@ -263,6 +285,11 @@ class FilesystemPanel(QWidget):
         super().__init__(parent)
         self._session = session
         self._window_id = window_id
+        # The analyst's external tools for "Send to", and whether stored
+        # ones couldn't be read; set by the main window.
+        self.external_tools: Callable[[], tuple[list[ExternalTool], bool]] = (
+            lambda: ([], False)
+        )
         # Tags every self._logger call below with this panel's owning window,
         # regardless of which thread makes the call (GUI thread or the type
         # pre-scan background thread), so its messages don't show up in
@@ -752,10 +779,11 @@ class FilesystemPanel(QWidget):
     def _collect_tree_selected_entries(
         self, include_dirs: bool = False,
     ) -> list[tuple[VFSNode, VFS]]:
-        """Return (node, vfs) for each selected row in the main tree; folders
-        only with *include_dirs*."""
+        """Return (node, vfs) for each selected row in the main tree, in the
+        tree's order (not the order they were clicked); folders only with
+        *include_dirs*."""
         entries: list[tuple[VFSNode, VFS]] = []
-        for index in self._tree.selectionModel().selectedIndexes():
+        for index in sorted(self._tree.selectionModel().selectedIndexes(), key=_tree_position):
             if index.column() != 0:
                 continue
             source_index = self._proxy.mapToSource(index)
@@ -808,20 +836,24 @@ class FilesystemPanel(QWidget):
         clicked_selected: bool,
     ) -> tuple[QMenu, dict[QAction, Callable[[], None]]] | None:
         """The batch menu for a right-click inside a selection of 2+ entries
-        (files and folders), or None for the single-entry menu. Send to
-        Peach takes files only and is offered for 2+ of them; Compute Hash
-        takes every selected entry, folders all the way down."""
+        (files and folders), or None for the single-entry menu. Send to →
+        Peach takes files only and is offered for 2+ of them; an external
+        tool takes every selected entry; Compute Hash takes every selected
+        entry, folders all the way down."""
         if len(entries) < 2 or not clicked_selected:
             return None
         menu = QMenu(self)
         actions: dict[QAction, Callable[[], None]] = {}
+        peach: list[tuple[str, Callable[[], None]]] = []
         if len(files) > 1:
-            send_action = menu.addAction(
-                translate("FilesystemPanel", "Send {selected_entries_count} files to Peach").format(
+            peach.append((
+                translate("FilesystemPanel", "Peach ({selected_entries_count} files)").format(
                     selected_entries_count=len(files)
-                )
-            )
-            actions[send_action] = lambda: self.send_to_peach_batch_requested.emit(files)
+                ),
+                lambda: self.send_to_peach_batch_requested.emit(files),
+            ))
+        actions.update(self._add_send_to_menu(menu, entries, peach))
+        menu.addSeparator()
         self._add_batch_hash_menu(menu, actions, entries)
         export_zip_action = menu.addAction(
             translate(
@@ -832,6 +864,53 @@ class FilesystemPanel(QWidget):
             self._collect_tree_selected_items()
         )
         return menu, actions
+
+    def _add_send_to_menu(
+        self,
+        menu: QMenu,
+        entries: list[tuple[VFSNode, VFS]],
+        peach: list[tuple[str, Callable[[], None]]],
+    ) -> dict[QAction, Callable[[], None]]:
+        """Add "Send to ▸" for *entries*: the *peach* entries (label, action),
+        the external tools that take this selection, and "Configure External
+        Tools…". When no tool takes the selection, or stored tools couldn't
+        be read, a disabled line says so -- the submenu is never silently
+        short of the analyst's tools."""
+        send_menu = _submenu(menu, translate("FilesystemPanel", "Send to"))
+        actions: dict[QAction, Callable[[], None]] = {}
+        for label, run in peach:
+            actions[send_menu.addAction(label)] = run
+        if peach:
+            send_menu.addSeparator()
+        tools, unreadable = self.external_tools()
+        has_files = any(not node.is_dir for node, _ in entries)
+        has_folders = any(node.is_dir for node, _ in entries)
+        matching = [t for t in tools if t.accepts(has_files=has_files, has_folders=has_folders)]
+        for tool in matching:
+            # The name as typed: "&" would otherwise mark a mnemonic.
+            name = tool.name.replace("&", "&&")
+            if tool.one_start_per_entry and len(entries) > 1:
+                label = translate("FilesystemPanel", "{tool_name} ({count} starts)").format(
+                    tool_name=name, count=len(entries)
+                )
+            else:
+                label = name
+            actions[send_menu.addAction(label)] = (
+                lambda t=tool: self.send_to_external_tool_requested.emit(t, list(entries))
+            )
+        if tools and not matching:
+            send_menu.addAction(
+                translate("FilesystemPanel", "No external tool takes this selection")
+            ).setEnabled(False)
+        if unreadable:
+            send_menu.addAction(
+                translate("FilesystemPanel", "Some stored external tools can't be read")
+            ).setEnabled(False)
+        if tools or unreadable:
+            send_menu.addSeparator()
+        configure = send_menu.addAction(translate("FilesystemPanel", "Configure External Tools…"))
+        actions[configure] = self.configure_external_tools_requested.emit
+        return actions
 
     def _add_batch_hash_menu(
         self,
@@ -885,6 +964,8 @@ class FilesystemPanel(QWidget):
                     every, self._filter.text().strip()
                 )
             menu.addSeparator()
+        actions.update(self._add_send_to_menu(menu, entries, []))
+        menu.addSeparator()
         self._add_batch_hash_menu(menu, actions, entries)
         zip_selected = menu.addAction(
             translate(
@@ -1025,10 +1106,8 @@ class FilesystemPanel(QWidget):
         if node.is_dir:
             from crush.parsers.unified_log_parser import is_ios_diagnostics_node
             _is_ios_diag = is_ios_diagnostics_node(node)
-        send_to_peach_action = None
-        send_to_peach_folder_action = None
-        send_to_peach_biome_action = None
         run_analyzer_action = None
+        peach: list[tuple[str, Callable[[], None]]] = []
         if _is_ios_diag:
             open_ios_diag_action = menu.addAction(
                 translate("FilesystemPanel", "Open as Unified Log Archive")
@@ -1044,32 +1123,42 @@ class FilesystemPanel(QWidget):
             open_logs_folder_action = menu.addAction(
                 translate("FilesystemPanel", "Open Logs in Multi-Log Studio")
             )
-            send_to_peach_folder_action = menu.addAction(
-                translate("FilesystemPanel", "Send Logs to Peach…")
-            )
-            send_to_peach_biome_action = menu.addAction(
-                translate("FilesystemPanel", "Send Biome Streams to Peach…")
-            )
             run_analyzer_action = menu.addAction(translate("FilesystemPanel", "Run Analyzer…"))
+            peach = [
+                (
+                    translate("FilesystemPanel", "Peach (Logs)…"),
+                    lambda: self.open_requested.emit(node, vfs, "send_to_peach_folder"),
+                ),
+                (
+                    translate("FilesystemPanel", "Peach (Biome Streams)…"),
+                    lambda: self.open_requested.emit(node, vfs, "send_to_peach_biome"),
+                ),
+            ]
         else:
-            open_multi_log_action = menu.addAction(
+            multi_log_menu = _submenu(menu, translate("FilesystemPanel", "Multi-Log Studio"))
+            open_multi_log_action = multi_log_menu.addAction(
                 translate("FilesystemPanel", "Open in Multi-Log Studio")
             )
-            add_multi_log_action = menu.addAction(
+            add_multi_log_action = multi_log_menu.addAction(
                 translate("FilesystemPanel", "Add to Multi-Log Studio")
             )
         if _is_logarchive or _is_ios_diag or not node.is_dir:
-            send_to_peach_action = menu.addAction(translate("FilesystemPanel", "Send to Peach"))
+            peach = [(
+                translate("FilesystemPanel", "Peach"),
+                lambda: self.open_requested.emit(node, vfs, "send_to_peach"),
+            )]
+        menu.addSeparator()
         open_external_default = None
         open_external_choose = None
         if not node.is_dir:
-            menu.addSeparator()
-            open_external_default = menu.addAction(
-                translate("FilesystemPanel", "Open External (Default)")
+            open_with_menu = _submenu(menu, translate("FilesystemPanel", "Open With"))
+            open_external_default = open_with_menu.addAction(
+                translate("FilesystemPanel", "Default App")
             )
-            open_external_choose = menu.addAction(
-                translate("FilesystemPanel", "Open External (Choose App…)")
+            open_external_choose = open_with_menu.addAction(
+                translate("FilesystemPanel", "Choose App…")
             )
+        send_actions = self._add_send_to_menu(menu, [(node, vfs)], peach)
         reveal_action = None
         if from_search:
             menu.addSeparator()
@@ -1114,10 +1203,8 @@ class FilesystemPanel(QWidget):
             self.open_requested.emit(node, vfs, "text")
         elif action == open_logs_folder_action:
             self.open_requested.emit(node, vfs, "multi_log_folder")
-        elif action == send_to_peach_folder_action:
-            self.open_requested.emit(node, vfs, "send_to_peach_folder")
-        elif action == send_to_peach_biome_action:
-            self.open_requested.emit(node, vfs, "send_to_peach_biome")
+        elif action in send_actions:
+            send_actions[action]()
         elif action == open_ios_diag_action:
             self.open_requested.emit(node, vfs, "multi_log")
         elif action == add_ios_diag_action:
@@ -1126,8 +1213,6 @@ class FilesystemPanel(QWidget):
             self.open_requested.emit(node, vfs, "multi_log")
         elif action == add_multi_log_action:
             self.open_requested.emit(node, vfs, "multi_log_add")
-        elif action == send_to_peach_action:
-            self.open_requested.emit(node, vfs, "send_to_peach")
         elif action == run_analyzer_action:
             self.open_requested.emit(node, vfs, "run_analyzer")
         elif action == open_proto_action:

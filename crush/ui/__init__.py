@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 from __future__ import annotations
 
-import os
 import subprocess
 import sys
 
@@ -14,8 +13,9 @@ def open_url(url: str) -> None:
     a cleaned environment instead.
     """
     if sys.platform.startswith("linux"):
-        env = {k: v for k, v in os.environ.items()
-               if k not in ("LD_LIBRARY_PATH", "LD_PRELOAD")}
+        from crush.core.external_tools import program_environment
+
+        env = program_environment()
         try:
             subprocess.Popen(
                 ["xdg-open", url],

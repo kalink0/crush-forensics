@@ -48,7 +48,7 @@ Not a full disk-forensics suite: no carving, no journal analysis, no snapshots, 
 | Structured data | JSON, XML, Plist/BPlist, ABX, SEGB, Protobuf and FlatBuffers (schema-less or with schema) |
 | Raw & text | Hex, Text |
 | Media & documents | Image and Audio/Video (incl. C2PA / AI-provenance metadata, no signature validation), PDF (incl. revision history) |
-| Logs | Multi-Log Studio; **Send to Peach** hands sources to the bundled [peach-forensics](https://github.com/kalink0/peach-forensics) log viewer |
+| Logs | Multi-Log Studio; **Send to → Peach** hands sources to the bundled [peach-forensics](https://github.com/kalink0/peach-forensics) log viewer |
 
 ¹ Key must be supplied by the user; Crush does not recover keys.
 
@@ -59,6 +59,7 @@ Not a full disk-forensics suite: no carving, no journal analysis, no snapshots, 
 - **BLOB Inspector** — chain decode/decompress steps (Base64, hex, zlib, gzip, lzfse) and render as hex, text, JSON, XML, plist, ABX, Protobuf, FlatBuffers or image. Open the result as a new tab, or export it with a sidecar recording source, steps and SHA-256 hashes. Available on any BLOB cell or pasted value (Tools → BLOB Inspector).
 - **Hex provenance** — with the hex view open, selecting an entry in the SQLite, ESE, SEGB, Protobuf, FlatBuffers, MMKV, Realm, ABX or Chromium Disk Cache viewer shows exactly where its bytes are.
 - **Run Analyzer** — run curated modules ported from iLEAPP/ALEAPP against a directory; results as a sortable, searchable table.
+- **External tools** — send selected files and folders to programs you set up (Tools → External Tools…); entries from archives and images are copied first.
 
 Details for all features: [Feature Reference](crush/docs/feature-reference.md)
 

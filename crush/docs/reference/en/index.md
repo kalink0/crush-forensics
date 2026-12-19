@@ -34,6 +34,7 @@
 - [Properties Panel](properties-panel.md)
 - [Format Reference](format-reference.md)
 - [Exporting Files](exporting-files.md)
+- [External Tools](external-tools.md)
 - [Value Inspector](value-inspector.md)
 - [Integrity Mode](integrity-mode.md)
 - [Keyboard Shortcuts](keyboard-shortcuts.md)
