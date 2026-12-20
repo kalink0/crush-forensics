@@ -4,6 +4,8 @@
   "format9_alltypes.expected.json": "5d1aac0529a48c0d9a33383107bfe510d3f965fc0c172d9de47c4026caaeeb03",
   "format9_alltypes_gen.cpp": "a78fc3eebfe163d3de906f2f66633f2089399e69ef868f022ea74fb12a362a23",
   "format9_alltypes_README.md": "171c5bf8fe82ec2529f18a1caacee37f89ba094ac936c397182c8b80474c81bd",
+  "format9_nullable_bool.realm": "44bfe5a9567be76382513b426c4600e6d058accc634971f5198869e110878543",
+  "format9_nullable_bool_gen.cpp": "6289591820dfc1805f197a4e70536d5eaa6bfde0ad555dffd0c66caa02a1c3e8",
   "generate_protobuf_fixtures.py": "7e1d430eab8c552600f1c48fcfe4d15a8f10b17cdbfaaaabe3ab3b4edc0d87f7",
   "blob_samples.db": "f962a738488d9f31935cdda3fbeca1e49d1f62701c9ee7731cccc7b746307c64",
   "minimal.realm": "61d325e16c2ffe469533be5c1e634208ba733f32a4c8e20a17bf71a53981f876",

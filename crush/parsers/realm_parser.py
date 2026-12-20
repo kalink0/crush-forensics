@@ -3459,13 +3459,11 @@ def _decode_pre_cluster_column_value_ranges(
     ranges: list[Any] = []
     for leaf_ref, _offset in leaves:
         leaf_ranges: list[Any] | None
-        if type_code == 0:  # int
+        if type_code in (0, 1):  # int or bool
             leaf_ranges = (
                 _array_int_null_ranges(data, leaf_ref, file_size) if nullable
                 else _scalar_leaf_ranges(data, leaf_ref, file_size)
             )
-        elif type_code == 1:  # bool
-            leaf_ranges = _scalar_leaf_ranges(data, leaf_ref, file_size)
         elif type_code in (2, 4):  # string, binary
             leaf_ranges = _pre_cluster_string_or_binary_ranges(
                 data, leaf_ref, file_size, is_string=(type_code == 2),
@@ -3530,14 +3528,12 @@ def _decode_pre_cluster_column_values(
     values: list[Any] = []
     for leaf_ref, _offset in leaves:
         leaf_vals: list[Any] | None
-        if type_code == 0:  # int
+        if type_code in (0, 1):  # int or bool
             leaf_vals = (
                 _read_array_int_null(data, leaf_ref, file_size) if nullable
                 else _read_scalar_leaf(data, leaf_ref, file_size)
             )
-        elif type_code == 1:  # bool
-            leaf_vals = _read_scalar_leaf(data, leaf_ref, file_size)
-            if leaf_vals is not None:
+            if type_code == 1 and leaf_vals is not None:
                 leaf_vals = [None if v is None else bool(v) for v in leaf_vals]
         elif type_code in (2, 4):  # string, binary
             leaf_vals = _read_pre_cluster_string_or_binary(

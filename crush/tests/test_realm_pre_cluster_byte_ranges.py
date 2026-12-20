@@ -86,3 +86,30 @@ def test_pre_cluster_string_enum_range_is_the_row_own_index_cell_not_none() -> N
     # Rows sharing the same packed-index byte have identical ranges --
     # expected for bit-packed shared storage, not a bug.
     assert ranges[0] == ranges[1] == ranges[2] == ranges[3]
+
+
+def test_pre_cluster_nullable_bool_skips_marker_in_values_and_ranges() -> None:
+    fixture = _FIXTURE.with_name("format9_nullable_bool.realm")
+    vfs = DirectoryVFS(fixture.parent)
+    node = next(c for c in vfs.root().children if c.name == fixture.name)
+    result = RealmParser().parse(node, vfs)
+    tables = {t["name"]: t for t in result.data["tables"]}
+    raw = fixture.read_bytes()
+
+    # The first column determines the row count. Check both column orders.
+    for name in ("class_Flags", "class_ById"):
+        t = tables[name]
+        assert t["row_count"] == 5
+        flag = t["column_names"].index("flag")
+        values = t["columns"][flag]
+        assert values == [True, None, False, True, False]
+        assert all(v is None or isinstance(v, bool) for v in values)
+        assert t["columns"][t["column_names"].index("id")] == [1, 2, 3, 4, 5]
+        assert t["columns"][t["column_names"].index("active")] == [False, True, False, True, False]
+
+        # Four two-bit slots per byte. The first byte holds the marker and
+        # rows 0..2, so row 3 starts the next byte, even with a null at row 1.
+        ranges = t["byte_ranges"][flag]
+        start = ranges[0][0]
+        assert raw[start:start + 2] == bytes([0x37, 0x01])
+        assert ranges == [(start, start + 1)] * 3 + [(start + 1, start + 2)] * 2
