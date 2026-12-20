@@ -42,14 +42,16 @@ def test_add_and_edit_a_tool(qapp: Any, widgets: Any, monkeypatch: pytest.Monkey
 
 
 def test_arguments_in_one_line_or_one_per_line(qapp: Any, widgets: Any) -> None:
-    dialog = widgets(ExternalToolsDialog(None, [ExternalTool("T", "/t", ("{path}",))]))
+    # A program name without a separator: the preview shows the program as
+    # a path, which Windows writes with backslashes.
+    dialog = widgets(ExternalToolsDialog(None, [ExternalTool("T", "tool", ("{path}",))]))
     dialog._arguments.setPlainText('-t fs -i {path} -o "/cases/my case/out"')
     expected = ("-t", "fs", "-i", "{path}", "-o", "/cases/my case/out")
     assert dialog.tools()[0].arguments == expected
     dialog._arguments.setPlainText('-t\nfs\n-i\n{path}\n-o\n"/cases/my case/out"')
     assert dialog.tools()[0].arguments == expected
     assert dialog._preview.text().splitlines()[1] == (
-        '/t -t fs -i [entry 1] -o "/cases/my case/out"'
+        'tool -t fs -i [entry 1] -o "/cases/my case/out"'
     )
 
 
