@@ -7048,6 +7048,10 @@ class MainWindow(QMainWindow):
                 border: 1px solid {disabled_border};
                 background: {disabled_bg};
             }}
+            QCheckBox::indicator:checked:disabled,
+            QRadioButton::indicator:checked:disabled {{
+                background: {disabled_border};
+            }}
         """
 
     def _set_palette_everywhere(self, pal: QPalette) -> None:
