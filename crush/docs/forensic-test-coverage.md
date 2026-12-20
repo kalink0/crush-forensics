@@ -18,7 +18,7 @@ In the tables, a number is how many checks exist; **not tested** means there is 
 
 ## Overview
 
-349 checks in total.
+351 checks in total.
 
 ### Sources
 
@@ -83,7 +83,7 @@ In the tables, a number is how many checks exist; **not tested** means there is 
 | [SQLite database](#sqlite-database) | 2 | 3 | 1 | 1 | not tested | 2 |
 | [SQLite WAL](#sqlite-wal) | not tested | not tested | not tested | not tested | not tested | not tested |
 | [SQLite rollback journal](#sqlite-rollback-journal) | not tested | 1 | not tested | not tested | not tested | not tested |
-| [Realm database](#realm-database) | 2 | 1 | 1 | 7 | 1 | 1 |
+| [Realm database](#realm-database) | 2 | 1 | 1 | 9 | 1 | 1 |
 | [ESE database](#ese-database) | 2 | 1 | 1 | 1 | not tested | 1 |
 | [LevelDB](#leveldb) | 2 | 1 | 1 | 4 | 4 | 1 |
 | [Chromium Disk Cache](#chromium-disk-cache) | 2 | 1 | 1 | 6 | 9 | 1 |
@@ -490,6 +490,8 @@ No forensic checks.
 - **Known-output Verification** — mcdonalds_v9_data.realm (real file format 9 sample, DFRWS 2021 Challenge dataset) must fully decode: 5 classes, no unsupported columns, correct row values ([test_forensic.py](../../crush/tests/test_forensic.py), `test_realm_mcdonalds_v9_fixture_known_output`)
 - **Known-output Verification** — all_types_v24.realm (real file format 24, actual realm-js SDK output) must decode every modern column type correctly, including Decimal128, Link, LinkList, and nested Mixed collections ([test_forensic.py](../../crush/tests/test_forensic.py), `test_realm_all_types_v24_fixture_known_output`)
 - **Known-output Verification** — format9_alltypes.realm (real file format 9, realm-core v5.23.9's own public API output, donated by the issue #55 reporter) must decode every old ColumnType correctly against the accompanying expected.json, including Mixed and a populated Table/subtable -- the two pieces this parser's own test suite could previously only cover synthetically ([test_forensic.py](../../crush/tests/test_forensic.py), `test_realm_format9_alltypes_fixture_known_output`)
+- **Known-output Verification** — format9_nullable_bool.realm (realm-core v5.23.9 output) must decode a nullable Boolean column to exactly [true, null, false, true, false] with 5 rows and per-row byte ranges, whether the column comes first or second ([test_realm_pre_cluster_byte_ranges.py](../../crush/tests/test_realm_pre_cluster_byte_ranges.py), `test_pre_cluster_nullable_bool_skips_marker_in_values_and_ranges`)
+- **Known-output Verification** — format9_nullable_olddatetime.realm (realm-core v5.23.9 output) must decode a nullable OldDateTime column to exactly 5 rows, with the null row as null, 0 and a negative value as real dates, and per-row byte ranges past the null marker, whether the column comes first or second ([test_realm_pre_cluster_byte_ranges.py](../../crush/tests/test_realm_pre_cluster_byte_ranges.py), `test_pre_cluster_nullable_olddatetime_skips_marker_in_values_and_ranges`)
 - **Completeness** — Strings in arrays only the inactive snapshot reaches, lying in freed blocks, are listed and attributed to the previous snapshot ([test_realm_strings.py](../../crush/tests/test_realm_strings.py), `test_previous_snapshot_strings_are_attributed`)
 - **Reproducibility** — Parsing the same Realm file twice must produce structurally identical results ([test_forensic.py](../../crush/tests/test_forensic.py), `test_realm_parse_is_reproducible`)
 
