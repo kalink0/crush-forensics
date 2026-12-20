@@ -12,7 +12,7 @@ Crush doesn't ship these programs. After importing, fill these in for each tool 
 |---|---|---|
 | [leapps.crush-tools.json](leapps.crush-tools.json) | [iLEAPP](https://github.com/abrignoni/iLEAPP), [ALEAPP](https://github.com/abrignoni/ALEAPP) | `-t fs -i {path} -o "/path/to/output folder"` |
 | [ez-tools.crush-tools.json](ez-tools.crush-tools.json) | [PECmd](https://github.com/EricZimmerman/PECmd), [EvtxECmd](https://github.com/EricZimmerman/evtx), each for a file and a folder | `-f {path} --csv "/path/to/output folder"` / `-d {path} --csv …` |
-| [corrobora.crush-tools.json](corrobora.crush-tools.json) | [Corrobora](https://github.com/Gear-I/Corrobora) 0.6.0 or later: `corrobora-case` (consistency findings) and `corrobora-corroborate` (program execution) | `{path} --analyze --format json --relative-paths --output …` / `{path} --window SECONDS --format json --relative-paths --output …` |
+| [corrobora.crush-tools.json](corrobora.crush-tools.json) | [Corrobora](https://github.com/Gear-I/Corrobora) 0.6.1 or later: `corrobora-case` (consistency findings) and `corrobora-corroborate` (program execution) | `{path} --analyze --format json --relative-paths --output …` / `{path} --window SECONDS --format json --relative-paths --output …` |
 
 - The **LEAPP** tools take a folder (`-t fs`), are started once per selected folder (`{path}`) and rebuild the path from the evidence, so the LEAPPs' path patterns find the files in a folder copied out of an archive or image.
 - The **EZ tools** take a single file with `-f` and a folder (searched recursively) with `-d`, so each is set up twice. On Linux and macOS they run with .NET: set **Program** to `dotnet` and put the path of the tool's `.dll` in front of the arguments.
