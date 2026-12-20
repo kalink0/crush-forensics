@@ -3459,7 +3459,7 @@ def _decode_pre_cluster_column_value_ranges(
     ranges: list[Any] = []
     for leaf_ref, _offset in leaves:
         leaf_ranges: list[Any] | None
-        if type_code in (0, 1):  # int or bool
+        if type_code in (0, 1, 7):  # int, bool, OldDateTime
             leaf_ranges = (
                 _array_int_null_ranges(data, leaf_ref, file_size) if nullable
                 else _scalar_leaf_ranges(data, leaf_ref, file_size)
@@ -3470,8 +3470,6 @@ def _decode_pre_cluster_column_value_ranges(
             )
         elif type_code in (9, 10):  # float, double
             leaf_ranges = _array_float_ranges(data, leaf_ref, file_size)
-        elif type_code == 7:  # OldDateTime
-            leaf_ranges = _scalar_leaf_ranges(data, leaf_ref, file_size)
         elif type_code == 12:  # Link
             leaf_ranges = _scalar_leaf_ranges(data, leaf_ref, file_size)
         else:
@@ -3528,25 +3526,25 @@ def _decode_pre_cluster_column_values(
     values: list[Any] = []
     for leaf_ref, _offset in leaves:
         leaf_vals: list[Any] | None
-        if type_code in (0, 1):  # int or bool
+        if type_code in (0, 1, 7):  # int, bool, OldDateTime
+            # table.cpp @ v5.23.9 stores all three as IntNullColumn when
+            # nullable (slot 0 = null marker) and IntegerColumn otherwise.
             leaf_vals = (
                 _read_array_int_null(data, leaf_ref, file_size) if nullable
                 else _read_scalar_leaf(data, leaf_ref, file_size)
             )
             if type_code == 1 and leaf_vals is not None:
                 leaf_vals = [None if v is None else bool(v) for v in leaf_vals]
+            elif type_code == 7 and leaf_vals is not None:  # epoch seconds
+                leaf_vals = [
+                    None if v is None else _decode_timestamp(int(v)) for v in leaf_vals
+                ]
         elif type_code in (2, 4):  # string, binary
             leaf_vals = _read_pre_cluster_string_or_binary(
                 data, leaf_ref, file_size, is_string=(type_code == 2), nullable=nullable,
             )
         elif type_code in (9, 10):  # float, double
             leaf_vals = _read_array_float(data, leaf_ref, file_size)
-        elif type_code == 7:  # OldDateTime -- plain epoch-seconds int leaf
-            leaf_vals = _read_scalar_leaf(data, leaf_ref, file_size)
-            if leaf_vals is not None:
-                leaf_vals = [
-                    None if v is None else _decode_timestamp(int(v)) for v in leaf_vals
-                ]
         elif type_code == 12:  # Link -- LinkColumn::get_link (column_link.hpp):
             # raw 0 = null, raw N (N>0) = target row index N-1.
             leaf_vals = _read_scalar_leaf(data, leaf_ref, file_size)

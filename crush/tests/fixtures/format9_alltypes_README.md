@@ -59,4 +59,22 @@ Built and run on macOS 15 arm64 with Apple clang 21 and CMake 4.4.3. The `git in
 is only so realm-core's `git_describe` resolves a version; `CMAKE_POLICY_VERSION_MINIMUM`
 is needed because CMake 4 dropped `cmake_minimum_required(VERSION 3.4)`.
 
+On Linux with GCC 15 and CMake 4, three changes were needed (used for
+`format9_nullable_olddatetime.realm` and to rebuild `format9_nullable_bool.realm`
+byte for byte):
+
+```
+export CMAKE_POLICY_VERSION_MINIMUM=3.5       # also reaches the try_compile sub-project
+cmake -S . -B build -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DREALM_BUILD_LIB_ONLY=ON \
+      -DREALM_NO_TESTS=ON -DCMAKE_BUILD_TYPE=Release "-DCMAKE_CXX_FLAGS=-include cstdint"
+cmake --build build -j 8 -- -k                # -k: keep going past the QueryParser failure
+c++ -std=c++14 -O1 -include cstdint -o gen gen.cpp -Isrc -Ibuild/src \
+    build/src/realm/librealm.a -lz -lpthread -lcrypto
+```
+
+`-include cstdint` makes up for a header in realm-core 5.23.9 that uses `uintmax_t`
+without including `<cstdint>`; the realm-core sources stay unchanged.
+
+The other `*_gen.cpp` files in this folder are built the same way.
+
 `gen.cpp` is the generator. Extend it and re-run to cover more cases.

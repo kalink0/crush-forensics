@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from crush.core.vfs import DirectoryVFS
 from crush.parsers.realm_parser import RealmParser
 
@@ -88,6 +90,13 @@ def test_pre_cluster_string_enum_range_is_the_row_own_index_cell_not_none() -> N
     assert ranges[0] == ranges[1] == ranges[2] == ranges[3]
 
 
+@pytest.mark.forensic(
+    category="Known-output Verification",
+    subject="Realm database",
+    desc="format9_nullable_bool.realm (realm-core v5.23.9 output) must decode a nullable "
+    "Boolean column to exactly [true, null, false, true, false] with 5 rows and per-row "
+    "byte ranges, whether the column comes first or second",
+)
 def test_pre_cluster_nullable_bool_skips_marker_in_values_and_ranges() -> None:
     fixture = _FIXTURE.with_name("format9_nullable_bool.realm")
     vfs = DirectoryVFS(fixture.parent)
@@ -113,3 +122,50 @@ def test_pre_cluster_nullable_bool_skips_marker_in_values_and_ranges() -> None:
         start = ranges[0][0]
         assert raw[start:start + 2] == bytes([0x37, 0x01])
         assert ranges == [(start, start + 1)] * 3 + [(start + 1, start + 2)] * 2
+
+
+@pytest.mark.forensic(
+    category="Known-output Verification",
+    subject="Realm database",
+    desc="format9_nullable_olddatetime.realm (realm-core v5.23.9 output) must decode a "
+    "nullable OldDateTime column to exactly 5 rows, with the null row as null, 0 and a "
+    "negative value as real dates, and per-row byte ranges past the null marker, whether "
+    "the column comes first or second",
+)
+def test_pre_cluster_nullable_olddatetime_skips_marker_in_values_and_ranges() -> None:
+    fixture = _FIXTURE.with_name("format9_nullable_olddatetime.realm")
+    vfs = DirectoryVFS(fixture.parent)
+    node = next(c for c in vfs.root().children if c.name == fixture.name)
+    result = RealmParser().parse(node, vfs)
+    tables = {t["name"]: t for t in result.data["tables"]}
+    raw = fixture.read_bytes()
+
+    # Expected strings computed as epoch + timedelta from the generator's
+    # seconds: 1700000000, null, 0, -86400, 4102444800.
+    expected = [
+        "2023-11-14 22:13:20 UTC",
+        None,
+        "1970-01-01 00:00:00 UTC",
+        "1969-12-31 00:00:00 UTC",
+        "2100-01-01 00:00:00 UTC",
+    ]
+    # The first column determines the row count. Check both column orders.
+    for name in ("class_Times", "class_ById"):
+        t = tables[name]
+        assert t["row_count"] == 5
+        when = t["column_names"].index("when")
+        assert t["columns"][when] == expected
+        assert t["columns"][t["column_names"].index("id")] == [1, 2, 3, 4, 5]
+        assert t["columns"][t["column_names"].index("fixed")] == [
+            f"1970-01-01 0{h}:00:00 UTC" for h in range(5)
+        ]
+
+        # 64-bit slots. Slot 0 is the null marker, so row i is slot i + 1;
+        # the null row's slot holds the marker value itself.
+        ranges = t["byte_ranges"][when]
+        start = ranges[0][0]
+        assert ranges == [(start + 8 * i, start + 8 * i + 8) for i in range(5)]
+        marker = raw[start - 8:start]
+        assert raw[start:start + 8] == (1700000000).to_bytes(8, "little", signed=True)
+        assert raw[start + 8:start + 16] == marker
+        assert raw[start + 24:start + 32] == (-86400).to_bytes(8, "little", signed=True)
