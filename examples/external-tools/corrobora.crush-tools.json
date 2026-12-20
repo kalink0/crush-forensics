@@ -1,0 +1,64 @@
+{
+  "format": "crush-external-tools",
+  "version": 1,
+  "tools": [
+    {
+      "name": "Corrobora (consistency findings)",
+      "executable": "",
+      "arguments": [
+        "{path}",
+        "--analyze",
+        "--format",
+        "json",
+        "--relative-paths",
+        "--output",
+        "/path/to/output folder/corrobora-case.json"
+      ],
+      "accepts_files": false,
+      "accepts_folders": true,
+      "per_path_argument": "",
+      "always_copy": false,
+      "keep_evidence_path": true,
+      "collect": [
+        "*.pf",
+        "*.evtx",
+        "$MFT",
+        "MFT",
+        "*_MFT",
+        "SYSTEM",
+        "SOFTWARE",
+        "SAM",
+        "SECURITY",
+        "DEFAULT",
+        "NTUSER.DAT",
+        "UsrClass.dat"
+      ]
+    },
+    {
+      "name": "Corrobora (program execution)",
+      "executable": "",
+      "arguments": [
+        "{path}",
+        "--window",
+        "SECONDS",
+        "--format",
+        "json",
+        "--relative-paths",
+        "--output",
+        "/path/to/output folder/corrobora-corroborate.json"
+      ],
+      "accepts_files": false,
+      "accepts_folders": true,
+      "per_path_argument": "",
+      "always_copy": false,
+      "keep_evidence_path": true,
+      "collect": [
+        "*.pf",
+        "Security.evtx",
+        "*sysmon*.evtx",
+        "SYSTEM",
+        "NTUSER.DAT"
+      ]
+    }
+  ]
+}
