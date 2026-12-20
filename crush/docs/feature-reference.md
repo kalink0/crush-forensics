@@ -1348,7 +1348,8 @@ Selected entries can be sent to programs you set up yourself: right-click → **
 | **Arguments** | Separated by spaces or line breaks, in one line or one per line. `"..."` keeps spaces together (`-o "/cases/my case/out"`); a backslash is an ordinary character, so Windows paths work as typed. No shell runs |
 | **Argument before each path** | Optional, only with `{paths}`: put before every path, e.g. `--add-source` |
 | **Always work on a copy** | Off: an entry from a folder on disk goes as its own path. On: it is copied first too, so the program never gets the original files |
-| **Rebuild the path from the evidence** | Off: each copy goes at the top of its own folder. On: each copy goes under its path from the root of its source, with the folders above it, for programs that find files by their path (iLEAPP/ALEAPP, for instance) |
+| **Rebuild the path from the evidence** | Off: each copy goes at the top of its own folder. On: each copy goes under its path from the root of its source, with the folders above it, for programs that find files by their path (iLEAPP/ALEAPP, for instance). Always on while the tool has **Files to collect** |
+| **Files to collect** | Optional, one file name pattern per line (`*.evtx`, `NTUSER.DAT`, `$MFT`): a selected folder goes as a copy of only the files under it whose name matches. See [Files to collect](#files-to-collect) |
 
 The arguments say where the paths go, with one of two placeholders. They are filled in after the arguments are split, so a path with spaces needs no quotes:
 
@@ -1377,6 +1378,18 @@ Everything a program prints (its output and error messages) goes to a file of it
 - When a program ends, the log records its exit code — as a warning when it isn't 0. A program still running when the window closes is logged as such; its exit is then not logged. Some programs hand over to an instance that is already running and end at once, so their exit code comes right after the start. For a macOS app bundle the process is `open`, which ends once the app is started.
 - A program that isn't found, can't be started, or entries that can't be copied are reported with the reason; nothing is started then.
 - On Linux the program is started without the AppImage's library path, so it uses its own libraries.
+
+### Files to collect
+
+For programs that need certain files out of a volume or folder (Prefetch files, event logs, registry hives), a tool can list file name patterns. A selected folder then goes to the program as a copy of only the files at any depth under it whose name matches a pattern, each under its path from the evidence:
+
+- Patterns are matched against the file's name as shown in the tree, not its path: `*` stands for any text, `?` for one character, `[...]` for one of the characters in it. A pattern with `/` or `\` can't be saved. Case is ignored, on every platform.
+- Files are picked by name, not by content: a renamed file is missed, and a file of the same name from another place comes along. An entry the tree shows with a number added, such as `SYSTEM (2)` (one of several entries of the same name in a disk image's `$Recovered` folder or an archive), doesn't match `SYSTEM`; a pattern like `SYSTEM*` does.
+- A folder is copied even when it is on disk, and the path from the evidence is always rebuilt, so files of the same name from different folders stay apart.
+- Files selected directly go to the program as they are, whether their name matches or not; one inside a selected folder is then also in that folder's copy, so the folder doesn't hold only matches.
+- Deleted and recovered entries under the folder (a disk image's `$Recovered`, `$Orphaned`) are collected like any other; each collected file that has a status is named in the log with it.
+- The log records, per selected folder, how many files each pattern matched. A pattern that matched no file is a warning in the log, and the status bar says how many patterns matched nothing. A selected folder with no matching file is not passed to the program, and a message names it; when nothing is left to pass, the program isn't started.
+- A tool with files to collect has to accept folders.
 
 ---
 

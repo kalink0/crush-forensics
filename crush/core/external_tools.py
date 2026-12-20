@@ -12,12 +12,18 @@ filled in after the split, so a path with spaces stays one argument:
   placeholder alone, and it becomes one argument per path (each preceded by
   the tool's *per_path_argument* when one is set, e.g. ``--add-source``).
 
+A tool may name files to collect: fnmatch patterns (``*.pf``, ``SYSTEM``)
+matched against an entry's name only, ignoring case (collect_matches). A
+selected folder then goes to the tool as a copy of only the files under it
+whose name matches, under their path from the evidence.
+
 Crush starts the tool and doesn't wait for it or read its result. No Qt here:
 the definitions are stored as JSON by the UI (crush/ui/external_tools_dialog.py)
 and launched by crush/ui/main_window.py.
 """
 from __future__ import annotations
 
+import fnmatch
 import json
 import os
 import shutil
@@ -47,6 +53,10 @@ class ExternalTool:
     # Copies go under their path from the root of their source (the folders
     # above them rebuilt), for programs that find files by their path.
     keep_evidence_path: bool = False
+    # Name patterns: a selected folder goes as a copy of only the files
+    # under it whose name matches one (collect_matches); empty = the whole
+    # folder. Files selected directly are not filtered.
+    collect: tuple[str, ...] = field(default_factory=tuple)
 
     @property
     def one_start_per_entry(self) -> bool:
@@ -62,6 +72,27 @@ class ExternalTool:
             self.accepts_folders or not has_folders
         )
 
+    @property
+    def rebuilds_evidence_path(self) -> bool:
+        """Copies go under their path from the evidence: when the analyst
+        asks for it, and always with files to collect -- same-named files
+        from different folders (config/SYSTEM, RegBack/SYSTEM) would clash
+        otherwise, and the tool couldn't tell them apart."""
+        return self.keep_evidence_path or bool(self.collect)
+
+
+def collect_matches(name: str, pattern: str) -> bool:
+    """*name* (an entry's name as stored in the evidence) matches the
+    fnmatch *pattern* (``*``, ``?``, ``[...]``), ignoring case on every
+    platform: names on NTFS/FAT evidence vary in case, and a same-named
+    file too many is better than one missed."""
+    return fnmatch.fnmatchcase(name.casefold(), pattern.casefold())
+
+
+def matching_patterns(name: str, patterns: Sequence[str]) -> list[str]:
+    """The *patterns* that *name* matches (collect_matches), in their order."""
+    return [p for p in patterns if collect_matches(name, p)]
+
 
 # Why a tool can't be saved; the UI words them.
 NO_NAME = "no_name"
@@ -72,6 +103,12 @@ BOTH_PLACEHOLDERS = "both_placeholders"
 PATHS_NOT_ALONE = "paths_not_alone"
 PER_PATH_WITHOUT_PATHS = "per_path_without_paths"
 DUPLICATE_NAME = "duplicate_name"
+# A pattern is matched against a name only, so one holding a path separator
+# would match nothing.
+COLLECT_PATH_PATTERN = "collect_path_pattern"
+# Patterns apply to folders only, so a tool that takes no folders never
+# uses them.
+COLLECT_WITHOUT_FOLDERS = "collect_without_folders"
 
 
 def validate(tool: ExternalTool) -> list[str]:
@@ -93,6 +130,10 @@ def validate(tool: ExternalTool) -> list[str]:
         problems.append(PATHS_NOT_ALONE)
     if tool.per_path_argument and not has_paths:
         problems.append(PER_PATH_WITHOUT_PATHS)
+    if any("/" in p or "\\" in p for p in tool.collect):
+        problems.append(COLLECT_PATH_PATTERN)
+    if tool.collect and not tool.accepts_folders:
+        problems.append(COLLECT_WITHOUT_FOLDERS)
     return problems
 
 
@@ -147,11 +188,12 @@ def join_arguments(arguments: Sequence[str]) -> str:
     )
 
 
+def _tool_dict(tool: ExternalTool) -> dict[str, object]:
+    return {**asdict(tool), "arguments": list(tool.arguments), "collect": list(tool.collect)}
+
+
 def to_json(tools: Sequence[ExternalTool]) -> str:
-    return json.dumps(
-        [{**asdict(tool), "arguments": list(tool.arguments)} for tool in tools],
-        ensure_ascii=False,
-    )
+    return json.dumps([_tool_dict(tool) for tool in tools], ensure_ascii=False)
 
 
 def from_json(text: str) -> tuple[list[ExternalTool], list[tuple[int, str]]]:
@@ -181,7 +223,7 @@ def export_json(tools: Sequence[ExternalTool]) -> str:
         {
             "format": FILE_FORMAT,
             "version": FILE_VERSION,
-            "tools": [{**asdict(tool), "arguments": list(tool.arguments)} for tool in tools],
+            "tools": [_tool_dict(tool) for tool in tools],
         },
         ensure_ascii=False,
         indent=2,
@@ -217,6 +259,9 @@ def _tools_from_list(raw: list[object]) -> tuple[list[ExternalTool], list[tuple[
             arguments = item.get("arguments", [])
             if not isinstance(arguments, list) or not all(isinstance(a, str) for a in arguments):
                 raise TypeError("arguments are not a list of text")
+            collect = item.get("collect", [])
+            if not isinstance(collect, list) or not all(isinstance(p, str) for p in collect):
+                raise TypeError("collect is not a list of text")
             tool = ExternalTool(
                 name=_text(item, "name"),
                 executable=_text(item, "executable"),
@@ -226,6 +271,10 @@ def _tools_from_list(raw: list[object]) -> tuple[list[ExternalTool], list[tuple[
                 per_path_argument=_text(item, "per_path_argument", ""),
                 always_copy=_flag(item, "always_copy", False),
                 keep_evidence_path=_flag(item, "keep_evidence_path", False),
+                # As the dialog reads its lines: spaces around a pattern
+                # dropped (a hand-written "SYSTEM " would match no file),
+                # a blank pattern dropped (it names no file).
+                collect=tuple(p.strip() for p in collect if p.strip()),
             )
         except (TypeError, KeyError) as exc:
             problems.append((index, str(exc)))

@@ -56,6 +56,49 @@ def test_duplicate_names_are_refused_case_insensitive() -> None:
     assert problems == [(1, et.DUPLICATE_NAME)]
 
 
+@pytest.mark.parametrize("pattern", ["Windows/Prefetch/*.pf", "config\\SYSTEM"])
+def test_a_collect_pattern_with_a_path_is_refused(pattern: str) -> None:
+    tool = _tool(accepts_folders=True, collect=("*.evtx", pattern))
+    assert et.validate(tool) == [et.COLLECT_PATH_PATTERN]
+
+
+def test_collect_patterns_need_a_tool_that_takes_folders() -> None:
+    assert et.validate(_tool(collect=("*.pf",))) == [et.COLLECT_WITHOUT_FOLDERS]
+    assert et.validate(_tool(accepts_folders=True, collect=("*.pf",))) == []
+
+
+# -- files to collect -------------------------------------------------------
+
+@pytest.mark.parametrize(
+    ("name", "pattern", "expected"),
+    [
+        ("ntuser.dat", "NTUSER.DAT", True),
+        ("SYSTEM", "system", True),
+        ("CMD.EXE-1A2B3C4D.pf", "*.PF", True),
+        ("$MFT", "$MFT", True),
+        ("$MFTMirr", "$MFT", False),
+        ("SYSTEM.LOG1", "SYSTEM", False),
+        ("SYSTEM (2)", "SYSTEM", False),  # a number Crush added is part of the name
+        ("a.evtx", "?.evtx", True),
+        ("ab.evtx", "?.evtx", False),
+        ("SAM", "[ST]AM", True),
+        ("RAM", "[ST]AM", False),
+    ],
+)
+def test_collect_matches_names_ignoring_case(name: str, pattern: str, expected: bool) -> None:
+    assert et.collect_matches(name, pattern) is expected
+
+
+def test_matching_patterns_names_every_pattern_that_matches() -> None:
+    assert et.matching_patterns("Security.evtx", ["*.pf", "*.EVTX", "Sec*"]) == ["*.EVTX", "Sec*"]
+
+
+def test_collect_always_rebuilds_the_path() -> None:
+    assert not _tool().rebuilds_evidence_path
+    assert _tool(keep_evidence_path=True).rebuilds_evidence_path
+    assert _tool(accepts_folders=True, collect=("*.pf",)).rebuilds_evidence_path
+
+
 # -- selection matching -----------------------------------------------------
 
 @pytest.mark.parametrize(
@@ -158,10 +201,33 @@ def test_json_round_trip() -> None:
         _tool(name="ExifTool", arguments=("-json", "{paths}"), accepts_folders=True),
         _tool(name="Peach", arguments=("{paths}",), per_path_argument="--add-source",
               always_copy=True, keep_evidence_path=True),
+        _tool(name="Corrobora", accepts_folders=True, collect=("*.pf", "SYSTEM", "$MFT")),
     ]
     loaded, problems = et.from_json(et.to_json(tools))
     assert problems == []
     assert loaded == tools
+    loaded, problems = et.import_json(et.export_json(tools))
+    assert problems == [] and loaded == tools
+
+
+def test_a_missing_collect_key_is_no_patterns() -> None:
+    tools, problems = et.from_json('[{"name": "A", "executable": "/a", "arguments": ["{path}"]}]')
+    assert problems == [] and tools[0].collect == ()
+
+
+def test_collect_patterns_are_read_as_the_dialog_reads_its_lines() -> None:
+    text = ('[{"name": "A", "executable": "/a", "arguments": ["{path}"], '
+            '"collect": ["*.pf", "", "  ", "SYSTEM ", " $MFT"]}]')
+    tools, problems = et.from_json(text)
+    assert problems == [] and tools[0].collect == ("*.pf", "SYSTEM", "$MFT")
+
+
+@pytest.mark.parametrize("collect", ['"*.pf"', '["*.pf", 3]', "{}"])
+def test_collect_that_isnt_a_list_of_text_is_an_entry_problem(collect: str) -> None:
+    text = (f'[{{"name": "A", "executable": "/a", "arguments": ["{{path}}"], '
+            f'"collect": {collect}}}]')
+    tools, problems = et.from_json(text)
+    assert tools == [] and problems == [(1, "collect is not a list of text")]
 
 
 def test_empty_settings_are_no_tools() -> None:

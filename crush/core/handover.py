@@ -16,6 +16,7 @@ from pathlib import Path, PurePosixPath
 
 from crush.core.host_paths import Copied, copy_tree
 from crush.core.vfs import VFS, VFSNode
+from crush.core.vfs_stream import CopyCancelledError
 
 
 @dataclass(frozen=True)
@@ -41,12 +42,15 @@ class HandedFile:
     sha256: str | None
 
 
-def needed_bytes(jobs: Sequence[HandoverJob]) -> int:
+def needed_bytes(
+    jobs: Sequence[HandoverJob], *, cancelled: Callable[[], bool] | None = None,
+) -> int:
     """What the copies will write: the size of every file the jobs copy.
 
     A whole folder is sized by its VFS's total_size(), which the VFS keeps
-    from its listing, so the UI thread doesn't walk a large tree; only a job
-    with *include* walks its folder, to size the files it picks."""
+    from its listing, so no large tree is walked; only a job with *include*
+    walks its folder, to size the files it picks. *cancelled()* turning
+    true during that walk raises CopyCancelledError, as copy_jobs does."""
     total = 0
     for job in jobs:
         if job.include is None:
@@ -54,6 +58,8 @@ def needed_bytes(jobs: Sequence[HandoverJob]) -> int:
             continue
         stack = [job.node]
         while stack:
+            if cancelled is not None and cancelled():
+                raise CopyCancelledError()
             node = stack.pop()
             if node.is_dir:
                 stack.extend(node.children)

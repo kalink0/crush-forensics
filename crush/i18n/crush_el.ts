@@ -879,6 +879,14 @@ your support makes this project possible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Files to collect are matched against file names only; remove the / or \ from the patterns.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Files to collect apply to folders only; let the tool accept folders or remove the patterns.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The stored external tools can&apos;t be read: {reason}</source>
         <translation type="unfinished"></translation>
     </message>
@@ -960,6 +968,18 @@ your support makes this project possible.</source>
     </message>
     <message>
         <source>Copies go under their path from the root of their source, with the folders above them, for programs that find files by their path. Off: each copy goes at the top of its own folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>One file name pattern per line, e.g. *.evtx or NTUSER.DAT (empty: a selected folder goes whole)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A selected folder goes to the tool as a copy of only the files under it whose name matches a pattern (* any text, ? one character, [...] one of these). Case is ignored. Files are picked by name, not by content: a renamed file is missed, a same-named file from elsewhere comes along. Files selected directly are not filtered.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Files to collect:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1090,6 +1110,10 @@ your support makes this project possible.</source>
     </message>
     <message>
         <source>For two selected entries:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Always on while the tool has files to collect: same-named files from different folders would clash otherwise, and the tool couldn&apos;t tell them apart.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8224,6 +8248,10 @@ Open location?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Sizing the copy for {tool}…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Copying for {tool}…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8257,6 +8285,23 @@ Open location?</source>
     <message>
         <source>&apos;{tool_name}&apos; could not be started:
 {reason}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>; {count} pattern(s) of the files to collect matched no file, see the log</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Looking for the files to collect for {tool}…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No file under these folders matches the files to collect of &apos;{tool_name}&apos;, so they are not sent:
+{folders}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing is left to send; &apos;{tool_name}&apos; was not started.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

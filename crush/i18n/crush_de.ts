@@ -886,6 +886,14 @@ eure Unterstützung macht dieses Projekt erst möglich.</translation>
         <translation>Ein anderes Tool hat denselben Namen.</translation>
     </message>
     <message>
+        <source>Files to collect are matched against file names only; remove the / or \ from the patterns.</source>
+        <translation>Zu sammelnde Dateien werden nur mit Dateinamen verglichen; / bzw. \ aus den Mustern entfernen.</translation>
+    </message>
+    <message>
+        <source>Files to collect apply to folders only; let the tool accept folders or remove the patterns.</source>
+        <translation>Zu sammelnde Dateien gelten nur für Ordner; das Tool Ordner annehmen lassen oder die Muster entfernen.</translation>
+    </message>
+    <message>
         <source>The stored external tools can&apos;t be read: {reason}</source>
         <translation>Die gespeicherten externen Tools können nicht gelesen werden: {reason}</translation>
     </message>
@@ -968,6 +976,18 @@ eure Unterstützung macht dieses Projekt erst möglich.</translation>
     <message>
         <source>Copies go under their path from the root of their source, with the folders above them, for programs that find files by their path. Off: each copy goes at the top of its own folder.</source>
         <translation>Kopien kommen unter ihren Pfad ab der Wurzel ihrer Quelle, mit den Ordnern darüber, für Programme, die Dateien über ihren Pfad finden. Aus: Jede Kopie liegt oben in einem eigenen Ordner.</translation>
+    </message>
+    <message>
+        <source>One file name pattern per line, e.g. *.evtx or NTUSER.DAT (empty: a selected folder goes whole)</source>
+        <translation>Ein Dateinamenmuster pro Zeile, z. B. *.evtx oder NTUSER.DAT (leer: ein ausgewählter Ordner geht vollständig)</translation>
+    </message>
+    <message>
+        <source>A selected folder goes to the tool as a copy of only the files under it whose name matches a pattern (* any text, ? one character, [...] one of these). Case is ignored. Files are picked by name, not by content: a renamed file is missed, a same-named file from elsewhere comes along. Files selected directly are not filtered.</source>
+        <translation>Ein ausgewählter Ordner geht als Kopie nur der Dateien darunter an das Tool, deren Name zu einem Muster passt (* beliebiger Text, ? ein Zeichen, [...] eines dieser Zeichen). Groß-/Kleinschreibung wird ignoriert. Dateien werden nach Namen ausgewählt, nicht nach Inhalt: Eine umbenannte Datei fehlt, eine gleichnamige Datei von anderswo kommt mit. Direkt ausgewählte Dateien werden nicht gefiltert.</translation>
+    </message>
+    <message>
+        <source>Files to collect:</source>
+        <translation>Zu sammelnde Dateien:</translation>
     </message>
     <message>
         <source>Export</source>
@@ -1100,6 +1120,10 @@ eure Unterstützung macht dieses Projekt erst möglich.</translation>
     <message>
         <source>For two selected entries:</source>
         <translation>Bei zwei ausgewählten Einträgen:</translation>
+    </message>
+    <message>
+        <source>Always on while the tool has files to collect: same-named files from different folders would clash otherwise, and the tool couldn&apos;t tell them apart.</source>
+        <translation>Immer an, solange das Tool zu sammelnde Dateien hat: Gleichnamige Dateien aus verschiedenen Ordnern würden sonst kollidieren, und das Tool könnte sie nicht unterscheiden.</translation>
     </message>
     <message>
         <source>Choose program</source>
@@ -8359,6 +8383,10 @@ Speicherort öffnen?</translation>
         <translation>Datei extrahieren</translation>
     </message>
     <message>
+        <source>Sizing the copy for {tool}…</source>
+        <translation>Größe der Kopie für {tool} wird ermittelt…</translation>
+    </message>
+    <message>
         <source>Sent to Peach: {path}</source>
         <translation>An Peach senden: {path}</translation>
     </message>
@@ -8429,6 +8457,24 @@ Speicherort öffnen?</translation>
 {reason}</source>
         <translation>&apos;{tool_name}&apos; konnte nicht gestartet werden:
 {reason}</translation>
+    </message>
+    <message>
+        <source>; {count} pattern(s) of the files to collect matched no file, see the log</source>
+        <translation>; {count} Muster der zu sammelnden Dateien passte(n) auf keine Datei, siehe Log</translation>
+    </message>
+    <message>
+        <source>Looking for the files to collect for {tool}…</source>
+        <translation>Suche die zu sammelnden Dateien für {tool}…</translation>
+    </message>
+    <message>
+        <source>No file under these folders matches the files to collect of &apos;{tool_name}&apos;, so they are not sent:
+{folders}</source>
+        <translation>Keine Datei unter diesen Ordnern passt zu den zu sammelnden Dateien von „{tool_name}“, daher werden sie nicht gesendet:
+{folders}</translation>
+    </message>
+    <message>
+        <source>Nothing is left to send; &apos;{tool_name}&apos; was not started.</source>
+        <translation>Es bleibt nichts zu senden; „{tool_name}“ wurde nicht gestartet.</translation>
     </message>
     <message>
         <source>{count} Biome file(s) from &apos;{name}&apos;</source>
