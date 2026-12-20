@@ -1386,7 +1386,7 @@ For programs that need certain files out of a volume or folder (Prefetch files, 
 - Patterns are matched against the file's name as shown in the tree, not its path: `*` stands for any text, `?` for one character, `[...]` for one of the characters in it. A pattern with `/` or `\` can't be saved. Case is ignored, on every platform.
 - Files are picked by name, not by content: a renamed file is missed, and a file of the same name from another place comes along. An entry the tree shows with a number added, such as `SYSTEM (2)` (one of several entries of the same name in a disk image's `$Recovered` folder or an archive), doesn't match `SYSTEM`; a pattern like `SYSTEM*` does.
 - A folder is copied even when it is on disk, and the path from the evidence is always rebuilt, so files of the same name from different folders stay apart.
-- Files selected directly go to the program as they are, whether their name matches or not.
+- Files selected directly go to the program as they are, whether their name matches or not; one inside a selected folder is then also in that folder's copy, so the folder doesn't hold only matches.
 - Deleted and recovered entries under the folder (a disk image's `$Recovered`, `$Orphaned`) are collected like any other; each collected file that has a status is named in the log with it.
 - The log records, per selected folder, how many files each pattern matched. A pattern that matched no file is a warning in the log, and the status bar says how many patterns matched nothing. A selected folder with no matching file is not passed to the program, and a message names it; when nothing is left to pass, the program isn't started.
 - A tool with files to collect has to accept folders.

@@ -8383,6 +8383,10 @@ Speicherort öffnen?</translation>
         <translation>Datei extrahieren</translation>
     </message>
     <message>
+        <source>Sizing the copy for {tool}…</source>
+        <translation>Größe der Kopie für {tool} wird ermittelt…</translation>
+    </message>
+    <message>
         <source>Sent to Peach: {path}</source>
         <translation>An Peach senden: {path}</translation>
     </message>

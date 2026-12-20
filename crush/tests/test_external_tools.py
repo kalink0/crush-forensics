@@ -215,11 +215,11 @@ def test_a_missing_collect_key_is_no_patterns() -> None:
     assert problems == [] and tools[0].collect == ()
 
 
-def test_blank_collect_patterns_are_dropped() -> None:
+def test_collect_patterns_are_read_as_the_dialog_reads_its_lines() -> None:
     text = ('[{"name": "A", "executable": "/a", "arguments": ["{path}"], '
-            '"collect": ["*.pf", "", "  "]}]')
+            '"collect": ["*.pf", "", "  ", "SYSTEM ", " $MFT"]}]')
     tools, problems = et.from_json(text)
-    assert problems == [] and tools[0].collect == ("*.pf",)
+    assert problems == [] and tools[0].collect == ("*.pf", "SYSTEM", "$MFT")
 
 
 @pytest.mark.parametrize("collect", ['"*.pf"', '["*.pf", 3]', "{}"])

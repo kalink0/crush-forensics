@@ -59,6 +59,14 @@ def test_needed_bytes_counts_only_what_is_copied(zip_vfs: ZipVFS) -> None:
     assert needed_bytes([HandoverJob(root, zip_vfs, include=_db_only)]) == len(b"DBDATA") + len(b"WAL")
 
 
+def test_needed_bytes_stops_its_walk_when_cancelled(zip_vfs: ZipVFS) -> None:
+    root = _find(zip_vfs, "private")
+    with pytest.raises(CopyCancelledError):
+        needed_bytes([HandoverJob(root, zip_vfs, include=_db_only)], cancelled=lambda: True)
+    # A whole folder is sized from the VFS's listing: nothing to walk or stop.
+    assert needed_bytes([HandoverJob(root, zip_vfs)], cancelled=lambda: True) > 0
+
+
 def test_copy_jobs_hashes_in_the_same_pass(zip_vfs: ZipVFS, tmp_path: Path) -> None:
     jobs = [
         HandoverJob(_find(zip_vfs, "private/var/db/diagnostics"), zip_vfs, "diagnostics"),

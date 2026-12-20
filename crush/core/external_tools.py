@@ -271,9 +271,10 @@ def _tools_from_list(raw: list[object]) -> tuple[list[ExternalTool], list[tuple[
                 per_path_argument=_text(item, "per_path_argument", ""),
                 always_copy=_flag(item, "always_copy", False),
                 keep_evidence_path=_flag(item, "keep_evidence_path", False),
-                # As the dialog does with blank lines: a blank pattern names
-                # no file.
-                collect=tuple(p for p in collect if p.strip()),
+                # As the dialog reads its lines: spaces around a pattern
+                # dropped (a hand-written "SYSTEM " would match no file),
+                # a blank pattern dropped (it names no file).
+                collect=tuple(p.strip() for p in collect if p.strip()),
             )
         except (TypeError, KeyError) as exc:
             problems.append((index, str(exc)))

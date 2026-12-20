@@ -638,13 +638,56 @@ def test_collect_logs_a_collected_file_with_a_status(
     )
 
 
-def test_entry_states_include_the_disk_image_readers_note(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_entry_status_includes_the_disk_image_readers_note(monkeypatch: pytest.MonkeyPatch) -> None:
     from crush.core.vfs import RawImageVFS
     from crush.ui import main_window
 
     vfs = RawImageVFS.__new__(RawImageVFS)
     monkeypatch.setattr(vfs, "volume_info", lambda node: {"kind": "deleted file", "note": "intact"})
     node = VFSNode(name="SYSTEM", path="/vol/$Recovered/SYSTEM", is_dir=False)
-    assert main_window._entry_states(node, vfs) == ["intact"]
+    assert main_window._entry_status_fields(node, vfs) == {"Status": "intact"}
     node.status = "duplicate"
-    assert main_window._entry_states(node, vfs) == ["duplicate", "intact"]
+    assert main_window._entry_status_fields(node, vfs) == {
+        "Entry status": "duplicate", "Status": "intact",
+    }
+
+
+def test_entry_status_of_a_region_without_a_reader_says_so(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from crush.core.issues import ParseIssue
+    from crush.core.vfs import RawImageVFS
+    from crush.ui import main_window
+
+    vfs = RawImageVFS.__new__(RawImageVFS)
+    monkeypatch.setattr(vfs, "volume_info", lambda node: {"kind": "", "note": ""})
+    node = VFSNode(name="Partition 2", path="/Partition 2", is_dir=False)
+    assert main_window._entry_status_fields(node, vfs) == {
+        "Status": ParseIssue("entry.raw_no_reader"),
+    }
+    monkeypatch.setattr(vfs, "volume_info", lambda node: None)  # a walked file
+    assert main_window._entry_status_fields(node, vfs) == {}
+
+
+def test_cancel_while_sizing_what_an_include_picks_starts_nothing(
+    win: Any, windows_zip: ZipVFS, program: Path, monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    calls = _Calls(monkeypatch)
+    sized: list[bool] = []
+
+    def _cancel_sizing(jobs: Any, *, cancelled: Any = None) -> int:
+        sized.append(cancelled is not None)
+        raise LoadCancelled()
+
+    def _no_copy(*a: Any, **k: Any) -> Any:
+        raise AssertionError("nothing is copied after a cancel")
+
+    monkeypatch.setattr(handover, "needed_bytes", _cancel_sizing)
+    monkeypatch.setattr(handover, "copy_jobs", _no_copy)
+    entries = [(_find(windows_zip, "Windows"), windows_zip)]
+    with caplog.at_level(logging.WARNING):
+        win._send_to_external_tool(_collect_tool(program), entries, _items(win, entries))
+    assert sized == [True]  # sized with a way to stop it
+    assert calls.launched == [] and calls.warnings == [] and win._external_tool_dirs == []
+    assert "cancelled by the analyst" in caplog.text

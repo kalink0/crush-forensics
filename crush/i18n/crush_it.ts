@@ -8311,6 +8311,10 @@ Aprire la posizione?</translation>
         <translation>{count} sorgenti</translation>
     </message>
     <message>
+        <source>Sizing the copy for {tool}…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Copying for {tool}…</source>
         <translation>Copia per {tool}…</translation>
     </message>

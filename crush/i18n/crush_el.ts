@@ -8248,6 +8248,10 @@ Open location?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Sizing the copy for {tool}…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Copying for {tool}…</source>
         <translation type="unfinished"></translation>
     </message>

@@ -2107,18 +2107,23 @@ def _on_host(node: VFSNode, vfs: VFS) -> bool:
     return isinstance(vfs, DirectoryVFS) and not node.status and Path(node.path).exists()
 
 
-def _entry_states(node: VFSNode, vfs: VFS) -> list[str]:
-    """What the Properties panel shows as *node*'s status: its own entry
-    status, and the disk image reader's note (a recovered deleted file, an
-    entry not recoverable, ...), which isn't on the node."""
+def _entry_status_fields(node: VFSNode, vfs: VFS) -> dict[str, Any]:
+    """*node*'s status by Properties label, for every place that shows it
+    (the Properties panel, the log of a hand-off): "Entry status", set by
+    the VFS on the node, and "Status", the disk image reader's diagnosis
+    of an entry that isn't a walked file (a recovered deleted file, an
+    unallocated gap, a partition without a reader). That diagnosis isn't
+    on the node; one without a note is a region shown as raw bytes."""
     from crush.core.vfs import RawImageVFS
 
-    states = [str(node.status)] if node.status else []
+    fields: dict[str, Any] = {}
+    if node.status:
+        fields["Entry status"] = node.status
     if isinstance(vfs, RawImageVFS):
-        note = (vfs.volume_info(node) or {}).get("note")
-        if note:
-            states.append(str(note))
-    return states
+        info = vfs.volume_info(node)
+        if info is not None:
+            fields["Status"] = info["note"] or ParseIssue("entry.raw_no_reader")
+    return fields
 
 
 class MainWindow(QMainWindow):
@@ -4938,19 +4943,33 @@ class MainWindow(QMainWindow):
         """
         self._materialize_cancelled = False
         self._hand_over_error = ""
-        needed = handover.needed_bytes(jobs)
         if what is None:
             what = f"'{jobs[0].node.name}'" if len(jobs) == 1 else translate(
                 "MainWindow", "{count} sources"
             ).format(count=len(jobs))
-        if not extract_dialog.confirm_temp_space(self, self._settings, needed, what):
-            self._materialize_cancelled = True
-            return None
-        integrity = self.session.integrity_mode
 
         def _cancelled() -> bool:
             check_cancelled()  # raises LoadCancelled once the analyst stops it
             return False
+
+        if any(job.include is not None for job in jobs):
+            # Sizing what an include picks walks the whole folder (a volume,
+            # say): behind the busy dialog, and the analyst can stop it.
+            try:
+                needed = busy_call(
+                    self, translate("MainWindow", "Sizing the copy for {tool}…").format(tool=tool),
+                    lambda: handover.needed_bytes(jobs, cancelled=_cancelled), cancellable=True,
+                )
+            except LoadCancelled:
+                self._materialize_cancelled = True
+                self._logger.warning("Hand-off to %s cancelled by the analyst: %s", tool, what)
+                return None
+        else:
+            needed = handover.needed_bytes(jobs)
+        if not extract_dialog.confirm_temp_space(self, self._settings, needed, what):
+            self._materialize_cancelled = True
+            return None
+        integrity = self.session.integrity_mode
 
         def _copy(root: Path) -> list[handover.HandedFile]:
             return handover.copy_jobs(
@@ -5718,7 +5737,7 @@ class MainWindow(QMainWindow):
             if not files:
                 empty.append(index)
             for f in files:
-                for state in _entry_states(f, vfs):
+                for state in _entry_status_fields(f, vfs).values():
                     self._logger.warning(
                         "Send to %s: collected %s, which has a status: %s",
                         tool.name, f.path, state,
@@ -5925,16 +5944,12 @@ class MainWindow(QMainWindow):
                 metadata.update(vfs.node_info(node) or {})
         else:
             metadata["Size"] = _format_size(node.size)
-        if node.status:
-            metadata["Entry status"] = node.status
+        metadata.update(_entry_status_fields(node, vfs))
         # What the disk image reader reports on a volume (its place in the
         # image, an LVM2 volume's layout, encryption), without opening it.
         from crush.core.vfs import RawImageVFS
 
         if isinstance(vfs, RawImageVFS):
-            vol_info = vfs.volume_info(node)
-            if vol_info is not None and vol_info.get("note"):
-                metadata["Status"] = vol_info["note"]
             metadata.update(vfs.node_info(node) or {})
         self._props_panel.update_properties(node, metadata, vfs)
 
@@ -6367,8 +6382,9 @@ class MainWindow(QMainWindow):
             # symbolic link, one of several same-named entries, a directory
             # that couldn't be listed) -- set by the VFS while building the
             # tree, for every source type alike.
-            if node.status:
-                fmt_meta["Entry status"] = node.status
+            status = _entry_status_fields(node, vfs)
+            if "Entry status" in status:
+                fmt_meta["Entry status"] = status["Entry status"]
 
             # A raw disk image/EWF region that isn't a walked file (an
             # unallocated gap, or a partition whose filesystem is
@@ -6380,7 +6396,7 @@ class MainWindow(QMainWindow):
                 vol_info = vfs.volume_info(node)
                 if vol_info is not None:
                     fmt_meta["Filesystem"] = vol_info["kind"] or "unknown"
-                    fmt_meta["Status"] = vol_info["note"] or ParseIssue("entry.raw_no_reader")
+                    fmt_meta["Status"] = status["Status"]
                     if "original_folder" in vol_info:
                         fmt_meta["Original folder"] = vol_info["original_folder"]
                 fmt_meta.update(vfs.node_info(node) or {})
