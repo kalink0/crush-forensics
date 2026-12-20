@@ -1,0 +1,66 @@
+{
+  "format": "crush-external-tools",
+  "version": 1,
+  "tools": [
+    {
+      "name": "PECmd (file)",
+      "executable": "",
+      "arguments": [
+        "-f",
+        "{path}",
+        "--csv",
+        "/path/to/output folder"
+      ],
+      "accepts_files": true,
+      "accepts_folders": false,
+      "per_path_argument": "",
+      "always_copy": false,
+      "keep_evidence_path": false
+    },
+    {
+      "name": "PECmd (folder)",
+      "executable": "",
+      "arguments": [
+        "-d",
+        "{path}",
+        "--csv",
+        "/path/to/output folder"
+      ],
+      "accepts_files": false,
+      "accepts_folders": true,
+      "per_path_argument": "",
+      "always_copy": false,
+      "keep_evidence_path": false
+    },
+    {
+      "name": "EvtxECmd (file)",
+      "executable": "",
+      "arguments": [
+        "-f",
+        "{path}",
+        "--csv",
+        "/path/to/output folder"
+      ],
+      "accepts_files": true,
+      "accepts_folders": false,
+      "per_path_argument": "",
+      "always_copy": false,
+      "keep_evidence_path": false
+    },
+    {
+      "name": "EvtxECmd (folder)",
+      "executable": "",
+      "arguments": [
+        "-d",
+        "{path}",
+        "--csv",
+        "/path/to/output folder"
+      ],
+      "accepts_files": false,
+      "accepts_folders": true,
+      "per_path_argument": "",
+      "always_copy": false,
+      "keep_evidence_path": false
+    }
+  ]
+}

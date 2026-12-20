@@ -22,6 +22,33 @@ from crush.ui import extract_dialog
 from crush.ui.main_window import MainWindow
 
 
+_STARTED: list[_Process] = []
+
+
+class _Process:
+    """A started tool that ends when the test says so (or when it ends)."""
+
+    pid = 1234
+
+    def __init__(self) -> None:
+        import threading
+
+        self.code: int | None = None
+        self._ended = threading.Event()
+        _STARTED.append(self)
+
+    def end(self, code: int) -> None:
+        self.code = code
+        self._ended.set()
+
+    def wait(self) -> int:
+        self._ended.wait(10)
+        return self.code if self.code is not None else -1
+
+    def poll(self) -> int | None:
+        return self.code
+
+
 class _Calls:
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         import crush.ui.main_window as main_window
@@ -34,14 +61,31 @@ class _Calls:
             lambda parent, title, text, *a, **k: self.warnings.append(text),
         )
 
-        def _launch(command: list[str]) -> int:
+        self.outputs: list[Path] = []
+        self.processes: list[_Process] = []
+
+        def _launch(command: list[str], output: Path | None = None) -> _Process:
             if self.fail_launch is not None:
                 raise self.fail_launch
             self.launched.append(list(command))
-            return 1234
+            if output is not None:
+                self.outputs.append(output)
+            process = _Process()
+            self.processes.append(process)
+            return process
 
         monkeypatch.setattr(et, "launch", _launch)
         monkeypatch.setattr(extract_dialog, "confirm_temp_space", lambda *a, **k: True)
+
+
+@pytest.fixture(autouse=True)
+def _end_started_tools() -> Any:
+    """No watcher thread outlives its test."""
+    yield
+    for process in _STARTED:
+        if process.code is None:
+            process.end(0)
+    _STARTED.clear()
 
 
 @pytest.fixture
@@ -312,3 +356,139 @@ def test_choose_app_starts_without_the_appimage_library_path(
     expected = (["open", "-a", "/usr/bin/app", str(target)] if sys.platform == "darwin"
                 else ["/usr/bin/app", str(target)])
     assert calls.launched == [expected]  # through external_tools.launch
+
+
+# -- the tool's output and exit ----------------------------------------------------
+
+
+def _wait_for(qtbot: Any, caplog: pytest.LogCaptureFixture, text: str) -> None:
+    qtbot.waitUntil(lambda: text in caplog.text, timeout=5_000)
+
+
+def test_output_goes_to_a_kept_file_and_the_exit_code_to_the_log(
+    win: Any, disk: DirectoryVFS, program: Path, monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture, qtbot: Any,
+) -> None:
+    calls = _Calls(monkeypatch)
+    with caplog.at_level(logging.INFO):
+        win._send_to_external_tool(_tool(program), [(_find(disk, "one.db"), disk)])
+        [output] = calls.outputs
+        assert output.exists() and output.name.startswith("crush-tool-output-")
+        assert f"its output goes to {output}" in caplog.text
+        calls.processes[0].end(0)
+        _wait_for(qtbot, caplog, "ended with exit code 0")
+    record = next(r for r in caplog.records if "ended with exit code" in r.getMessage())
+    assert record.levelno == logging.INFO
+    win._remove_external_tool_copies()
+    assert output.exists()  # kept: not one of the copies
+    output.unlink()
+
+
+def test_a_failing_exit_code_is_a_warning(
+    win: Any, disk: DirectoryVFS, program: Path, monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture, qtbot: Any,
+) -> None:
+    calls = _Calls(monkeypatch)
+    with caplog.at_level(logging.INFO):
+        win._send_to_external_tool(_tool(program), [(_find(disk, "one.db"), disk)])
+        calls.processes[0].end(2)
+        _wait_for(qtbot, caplog, "ended with exit code 2")
+    record = next(r for r in caplog.records if "ended with exit code 2" in r.getMessage())
+    assert record.levelno == logging.WARNING
+    assert str(calls.outputs[0]) in record.getMessage()
+
+
+def test_a_tool_still_running_at_close_is_logged_and_its_exit_isnt(
+    win: Any, disk: DirectoryVFS, program: Path, monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    import time
+
+    calls = _Calls(monkeypatch)
+    with caplog.at_level(logging.INFO):
+        win._send_to_external_tool(_tool(program), [(_find(disk, "one.db"), disk)])
+        win._close_external_tool_log()
+        assert "still running as the window closes" in caplog.text
+        calls.processes[0].end(1)
+        time.sleep(0.2)
+    assert "ended with exit code" not in caplog.text
+
+
+# -- rebuilding the path from the evidence -------------------------------------------
+
+
+def _items(win: Any, entries: list[tuple[VFSNode, Any]]) -> Any:
+    """The source items the menu hands over: each entry's path from its root."""
+    def chain(node: VFSNode, vfs: Any) -> list[VFSNode]:
+        found: list[VFSNode] = []
+
+        def walk(current: VFSNode, above: list[VFSNode]) -> bool:
+            if current is node:
+                found.extend([*above, current])
+                return True
+            return current.is_dir and any(walk(c, [*above, current]) for c in current.children)
+
+        walk(vfs.root(), [])
+        return found
+
+    return lambda: [win._fs_panel._zip_item_from_chain(n, v, chain(n, v)) for n, v in entries]
+
+
+def test_rebuilt_path_puts_copies_under_their_path_from_the_root(
+    win: Any, zip_vfs: ZipVFS, program: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = _Calls(monkeypatch)
+    entries = [(_find(zip_vfs, "a/data.db"), zip_vfs), (_find(zip_vfs, "c/sub"), zip_vfs)]
+    tool = _tool(program, arguments=("{paths}",), accepts_folders=True, keep_evidence_path=True)
+    win._send_to_external_tool(tool, entries, _items(win, entries))
+    [command] = calls.launched
+    [tmp_dir] = win._external_tool_dirs
+    a, sub = (Path(p) for p in command[1:])
+    assert a.relative_to(tmp_dir).as_posix() == "a/data.db" and a.read_bytes() == b"AAA"
+    assert sub.relative_to(tmp_dir).as_posix() == "c/sub"
+    assert (sub / "x.txt").read_bytes() == b"x"
+
+
+def test_rebuilt_path_passes_an_entry_inside_a_selected_folder_at_its_place(
+    win: Any, zip_vfs: ZipVFS, program: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = _Calls(monkeypatch)
+    entries = [(_find(zip_vfs, "c"), zip_vfs), (_find(zip_vfs, "c/sub/x.txt"), zip_vfs)]
+    tool = _tool(program, arguments=("{paths}",), accepts_folders=True, keep_evidence_path=True)
+    win._send_to_external_tool(tool, entries, _items(win, entries))
+    [command] = calls.launched
+    [tmp_dir] = win._external_tool_dirs
+    folder, inner = (Path(p) for p in command[1:])
+    assert inner == folder / "sub" / "x.txt" and inner.read_bytes() == b"x"
+    assert not (tmp_dir / "c" / "sub" / "x (2).txt").exists()  # copied once, with its folder
+
+
+def test_rebuilt_path_gives_each_source_its_own_folder(
+    win: Any, zip_vfs: ZipVFS, tmp_path: Path, program: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = _Calls(monkeypatch)
+    other = tmp_path / "other.zip"
+    with zipfile.ZipFile(other, "w") as zf:
+        zf.writestr("a/data.db", b"OTHER")
+    other_vfs = ZipVFS(other)
+    try:
+        entries = [(_find(zip_vfs, "a/data.db"), zip_vfs), (_find(other_vfs, "a/data.db"), other_vfs)]
+        tool = _tool(program, arguments=("{paths}",), keep_evidence_path=True)
+        win._send_to_external_tool(tool, entries, _items(win, entries))
+        [command] = calls.launched
+        [tmp_dir] = win._external_tool_dirs
+        first, second = (Path(p).relative_to(tmp_dir).as_posix() for p in command[1:])
+        assert first.endswith("/a/data.db") and second.endswith("/a/data.db")
+        assert first.split("/")[0] != second.split("/")[0]  # a folder per source
+        assert Path(command[2]).read_bytes() == b"OTHER"
+    finally:
+        other_vfs.close()
+
+
+def test_rebuilt_path_leaves_an_entry_on_disk_as_it_is(
+    win: Any, disk: DirectoryVFS, program: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = _Calls(monkeypatch)
+    node = _find(disk, "one.db")
+    win._send_to_external_tool(_tool(program, keep_evidence_path=True), [(node, disk)])
+    assert calls.launched == [[str(program), node.path]]

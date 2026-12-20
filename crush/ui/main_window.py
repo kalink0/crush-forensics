@@ -2131,6 +2131,11 @@ class MainWindow(QMainWindow):
         extract_dialog.apply_saved_temp_dir(self._settings)
         # Copies handed to the analyst's external tools; removed on close.
         self._external_tool_dirs: list[Path] = []
+        # Started external tools (name, process, output file), watched for
+        # their exit; once the window closes, nothing more is logged here.
+        self._external_tool_runs: list[tuple[str, Any, Path]] = []
+        self._external_tool_log_lock = threading.Lock()
+        self._external_tool_log_closed = False
         self._multi_log_windows: list[QWidget] = []
         self.setWindowTitle(f"Crush {crush.display_version()}")  # i18n: keep -- name + version
         self.resize(1280, 800)
@@ -5494,14 +5499,20 @@ class MainWindow(QMainWindow):
             dialog.deleteLater()
 
     def _send_to_external_tool(
-        self, tool: external_tools.ExternalTool, entries: list[tuple[VFSNode, VFS]]
+        self,
+        tool: external_tools.ExternalTool,
+        entries: list[tuple[VFSNode, VFS]],
+        source_items: Callable[[], list[ZipSourceItem]] | None = None,
     ) -> None:
         """Start *tool* for *entries* (in the tree's order), fire-and-forget.
 
         An entry on disk goes as its own path unless the tool always works
         on a copy; every other entry is copied first, all in one hand-off
-        (space check, cancel, integrity hashes; see _hand_over), each into
-        its own folder when there are several, so equal names don't clash.
+        (space check, cancel, integrity hashes; see _hand_over): each into
+        its own folder when there are several, so equal names don't clash --
+        or, when the tool rebuilds the path from the evidence, under its
+        path from its source's root as the ZIP export lays it out
+        (*source_items*, one per entry; _zip_layout).
         Cancel or a failed copy starts nothing. The copies are removed when
         this window closes. Crush doesn't wait for the tool or see its
         result."""
@@ -5533,11 +5544,27 @@ class MainWindow(QMainWindow):
         if to_copy:
             jobs: list[handover.HandoverJob] = []
             names: dict[int, str] = {}
-            for number, index in enumerate(to_copy, 1):
-                node, vfs = entries[index]
-                name = _safe_name(node.name or "export")[0]
-                names[index] = f"{number}/{name}" if len(to_copy) > 1 else name
-                jobs.append(handover.HandoverJob(node, vfs, names[index]))
+            if tool.keep_evidence_path:
+                items = (
+                    source_items() if source_items is not None
+                    else [_zip_item(node, vfs) for node, vfs in entries]
+                )
+                layout = _zip_layout([items[index] for index in to_copy], source_path=True)
+                names = {index: entry.arcname for index, entry in zip(to_copy, layout)}
+                placed = set(names.values())
+                for index in to_copy:
+                    path = names[index]
+                    # An entry inside a selected folder comes with the
+                    # folder's copy; it is passed at its place in it.
+                    inside = any(path.startswith(f"{other}/") for other in placed)
+                    if not inside and not any(job.dest == path for job in jobs):
+                        jobs.append(handover.HandoverJob(*entries[index], path))
+            else:
+                for number, index in enumerate(to_copy, 1):
+                    node, vfs = entries[index]
+                    name = _safe_name(node.name or "export")[0]
+                    names[index] = f"{number}/{name}" if len(to_copy) > 1 else name
+                    jobs.append(handover.HandoverJob(node, vfs, names[index]))
             tmp_dir = self._hand_over(jobs, tool=tool.name, prefix="crush-tool-")
             if tmp_dir is None:
                 if not self._materialize_cancelled:
@@ -5557,9 +5584,15 @@ class MainWindow(QMainWindow):
 
         commands = external_tools.build_commands(tool, program, host_paths)
         for command in commands:
+            # Everything the tool prints goes to a file of its own that is
+            # kept: the log gets its exit code, not its output.
+            fd, output_name = tempdir.mkstemp(prefix="crush-tool-output-", suffix=".txt")
+            os.close(fd)
+            output = Path(output_name)
             try:
-                pid = external_tools.launch(command)
+                process = external_tools.launch(command, output)
             except OSError as exc:
+                output.unlink(missing_ok=True)
                 self._logger.error("Send to %s: could not start %s: %s", tool.name, command, exc)
                 PlainMessageBox.warning(
                     self, title,
@@ -5568,14 +5601,49 @@ class MainWindow(QMainWindow):
                     ),
                 )
                 return
-            self._logger.info("Send to %s: started (pid %d): %s", tool.name, pid, command)
+            self._logger.info(
+                "Send to %s: started (pid %d): %s; its output goes to %s",
+                tool.name, process.pid, command, output,
+            )
+            self._watch_external_tool(tool.name, process, output)
         self._status.showMessage(
             translate(
                 "MainWindow",
                 "Sent {count} entry(s) to {tool_name} in {starts} start(s); "
-                "its result stays in the tool",
+                "the log shows when it ends",
             ).format(count=len(entries), tool_name=tool.name, starts=len(commands))
         )
+
+    def _watch_external_tool(self, name: str, process: Any, output: Path) -> None:
+        """Log *process*'s exit code when it ends -- a warning when it isn't
+        0 -- unless this window has closed by then (_close_external_tool_log
+        says which ones were still running)."""
+        self._external_tool_runs.append((name, process, output))
+
+        def wait() -> None:
+            code = process.wait()
+            with self._external_tool_log_lock:
+                if self._external_tool_log_closed:
+                    return
+                level = logging.INFO if code == 0 else logging.WARNING
+                self._logger.log(
+                    level, "Send to %s: process %d ended with exit code %d; its output: %s",
+                    name, process.pid, code, output,
+                )
+
+        threading.Thread(target=wait, name=f"external-tool-{process.pid}", daemon=True).start()
+
+    def _close_external_tool_log(self) -> None:
+        """Log the external tools still running as this window closes; after
+        this, their exit isn't logged here any more."""
+        with self._external_tool_log_lock:
+            self._external_tool_log_closed = True
+            for name, process, output in self._external_tool_runs:
+                if process.poll() is None:
+                    self._logger.info(
+                        "Send to %s: process %d still running as the window closes; "
+                        "its output keeps going to %s", name, process.pid, output,
+                    )
 
     def _send_biome_to_peach(
         self, root: VFSNode, vfs: VFS, selected: list[VFSNode]
@@ -6382,6 +6450,7 @@ class MainWindow(QMainWindow):
                     tmp_path.parent.rmdir()
             except Exception:
                 pass
+        self._close_external_tool_log()
         self._remove_external_tool_copies()
 
         event.accept()

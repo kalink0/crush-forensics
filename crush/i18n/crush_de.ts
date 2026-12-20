@@ -878,10 +878,6 @@ eure Unterstützung macht dieses Projekt erst möglich.</translation>
         <translation>In den Argumenten entweder {path} oder {paths} verwenden, nicht beides.</translation>
     </message>
     <message>
-        <source>{paths} has to stand alone on its line.</source>
-        <translation>{paths} muss allein in seiner Zeile stehen.</translation>
-    </message>
-    <message>
         <source>An argument before each path is only used with {paths}.</source>
         <translation>Ein Argument vor jedem Pfad wird nur mit {paths} verwendet.</translation>
     </message>
@@ -918,6 +914,18 @@ eure Unterstützung macht dieses Projekt erst möglich.</translation>
         <translation>Nach unten</translation>
     </message>
     <message>
+        <source>Import…</source>
+        <translation>Importieren…</translation>
+    </message>
+    <message>
+        <source>Export All…</source>
+        <translation>Alle exportieren…</translation>
+    </message>
+    <message>
+        <source>Export Selected…</source>
+        <translation>Ausgewählte exportieren…</translation>
+    </message>
+    <message>
         <source>No external tools yet. Click Add to set up a program that selected files and folders can be sent to.</source>
         <translation>Noch keine externen Tools. Mit „Hinzufügen“ ein Programm einrichten, an das ausgewählte Dateien und Ordner gesendet werden können.</translation>
     </message>
@@ -942,10 +950,6 @@ eure Unterstützung macht dieses Projekt erst möglich.</translation>
         <translation>Dateien und Ordner</translation>
     </message>
     <message>
-        <source>One argument per line, passed exactly as typed</source>
-        <translation>Ein Argument pro Zeile, genau so übergeben, wie es eingegeben ist</translation>
-    </message>
-    <message>
         <source>Arguments:</source>
         <translation>Argumente:</translation>
     </message>
@@ -956,6 +960,62 @@ eure Unterstützung macht dieses Projekt erst möglich.</translation>
     <message>
         <source>Argument before each path:</source>
         <translation>Argument vor jedem Pfad:</translation>
+    </message>
+    <message>
+        <source>Rebuild the path from the evidence</source>
+        <translation>Pfad aus der Evidenz nachbauen</translation>
+    </message>
+    <message>
+        <source>Copies go under their path from the root of their source, with the folders above them, for programs that find files by their path. Off: each copy goes at the top of its own folder.</source>
+        <translation>Kopien kommen unter ihren Pfad ab der Wurzel ihrer Quelle, mit den Ordnern darüber, für Programme, die Dateien über ihren Pfad finden. Aus: Jede Kopie liegt oben in einem eigenen Ordner.</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Exportieren</translation>
+    </message>
+    <message>
+        <source>No tool is selected.</source>
+        <translation>Kein Tool ausgewählt.</translation>
+    </message>
+    <message>
+        <source>Export external tools</source>
+        <translation>Externe Tools exportieren</translation>
+    </message>
+    <message>
+        <source>Crush external tools</source>
+        <translation>Externe Tools für Crush</translation>
+    </message>
+    <message>
+        <source>The file could not be written:
+{reason}</source>
+        <translation>Die Datei konnte nicht geschrieben werden:
+{reason}</translation>
+    </message>
+    <message>
+        <source>Import external tools</source>
+        <translation>Externe Tools importieren</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Importieren</translation>
+    </message>
+    <message>
+        <source>The file could not be read:
+{reason}</source>
+        <translation>Die Datei konnte nicht gelesen werden:
+{reason}</translation>
+    </message>
+    <message>
+        <source>The list already has tools with these names:</source>
+        <translation>Die Liste enthält bereits Tools mit diesen Namen:</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Ersetzen</translation>
+    </message>
+    <message>
+        <source>Keep Both</source>
+        <translation>Beide behalten</translation>
     </message>
     <message>
         <source>Can&apos;t be saved yet:</source>
@@ -978,12 +1038,24 @@ eure Unterstützung macht dieses Projekt erst möglich.</translation>
         <translation>Dateien</translation>
     </message>
     <message>
+        <source>{paths} has to stand alone, with a space before and after it.</source>
+        <translation>{paths} muss allein stehen, mit einem Leerzeichen davor und danach.</translation>
+    </message>
+    <message>
+        <source>A quote (&quot;) in the arguments is not closed.</source>
+        <translation>Ein Anführungszeichen (&quot;) in den Argumenten ist nicht geschlossen.</translation>
+    </message>
+    <message>
         <source>Folders</source>
         <translation>Ordner</translation>
     </message>
     <message>
         <source>Accepts:</source>
         <translation>Nimmt an:</translation>
+    </message>
+    <message>
+        <source>e.g. -t fs -i {path} -o &quot;/cases/my case/out&quot; (spaces separate arguments, &quot;...&quot; keeps them together)</source>
+        <translation>z. B. -t fs -i {path} -o &quot;/cases/my case/out&quot; (Leerzeichen trennen Argumente, &quot;...&quot; hält sie zusammen)</translation>
     </message>
     <message>
         <source>Insert {path}</source>
@@ -1032,6 +1104,10 @@ eure Unterstützung macht dieses Projekt erst möglich.</translation>
     <message>
         <source>Choose program</source>
         <translation>Programm auswählen</translation>
+    </message>
+    <message>
+        <source>(no name)</source>
+        <translation>(ohne Namen)</translation>
     </message>
     <message>
         <source>The tools can&apos;t be saved yet:</source>
@@ -8067,6 +8143,10 @@ Speicherort öffnen?</translation>
         <translation>Kopie für {tool} wird erstellt...</translation>
     </message>
     <message>
+        <source>Sent {count} entry(s) to {tool_name} in {starts} start(s); the log shows when it ends</source>
+        <translation>{count} Eintrag/Einträge in {starts} Start(s) an {tool_name} gesendet; das Log zeigt, wann es endet</translation>
+    </message>
+    <message>
         <source>Integrity mode does the following:
 - Records SHA-256 hashes when files are opened or exported.
 - Hashes ZIP/TAR/file sources on open (folders are not hashed).
@@ -8349,10 +8429,6 @@ Speicherort öffnen?</translation>
 {reason}</source>
         <translation>&apos;{tool_name}&apos; konnte nicht gestartet werden:
 {reason}</translation>
-    </message>
-    <message>
-        <source>Sent {count} entry(s) to {tool_name} in {starts} start(s); its result stays in the tool</source>
-        <translation>{count} Eintrag/Einträge in {starts} Start(s) an {tool_name} gesendet; das Ergebnis bleibt im Tool</translation>
     </message>
     <message>
         <source>{count} Biome file(s) from &apos;{name}&apos;</source>

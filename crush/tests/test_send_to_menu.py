@@ -220,3 +220,24 @@ def test_selection_comes_in_the_trees_order_not_the_click_order(
     shown = [panel._proxy.mapFromSource(by_name[n].index()).row() for n in ("a.db", "b.db", "c.db")]
     names = [node.name for node, _ in panel._collect_tree_selected_entries()]
     assert names == sorted(names, key=lambda n: shown[["a.db", "b.db", "c.db"].index(n)])
+    items = panel._collect_tree_selected_source_items()  # same order, with the root
+    assert [item[0].name for item in items] == names
+    assert {item[2] for item in items} == {tmp_path.name}
+    # The panel goes at the end of the test: no indexing thread may outlive it.
+    qtbot.waitUntil(lambda: "Indexing types" not in panel._activities, timeout=10_000)
+
+
+def test_the_menu_hands_over_each_entrys_path_from_the_root(
+    panel: FilesystemPanel, source: DirectoryVFS
+) -> None:
+    panel.external_tools = lambda: ([_FILE_TOOL], False)
+    sent: list[Any] = []
+    panel.send_to_external_tool_requested.connect(lambda t, e, items: sent.append(items))
+    node = _node(source, "a.db")
+    _choose.append("Send to/DB Browser")
+    panel._show_context_menu(node, source, None)
+    [items] = sent
+    # Without the tree's chain (zip_item_for), the entry stands at the top
+    # of its source, as for "Export to ZIP…".
+    [(item_node, item_vfs, _root, folders)] = items()
+    assert item_node is node and item_vfs is source and folders == []

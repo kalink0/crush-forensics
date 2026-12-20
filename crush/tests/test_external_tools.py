@@ -157,7 +157,7 @@ def test_json_round_trip() -> None:
     tools = [
         _tool(name="ExifTool", arguments=("-json", "{paths}"), accepts_folders=True),
         _tool(name="Peach", arguments=("{paths}",), per_path_argument="--add-source",
-              always_copy=True),
+              always_copy=True, keep_evidence_path=True),
     ]
     loaded, problems = et.from_json(et.to_json(tools))
     assert problems == []
@@ -196,10 +196,84 @@ def test_launch_leaves_out_appimage_library_path(monkeypatch: pytest.MonkeyPatch
 
     monkeypatch.setattr(et.subprocess, "Popen", fake_popen)
     monkeypatch.setenv("LD_LIBRARY_PATH", "/tmp/.mount_crush/lib")
-    assert et.launch(["/bin/t", "x"]) == 42
+    assert et.launch(["/bin/t", "x"]).pid == 42
     assert seen["cmd"] == ["/bin/t", "x"]
     if sys.platform.startswith("linux"):
         env = seen["env"]
         assert isinstance(env, dict)
         assert "LD_LIBRARY_PATH" not in env
         assert env.get("PATH") == os.environ.get("PATH")
+
+
+# -- typed arguments ------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("-t fs -i {path} -o /cases/out", ["-t", "fs", "-i", "{path}", "-o", "/cases/out"]),
+        ("-t\nfs\n-i\n{path}", ["-t", "fs", "-i", "{path}"]),  # one per line still works
+        ('-o "/cases/my case/out"', ["-o", "/cases/my case/out"]),
+        ('--out="/a b"', ["--out=/a b"]),  # quoted part joins its argument
+        ('-x "" -y', ["-x", "", "-y"]),  # "" is an empty argument
+        (r"-o C:\Cases\out", ["-o", r"C:\Cases\out"]),  # backslash as typed
+        ("  -a \t  -b  \n", ["-a", "-b"]),
+        ("", []),
+    ],
+)
+def test_split_arguments(text: str, expected: list[str]) -> None:
+    assert et.split_arguments(text) == (expected, False)
+
+
+def test_split_arguments_reports_an_open_quote() -> None:
+    assert et.split_arguments('-o "/cases/my case') == (["-o", "/cases/my case"], True)
+
+
+def test_join_arguments_reads_back_the_same() -> None:
+    args = ["-t", "fs", "/cases/my case/out", "", r"C:\Program Files\x", "{path}"]
+    text = et.join_arguments(args)
+    assert text == r'-t fs "/cases/my case/out" "" "C:\Program Files\x" {path}'
+    assert et.split_arguments(text) == (args, False)
+
+
+def test_launch_writes_everything_printed_to_the_output_file(tmp_path: Path) -> None:
+    import sys as _sys
+
+    output = tmp_path / "out.txt"
+    script = "import sys; print('to stdout'); print('to stderr', file=sys.stderr); sys.exit(3)"
+    process = et.launch([_sys.executable, "-c", script], output)
+    assert process.wait(timeout=30) == 3
+    text = output.read_text()
+    assert "to stdout" in text and "to stderr" in text
+
+
+# -- tools files (Export…/Import…) ------------------------------------------------
+
+def test_tools_file_round_trip() -> None:
+    tools = [_tool(name="A", keep_evidence_path=True), _tool(name="B", executable="")]
+    assert et.import_json(et.export_json(tools)) == (tools, [])
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["[]", '{"tools": []}', '{"format": "something-else", "version": 1, "tools": []}', "{bad"],
+)
+def test_a_file_that_isnt_a_tools_file_says_so(text: str) -> None:
+    tools, problems = et.import_json(text)
+    assert tools == [] and len(problems) == 1 and problems[0][0] == 0
+
+
+def test_a_newer_tools_file_says_which_version() -> None:
+    text = '{"format": "crush-external-tools", "version": 99, "tools": []}'
+    tools, problems = et.import_json(text)
+    assert tools == [] and "99" in problems[0][1]
+
+
+def test_the_example_files_in_the_repo_import_and_only_need_a_program() -> None:
+    folder = Path(__file__).resolve().parents[2] / "examples" / "external-tools"
+    files = sorted(folder.glob("*.crush-tools.json"))
+    assert files
+    for file in files:
+        tools, problems = et.import_json(file.read_text(encoding="utf-8"))
+        assert tools and problems == [], file.name
+        for tool in tools:
+            assert et.validate(tool) == [et.NO_PROGRAM], (file.name, tool.name)

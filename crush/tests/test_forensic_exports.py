@@ -399,7 +399,18 @@ def test_send_to_external_tool_passes_every_entry(
     program = tmp_path / "tool"
     program.write_bytes(b"")
     launched: list[list[str]] = []
-    monkeypatch.setattr(external_tools, "launch", lambda cmd: launched.append(cmd) or 1)
+    class _Process:
+        pid = 1
+
+        def wait(self) -> int:
+            return 0
+
+        def poll(self) -> int:
+            return 0
+
+    monkeypatch.setattr(
+        external_tools, "launch", lambda cmd, output=None: launched.append(cmd) or _Process()
+    )
     vfs = ZipVFS(archive)
     try:
         entries = []

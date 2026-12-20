@@ -871,10 +871,6 @@ your support makes this project possible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>{paths} has to stand alone on its line.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>An argument before each path is only used with {paths}.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -911,6 +907,18 @@ your support makes this project possible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Import…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export All…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export Selected…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No external tools yet. Click Add to set up a program that selected files and folders can be sent to.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -935,10 +943,6 @@ your support makes this project possible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>One argument per line, passed exactly as typed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Arguments:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -948,6 +952,60 @@ your support makes this project possible.</source>
     </message>
     <message>
         <source>Argument before each path:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rebuild the path from the evidence</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copies go under their path from the root of their source, with the folders above them, for programs that find files by their path. Off: each copy goes at the top of its own folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No tool is selected.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export external tools</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Crush external tools</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file could not be written:
+{reason}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import external tools</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file could not be read:
+{reason}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The list already has tools with these names:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep Both</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -971,11 +1029,23 @@ your support makes this project possible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>{paths} has to stand alone, with a space before and after it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A quote (&quot;) in the arguments is not closed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Folders</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Accepts:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>e.g. -t fs -i {path} -o &quot;/cases/my case/out&quot; (spaces separate arguments, &quot;...&quot; keeps them together)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1024,6 +1094,10 @@ your support makes this project possible.</source>
     </message>
     <message>
         <source>Choose program</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>(no name)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8186,10 +8260,6 @@ Open location?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Sent {count} entry(s) to {tool_name} in {starts} start(s); its result stays in the tool</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>{count} Biome file(s) from &apos;{name}&apos;</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8246,6 +8316,10 @@ Open location?</source>
     </message>
     <message>
         <source>Some sources could not be materialized and were skipped:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sent {count} entry(s) to {tool_name} in {starts} start(s); the log shows when it ends</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """External tools the analyst configures, to send selected evidence to.
 
-A tool is a program plus its arguments, one argument per list item; no shell
-runs and nothing is quoted or split. Two placeholders say where the paths go:
+A tool is a program plus its arguments, stored as a list; no shell runs.
+The analyst types them as one text (split_arguments: spaces separate,
+"..." keeps together). Two placeholders say where the paths go; they are
+filled in after the split, so a path with spaces stays one argument:
 
 - ``{path}``: one start per selected entry; the placeholder may sit inside an
   argument (``--input={path}``) and may appear more than once.
@@ -42,6 +44,9 @@ class ExternalTool:
     accepts_folders: bool = False
     per_path_argument: str = ""
     always_copy: bool = False
+    # Copies go under their path from the root of their source (the folders
+    # above them rebuilt), for programs that find files by their path.
+    keep_evidence_path: bool = False
 
     @property
     def one_start_per_entry(self) -> bool:
@@ -105,6 +110,43 @@ def validate_all(tools: Sequence[ExternalTool]) -> list[tuple[int, str]]:
     return problems
 
 
+def split_arguments(text: str) -> tuple[list[str], bool]:
+    """The arguments typed in *text*, and whether a quote was left open.
+
+    Spaces, tabs and line breaks separate arguments; "..." keeps spaces
+    together (the quotes themselves are dropped, "" is an empty argument).
+    A backslash is an ordinary character, so Windows paths work as typed,
+    on every platform. An open quote runs to the end of the text."""
+    args: list[str] = []
+    current: list[str] = []
+    in_token = False
+    quoted = False
+    for char in text:
+        if char == '"':
+            quoted = not quoted
+            in_token = True
+        elif char.isspace() and not quoted:
+            if in_token:
+                args.append("".join(current))
+                current = []
+                in_token = False
+        else:
+            current.append(char)
+            in_token = True
+    if in_token:
+        args.append("".join(current))
+    return args, quoted
+
+
+def join_arguments(arguments: Sequence[str]) -> str:
+    """*arguments* as one line split_arguments reads back the same: an
+    argument that is empty or holds whitespace in quotes."""
+    return " ".join(
+        f'"{arg}"' if arg == "" or any(c.isspace() for c in arg) else arg
+        for arg in arguments
+    )
+
+
 def to_json(tools: Sequence[ExternalTool]) -> str:
     return json.dumps(
         [{**asdict(tool), "arguments": list(tool.arguments)} for tool in tools],
@@ -124,6 +166,48 @@ def from_json(text: str) -> tuple[list[ExternalTool], list[tuple[int, str]]]:
         return [], [(0, str(exc))]
     if not isinstance(raw, list):
         return [], [(0, "not a list")]
+    return _tools_from_list(raw)
+
+
+# A file of tools to pass on (Export…/Import… in the dialog): the stored
+# list, marked so a file of something else isn't read as one.
+FILE_FORMAT = "crush-external-tools"
+FILE_VERSION = 1
+
+
+def export_json(tools: Sequence[ExternalTool]) -> str:
+    """*tools* as the text of a tools file."""
+    return json.dumps(
+        {
+            "format": FILE_FORMAT,
+            "version": FILE_VERSION,
+            "tools": [{**asdict(tool), "arguments": list(tool.arguments)} for tool in tools],
+        },
+        ensure_ascii=False,
+        indent=2,
+    ) + "\n"
+
+
+def import_json(text: str) -> tuple[list[ExternalTool], list[tuple[int, str]]]:
+    """The tools in a tools file's *text*, and (entry number, reason) for
+    every entry that couldn't be read -- entry 0 when the file isn't a tools
+    file this Crush reads at all."""
+    try:
+        raw = json.loads(text)
+    except ValueError as exc:
+        return [], [(0, str(exc))]
+    if not isinstance(raw, dict) or raw.get("format") != FILE_FORMAT:
+        return [], [(0, "not a Crush external tools file")]
+    version = raw.get("version")
+    if not isinstance(version, int) or version > FILE_VERSION:
+        return [], [(0, f"version {version!r}; this Crush reads version {FILE_VERSION}")]
+    tools = raw.get("tools")
+    if not isinstance(tools, list):
+        return [], [(0, "no list of tools")]
+    return _tools_from_list(tools)
+
+
+def _tools_from_list(raw: list[object]) -> tuple[list[ExternalTool], list[tuple[int, str]]]:
     tools: list[ExternalTool] = []
     problems: list[tuple[int, str]] = []
     for index, item in enumerate(raw, 1):
@@ -141,6 +225,7 @@ def from_json(text: str) -> tuple[list[ExternalTool], list[tuple[int, str]]]:
                 accepts_folders=_flag(item, "accepts_folders", False),
                 per_path_argument=_text(item, "per_path_argument", ""),
                 always_copy=_flag(item, "always_copy", False),
+                keep_evidence_path=_flag(item, "keep_evidence_path", False),
             )
         except (TypeError, KeyError) as exc:
             problems.append((index, str(exc)))
@@ -226,8 +311,18 @@ def program_environment() -> dict[str, str] | None:
     return {k: v for k, v in os.environ.items() if k not in ("LD_LIBRARY_PATH", "LD_PRELOAD")}
 
 
-def launch(command: Sequence[str]) -> int:
-    """Start *command*, a program that isn't Crush's own, fire-and-forget;
-    its process id."""
-    process = subprocess.Popen(list(command), env=program_environment(), close_fds=True)
-    return process.pid
+def launch(command: Sequence[str], output: Path | None = None) -> subprocess.Popen[bytes]:
+    """Start *command*, a program that isn't Crush's own, without waiting
+    for it; the process.
+
+    With *output*, everything the program prints (stdout and stderr) is
+    written to that file, and it reads no input (a prompt would wait
+    unseen). A file, not a pipe: the program keeps running and writing
+    when Crush closes."""
+    if output is None:
+        return subprocess.Popen(list(command), env=program_environment(), close_fds=True)
+    with output.open("wb") as sink:
+        return subprocess.Popen(
+            list(command), env=program_environment(), close_fds=True,
+            stdin=subprocess.DEVNULL, stdout=sink, stderr=subprocess.STDOUT,
+        )

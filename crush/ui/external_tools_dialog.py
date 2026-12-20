@@ -5,6 +5,7 @@ dialog shows the command line it would start and what is still missing;
 a tool can't be saved while it has a problem."""
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -19,7 +20,9 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QAbstractItemView,
     QListWidget,
+    QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QRadioButton,
@@ -51,7 +54,7 @@ def problem_text(code: str) -> str:
             "ExternalToolsDialog", "Use either {path} or {paths} in the arguments, not both."
         ),
         et.PATHS_NOT_ALONE: translate(
-            "ExternalToolsDialog", "{paths} has to stand alone on its line."
+            "ExternalToolsDialog", "{paths} has to stand alone, with a space before and after it."
         ),
         et.PER_PATH_WITHOUT_PATHS: translate(
             "ExternalToolsDialog", "An argument before each path is only used with {paths}."
@@ -59,6 +62,12 @@ def problem_text(code: str) -> str:
         et.DUPLICATE_NAME: translate("ExternalToolsDialog", "Another tool has the same name."),
     }
     return texts.get(code, code)
+
+
+def _open_quote_text() -> str:
+    return translate(
+        "ExternalToolsDialog", 'A quote (") in the arguments is not closed.'
+    )
 
 
 def load_problem_text(index: int, reason: str) -> str:
@@ -100,6 +109,9 @@ class ExternalToolsDialog(QDialog):
         self.setWindowTitle(translate("ExternalToolsDialog", "External Tools"))
         self.resize(860, 560)
         self._tools: list[ExternalTool] = list(tools)
+        # The arguments as typed, per tool: kept as text so an open quote
+        # isn't lost when another tool is shown.
+        self._texts: list[str] = [et.join_arguments(t.arguments) for t in self._tools]
         self._loading = False
 
         layout = QVBoxLayout(self)
@@ -123,6 +135,18 @@ class ExternalToolsDialog(QDialog):
         for button in (self._add_button, self._remove_button, self._up_button, self._down_button):
             buttons.addWidget(button)
         left.addLayout(buttons)
+        # Several tools can be selected, for Export Selected…; the form
+        # shows the current one.
+        self._list.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+        files = QHBoxLayout()
+        self._import_button = QPushButton(translate("ExternalToolsDialog", "Import…"))
+        self._export_all_button = QPushButton(translate("ExternalToolsDialog", "Export All…"))
+        self._export_selected_button = QPushButton(
+            translate("ExternalToolsDialog", "Export Selected…")
+        )
+        for button in (self._import_button, self._export_all_button, self._export_selected_button):
+            files.addWidget(button)
+        left.addLayout(files)
         body.addLayout(left, 1)
 
         # The form, or -- with no tool yet -- a line saying how to start.
@@ -172,7 +196,11 @@ class ExternalToolsDialog(QDialog):
         self._arguments = QPlainTextEdit()
         self._arguments.setTabChangesFocus(True)
         self._arguments.setPlaceholderText(
-            translate("ExternalToolsDialog", "One argument per line, passed exactly as typed")
+            translate(
+                "ExternalToolsDialog",
+                'e.g. -t fs -i {path} -o "/cases/my case/out" (spaces separate arguments, '
+                '"..." keeps them together)',
+            )
         )
         form.addRow(translate("ExternalToolsDialog", "Arguments:"), self._arguments)
 
@@ -230,6 +258,18 @@ class ExternalToolsDialog(QDialog):
             )
         )
         form.addRow("", self._always_copy)
+        self._keep_path = QCheckBox(
+            translate("ExternalToolsDialog", "Rebuild the path from the evidence")
+        )
+        self._keep_path.setToolTip(
+            translate(
+                "ExternalToolsDialog",
+                "Copies go under their path from the root of their source, with the folders "
+                "above them, for programs that find files by their path. Off: each copy goes "
+                "at the top of its own folder.",
+            )
+        )
+        form.addRow("", self._keep_path)
 
         box = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
@@ -242,6 +282,9 @@ class ExternalToolsDialog(QDialog):
         self._remove_button.clicked.connect(self._remove)
         self._up_button.clicked.connect(lambda: self._move(-1))
         self._down_button.clicked.connect(lambda: self._move(1))
+        self._import_button.clicked.connect(self._import)
+        self._export_all_button.clicked.connect(lambda: self._export(selected_only=False))
+        self._export_selected_button.clicked.connect(lambda: self._export(selected_only=True))
         self._browse.clicked.connect(self._choose_program)
         self._insert_path.clicked.connect(self._insert_path_placeholder)
         self._insert_paths.clicked.connect(self._insert_paths_placeholder)
@@ -255,6 +298,7 @@ class ExternalToolsDialog(QDialog):
             lambda _button, checked: checked and self._store_form()
         )
         self._always_copy.toggled.connect(self._store_form)
+        self._keep_path.toggled.connect(self._store_form)
 
         for tool in self._tools:
             self._list.addItem(tool.name)
@@ -263,6 +307,136 @@ class ExternalToolsDialog(QDialog):
 
     def tools(self) -> list[ExternalTool]:
         return list(self._tools)
+
+    # -- files ------------------------------------------------------------
+
+    def _export(self, *, selected_only: bool) -> None:
+        """Write all tools, or the selected ones, to a tools file -- as they
+        are, problems included (an example to pass on may leave its program
+        for the reader to fill in)."""
+        rows = (
+            sorted(self._list.row(item) for item in self._list.selectedItems())
+            if selected_only else list(range(len(self._tools)))
+        )
+        if not rows:
+            PlainMessageBox.information(
+                self, translate("ExternalToolsDialog", "Export"),
+                translate("ExternalToolsDialog", "No tool is selected."),
+            )
+            return
+        path, _ = QFileDialog.getSaveFileName(
+            self, translate("ExternalToolsDialog", "Export external tools"),
+            "external-tools.crush-tools.json",
+            translate("ExternalToolsDialog", "Crush external tools") + " (*.json)",
+        )
+        if not path:
+            return
+        try:
+            Path(path).write_text(
+                et.export_json([self._tools[row] for row in rows]), encoding="utf-8"
+            )
+        except OSError as exc:
+            PlainMessageBox.warning(
+                self, translate("ExternalToolsDialog", "Export"),
+                translate("ExternalToolsDialog", "The file could not be written:\n{reason}").format(
+                    reason=str(exc)
+                ),
+            )
+
+    def _import(self) -> None:
+        """Add the tools of a tools file to the list; they are kept with
+        Save, like any edit. A name the list already has: replace that tool
+        or keep both, as the analyst chooses."""
+        path, _ = QFileDialog.getOpenFileName(
+            self, translate("ExternalToolsDialog", "Import external tools"), "",
+            translate("ExternalToolsDialog", "Crush external tools") + " (*.json)",
+        )
+        if not path:
+            return
+        try:
+            text = Path(path).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            PlainMessageBox.warning(
+                self, translate("ExternalToolsDialog", "Import"),
+                translate("ExternalToolsDialog", "The file could not be read:\n{reason}").format(
+                    reason=str(exc)
+                ),
+            )
+            return
+        tools, problems = et.import_json(text)
+        if problems:
+            PlainMessageBox.warning(
+                self, translate("ExternalToolsDialog", "Import"),
+                "\n".join(load_problem_text(index, reason) for index, reason in problems),
+            )
+        if not tools:
+            return
+        existing = {t.name.strip().casefold(): row for row, t in enumerate(self._tools)}
+        clashes = [t.name for t in tools if t.name.strip().casefold() in existing]
+        replace = False
+        if clashes:
+            choice = self._ask_replace(clashes)
+            if choice is None:
+                return
+            replace = choice
+        first_row: int | None = None
+        for tool in tools:
+            key = tool.name.strip().casefold()
+            if replace and key in existing:
+                row = existing[key]
+                self._tools[row] = tool
+                self._texts[row] = et.join_arguments(tool.arguments)
+                item = self._list.item(row)
+                if item is not None:
+                    item.setText(tool.name)
+            else:
+                tool = self._free_name(tool)
+                self._tools.append(tool)
+                self._texts.append(et.join_arguments(tool.arguments))
+                self._list.addItem(tool.name)
+                row = len(self._tools) - 1
+                existing[tool.name.strip().casefold()] = row
+            if first_row is None:
+                first_row = row
+        if first_row is not None:
+            self._list.setCurrentRow(first_row)
+            self._show_tool(first_row)
+
+    def _ask_replace(self, names: list[str]) -> bool | None:
+        """True to replace the tools of these *names*, False to keep both,
+        None to import nothing."""
+        box = PlainMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setWindowTitle(translate("ExternalToolsDialog", "Import"))
+        box.setText(
+            translate(
+                "ExternalToolsDialog", "The list already has tools with these names:"
+            ) + "\n\n" + "\n".join(names)
+        )
+        replace = box.addButton(
+            translate("ExternalToolsDialog", "Replace"), QMessageBox.ButtonRole.AcceptRole
+        )
+        keep = box.addButton(
+            translate("ExternalToolsDialog", "Keep Both"), QMessageBox.ButtonRole.AcceptRole
+        )
+        box.addButton(QMessageBox.StandardButton.Cancel)
+        box.exec()
+        clicked = box.clickedButton()
+        if clicked is replace:
+            return True
+        if clicked is keep:
+            return False
+        return None
+
+    def _free_name(self, tool: ExternalTool) -> ExternalTool:
+        """*tool*, renamed `name (2)`, `name (3)` ... when the list has its name."""
+        taken = {t.name.strip().casefold() for t in self._tools}
+        base = tool.name.strip()
+        name, n = base, 2
+        while name.casefold() in taken:
+            name = f"{base} ({n})"
+            n += 1
+        return tool if name == base else dataclasses.replace(tool, name=name)
 
     # -- list -------------------------------------------------------------
 
@@ -274,6 +448,7 @@ class ExternalToolsDialog(QDialog):
                 arguments=(et.PATH_PLACEHOLDER,),
             )
         )
+        self._texts.append(et.PATH_PLACEHOLDER)
         self._list.addItem(self._tools[-1].name)
         self._list.setCurrentRow(len(self._tools) - 1)
         self._name.setFocus()
@@ -284,6 +459,7 @@ class ExternalToolsDialog(QDialog):
         if row < 0:
             return
         del self._tools[row]
+        del self._texts[row]
         self._list.takeItem(row)
         self._show_tool(self._list.currentRow())
 
@@ -293,6 +469,7 @@ class ExternalToolsDialog(QDialog):
         if row < 0 or not 0 <= target < len(self._tools):
             return
         self._tools[row], self._tools[target] = self._tools[target], self._tools[row]
+        self._texts[row], self._texts[target] = self._texts[target], self._texts[row]
         item = self._list.takeItem(row)
         self._list.insertItem(target, item)
         self._list.setCurrentRow(target)
@@ -310,10 +487,11 @@ class ExternalToolsDialog(QDialog):
         try:
             self._name.setText(tool.name)
             self._program.setText(tool.executable)
-            self._arguments.setPlainText("\n".join(tool.arguments))
+            self._arguments.setPlainText(self._texts[row] if has_tool else "")
             self._per_path.setText(tool.per_path_argument)
             self._show_accepts(tool)
             self._always_copy.setChecked(tool.always_copy)
+            self._keep_path.setChecked(tool.keep_evidence_path)
         finally:
             self._loading = False
         self._refresh_feedback()
@@ -322,19 +500,17 @@ class ExternalToolsDialog(QDialog):
         row = self._list.currentRow()
         if self._loading or not 0 <= row < len(self._tools):
             return
-        # Lines as typed: an argument may start or end with a space on
-        # purpose; only empty lines are no argument.
-        arguments = tuple(
-            line for line in self._arguments.toPlainText().split("\n") if line != ""
-        )
+        self._texts[row] = self._arguments.toPlainText()
+        arguments, _open_quote = et.split_arguments(self._texts[row])
         self._tools[row] = ExternalTool(
             name=self._name.text(),
             executable=self._program.text(),
-            arguments=arguments,
+            arguments=tuple(arguments),
             accepts_files=self._accepts_files.isChecked() or self._accepts_both.isChecked(),
             accepts_folders=self._accepts_folders.isChecked() or self._accepts_both.isChecked(),
             per_path_argument=self._per_path.text(),
             always_copy=self._always_copy.isChecked(),
+            keep_evidence_path=self._keep_path.isChecked(),
         )
         item = self._list.item(row)
         if item is not None:
@@ -368,21 +544,22 @@ class ExternalToolsDialog(QDialog):
         self._effect.setVisible(bool(effect))
 
         problems = et.validate(tool)
+        open_quote = et.split_arguments(self._texts[row])[1]
         others = {
             t.name.strip().casefold() for i, t in enumerate(self._tools) if i != row
         }
         if tool.name.strip() and tool.name.strip().casefold() in others:
             problems.append(et.DUPLICATE_NAME)
+        texts = [problem_text(code) for code in problems]
+        if open_quote:
+            texts.insert(0, _open_quote_text())
         self._problems.setText(
-            "\n".join(
-                [translate("ExternalToolsDialog", "Can't be saved yet:")]
-                + [problem_text(code) for code in problems]
-            )
+            "\n".join([translate("ExternalToolsDialog", "Can't be saved yet:")] + texts)
         )
-        self._problems.setVisible(bool(problems))
+        self._problems.setVisible(bool(texts))
 
         placeholders = {et.NO_PLACEHOLDER, et.BOTH_PLACEHOLDERS, et.PATHS_NOT_ALONE}
-        if placeholders & set(problems):
+        if open_quote or placeholders & set(problems):
             self._preview.setText("—")
             return
         if tool.accepts_folders and not tool.accepts_files:
@@ -425,13 +602,14 @@ class ExternalToolsDialog(QDialog):
         self._arguments.setFocus()
 
     def _insert_paths_placeholder(self) -> None:
-        """{paths} on a line of its own after the cursor's line: it must
-        stand alone."""
+        """{paths} at the cursor as an argument of its own (it must stand
+        alone): a space is added where it would touch other text."""
         cursor = self._arguments.textCursor()
-        cursor.movePosition(cursor.MoveOperation.EndOfBlock)
-        if cursor.block().text():
-            cursor.insertText("\n")
-        cursor.insertText(et.PATHS_PLACEHOLDER)
+        text = self._arguments.toPlainText()
+        at = cursor.position()
+        before = " " if at > 0 and not text[at - 1].isspace() else ""
+        after = " " if at < len(text) and not text[at].isspace() else ""
+        cursor.insertText(before + et.PATHS_PLACEHOLDER + after)
         self._arguments.setTextCursor(cursor)
         self._arguments.setFocus()
 
@@ -445,19 +623,22 @@ class ExternalToolsDialog(QDialog):
     # -- save -------------------------------------------------------------
 
     def _save(self) -> None:
-        problems = et.validate_all(self._tools)
-        if problems:
-            lines = [
-                f"{self._tools[index].name or translate('ExternalToolsDialog', '(no name)')}: "
-                f"{problem_text(code)}"
-                for index, code in problems
-            ]
+        no_name = translate("ExternalToolsDialog", "(no name)")
+        found: list[tuple[int, str]] = [
+            (index, _open_quote_text())
+            for index, text in enumerate(self._texts)
+            if et.split_arguments(text)[1]
+        ]
+        found += [(index, problem_text(code)) for index, code in et.validate_all(self._tools)]
+        if found:
+            found.sort(key=lambda item: item[0])
+            lines = [f"{self._tools[index].name or no_name}: {text}" for index, text in found]
             PlainMessageBox.warning(
                 self,
                 translate("ExternalToolsDialog", "External Tools"),
                 translate("ExternalToolsDialog", "The tools can't be saved yet:")
                 + "\n\n" + "\n".join(lines),
             )
-            self._list.setCurrentRow(problems[0][0])
+            self._list.setCurrentRow(found[0][0])
             return
         self.accept()

@@ -264,8 +264,11 @@ class FilesystemPanel(QWidget):
     open_in_new_window_requested = Signal(object, object)  # (VFSNode, VFS)
     open_disk_image_in_new_window_requested = Signal(object, object)  # (VFSNode, VFS)
     send_to_peach_batch_requested = Signal(object)  # list[(VFSNode, VFS)]
-    # (ExternalTool, list[(VFSNode, VFS)]) -- in the tree's order
-    send_to_external_tool_requested = Signal(object, object)
+    # (ExternalTool, list[(VFSNode, VFS)] in the tree's order, a callable
+    # giving each entry's ZIP-export-style source item (node, vfs, source,
+    # folders) in the same order -- only called when the tool rebuilds the
+    # path from the evidence, as it walks a search result's source)
+    send_to_external_tool_requested = Signal(object, object, object)
     configure_external_tools_requested = Signal()
     # (list[(VFSNode, VFS)], algorithms) -- folders are hashed all the way down
     hash_requested = Signal(object, object)
@@ -720,12 +723,13 @@ class FilesystemPanel(QWidget):
         return self._zip_item_from_chain(node, vfs, chain)
 
     def _zip_items_from_search(
-        self, entries: list[tuple[VFSNode, VFS]]
+        self, entries: list[tuple[VFSNode, VFS]], keep_inner: bool = False,
     ) -> list[tuple[VFSNode, VFS, str, list[tuple[str, float | None]]]]:
         """ZIP export items for search results, each with its source path
         from the source's own nodes (as _zip_item_from_search), found in one
         walk of each source rather than one per result. An entry inside a
-        folder that is among them is left out: the folder brings it along."""
+        folder that is among them is left out (the folder brings it along),
+        unless *keep_inner*: then there is one item per entry, in order."""
         chains: dict[int, list[VFSNode]] = {}
         for vfs in {id(v): v for _n, v in entries}.values():
             wanted = {id(n) for n, v in entries if v is vfs}
@@ -743,11 +747,11 @@ class FilesystemPanel(QWidget):
             chain = chains.get(id(node))
             if chain is None:
                 logging.getLogger(__name__).warning(
-                    "ZIP export: %s not found below its source's root; exported without "
-                    "its source path", node.path,
+                    "%s not found below its source's root; taken without its source path",
+                    node.path,
                 )
                 chain = [vfs.root(), node]
-            elif any(id(step) in selected for step in chain[:-1]):
+            elif not keep_inner and any(id(step) in selected for step in chain[:-1]):
                 continue
             items.append(self._zip_item_from_chain(node, vfs, chain))
         return items
@@ -796,6 +800,26 @@ class FilesystemPanel(QWidget):
                 continue
             entries.append((node, vfs))
         return entries
+
+    def _collect_tree_selected_source_items(
+        self,
+    ) -> list[tuple[VFSNode, VFS, str, list[tuple[str, float | None]]]]:
+        """For each entry _collect_tree_selected_entries(include_dirs=True)
+        gives, in the same order, its ZIP-export-style item with its path
+        from the source's root as the tree shows it."""
+        items: list[tuple[VFSNode, VFS, str, list[tuple[str, float | None]]]] = []
+        for index in sorted(self._tree.selectionModel().selectedIndexes(), key=_tree_position):
+            if index.column() != 0:
+                continue
+            item = self._model.itemFromIndex(self._proxy.mapToSource(index))
+            if item is None:
+                continue
+            node: VFSNode | None = item.data(_ROLE_NODE)
+            vfs: VFS | None = item.data(_ROLE_VFS)
+            if not node or not vfs:
+                continue
+            items.append(self._zip_item_from_chain(node, vfs, self._tree_chain(item)))
+        return items
 
     def _on_context_menu(self, pos: object) -> None:
         index = self._tree.indexAt(pos)
@@ -852,7 +876,9 @@ class FilesystemPanel(QWidget):
                 ),
                 lambda: self.send_to_peach_batch_requested.emit(files),
             ))
-        actions.update(self._add_send_to_menu(menu, entries, peach))
+        actions.update(self._add_send_to_menu(
+            menu, entries, peach, self._collect_tree_selected_source_items
+        ))
         menu.addSeparator()
         self._add_batch_hash_menu(menu, actions, entries)
         export_zip_action = menu.addAction(
@@ -870,6 +896,7 @@ class FilesystemPanel(QWidget):
         menu: QMenu,
         entries: list[tuple[VFSNode, VFS]],
         peach: list[tuple[str, Callable[[], None]]],
+        source_items: Callable[[], list[Any]],
     ) -> dict[QAction, Callable[[], None]]:
         """Add "Send to ▸" for *entries*: the *peach* entries (label, action),
         the external tools that take this selection, and "Configure External
@@ -896,7 +923,9 @@ class FilesystemPanel(QWidget):
             else:
                 label = name
             actions[send_menu.addAction(label)] = (
-                lambda t=tool: self.send_to_external_tool_requested.emit(t, list(entries))
+                lambda t=tool: self.send_to_external_tool_requested.emit(
+                    t, list(entries), source_items
+                )
             )
         if tools and not matching:
             send_menu.addAction(
@@ -964,7 +993,10 @@ class FilesystemPanel(QWidget):
                     every, self._filter.text().strip()
                 )
             menu.addSeparator()
-        actions.update(self._add_send_to_menu(menu, entries, []))
+        actions.update(self._add_send_to_menu(
+            menu, entries, [],
+            lambda: self._busy(lambda: self._zip_items_from_search(entries, keep_inner=True)),
+        ))
         menu.addSeparator()
         self._add_batch_hash_menu(menu, actions, entries)
         zip_selected = menu.addAction(
@@ -1158,7 +1190,13 @@ class FilesystemPanel(QWidget):
             open_external_choose = open_with_menu.addAction(
                 translate("FilesystemPanel", "Choose App…")
             )
-        send_actions = self._add_send_to_menu(menu, [(node, vfs)], peach)
+        send_actions = self._add_send_to_menu(
+            menu, [(node, vfs)], peach,
+            lambda: [
+                zip_item_for() if zip_item_for is not None
+                else self._zip_item_from_chain(node, vfs, [node])
+            ],
+        )
         reveal_action = None
         if from_search:
             menu.addSeparator()
