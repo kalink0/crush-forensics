@@ -8,7 +8,6 @@ import time
 import fnmatch
 import os
 import re
-import subprocess
 import sys
 import threading
 import uuid
@@ -70,6 +69,7 @@ from crush.core.export_times import EVIDENCE_TIMES_FILE, evidence_time_lines, ev
 from crush.core.hashing import HashStore
 from crush.core.host_paths import HostTree
 from crush.core import handover
+from crush.core import external_tools
 from crush.core.load_phase import LoadCancelled, check_cancelled
 from crush.core.host_paths import safe_name as _safe_name
 from crush.core.vfs import VFS, VFSNode, DirectoryVFS, FileVFS, has_no_content
@@ -2129,6 +2129,13 @@ class MainWindow(QMainWindow):
         self._load_queue: list[tuple[str, bool, bool, str | None, str, str | None, bool]] = []
         self._settings = QSettings("Crush DFIR", "Crush")
         extract_dialog.apply_saved_temp_dir(self._settings)
+        # Copies handed to the analyst's external tools; removed on close.
+        self._external_tool_dirs: list[Path] = []
+        # Started external tools (name, process, output file), watched for
+        # their exit; once the window closes, nothing more is logged here.
+        self._external_tool_runs: list[tuple[str, Any, Path]] = []
+        self._external_tool_log_lock = threading.Lock()
+        self._external_tool_log_closed = False
         self._multi_log_windows: list[QWidget] = []
         self.setWindowTitle(f"Crush {crush.display_version()}")  # i18n: keep -- name + version
         self.resize(1280, 800)
@@ -2253,6 +2260,9 @@ class MainWindow(QMainWindow):
             lambda node, vfs: self._open_in_new_window(node, vfs, as_disk_image=True)
         )
         self._fs_panel.send_to_peach_batch_requested.connect(self._send_to_peach_batch)
+        self._fs_panel.external_tools = self._external_tools_for_menu
+        self._fs_panel.send_to_external_tool_requested.connect(self._send_to_external_tool)
+        self._fs_panel.configure_external_tools_requested.connect(self._configure_external_tools)
         self._fs_panel.hash_requested.connect(self._compute_hashes)
         self._fs_dock = QDockWidget(translate("MainWindow", "Filesystem"), self)
         self._fs_dock.setAllowedAreas(Qt.DockWidgetArea.AllDockWidgetAreas)
@@ -2487,6 +2497,9 @@ class MainWindow(QMainWindow):
         peach_menu = tools_menu.addMenu(translate("MainWindow", "Peach"))
         peach_menu.addAction(translate("MainWindow", "Open Peach"), self._open_peach_standalone)
         peach_menu.addAction(translate("MainWindow", "Binary Path…"), self._set_peach_binary_path)
+        tools_menu.addAction(
+            translate("MainWindow", "External Tools…"), self._configure_external_tools
+        )
 
         help_menu = menu.addMenu(translate("MainWindow", "Help"))
         help_menu.addAction(
@@ -5452,6 +5465,186 @@ class MainWindow(QMainWindow):
         except (FileNotFoundError, RuntimeError, OSError) as exc:
             PlainMessageBox.warning(self, translate("MainWindow", "Send to Peach"), i18n.exception_text(exc))
 
+    # -- external tools (Tools → External Tools…, Send to ▸) --------------
+
+    def _external_tools(self) -> tuple[list[external_tools.ExternalTool], list[str]]:
+        """The analyst's tools from the settings, and (worded) why stored
+        entries couldn't be read."""
+        from crush.ui.external_tools_dialog import load_problem_text
+
+        text = self._settings.value(external_tools.SETTINGS_KEY, "", type=str)
+        tools, problems = external_tools.from_json(text)
+        return tools, [load_problem_text(index, reason) for index, reason in problems]
+
+    def _external_tools_for_menu(self) -> tuple[list[external_tools.ExternalTool], bool]:
+        """For "Send to ▸": the tools, and whether stored ones couldn't be read."""
+        tools, problems = self._external_tools()
+        return tools, bool(problems)
+
+    def _configure_external_tools(self) -> None:
+        from crush.ui.external_tools_dialog import ExternalToolsDialog
+
+        tools, problems = self._external_tools()
+        dialog = ExternalToolsDialog(self, tools, problems)
+        try:
+            if dialog.exec() == ExternalToolsDialog.DialogCode.Accepted:
+                self._settings.setValue(
+                    external_tools.SETTINGS_KEY, external_tools.to_json(dialog.tools())
+                )
+                self._logger.info(
+                    "External tools saved: %s",
+                    ", ".join(t.name for t in dialog.tools()) or "(none)",
+                )
+        finally:
+            dialog.deleteLater()
+
+    def _send_to_external_tool(
+        self,
+        tool: external_tools.ExternalTool,
+        entries: list[tuple[VFSNode, VFS]],
+        source_items: Callable[[], list[ZipSourceItem]] | None = None,
+    ) -> None:
+        """Start *tool* for *entries* (in the tree's order), fire-and-forget.
+
+        An entry on disk goes as its own path unless the tool always works
+        on a copy; every other entry is copied first, all in one hand-off
+        (space check, cancel, integrity hashes; see _hand_over): each into
+        its own folder when there are several, so equal names don't clash --
+        or, when the tool rebuilds the path from the evidence, under its
+        path from its source's root as the ZIP export lays it out
+        (*source_items*, one per entry; _zip_layout).
+        Cancel or a failed copy starts nothing. The copies are removed when
+        this window closes. Crush doesn't wait for the tool or see its
+        result."""
+        title = translate("MainWindow", "Send to {tool_name}").format(tool_name=tool.name)
+        try:
+            program = external_tools.resolve_executable(tool.executable)
+        except FileNotFoundError:
+            PlainMessageBox.warning(
+                self, title,
+                translate(
+                    "MainWindow", "The program of '{tool_name}' was not found: {program}"
+                ).format(tool_name=tool.name, program=tool.executable),
+            )
+            return
+
+        paths: list[Path | None] = []
+        to_copy: list[int] = []
+        for index, (node, vfs) in enumerate(entries):
+            if not tool.always_copy and _on_host(node, vfs):
+                paths.append(Path(node.path))
+            else:
+                paths.append(None)
+                to_copy.append(index)
+        # As for Send to Peach and Run Analyzer: a copied file is hashed in
+        # the same pass as its copy (_hand_over); a single file handed over
+        # as-is is hashed here, a folder or a multi-selection isn't.
+        if len(entries) == 1 and not to_copy:
+            self._hash_node_if_integrity(*entries[0])
+        if to_copy:
+            jobs: list[handover.HandoverJob] = []
+            names: dict[int, str] = {}
+            if tool.keep_evidence_path:
+                items = (
+                    source_items() if source_items is not None
+                    else [_zip_item(node, vfs) for node, vfs in entries]
+                )
+                layout = _zip_layout([items[index] for index in to_copy], source_path=True)
+                names = {index: entry.arcname for index, entry in zip(to_copy, layout)}
+                placed = set(names.values())
+                for index in to_copy:
+                    path = names[index]
+                    # An entry inside a selected folder comes with the
+                    # folder's copy; it is passed at its place in it.
+                    inside = any(path.startswith(f"{other}/") for other in placed)
+                    if not inside and not any(job.dest == path for job in jobs):
+                        jobs.append(handover.HandoverJob(*entries[index], path))
+            else:
+                for number, index in enumerate(to_copy, 1):
+                    node, vfs = entries[index]
+                    name = _safe_name(node.name or "export")[0]
+                    names[index] = f"{number}/{name}" if len(to_copy) > 1 else name
+                    jobs.append(handover.HandoverJob(node, vfs, names[index]))
+            tmp_dir = self._hand_over(jobs, tool=tool.name, prefix="crush-tool-")
+            if tmp_dir is None:
+                if not self._materialize_cancelled:
+                    PlainMessageBox.warning(
+                        self, title,
+                        translate(
+                            "MainWindow", "The entries could not be copied for the tool:\n{reason}"
+                        ).format(reason=self._hand_over_error),
+                    )
+                return
+            self._external_tool_dirs.append(tmp_dir)
+            for index, name in names.items():
+                paths[index] = tmp_dir.joinpath(*name.split("/"))
+        host_paths = [p for p in paths if p is not None]
+        for (node, _vfs), host in zip(entries, host_paths):
+            self._logger.info("Send to %s: %s -> %s", tool.name, node.path, host)
+
+        commands = external_tools.build_commands(tool, program, host_paths)
+        for command in commands:
+            # Everything the tool prints goes to a file of its own that is
+            # kept: the log gets its exit code, not its output.
+            fd, output_name = tempdir.mkstemp(prefix="crush-tool-output-", suffix=".txt")
+            os.close(fd)
+            output = Path(output_name)
+            try:
+                process = external_tools.launch(command, output)
+            except OSError as exc:
+                output.unlink(missing_ok=True)
+                self._logger.error("Send to %s: could not start %s: %s", tool.name, command, exc)
+                PlainMessageBox.warning(
+                    self, title,
+                    translate("MainWindow", "'{tool_name}' could not be started:\n{reason}").format(
+                        tool_name=tool.name, reason=i18n.exception_text(exc)
+                    ),
+                )
+                return
+            self._logger.info(
+                "Send to %s: started (pid %d): %s; its output goes to %s",
+                tool.name, process.pid, command, output,
+            )
+            self._watch_external_tool(tool.name, process, output)
+        self._status.showMessage(
+            translate(
+                "MainWindow",
+                "Sent {count} entry(s) to {tool_name} in {starts} start(s); "
+                "the log shows when it ends",
+            ).format(count=len(entries), tool_name=tool.name, starts=len(commands))
+        )
+
+    def _watch_external_tool(self, name: str, process: Any, output: Path) -> None:
+        """Log *process*'s exit code when it ends -- a warning when it isn't
+        0 -- unless this window has closed by then (_close_external_tool_log
+        says which ones were still running)."""
+        self._external_tool_runs.append((name, process, output))
+
+        def wait() -> None:
+            code = process.wait()
+            with self._external_tool_log_lock:
+                if self._external_tool_log_closed:
+                    return
+                level = logging.INFO if code == 0 else logging.WARNING
+                self._logger.log(
+                    level, "Send to %s: process %d ended with exit code %d; its output: %s",
+                    name, process.pid, code, output,
+                )
+
+        threading.Thread(target=wait, name=f"external-tool-{process.pid}", daemon=True).start()
+
+    def _close_external_tool_log(self) -> None:
+        """Log the external tools still running as this window closes; after
+        this, their exit isn't logged here any more."""
+        with self._external_tool_log_lock:
+            self._external_tool_log_closed = True
+            for name, process, output in self._external_tool_runs:
+                if process.poll() is None:
+                    self._logger.info(
+                        "Send to %s: process %d still running as the window closes; "
+                        "its output keeps going to %s", name, process.pid, output,
+                    )
+
     def _send_biome_to_peach(
         self, root: VFSNode, vfs: VFS, selected: list[VFSNode]
     ) -> None:
@@ -5566,13 +5759,15 @@ class MainWindow(QMainWindow):
         )
         if not app_path:
             return
+        from crush.core.external_tools import launch
+
         try:
-            if sys.platform.startswith("win"):
-                subprocess.Popen([app_path, str(path)], close_fds=True)
-            elif sys.platform == "darwin":
-                subprocess.Popen(["open", "-a", app_path, str(path)])
+            if sys.platform == "darwin":
+                launch(["open", "-a", app_path, str(path)])
             else:
-                subprocess.Popen([app_path, str(path)])
+                # Without the AppImage's library path (launch() leaves it
+                # out), or the chosen app loads Crush's libraries and fails.
+                launch([app_path, str(path)])
         except Exception as exc:
             PlainMessageBox.warning(self, translate("MainWindow", "Open External"), i18n.exception_text(exc))
 
@@ -6255,8 +6450,31 @@ class MainWindow(QMainWindow):
                     tmp_path.parent.rmdir()
             except Exception:
                 pass
+        self._close_external_tool_log()
+        self._remove_external_tool_copies()
 
         event.accept()
+
+    def _remove_external_tool_copies(self) -> None:
+        """Remove the copies handed to external tools, with whatever a tool
+        wrote into them. One that can't be removed (a tool still has a file
+        open, on Windows) is logged and left."""
+        for tmp_dir in self._external_tool_dirs:
+            errors: list[str] = []
+            if sys.version_info >= (3, 12):
+                shutil.rmtree(
+                    tmp_dir, onexc=lambda _f, path, exc: errors.append(f"{path}: {exc}")
+                )
+            else:  # onexc is new in 3.12; onerror is deprecated there
+                shutil.rmtree(
+                    tmp_dir, onerror=lambda _f, path, info: errors.append(f"{path}: {info[1]}")
+                )
+            if errors and hasattr(self, "_logger"):
+                self._logger.warning(
+                    "Copy for an external tool not fully removed: %s (%s)",
+                    tmp_dir, "; ".join(errors),
+                )
+        self._external_tool_dirs = []
 
     def _reset_panel_layout(self) -> None:
         for dock, area in (

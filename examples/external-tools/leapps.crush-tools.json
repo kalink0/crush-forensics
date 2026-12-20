@@ -1,0 +1,40 @@
+{
+  "format": "crush-external-tools",
+  "version": 1,
+  "tools": [
+    {
+      "name": "iLEAPP (folder)",
+      "executable": "",
+      "arguments": [
+        "-t",
+        "fs",
+        "-i",
+        "{path}",
+        "-o",
+        "/path/to/output folder"
+      ],
+      "accepts_files": false,
+      "accepts_folders": true,
+      "per_path_argument": "",
+      "always_copy": false,
+      "keep_evidence_path": true
+    },
+    {
+      "name": "ALEAPP (folder)",
+      "executable": "",
+      "arguments": [
+        "-t",
+        "fs",
+        "-i",
+        "{path}",
+        "-o",
+        "/path/to/output folder"
+      ],
+      "accepts_files": false,
+      "accepts_folders": true,
+      "per_path_argument": "",
+      "always_copy": false,
+      "keep_evidence_path": true
+    }
+  ]
+}

@@ -327,10 +327,13 @@ The left panel shows the loaded archive or folder as a tree.
     - **SQLite DB (Encrypted)…** — open a SQLCipher-encrypted SQLite database given its password or raw key, with optional advanced cipher parameters. Same no-auto-prompt rule as Realm above
     - **PDF (Encrypted)…** — open a password-protected PDF; a wrong password re-prompts instead of failing silently. Same no-auto-prompt rule as Realm above
     - **MMKV (Encrypted)…** — decrypt and open an AES-CFB-encrypted MMKV store, given the key as text or hex, and AES-128/256. An MMKV store's encryption status comes from its `.crc` meta file's AES vector (a non-zero vector is cross-checked against a plaintext read before it is believed), so a wrong key re-prompts rather than the tool guessing "encrypted vs. corrupt". A key given for a store that isn't encrypted is ignored, and the metadata says so rather than claiming it was decrypted
-  - **Open in Multi-Log Studio** — structured log viewer with level/time/text filtering and multi-source support
-  - **Add to Multi-Log Studio** — adds the file as an additional source to the currently open studio tab
-  - **Open External (Default)** — hand off to the OS default application
-  - **Open External (Choose App…)** — pick an application
+  - **Multi-Log Studio** — submenu for a file:
+    - **Open in Multi-Log Studio** — structured log viewer with level/time/text filtering and multi-source support
+    - **Add to Multi-Log Studio** — adds the file as an additional source to the currently open studio tab
+  - **Open With** — submenu for a file:
+    - **Default App** — hand off to the OS default application
+    - **Choose App…** — pick an application
+  - **Send to** — submenu: [Peach](#multi-log-studio) (for a folder: **Peach (Logs)…** and **Peach (Biome Streams)…**), the [external tools](#external-tools) you set up that take the entry, and **Configure External Tools…**. Right-clicking inside a selection of two or more entries offers **Send to** for all of them: **Peach (N files)** for the files among them, and the external tools that take the selection
   - **Show Format Info** — opens a popup showing the identified format name, category, platforms, parser support status, signatures, forensic relevance, reference links (opened in your browser) and the date of the last review. When the signatures match several formats equally, it lists those candidates instead of picking one. Also updates the Properties panel. Works for unsupported formats — useful for quickly understanding what a file is before deciding how to examine it
   - **Compute Hash** — submenu: **MD5**, **SHA-1**, **SHA-256** or **All** (all three in one read pass). Hashes the file, or every file in the folder and its subfolders, over its content as Crush reads it — for an archive member, its unpacked content; the same bytes the [integrity](#integrity-mode) hashes cover. Runs behind a progress dialog with **Cancel**. The result lists each file with its source (what it was opened from — paths are within it), its path, the bytes read, the hashes, the result and its entry status; a file that couldn't be read is listed with the reason, a file whose entry status says no content is read or stored (a special file, a link whose target isn't decoded, an entry with no content in a backup …) is listed as **Not hashed: no content read** rather than with the hash of no bytes, a folder with an entry status (e.g. one that couldn't be listed) is listed too, and a cancelled run says the list is incomplete. **Copy All** and **Save As…** (CSV or tab-separated text, with that summary on top) take the whole list; right-clicking a cell offers **Copy cell** (its full text, e.g. one hash), **Copy row (TSV)** and **Copy selection (TSV)**, as in the table viewers. Every value is also written to the log and shown in the [Properties panel](#properties-panel) while the source is open. Right-clicking inside a selection of two or more entries — files, folders or both — offers **Compute Hash of N selected entries** for all of them (folders all the way down)
   - **Export…** — extract the file or folder to disk
@@ -1121,7 +1124,7 @@ The schema label's tooltip says how the schema was obtained: compiled by the bun
 **Value field, Copy and Export** — the value field holds the complete value: a string's original text, every byte of a vector reading or struct as hex, every element of a typed vector. **Export…** (text or JSON) starts with the buffer's bytes once, as hex; every row follows with its value — scalars, strings, headers and vtable entries directly, a vector, struct or unreferenced range by its byte range in that buffer. Large buffers are decoded and exported behind the wait dialog.
 ### Multi-Log Studio
 
-A high-performance log viewer for large files and multi-source correlation. Open it via right-click → **Open in Multi-Log Studio**; add further files at any time with **Add to Multi-Log Studio** or the **+ Add Source** button inside the viewer.
+A high-performance log viewer for large files and multi-source correlation. Open it via right-click → **Multi-Log Studio → Open in Multi-Log Studio**; add further files at any time with **Multi-Log Studio → Add to Multi-Log Studio** or the **+ Add Source** button inside the viewer.
 
 **Toolbar filters** (apply across all sources simultaneously):
 
@@ -1151,7 +1154,7 @@ A high-performance log viewer for large files and multi-source correlation. Open
 
 - **Open in Multi-Log Studio** — Crush assembles a temporary logarchive from the diagnostics subtree and the sibling `uuidtext/` directory (needed for full message-string resolution), then converts all tracev3 files using parallel `unifiedlog_iterator` processes. Timestamps are correctly resolved as long as the acquisition includes `timesync/` files; if `timesync/` is absent or empty the Timestamp column will show "—".
 - **Export as .logarchive…** — saves the assembled logarchive to a user-chosen folder so it can be examined in other tools (e.g. `log` on macOS).
-- **Send to Peach** — see below.
+- **Send to → Peach** — see below.
 
 **Parallel conversion** — when loading a `.logarchive` or iOS diagnostics directory, Crush splits the `Persist/*.tracev3` files across multiple `unifiedlog_iterator` processes (one per physical CPU core by default). Results appear in the viewer as each chunk finishes. The benchmark script `scripts/benchmark_unified_log.py` can be used to measure throughput and tune the worker count with `--workers N`.
 
@@ -1181,28 +1184,28 @@ Saved profiles are stored in `~/.config/crush/log_profiles/` and are available i
 
 **Send to Peach**
 
-Right-click a `.logarchive` bundle, an iOS full-FS acquisition's `diagnostics/` folder, or **any other file** → **Send to Peach** hands the source off to [peach-forensics](https://github.com/kalink0/peach-forensics), a sibling forensic log viewer with tagging and Splunk-style search. This is a one-shot handoff, not an embedded view — peach launches as its own window and keeps running fully independently afterward, even after Crush itself is closed; there's no connection back to Crush once it's started.
+Right-click a `.logarchive` bundle, an iOS full-FS acquisition's `diagnostics/` folder, or **any other file** → **Send to → Peach** hands the source off to [peach-forensics](https://github.com/kalink0/peach-forensics), a sibling forensic log viewer with tagging and Splunk-style search. This is a one-shot handoff, not an embedded view — peach launches as its own window and keeps running fully independently afterward, even after Crush itself is closed; there's no connection back to Crush once it's started.
 
 - Offered on any file, not just recognized AUL sources — the same "offer it, let the tool itself be the real test" approach **Open in Multi-Log Studio** already uses, since peach's own TOML text-log configs live in its per-user data directory and Crush has no way to check a file against them. Peach never auto-loads a source anyway — you always confirm the sourcetype and click **Load** yourself, so an unrelated file just gets dismissed there rather than silently misinterpreted.
 - The peach binary ships bundled with Crush (same mechanism as `unifiedlog_iterator`) — nothing to install separately in a portable build. Running from source needs `python scripts/download_peach_binaries.py` once. Both tools' bundled versions — including in nightly builds — are shown in **Help → About Crush → Acknowledgements**.
 - **Tools → Peach → Binary Path…** points at a different peach executable instead of the bundled one — useful if Crush hasn't been updated in a while but a newer peach build is available. Leave blank to use the bundled version.
 - **Tools → Peach → Open Peach** launches a plain, empty peach instance with no source pre-filled — for when you just want to work in peach directly (e.g. loading further sources from its own file picker) without sending anything from Crush first.
 - A `.logarchive` bundle is handed to peach as-is. An iOS diagnostics folder is recreated as a temporary `diagnostics/` + `uuidtext/` sibling pair (peach's own raw-acquisition layout) rather than the flattened bundle format `unifiedlog_iterator` needs — the two tools expect different input shapes. Any other file is passed through unchanged (or extracted from an archive/backup first, if needed).
-- A source on disk (a file, a folder, a `.logarchive` bundle) is handed to peach as-is. A copy is made of a source in an archive, a backup or a disk image, and always of an iOS diagnostics folder and of Biome streams, which peach needs in its own layout. As for **Open External**, the temp directory's free space is checked first (with the choice of another directory), the copy can be cancelled, and nothing is left behind when it is cancelled or fails. The log records what was handed over, and with [integrity mode](#integrity-mode) each copied file's SHA-256.
+- A source on disk (a file, a folder, a `.logarchive` bundle) is handed to peach as-is. A copy is made of a source in an archive, a backup or a disk image, and always of an iOS diagnostics folder and of Biome streams, which peach needs in its own layout. As for **Open With**, the temp directory's free space is checked first (with the choice of another directory), the copy can be cancelled, and nothing is left behind when it is cancelled or fails. The log records what was handed over, and with [integrity mode](#integrity-mode) each copied file's SHA-256.
 
 **Sending multiple sources at once**
 
-Every "Send to Peach" click starts a completely new, independent peach process — peach deliberately has no IPC, so a second click never joins an already-open peach window. To correlate several sources in one peach session, send them together in a single click instead:
+Every **Send to → Peach** click starts a completely new, independent peach process — peach deliberately has no IPC, so a second click never joins an already-open peach window. To correlate several sources in one peach session, send them together in a single click instead:
 
-- **Multi-select** several files in the tree (Ctrl/Shift-click, same as any file manager) and right-click → **Send N files to Peach**. All selected files go to one new peach instance as multiple pre-filled sources.
-- **A plain folder** (not a `.logarchive` or diagnostics folder) → right-click → **Send Logs to Peach…** recursively scans the folder for log-looking files, shows a checklist to confirm which ones (same picker "Open Logs in Multi-Log Studio" uses), and sends the selected ones together.
-- **Any folder** → right-click → **Send Biome Streams to Peach…** recursively scans for SEGB-format files (detected by content, not by directory-naming convention, so it works under any Biome root — macOS's `.../private/var/db/biome/streams`, iOS's per-app `Library/Biome/streams`, or anywhere else), shows a checklist to confirm which ones (same picker "Send Logs to Peach…" uses), then hands the selected files to peach as a single source with their original directory structure preserved — the parent-directory names peach (and Crush's own Stream field) derives each file's Biome stream name from. **Requires peach v0.7.0 or newer** for Biome/SEGB support — sending to an older peach build just opens an unrecognized source.
+- **Multi-select** several files in the tree (Ctrl/Shift-click, same as any file manager) and right-click → **Send to → Peach (N files)**. All selected files go to one new peach instance as multiple pre-filled sources.
+- **A plain folder** (not a `.logarchive` or diagnostics folder) → right-click → **Send to → Peach (Logs)…** recursively scans the folder for log-looking files, shows a checklist to confirm which ones (same picker "Open Logs in Multi-Log Studio" uses), and sends the selected ones together.
+- **Any folder** → right-click → **Send to → Peach (Biome Streams)…** recursively scans for SEGB-format files (detected by content, not by directory-naming convention, so it works under any Biome root — macOS's `.../private/var/db/biome/streams`, iOS's per-app `Library/Biome/streams`, or anywhere else), shows a checklist to confirm which ones (same picker **Peach (Logs)…** uses), then hands the selected files to peach as a single source with their original directory structure preserved — the parent-directory names peach (and Crush's own Stream field) derives each file's Biome stream name from. **Requires peach v0.7.0 or newer** for Biome/SEGB support — sending to an older peach build just opens an unrecognized source.
 
 Once peach is already open, you can also just keep adding sources directly in peach's own UI (its file picker) — that works the same regardless of how the session got started.
 
 ### Run Analyzer
 
-Right-click a directory node → **Run Analyzer** runs a small, curated forensic analyzer module against it and shows the result as a typed table in a new tab — unlike **Send to Peach** above, this is an embedded view, not a handoff to another application. Modules are ported from [iLEAPP](https://github.com/abrignoni/iLEAPP)/[aLEAPP](https://github.com/abrignoni/aLEAPP) artifact scripts by [Alexis Brignoni](https://github.com/abrignoni) (MIT License), run through the sibling project [crush-analyze](https://github.com/kalink0/crush-analyze) — a normal pip dependency, no separate binary to download or install.
+Right-click a directory node → **Run Analyzer** runs a small, curated forensic analyzer module against it and shows the result as a typed table in a new tab — unlike **Send to → Peach** above, this is an embedded view, not a handoff to another application. Modules are ported from [iLEAPP](https://github.com/abrignoni/iLEAPP)/[aLEAPP](https://github.com/abrignoni/aLEAPP) artifact scripts by [Alexis Brignoni](https://github.com/abrignoni) (MIT License), run through the sibling project [crush-analyze](https://github.com/kalink0/crush-analyze) — a normal pip dependency, no separate binary to download or install.
 
 Currently available modules:
 
@@ -1213,7 +1216,7 @@ Currently available modules:
 | Installed Applications (Android, Play Store Cache) | The Play Store client's own local record: package name, title, first download/last update time, install reason, auto-update setting, and the Google account that did the installing. Covers only apps Play Store itself tracked installing. |
 
 - Only files matching the selected module's own declared patterns are extracted from the source, not the whole right-clicked subtree — so this works against a full disk image or backup without extracting everything first.
-- A source on disk is handed to the module as-is; a copy is made of a source in an archive, a backup or a disk image. As for **Open External**, the temp directory's free space is checked first (with the choice of another directory), the copy can be cancelled, and nothing is left behind when it is cancelled or fails. The log records what was handed over, and with [integrity mode](#integrity-mode) each copied file's SHA-256.
+- A source on disk is handed to the module as-is; a copy is made of a source in an archive, a backup or a disk image. As for **Open With**, the temp directory's free space is checked first (with the choice of another directory), the copy can be cancelled, and nothing is left behind when it is cancelled or fails. The log records what was handed over, and with [integrity mode](#integrity-mode) each copied file's SHA-256.
 - The result table supports search (all columns), click-to-sort per column (numeric columns sort as numbers, not lexicographically), right-click copy (cell/row/selection as TSV), a read-only value bar for copying part of a long cell, and CSV export of whatever's currently visible (i.e. filtered by the search box).
 - The **Properties panel** shows this result's provenance: which parser it's based on (a link pinned to the exact upstream commit the module was vendored from, not the repo's current default branch), every source file that matched the module's patterns, tool version, run duration, and status.
 
@@ -1265,7 +1268,7 @@ The same format database is published online at <https://kalink0.github.io/crush
 
 Right-click any file or folder in the Filesystem panel and choose **Export…**. For folders, the entire subtree is exported preserving the directory structure. If the destination folder already has a same-named file or folder, you're asked to confirm before it's overwritten.
 
-Names are exported so that each entry lands in its own place inside the export folder. Characters Windows can't hold, reserved device names (`CON`, `NUL` …) and names that are no file name (empty, `.`, `..` — an archive can store a member path like `a/../../x`) are replaced with `_`. A name already used in the same folder — the same after replacing, or differing only in case, as Windows, macOS and exFAT would store `Report.pdf` and `report.pdf` as one file, or only in Unicode form (`é` stored as one code point or as `e` plus a combining accent, which look the same) — gets a number (`report (2).pdf`), as does a name an archive holds twice. Every such entry is listed in `crush-export-renames.txt` next to the exported data, with its path in the evidence, its exported path and why: `windows-safe`, `numbered`, or both. The same applies to the copies Crush makes for an external tool (Send to Peach, Run Analyzer); there each changed name is recorded in the Crush log.
+Names are exported so that each entry lands in its own place inside the export folder. Characters Windows can't hold, reserved device names (`CON`, `NUL` …) and names that are no file name (empty, `.`, `..` — an archive can store a member path like `a/../../x`) are replaced with `_`. A name already used in the same folder — the same after replacing, or differing only in case, as Windows, macOS and exFAT would store `Report.pdf` and `report.pdf` as one file, or only in Unicode form (`é` stored as one code point or as `e` plus a combining accent, which look the same) — gets a number (`report (2).pdf`), as does a name an archive holds twice. Every such entry is listed in `crush-export-renames.txt` next to the exported data, with its path in the evidence, its exported path and why: `windows-safe`, `numbered`, or both. The same applies to the copies Crush makes for an external tool (Send to, Run Analyzer); there each changed name is recorded in the Crush log.
 
 A file whose bytes can't be read from the evidence (for example, one a disk image's reader returns shorter than its recorded size) is not exported, and nothing is left under its name; the export goes on with the other files. When it's done, the message says how many files were not exported, and `crush-export-failed.txt`, next to the exported data, lists each one's path in the evidence and the reason; with integrity mode on, `crush-export-hashes.txt` notes the count too. Exporting a single file that can't be read fails, with the reason, and puts nothing into the destination folder.
 
@@ -1331,6 +1334,52 @@ top.txt                    ← a file at the top
 ```
 
 If the selection comes from several opened sources, each source gets its own folder first (`case/private/…`, `phone/…`), so their entries don't mix. Sources with the same name are numbered in the order they come — `userdata/`, `userdata (2)/` — compared without case, as Windows would extract `Userdata` and `userdata` into one folder. Which folder holds which source is listed beside the archive in `www.zip.crush-export-sources.txt`, with what each source was opened from (the image, archive or folder path). An entry inside a selected folder is not stored twice: the folder brings it along. When adding to an archive, folders the archive already holds are shared; only a selected file or folder whose path is already in the archive is replaced or stored beside it, as you choose. A file that can't be read is left out and listed; the export still completes.
+## External Tools
+
+Selected entries can be sent to programs you set up yourself: right-click → **Send to** → the tool. Crush starts the program with the entries' paths and doesn't wait for it. What the program shows or writes stays in the program; Crush keeps what it prints and logs its exit code. Crush installs and bundles none of these programs.
+
+**Setting up a tool:** **Tools → External Tools…** (or **Send to → Configure External Tools…**). Each tool has:
+
+| Field | Meaning |
+|---|---|
+| **Name** | Shown in the **Send to** menu; unique |
+| **Program** | A full path, or a program name found on `PATH`. On macOS an `.app` bundle is started with `open -n -a … --args` |
+| **Accepts** | **Files**, **Folders** or **Files and folders** |
+| **Arguments** | Separated by spaces or line breaks, in one line or one per line. `"..."` keeps spaces together (`-o "/cases/my case/out"`); a backslash is an ordinary character, so Windows paths work as typed. No shell runs |
+| **Argument before each path** | Optional, only with `{paths}`: put before every path, e.g. `--add-source` |
+| **Always work on a copy** | Off: an entry from a folder on disk goes as its own path. On: it is copied first too, so the program never gets the original files |
+| **Rebuild the path from the evidence** | Off: each copy goes at the top of its own folder. On: each copy goes under its path from the root of its source, with the folders above it, for programs that find files by their path (iLEAPP/ALEAPP, for instance) |
+
+The arguments say where the paths go, with one of two placeholders. They are filled in after the arguments are split, so a path with spaces needs no quotes:
+
+- `{path}` — the program is started **once per selected entry**. It can sit inside an argument (`--input={path}`) and appear more than once. With several entries selected, the menu says how many starts that is, e.g. **Wireshark (6 starts)**.
+- `{paths}` — the program is started **once for all selected entries**; `{paths}` becomes one argument per path. It must stand alone, with a space before and after it.
+
+**Insert {path}** and **Insert {paths}** put a placeholder into the arguments. While a tool is edited, the dialog shows the command line it would start for two selected entries (an argument with spaces in quotes), and what still keeps it from being saved: a tool without either placeholder, with both, or with another problem can't be saved. An output folder, if the program needs one, is part of the arguments like any other:
+
+```
+-d {path} --csv /cases/case42/pecmd
+```
+
+A program whose arguments differ for a file and a folder (`-f` / `-d`) is set up as two tools, e.g. **PECmd (file)** and **PECmd (folder)**.
+
+**Sharing tools:** **Export All…** or **Export Selected…** writes tools to a file (`….crush-tools.json`), as they are; **Import…** adds the tools of such a file to the list, kept with **Save** like any other change. When the list already has a tool of the same name, Crush asks whether to replace it or keep both (the imported one is then numbered, `Name (2)`). A file that isn't a tools file, or an entry in it that can't be read, is reported with the reason. Example files to import, with the program left for you to fill in, are in the repository under [examples/external-tools](https://github.com/kalink0/crush-forensics/tree/main/examples/external-tools).
+
+Everything a program prints (its output and error messages) goes to a file of its own per start, `crush-tool-output-….txt` in the [temp directory](#large-files-memory-and-the-temp-directory). The file is kept when Crush closes, and the program keeps running and writing to it. It reads no input: a program that asks for something gets no answer instead of waiting unseen.
+
+**Which tools are offered:** select files, folders or both, then right-click. **Send to** lists the tools that accept what is selected; a selection of files and folders together only goes to tools that accept both. When none accepts the selection, or stored tools can't be read, a line in the menu says so. Paths are passed in the tree's order.
+
+**What the program gets:**
+
+- An entry from a folder on disk is passed as its own path (unless **Always work on a copy** is on). An entry in an archive, a backup or a disk image is copied to the [temp directory](#large-files-memory-and-the-temp-directory) first. As for **Open With**, the free space is checked first (with the choice of another directory), the copy can be cancelled, and nothing is left behind and nothing is started when it is cancelled or fails. With several entries copied, each goes into its own numbered folder, so entries with the same name keep their names. With **Rebuild the path from the evidence**, each goes under its path from the root of its source instead, as **Export to ZIP…** lays it out with its source path: entries from several sources each under their source's folder first, an entry inside a selected folder at its place in that folder's copy. The program gets the path of the entry itself in that tree.
+- The copies are deleted when the Crush window closes — with anything the program wrote into them. A copy that can't be deleted (on Windows, while the program still has a file open) is left and logged.
+- The log records each entry with the path it was passed as, the full command line of each start with its output file, and with [integrity mode](#integrity-mode) each copied file's SHA-256 (a single file passed as its own path is hashed before the start).
+- When a program ends, the log records its exit code — as a warning when it isn't 0. A program still running when the window closes is logged as such; its exit is then not logged. Some programs hand over to an instance that is already running and end at once, so their exit code comes right after the start. For a macOS app bundle the process is `open`, which ends once the app is started.
+- A program that isn't found, can't be started, or entries that can't be copied are reported with the reason; nothing is started then.
+- On Linux the program is started without the AppImage's library path, so it uses its own libraries.
+
+---
+
 ## Value Inspector
 
 **Tools → Value Inspector…** opens a persistent, non-modal window that shows every plausible interpretation of a single value — numeric, timestamp, UUID, network address, or raw hex bytes.
@@ -1373,7 +1422,7 @@ Integrity mode adds hashing and traceability to file access:
 - Opening a ZIP/TAR/7z/file triggers the calculation of the hash (SHA-256) of the file.
 - Opening a folder does not hash the full directory.
 - **Open in New Window** hashes the member while it is being extracted (one pass) and logs it.
-- Files copied for an external tool (**Send to Peach**, **Send Biome Streams to Peach**, **Run Analyzer**) are hashed the same way, each while it is copied, logged and shown in the Properties panel. A source on disk handed over as-is isn't copied: a single file sent with **Send to Peach** or **Run Analyzer** is hashed before it is handed over, a folder or a multi-selection isn't.
+- Files copied for an external tool (**Send to → Peach**, **Send to → Peach (Biome Streams)…**, **Run Analyzer**, your own [external tools](#external-tools)) are hashed the same way, each while it is copied, logged and shown in the Properties panel. A source on disk handed over as-is isn't copied: a single file sent to Peach, to an external tool or to **Run Analyzer** is hashed before it is handed over, a folder or a multi-selection isn't.
 - Exports also create a `crush-export-hashes.txt` file next to the exported data.
 - Exports also create a `crush-export-evidence-times.txt` file next to the exported data (for a ZIP export, beside the archive: `<name>.zip.crush-export-evidence-times.txt`): for each exported file, one line per time the evidence stores — exported path, kind (Modified, Accessed, Changed, Birth, and Backup where stored), value, zone (`UTC`, or `as stored, no time zone` for a reading such as a ZIP DOS time or a FAT/exFAT time), where it is stored, and a note. As in the Properties panel, every stored value of a kind is listed, in whole seconds; a kind the source doesn't store is listed as `not recorded`. The exported files themselves carry the time of the export. The ZIP export's own `…crush-export-times.txt` (which time each archive entry stores) is written with or without integrity mode.
 - An entry whose entry status says no content is read or stored (a special file such as a FIFO or device, a link whose target isn't decoded, an entry with no content in a backup …) is not hashed: the SHA-256 of no bytes would pass for the hash of real content. On open and extraction the log records `INTEGRITY not hashed: no content read  path=…`; an export still writes its (empty) file, so the exported structure stays complete, and lists it in `crush-export-hashes.txt` as `not hashed: no content read (<entry status>)` instead of a digest, logging `INTEGRITY export not hashed: no content read`.

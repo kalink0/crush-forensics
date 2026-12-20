@@ -849,6 +849,263 @@ your support makes this project possible.</source>
     </message>
 </context>
 <context>
+    <name>ExternalToolsDialog</name>
+    <message>
+        <source>The tool needs a name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The tool needs a program to start.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The tool has to accept files, folders or both.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The arguments need {path} or {paths}, so the tool gets the selected entries.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Use either {path} or {paths} in the arguments, not both.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>An argument before each path is only used with {paths}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Another tool has the same name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The stored external tools can&apos;t be read: {reason}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stored external tool {number} can&apos;t be read: {reason}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>External Tools</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export All…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export Selected…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No external tools yet. Click Add to set up a program that selected files and folders can be sent to.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Full path, or a program name on PATH</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Program:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Files and folders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Arguments:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>e.g. --add-source</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Argument before each path:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rebuild the path from the evidence</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copies go under their path from the root of their source, with the folders above them, for programs that find files by their path. Off: each copy goes at the top of its own folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No tool is selected.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export external tools</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Crush external tools</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file could not be written:
+{reason}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import external tools</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file could not be read:
+{reason}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The list already has tools with these names:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep Both</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Can&apos;t be saved yet:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>[folder {number}]</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>[entry {number}]</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>[program name]</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{paths} has to stand alone, with a space before and after it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A quote (&quot;) in the arguments is not closed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Accepts:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>e.g. -t fs -i {path} -o &quot;/cases/my case/out&quot; (spaces separate arguments, &quot;...&quot; keeps them together)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Insert {path}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Starts the program once per selected entry</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Insert {paths}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Starts the program once for all selected entries, one argument per path</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Starts:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Always work on a copy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Entries from a folder on disk are copied first too, so the tool never gets the original files. Entries from archives and images are always copied.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New tool</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{paths}: the program is started once for all selected entries, one argument per path.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{path}: the program is started once per selected entry.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>For two selected entries:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose program</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>(no name)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The tools can&apos;t be saved yet:</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ExtractDialog</name>
     <message>
         <source>Choose temp directory</source>
@@ -973,11 +1230,31 @@ A different directory on disk is safer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Send {selected_entries_count} files to Peach</source>
+        <source>Peach ({selected_entries_count} files)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Export {selected_items_count} selected entries to ZIP…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Send to</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{tool_name} ({count} starts)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No external tool takes this selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Some stored external tools can&apos;t be read</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Configure External Tools…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1065,15 +1342,35 @@ A different directory on disk is safer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Send Logs to Peach…</source>
+        <source>Peach</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Send Biome Streams to Peach…</source>
+        <source>Open With</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Default App</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose App…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Run Analyzer…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Peach (Logs)…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Peach (Biome Streams)…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Multi-Log Studio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1082,18 +1379,6 @@ A different directory on disk is safer.</source>
     </message>
     <message>
         <source>Add to Multi-Log Studio</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Send to Peach</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open External (Default)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Open External (Choose App…)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7282,6 +7567,10 @@ It cannot be loaded into memory safely, so it is not offered here.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>External Tools…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Help</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7953,6 +8242,24 @@ Open location?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Send to {tool_name}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The program of &apos;{tool_name}&apos; was not found: {program}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The entries could not be copied for the tool:
+{reason}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&apos;{tool_name}&apos; could not be started:
+{reason}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>{count} Biome file(s) from &apos;{name}&apos;</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8009,6 +8316,10 @@ Open location?</source>
     </message>
     <message>
         <source>Some sources could not be materialized and were skipped:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sent {count} entry(s) to {tool_name} in {starts} start(s); the log shows when it ends</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

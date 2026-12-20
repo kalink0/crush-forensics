@@ -1,6 +1,6 @@
 ### Multi-Log Studio
 
-A high-performance log viewer for large files and multi-source correlation. Open it via right-click → **Open in Multi-Log Studio**; add further files at any time with **Add to Multi-Log Studio** or the **+ Add Source** button inside the viewer.
+A high-performance log viewer for large files and multi-source correlation. Open it via right-click → **Multi-Log Studio → Open in Multi-Log Studio**; add further files at any time with **Multi-Log Studio → Add to Multi-Log Studio** or the **+ Add Source** button inside the viewer.
 
 **Toolbar filters** (apply across all sources simultaneously):
 
@@ -30,7 +30,7 @@ A high-performance log viewer for large files and multi-source correlation. Open
 
 - **Open in Multi-Log Studio** — Crush assembles a temporary logarchive from the diagnostics subtree and the sibling `uuidtext/` directory (needed for full message-string resolution), then converts all tracev3 files using parallel `unifiedlog_iterator` processes. Timestamps are correctly resolved as long as the acquisition includes `timesync/` files; if `timesync/` is absent or empty the Timestamp column will show "—".
 - **Export as .logarchive…** — saves the assembled logarchive to a user-chosen folder so it can be examined in other tools (e.g. `log` on macOS).
-- **Send to Peach** — see below.
+- **Send to → Peach** — see below.
 
 **Parallel conversion** — when loading a `.logarchive` or iOS diagnostics directory, Crush splits the `Persist/*.tracev3` files across multiple `unifiedlog_iterator` processes (one per physical CPU core by default). Results appear in the viewer as each chunk finishes. The benchmark script `scripts/benchmark_unified_log.py` can be used to measure throughput and tune the worker count with `--workers N`.
 
@@ -60,22 +60,22 @@ Saved profiles are stored in `~/.config/crush/log_profiles/` and are available i
 
 **Send to Peach**
 
-Right-click a `.logarchive` bundle, an iOS full-FS acquisition's `diagnostics/` folder, or **any other file** → **Send to Peach** hands the source off to [peach-forensics](https://github.com/kalink0/peach-forensics), a sibling forensic log viewer with tagging and Splunk-style search. This is a one-shot handoff, not an embedded view — peach launches as its own window and keeps running fully independently afterward, even after Crush itself is closed; there's no connection back to Crush once it's started.
+Right-click a `.logarchive` bundle, an iOS full-FS acquisition's `diagnostics/` folder, or **any other file** → **Send to → Peach** hands the source off to [peach-forensics](https://github.com/kalink0/peach-forensics), a sibling forensic log viewer with tagging and Splunk-style search. This is a one-shot handoff, not an embedded view — peach launches as its own window and keeps running fully independently afterward, even after Crush itself is closed; there's no connection back to Crush once it's started.
 
 - Offered on any file, not just recognized AUL sources — the same "offer it, let the tool itself be the real test" approach **Open in Multi-Log Studio** already uses, since peach's own TOML text-log configs live in its per-user data directory and Crush has no way to check a file against them. Peach never auto-loads a source anyway — you always confirm the sourcetype and click **Load** yourself, so an unrelated file just gets dismissed there rather than silently misinterpreted.
 - The peach binary ships bundled with Crush (same mechanism as `unifiedlog_iterator`) — nothing to install separately in a portable build. Running from source needs `python scripts/download_peach_binaries.py` once. Both tools' bundled versions — including in nightly builds — are shown in **Help → About Crush → Acknowledgements**.
 - **Tools → Peach → Binary Path…** points at a different peach executable instead of the bundled one — useful if Crush hasn't been updated in a while but a newer peach build is available. Leave blank to use the bundled version.
 - **Tools → Peach → Open Peach** launches a plain, empty peach instance with no source pre-filled — for when you just want to work in peach directly (e.g. loading further sources from its own file picker) without sending anything from Crush first.
 - A `.logarchive` bundle is handed to peach as-is. An iOS diagnostics folder is recreated as a temporary `diagnostics/` + `uuidtext/` sibling pair (peach's own raw-acquisition layout) rather than the flattened bundle format `unifiedlog_iterator` needs — the two tools expect different input shapes. Any other file is passed through unchanged (or extracted from an archive/backup first, if needed).
-- A source on disk (a file, a folder, a `.logarchive` bundle) is handed to peach as-is. A copy is made of a source in an archive, a backup or a disk image, and always of an iOS diagnostics folder and of Biome streams, which peach needs in its own layout. As for **Open External**, the temp directory's free space is checked first (with the choice of another directory), the copy can be cancelled, and nothing is left behind when it is cancelled or fails. The log records what was handed over, and with [integrity mode](integrity-mode.md) each copied file's SHA-256.
+- A source on disk (a file, a folder, a `.logarchive` bundle) is handed to peach as-is. A copy is made of a source in an archive, a backup or a disk image, and always of an iOS diagnostics folder and of Biome streams, which peach needs in its own layout. As for **Open With**, the temp directory's free space is checked first (with the choice of another directory), the copy can be cancelled, and nothing is left behind when it is cancelled or fails. The log records what was handed over, and with [integrity mode](integrity-mode.md) each copied file's SHA-256.
 
 **Sending multiple sources at once**
 
-Every "Send to Peach" click starts a completely new, independent peach process — peach deliberately has no IPC, so a second click never joins an already-open peach window. To correlate several sources in one peach session, send them together in a single click instead:
+Every **Send to → Peach** click starts a completely new, independent peach process — peach deliberately has no IPC, so a second click never joins an already-open peach window. To correlate several sources in one peach session, send them together in a single click instead:
 
-- **Multi-select** several files in the tree (Ctrl/Shift-click, same as any file manager) and right-click → **Send N files to Peach**. All selected files go to one new peach instance as multiple pre-filled sources.
-- **A plain folder** (not a `.logarchive` or diagnostics folder) → right-click → **Send Logs to Peach…** recursively scans the folder for log-looking files, shows a checklist to confirm which ones (same picker "Open Logs in Multi-Log Studio" uses), and sends the selected ones together.
-- **Any folder** → right-click → **Send Biome Streams to Peach…** recursively scans for SEGB-format files (detected by content, not by directory-naming convention, so it works under any Biome root — macOS's `.../private/var/db/biome/streams`, iOS's per-app `Library/Biome/streams`, or anywhere else), shows a checklist to confirm which ones (same picker "Send Logs to Peach…" uses), then hands the selected files to peach as a single source with their original directory structure preserved — the parent-directory names peach (and Crush's own Stream field) derives each file's Biome stream name from. **Requires peach v0.7.0 or newer** for Biome/SEGB support — sending to an older peach build just opens an unrecognized source.
+- **Multi-select** several files in the tree (Ctrl/Shift-click, same as any file manager) and right-click → **Send to → Peach (N files)**. All selected files go to one new peach instance as multiple pre-filled sources.
+- **A plain folder** (not a `.logarchive` or diagnostics folder) → right-click → **Send to → Peach (Logs)…** recursively scans the folder for log-looking files, shows a checklist to confirm which ones (same picker "Open Logs in Multi-Log Studio" uses), and sends the selected ones together.
+- **Any folder** → right-click → **Send to → Peach (Biome Streams)…** recursively scans for SEGB-format files (detected by content, not by directory-naming convention, so it works under any Biome root — macOS's `.../private/var/db/biome/streams`, iOS's per-app `Library/Biome/streams`, or anywhere else), shows a checklist to confirm which ones (same picker **Peach (Logs)…** uses), then hands the selected files to peach as a single source with their original directory structure preserved — the parent-directory names peach (and Crush's own Stream field) derives each file's Biome stream name from. **Requires peach v0.7.0 or newer** for Biome/SEGB support — sending to an older peach build just opens an unrecognized source.
 
 Once peach is already open, you can also just keep adding sources directly in peach's own UI (its file picker) — that works the same regardless of how the session got started.
 

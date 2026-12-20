@@ -856,6 +856,265 @@ eure Unterstützung macht dieses Projekt erst möglich.</translation>
     </message>
 </context>
 <context>
+    <name>ExternalToolsDialog</name>
+    <message>
+        <source>The tool needs a name.</source>
+        <translation>Das Tool braucht einen Namen.</translation>
+    </message>
+    <message>
+        <source>The tool needs a program to start.</source>
+        <translation>Das Tool braucht ein Programm, das gestartet wird.</translation>
+    </message>
+    <message>
+        <source>The tool has to accept files, folders or both.</source>
+        <translation>Das Tool muss Dateien, Ordner oder beides annehmen.</translation>
+    </message>
+    <message>
+        <source>The arguments need {path} or {paths}, so the tool gets the selected entries.</source>
+        <translation>Die Argumente brauchen {path} oder {paths}, damit das Tool die ausgewählten Einträge bekommt.</translation>
+    </message>
+    <message>
+        <source>Use either {path} or {paths} in the arguments, not both.</source>
+        <translation>In den Argumenten entweder {path} oder {paths} verwenden, nicht beides.</translation>
+    </message>
+    <message>
+        <source>An argument before each path is only used with {paths}.</source>
+        <translation>Ein Argument vor jedem Pfad wird nur mit {paths} verwendet.</translation>
+    </message>
+    <message>
+        <source>Another tool has the same name.</source>
+        <translation>Ein anderes Tool hat denselben Namen.</translation>
+    </message>
+    <message>
+        <source>The stored external tools can&apos;t be read: {reason}</source>
+        <translation>Die gespeicherten externen Tools können nicht gelesen werden: {reason}</translation>
+    </message>
+    <message>
+        <source>Stored external tool {number} can&apos;t be read: {reason}</source>
+        <translation>Gespeichertes externes Tool {number} kann nicht gelesen werden: {reason}</translation>
+    </message>
+    <message>
+        <source>External Tools</source>
+        <translation>Externe Tools</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Hinzufügen</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation>Nach oben</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation>Nach unten</translation>
+    </message>
+    <message>
+        <source>Import…</source>
+        <translation>Importieren…</translation>
+    </message>
+    <message>
+        <source>Export All…</source>
+        <translation>Alle exportieren…</translation>
+    </message>
+    <message>
+        <source>Export Selected…</source>
+        <translation>Ausgewählte exportieren…</translation>
+    </message>
+    <message>
+        <source>No external tools yet. Click Add to set up a program that selected files and folders can be sent to.</source>
+        <translation>Noch keine externen Tools. Mit „Hinzufügen“ ein Programm einrichten, an das ausgewählte Dateien und Ordner gesendet werden können.</translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation>Name:</translation>
+    </message>
+    <message>
+        <source>Full path, or a program name on PATH</source>
+        <translation>Vollständiger Pfad oder ein Programmname im PATH</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Durchsuchen…</translation>
+    </message>
+    <message>
+        <source>Program:</source>
+        <translation>Programm:</translation>
+    </message>
+    <message>
+        <source>Files and folders</source>
+        <translation>Dateien und Ordner</translation>
+    </message>
+    <message>
+        <source>Arguments:</source>
+        <translation>Argumente:</translation>
+    </message>
+    <message>
+        <source>e.g. --add-source</source>
+        <translation>z. B. --add-source</translation>
+    </message>
+    <message>
+        <source>Argument before each path:</source>
+        <translation>Argument vor jedem Pfad:</translation>
+    </message>
+    <message>
+        <source>Rebuild the path from the evidence</source>
+        <translation>Pfad aus der Evidenz nachbauen</translation>
+    </message>
+    <message>
+        <source>Copies go under their path from the root of their source, with the folders above them, for programs that find files by their path. Off: each copy goes at the top of its own folder.</source>
+        <translation>Kopien kommen unter ihren Pfad ab der Wurzel ihrer Quelle, mit den Ordnern darüber, für Programme, die Dateien über ihren Pfad finden. Aus: Jede Kopie liegt oben in einem eigenen Ordner.</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Exportieren</translation>
+    </message>
+    <message>
+        <source>No tool is selected.</source>
+        <translation>Kein Tool ausgewählt.</translation>
+    </message>
+    <message>
+        <source>Export external tools</source>
+        <translation>Externe Tools exportieren</translation>
+    </message>
+    <message>
+        <source>Crush external tools</source>
+        <translation>Externe Tools für Crush</translation>
+    </message>
+    <message>
+        <source>The file could not be written:
+{reason}</source>
+        <translation>Die Datei konnte nicht geschrieben werden:
+{reason}</translation>
+    </message>
+    <message>
+        <source>Import external tools</source>
+        <translation>Externe Tools importieren</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Importieren</translation>
+    </message>
+    <message>
+        <source>The file could not be read:
+{reason}</source>
+        <translation>Die Datei konnte nicht gelesen werden:
+{reason}</translation>
+    </message>
+    <message>
+        <source>The list already has tools with these names:</source>
+        <translation>Die Liste enthält bereits Tools mit diesen Namen:</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Ersetzen</translation>
+    </message>
+    <message>
+        <source>Keep Both</source>
+        <translation>Beide behalten</translation>
+    </message>
+    <message>
+        <source>Can&apos;t be saved yet:</source>
+        <translation>Noch nicht speicherbar:</translation>
+    </message>
+    <message>
+        <source>[folder {number}]</source>
+        <translation>[Ordner {number}]</translation>
+    </message>
+    <message>
+        <source>[entry {number}]</source>
+        <translation>[Eintrag {number}]</translation>
+    </message>
+    <message>
+        <source>[program name]</source>
+        <translation>[Programmname]</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <translation>Dateien</translation>
+    </message>
+    <message>
+        <source>{paths} has to stand alone, with a space before and after it.</source>
+        <translation>{paths} muss allein stehen, mit einem Leerzeichen davor und danach.</translation>
+    </message>
+    <message>
+        <source>A quote (&quot;) in the arguments is not closed.</source>
+        <translation>Ein Anführungszeichen (&quot;) in den Argumenten ist nicht geschlossen.</translation>
+    </message>
+    <message>
+        <source>Folders</source>
+        <translation>Ordner</translation>
+    </message>
+    <message>
+        <source>Accepts:</source>
+        <translation>Nimmt an:</translation>
+    </message>
+    <message>
+        <source>e.g. -t fs -i {path} -o &quot;/cases/my case/out&quot; (spaces separate arguments, &quot;...&quot; keeps them together)</source>
+        <translation>z. B. -t fs -i {path} -o &quot;/cases/my case/out&quot; (Leerzeichen trennen Argumente, &quot;...&quot; hält sie zusammen)</translation>
+    </message>
+    <message>
+        <source>Insert {path}</source>
+        <translation>{path} einfügen</translation>
+    </message>
+    <message>
+        <source>Starts the program once per selected entry</source>
+        <translation>Startet das Programm einmal pro ausgewähltem Eintrag</translation>
+    </message>
+    <message>
+        <source>Insert {paths}</source>
+        <translation>{paths} einfügen</translation>
+    </message>
+    <message>
+        <source>Starts the program once for all selected entries, one argument per path</source>
+        <translation>Startet das Programm einmal für alle ausgewählten Einträge, mit einem Argument pro Pfad</translation>
+    </message>
+    <message>
+        <source>Starts:</source>
+        <translation>Startet:</translation>
+    </message>
+    <message>
+        <source>Always work on a copy</source>
+        <translation>Immer mit einer Kopie arbeiten</translation>
+    </message>
+    <message>
+        <source>Entries from a folder on disk are copied first too, so the tool never gets the original files. Entries from archives and images are always copied.</source>
+        <translation>Auch Einträge aus einem Ordner auf der Festplatte werden zuerst kopiert, sodass das Tool nie die Originaldateien bekommt. Einträge aus Archiven und Images werden immer kopiert.</translation>
+    </message>
+    <message>
+        <source>New tool</source>
+        <translation>Neues Tool</translation>
+    </message>
+    <message>
+        <source>{paths}: the program is started once for all selected entries, one argument per path.</source>
+        <translation>{paths}: Das Programm wird einmal für alle ausgewählten Einträge gestartet, mit einem Argument pro Pfad.</translation>
+    </message>
+    <message>
+        <source>{path}: the program is started once per selected entry.</source>
+        <translation>{path}: Das Programm wird einmal pro ausgewähltem Eintrag gestartet.</translation>
+    </message>
+    <message>
+        <source>For two selected entries:</source>
+        <translation>Bei zwei ausgewählten Einträgen:</translation>
+    </message>
+    <message>
+        <source>Choose program</source>
+        <translation>Programm auswählen</translation>
+    </message>
+    <message>
+        <source>(no name)</source>
+        <translation>(ohne Namen)</translation>
+    </message>
+    <message>
+        <source>The tools can&apos;t be saved yet:</source>
+        <translation>Die Tools können noch nicht gespeichert werden:</translation>
+    </message>
+</context>
+<context>
     <name>ExtractDialog</name>
     <message>
         <source>Choose temp directory</source>
@@ -991,12 +1250,32 @@ Ein anderes Verzeichnis auf der Festplatte ist sicherer.</translation>
         <translation>Filtern… (name:x  type:x  hash:x)</translation>
     </message>
     <message>
-        <source>Send {selected_entries_count} files to Peach</source>
-        <translation>{selected_entries_count} Dateien an Peach senden</translation>
+        <source>Peach ({selected_entries_count} files)</source>
+        <translation>Peach ({selected_entries_count} Dateien)</translation>
     </message>
     <message>
         <source>Export {selected_items_count} selected entries to ZIP…</source>
         <translation>{selected_items_count} ausgewählte Einträge als ZIP exportieren...</translation>
+    </message>
+    <message>
+        <source>Send to</source>
+        <translation>Senden an</translation>
+    </message>
+    <message>
+        <source>{tool_name} ({count} starts)</source>
+        <translation>{tool_name} ({count} Starts)</translation>
+    </message>
+    <message>
+        <source>No external tool takes this selection</source>
+        <translation>Kein externes Tool nimmt diese Auswahl an</translation>
+    </message>
+    <message>
+        <source>Some stored external tools can&apos;t be read</source>
+        <translation>Einige gespeicherte externe Tools können nicht gelesen werden</translation>
+    </message>
+    <message>
+        <source>Configure External Tools…</source>
+        <translation>Externe Tools einrichten…</translation>
     </message>
     <message>
         <source>Compute Hash of {count} selected entries</source>
@@ -1083,16 +1362,36 @@ Ein anderes Verzeichnis auf der Festplatte ist sicherer.</translation>
         <translation>Log in Multi-Log Studio öffnen</translation>
     </message>
     <message>
-        <source>Send Logs to Peach…</source>
-        <translation>Protokolle an Peach senden...</translation>
+        <source>Peach</source>
+        <translation>Peach</translation>
     </message>
     <message>
-        <source>Send Biome Streams to Peach…</source>
-        <translation>Biome Streams an Peach senden...</translation>
+        <source>Open With</source>
+        <translation>Öffnen mit</translation>
+    </message>
+    <message>
+        <source>Default App</source>
+        <translation>Standard-App</translation>
+    </message>
+    <message>
+        <source>Choose App…</source>
+        <translation>App auswählen…</translation>
     </message>
     <message>
         <source>Run Analyzer…</source>
         <translation>Analyzer ausführen...</translation>
+    </message>
+    <message>
+        <source>Peach (Logs)…</source>
+        <translation>Peach (Protokolle)…</translation>
+    </message>
+    <message>
+        <source>Peach (Biome Streams)…</source>
+        <translation>Peach (Biome Streams)…</translation>
+    </message>
+    <message>
+        <source>Multi-Log Studio</source>
+        <translation>Multi-Log Studio</translation>
     </message>
     <message>
         <source>Open in Multi-Log Studio</source>
@@ -1101,18 +1400,6 @@ Ein anderes Verzeichnis auf der Festplatte ist sicherer.</translation>
     <message>
         <source>Add to Multi-Log Studio</source>
         <translation>Zu Multi-Log Studio hinzufügen</translation>
-    </message>
-    <message>
-        <source>Send to Peach</source>
-        <translation>An Peach senden</translation>
-    </message>
-    <message>
-        <source>Open External (Default)</source>
-        <translation>Extern öffnen (Standard)</translation>
-    </message>
-    <message>
-        <source>Open External (Choose App…)</source>
-        <translation>Extern öffnen (App auswählen...)</translation>
     </message>
     <message>
         <source>Open Containing Folder</source>
@@ -7282,6 +7569,10 @@ Da die Datei nicht sicher in den Arbeitsspeicher geladen werden kann, wird sie h
         <translation>Binärpfad...</translation>
     </message>
     <message>
+        <source>External Tools…</source>
+        <translation>Externe Tools…</translation>
+    </message>
+    <message>
         <source>Help</source>
         <translation>Hilfe</translation>
     </message>
@@ -7852,6 +8143,10 @@ Speicherort öffnen?</translation>
         <translation>Kopie für {tool} wird erstellt...</translation>
     </message>
     <message>
+        <source>Sent {count} entry(s) to {tool_name} in {starts} start(s); the log shows when it ends</source>
+        <translation>{count} Eintrag/Einträge in {starts} Start(s) an {tool_name} gesendet; das Log zeigt, wann es endet</translation>
+    </message>
+    <message>
         <source>Integrity mode does the following:
 - Records SHA-256 hashes when files are opened or exported.
 - Hashes ZIP/TAR/file sources on open (folders are not hashed).
@@ -8114,6 +8409,26 @@ Speicherort öffnen?</translation>
     <message>
         <source>Some sources could not be materialized and were skipped:</source>
         <translation>Einige Quellen konnten nicht aufbereitet werden und wurden daher ausgelassen:</translation>
+    </message>
+    <message>
+        <source>Send to {tool_name}</source>
+        <translation>An {tool_name} senden</translation>
+    </message>
+    <message>
+        <source>The program of &apos;{tool_name}&apos; was not found: {program}</source>
+        <translation>Das Programm von &apos;{tool_name}&apos; wurde nicht gefunden: {program}</translation>
+    </message>
+    <message>
+        <source>The entries could not be copied for the tool:
+{reason}</source>
+        <translation>Die Einträge konnten nicht für das Tool kopiert werden:
+{reason}</translation>
+    </message>
+    <message>
+        <source>&apos;{tool_name}&apos; could not be started:
+{reason}</source>
+        <translation>&apos;{tool_name}&apos; konnte nicht gestartet werden:
+{reason}</translation>
     </message>
     <message>
         <source>{count} Biome file(s) from &apos;{name}&apos;</source>

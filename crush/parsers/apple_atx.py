@@ -395,7 +395,7 @@ def _grid_seam_score(image: "PILImage", step: int) -> float:
     pixels = gray.load()
     assert pixels is not None
     width, height = gray.size
-    total = 0
+    total: float = 0
     count = 0
 
     for x in range(step, width, step):
