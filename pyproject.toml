@@ -54,7 +54,7 @@ dependencies = [
     # qnxprobe derives a LUKS2 keyslot's key with it when the keyslot uses
     # Argon2 (cryptsetup's default); without it such a container stays locked.
     "argon2-cffi>=23.1",
-    "crush-analyze @ git+https://github.com/kalink0/crush-analyze.git@645cb2a414c172ad0710b7eb571dde27543f5278",
+    "crush-analyze @ git+https://github.com/kalink0/crush-analyze.git@cf6f95971389655c07d38eb05ab98f8e156b0e0c",
     # Capped: crush/core/zip_writer.py uses pyzipper internals (see the note there),
     # which a new release may change without notice. Raise the cap only after
     # test_zip_writer_pyzipper.py and the ZIP export tests pass with it.
