@@ -2107,6 +2107,20 @@ def _on_host(node: VFSNode, vfs: VFS) -> bool:
     return isinstance(vfs, DirectoryVFS) and not node.status and Path(node.path).exists()
 
 
+def _entry_states(node: VFSNode, vfs: VFS) -> list[str]:
+    """What the Properties panel shows as *node*'s status: its own entry
+    status, and the disk image reader's note (a recovered deleted file, an
+    entry not recoverable, ...), which isn't on the node."""
+    from crush.core.vfs import RawImageVFS
+
+    states = [str(node.status)] if node.status else []
+    if isinstance(vfs, RawImageVFS):
+        note = (vfs.volume_info(node) or {}).get("note")
+        if note:
+            states.append(str(note))
+    return states
+
+
 class MainWindow(QMainWindow):
     _open_windows: list[MainWindow] = []
     _AMERICA_INTRO_MS = 650
@@ -5513,6 +5527,11 @@ class MainWindow(QMainWindow):
         or, when the tool rebuilds the path from the evidence, under its
         path from its source's root as the ZIP export lays it out
         (*source_items*, one per entry; _zip_layout).
+        With files to collect (ExternalTool.collect), a selected folder --
+        on disk too -- is copied with only the files under it whose name
+        matches, always under the path from the evidence; a folder with no
+        such file is not passed, and the analyst is told. Files selected
+        directly go unfiltered.
         Cancel or a failed copy starts nothing. The copies are removed when
         this window closes. Crush doesn't wait for the tool or see its
         result."""
@@ -5528,13 +5547,28 @@ class MainWindow(QMainWindow):
             )
             return
 
-        paths: list[Path | None] = []
+        collect = tool.collect
+        sent = list(range(len(entries)))
+        zero_patterns = 0
+        if collect:
+            found = self._collect_for_external_tool(tool, entries)
+            if found is None:
+                return
+            sent, zero_patterns = found
+
+        def collected(node: VFSNode) -> bool:
+            return bool(external_tools.matching_patterns(node.name, collect))
+
+        paths: dict[int, Path] = {}
         to_copy: list[int] = []
-        for index, (node, vfs) in enumerate(entries):
-            if not tool.always_copy and _on_host(node, vfs):
-                paths.append(Path(node.path))
+        for index in sent:
+            node, vfs = entries[index]
+            # With files to collect, a folder on disk is copied too: the
+            # tool would get all of it otherwise.
+            on_host = not tool.always_copy and _on_host(node, vfs)
+            if on_host and not (collect and node.is_dir):
+                paths[index] = Path(node.path)
             else:
-                paths.append(None)
                 to_copy.append(index)
         # As for Send to Peach and Run Analyzer: a copied file is hashed in
         # the same pass as its copy (_hand_over); a single file handed over
@@ -5544,7 +5578,7 @@ class MainWindow(QMainWindow):
         if to_copy:
             jobs: list[handover.HandoverJob] = []
             names: dict[int, str] = {}
-            if tool.keep_evidence_path:
+            if tool.rebuilds_evidence_path:
                 items = (
                     source_items() if source_items is not None
                     else [_zip_item(node, vfs) for node, vfs in entries]
@@ -5554,11 +5588,17 @@ class MainWindow(QMainWindow):
                 placed = set(names.values())
                 for index in to_copy:
                     path = names[index]
+                    node, vfs = entries[index]
                     # An entry inside a selected folder comes with the
-                    # folder's copy; it is passed at its place in it.
+                    # folder's copy; it is passed at its place in it --
+                    # unless the folder's copy holds only the files to
+                    # collect and this one isn't one of them.
                     inside = any(path.startswith(f"{other}/") for other in placed)
+                    if inside and collect and not node.is_dir and not collected(node):
+                        inside = False
                     if not inside and not any(job.dest == path for job in jobs):
-                        jobs.append(handover.HandoverJob(*entries[index], path))
+                        include = collected if collect and node.is_dir else None
+                        jobs.append(handover.HandoverJob(node, vfs, path, include))
             else:
                 for number, index in enumerate(to_copy, 1):
                     node, vfs = entries[index]
@@ -5578,9 +5618,9 @@ class MainWindow(QMainWindow):
             self._external_tool_dirs.append(tmp_dir)
             for index, name in names.items():
                 paths[index] = tmp_dir.joinpath(*name.split("/"))
-        host_paths = [p for p in paths if p is not None]
-        for (node, _vfs), host in zip(entries, host_paths):
-            self._logger.info("Send to %s: %s -> %s", tool.name, node.path, host)
+        host_paths = [paths[index] for index in sent]
+        for index, host in zip(sent, host_paths):
+            self._logger.info("Send to %s: %s -> %s", tool.name, entries[index][0].path, host)
 
         commands = external_tools.build_commands(tool, program, host_paths)
         for command in commands:
@@ -5606,13 +5646,110 @@ class MainWindow(QMainWindow):
                 tool.name, process.pid, command, output,
             )
             self._watch_external_tool(tool.name, process, output)
-        self._status.showMessage(
-            translate(
+        message = translate(
+            "MainWindow",
+            "Sent {count} entry(s) to {tool_name} in {starts} start(s); "
+            "the log shows when it ends",
+        ).format(count=len(sent), tool_name=tool.name, starts=len(commands))
+        if zero_patterns:
+            message += translate(
+                "MainWindow", "; {count} pattern(s) of the files to collect matched no file, "
+                "see the log",
+            ).format(count=zero_patterns)
+        self._status.showMessage(message)
+
+    def _collect_for_external_tool(
+        self, tool: external_tools.ExternalTool, entries: list[tuple[VFSNode, VFS]],
+    ) -> tuple[list[int], int] | None:
+        """Find the files to collect (*tool*.collect) under each selected
+        folder of *entries*, and say what was found: per folder and pattern
+        the number of files, a warning for a pattern that matched no file
+        under any of them, and every collected file with a status of its
+        own (a recovered or unreadable entry, say) -- the tool gets it as it
+        is. A folder with no file to collect is left out, and the analyst
+        is told; nothing left to send is said too.
+
+        Returns the indices of *entries* to send and the number of patterns
+        that matched nothing; None when the analyst cancelled the search or
+        nothing is left to send."""
+        title = translate("MainWindow", "Send to {tool_name}").format(tool_name=tool.name)
+        patterns = tool.collect
+        folders = [index for index, (node, _vfs) in enumerate(entries) if node.is_dir]
+
+        def walk() -> list[list[VFSNode]]:
+            # The same files copy_tree's include picks: every file below the
+            # folder, at any depth, whose name matches.
+            found: list[list[VFSNode]] = []
+            for index in folders:
+                files: list[VFSNode] = []
+                stack = [entries[index][0]]
+                while stack:
+                    check_cancelled()
+                    for child in stack.pop().children:
+                        if child.is_dir:
+                            stack.append(child)
+                        elif external_tools.matching_patterns(child.name, patterns):
+                            files.append(child)
+                found.append(files)
+            return found
+
+        try:
+            found = busy_call(
+                self,
+                translate("MainWindow", "Looking for the files to collect for {tool}…").format(
+                    tool=tool.name
+                ),
+                walk, cancellable=True,
+            ) if folders else []
+        except LoadCancelled:
+            self._logger.warning("Send to %s: search for the files to collect cancelled", tool.name)
+            return None
+
+        totals = dict.fromkeys(patterns, 0)
+        empty: list[int] = []
+        for index, files in zip(folders, found):
+            node, vfs = entries[index]
+            for pattern in patterns:
+                count = sum(1 for f in files if external_tools.collect_matches(f.name, pattern))
+                totals[pattern] += count
+                self._logger.info(
+                    "Send to %s: %s: %d file(s) match %s", tool.name, node.path, count, pattern,
+                )
+            if not files:
+                empty.append(index)
+            for f in files:
+                for state in _entry_states(f, vfs):
+                    self._logger.warning(
+                        "Send to %s: collected %s, which has a status: %s",
+                        tool.name, f.path, state,
+                    )
+        zero = [pattern for pattern, total in totals.items() if total == 0]
+        if folders:
+            for pattern in zero:
+                self._logger.warning(
+                    "Send to %s: no file under the selected folder(s) matches %s",
+                    tool.name, pattern,
+                )
+        sent = [index for index in range(len(entries)) if index not in empty]
+        if empty:
+            names = "\n".join(entries[index][0].path for index in empty)
+            self._logger.warning(
+                "Send to %s: no file to collect under %s; not sent",
+                tool.name, ", ".join(entries[index][0].path for index in empty),
+            )
+            text = translate(
                 "MainWindow",
-                "Sent {count} entry(s) to {tool_name} in {starts} start(s); "
-                "the log shows when it ends",
-            ).format(count=len(entries), tool_name=tool.name, starts=len(commands))
-        )
+                "No file under these folders matches the files to collect of '{tool_name}', "
+                "so they are not sent:\n{folders}",
+            ).format(tool_name=tool.name, folders=names)
+            if not sent:
+                text += "\n\n" + translate(
+                    "MainWindow", "Nothing is left to send; '{tool_name}' was not started."
+                ).format(tool_name=tool.name)
+            PlainMessageBox.warning(self, title, text)
+        if not sent:
+            return None
+        return sent, len(zero) if folders else 0
 
     def _watch_external_tool(self, name: str, process: Any, output: Path) -> None:
         """Log *process*'s exit code when it ends -- a warning when it isn't

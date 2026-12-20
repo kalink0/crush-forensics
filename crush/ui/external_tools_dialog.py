@@ -60,6 +60,16 @@ def problem_text(code: str) -> str:
             "ExternalToolsDialog", "An argument before each path is only used with {paths}."
         ),
         et.DUPLICATE_NAME: translate("ExternalToolsDialog", "Another tool has the same name."),
+        et.COLLECT_PATH_PATTERN: translate(
+            "ExternalToolsDialog",
+            "Files to collect are matched against file names only; "
+            "remove the / or \\ from the patterns.",
+        ),
+        et.COLLECT_WITHOUT_FOLDERS: translate(
+            "ExternalToolsDialog",
+            "Files to collect apply to folders only; let the tool accept folders "
+            "or remove the patterns.",
+        ),
     }
     return texts.get(code, code)
 
@@ -261,15 +271,35 @@ class ExternalToolsDialog(QDialog):
         self._keep_path = QCheckBox(
             translate("ExternalToolsDialog", "Rebuild the path from the evidence")
         )
-        self._keep_path.setToolTip(
+        self._keep_path_tip = translate(
+            "ExternalToolsDialog",
+            "Copies go under their path from the root of their source, with the folders "
+            "above them, for programs that find files by their path. Off: each copy goes "
+            "at the top of its own folder.",
+        )
+        self._keep_path.setToolTip(self._keep_path_tip)
+        form.addRow("", self._keep_path)
+
+        self._collect = QPlainTextEdit()
+        self._collect.setTabChangesFocus(True)
+        self._collect.setPlaceholderText(
             translate(
                 "ExternalToolsDialog",
-                "Copies go under their path from the root of their source, with the folders "
-                "above them, for programs that find files by their path. Off: each copy goes "
-                "at the top of its own folder.",
+                "One file name pattern per line, e.g. *.evtx or NTUSER.DAT "
+                "(empty: a selected folder goes whole)",
             )
         )
-        form.addRow("", self._keep_path)
+        self._collect.setToolTip(
+            translate(
+                "ExternalToolsDialog",
+                "A selected folder goes to the tool as a copy of only the files under it "
+                "whose name matches a pattern (* any text, ? one character, [...] one of "
+                "these). Case is ignored. Files are picked by name, not by content: a "
+                "renamed file is missed, a same-named file from elsewhere comes along. "
+                "Files selected directly are not filtered.",
+            )
+        )
+        form.addRow(translate("ExternalToolsDialog", "Files to collect:"), self._collect)
 
         box = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
@@ -292,6 +322,7 @@ class ExternalToolsDialog(QDialog):
         for edit in (self._name, self._program, self._per_path):
             edit.textChanged.connect(self._store_form)
         self._arguments.textChanged.connect(self._store_form)
+        self._collect.textChanged.connect(self._store_form)
         # Only the newly chosen button: the one switched off in between
         # would store "neither" for a moment.
         self._accepts.buttonToggled.connect(
@@ -492,6 +523,7 @@ class ExternalToolsDialog(QDialog):
             self._show_accepts(tool)
             self._always_copy.setChecked(tool.always_copy)
             self._keep_path.setChecked(tool.keep_evidence_path)
+            self._collect.setPlainText("\n".join(tool.collect))
         finally:
             self._loading = False
         self._refresh_feedback()
@@ -502,6 +534,15 @@ class ExternalToolsDialog(QDialog):
             return
         self._texts[row] = self._arguments.toPlainText()
         arguments, _open_quote = et.split_arguments(self._texts[row])
+        collect = tuple(
+            line.strip() for line in self._collect.toPlainText().splitlines() if line.strip()
+        )
+        # While patterns force the checkbox on, it shows that, not the
+        # analyst's own choice, which is kept for when they're removed.
+        keep_path = (
+            self._tools[row].keep_evidence_path if not self._keep_path.isEnabled()
+            else self._keep_path.isChecked()
+        )
         self._tools[row] = ExternalTool(
             name=self._name.text(),
             executable=self._program.text(),
@@ -510,7 +551,8 @@ class ExternalToolsDialog(QDialog):
             accepts_folders=self._accepts_folders.isChecked() or self._accepts_both.isChecked(),
             per_path_argument=self._per_path.text(),
             always_copy=self._always_copy.isChecked(),
-            keep_evidence_path=self._keep_path.isChecked(),
+            keep_evidence_path=keep_path,
+            collect=collect,
         )
         item = self._list.item(row)
         if item is not None:
@@ -542,6 +584,7 @@ class ExternalToolsDialog(QDialog):
             effect = ""
         self._effect.setText(effect)
         self._effect.setVisible(bool(effect))
+        self._show_keep_path(tool)
 
         problems = et.validate(tool)
         open_quote = et.split_arguments(self._texts[row])[1]
@@ -578,6 +621,25 @@ class ExternalToolsDialog(QDialog):
         ]
         self._preview.setText(
             translate("ExternalToolsDialog", "For two selected entries:") + "\n" + "\n".join(lines)
+        )
+
+    def _show_keep_path(self, tool: ExternalTool) -> None:
+        """With files to collect the path is always rebuilt
+        (ExternalTool.rebuilds_evidence_path): the checkbox is then ticked
+        and can't be changed, and its tooltip says why."""
+        forced = bool(tool.collect)
+        self._keep_path.blockSignals(True)
+        try:
+            self._keep_path.setEnabled(not forced)
+            self._keep_path.setChecked(tool.rebuilds_evidence_path)
+        finally:
+            self._keep_path.blockSignals(False)
+        self._keep_path.setToolTip(
+            translate(
+                "ExternalToolsDialog",
+                "Always on while the tool has files to collect: same-named files from "
+                "different folders would clash otherwise, and the tool couldn't tell them apart.",
+            ) if forced else self._keep_path_tip
         )
 
     def _show_accepts(self, tool: ExternalTool) -> None:

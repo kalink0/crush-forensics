@@ -104,6 +104,7 @@ def test_every_problem_code_has_its_own_text() -> None:
     codes = [
         et.NO_NAME, et.NO_PROGRAM, et.NO_TYPE, et.NO_PLACEHOLDER, et.BOTH_PLACEHOLDERS,
         et.PATHS_NOT_ALONE, et.PER_PATH_WITHOUT_PATHS, et.DUPLICATE_NAME,
+        et.COLLECT_PATH_PATTERN, et.COLLECT_WITHOUT_FOLDERS,
     ]
     texts = [problem_text(code) for code in codes]
     assert all(text != code for text, code in zip(texts, codes))
@@ -241,6 +242,55 @@ def test_rebuild_path_option_is_stored(qapp: Any, widgets: Any) -> None:
     assert not dialog._keep_path.isChecked()
     dialog._keep_path.setChecked(True)
     assert dialog.tools()[0].keep_evidence_path
+
+
+def test_files_to_collect_one_pattern_per_line(qapp: Any, widgets: Any) -> None:
+    tool = ExternalTool("T", "/t", ("{path}",), accepts_folders=True)
+    dialog = widgets(ExternalToolsDialog(None, [tool]))
+    dialog._collect.setPlainText("*.pf\n\n  *.evtx  \nNTUSER.DAT\n")
+    assert dialog.tools()[0].collect == ("*.pf", "*.evtx", "NTUSER.DAT")
+    assert dialog._problems.isHidden()
+
+
+def test_stored_files_to_collect_are_shown(qapp: Any, widgets: Any) -> None:
+    tool = ExternalTool("T", "/t", ("{path}",), accepts_folders=True, collect=("*.pf", "$MFT"))
+    dialog = widgets(ExternalToolsDialog(None, [tool]))
+    assert dialog._collect.toPlainText() == "*.pf\n$MFT"
+
+
+def test_files_to_collect_force_the_rebuilt_path_and_keep_the_own_choice(
+    qapp: Any, widgets: Any,
+) -> None:
+    tool = ExternalTool("T", "/t", ("{path}",), accepts_folders=True)
+    dialog = widgets(ExternalToolsDialog(None, [tool]))
+    assert dialog._keep_path.isEnabled() and not dialog._keep_path.isChecked()
+    dialog._collect.setPlainText("*.pf")
+    assert dialog._keep_path.isChecked() and not dialog._keep_path.isEnabled()
+    assert "files to collect" in dialog._keep_path.toolTip()
+    assert not dialog.tools()[0].keep_evidence_path  # the analyst's own choice, unchanged
+    dialog._collect.setPlainText("")
+    assert dialog._keep_path.isEnabled() and not dialog._keep_path.isChecked()
+
+
+@pytest.mark.parametrize(
+    ("accepts_folders", "patterns", "code"),
+    [
+        (True, "Windows/Prefetch/*.pf", et.COLLECT_PATH_PATTERN),
+        (False, "*.pf", et.COLLECT_WITHOUT_FOLDERS),
+    ],
+)
+def test_files_to_collect_problems_are_shown_and_not_saved(
+    qapp: Any, widgets: Any, monkeypatch: pytest.MonkeyPatch,
+    accepts_folders: bool, patterns: str, code: str,
+) -> None:
+    warnings = _warnings(monkeypatch)
+    tool = ExternalTool("T", "/t", ("{path}",), accepts_folders=accepts_folders)
+    dialog = widgets(ExternalToolsDialog(None, [tool]))
+    dialog._collect.setPlainText(patterns)
+    assert problem_text(code) in dialog._problems.text()
+    dialog._save()
+    assert dialog.result() != dialog.DialogCode.Accepted
+    assert problem_text(code) in warnings[0]
 
 
 # -- Export…/Import… -----------------------------------------------------------------

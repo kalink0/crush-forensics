@@ -492,3 +492,159 @@ def test_rebuilt_path_leaves_an_entry_on_disk_as_it_is(
     node = _find(disk, "one.db")
     win._send_to_external_tool(_tool(program, keep_evidence_path=True), [(node, disk)])
     assert calls.launched == [[str(program), node.path]]
+
+
+# -- files to collect -------------------------------------------------------------------
+
+
+@pytest.fixture
+def windows_zip(tmp_path: Path) -> Any:
+    path = tmp_path / "windows.zip"
+    with zipfile.ZipFile(path, "w") as zf:
+        zf.writestr("Windows/System32/config/SYSTEM", b"hive")
+        zf.writestr("Windows/System32/config/RegBack/system", b"old hive")
+        zf.writestr("Windows/System32/config/SOFTWARE.LOG1", b"log")
+        zf.writestr("Windows/Prefetch/CMD.EXE-1A2B3C4D.PF", b"pf")
+        zf.writestr("Windows/Prefetch/notes.txt", b"notes")
+        zf.writestr("Users/x/Desktop/a.txt", b"a")
+    vfs = ZipVFS(path)
+    yield vfs
+    vfs.close()
+
+
+def _collect_tool(program: Path, *patterns: str, **kw: Any) -> ExternalTool:
+    base: dict[str, Any] = {"arguments": ("{paths}",), "accepts_folders": True,
+                            "collect": patterns or ("*.pf", "SYSTEM")}
+    base.update(kw)
+    return _tool(program, **base)
+
+
+def _files_below(folder: Path) -> set[str]:
+    return {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()}
+
+
+def test_collect_copies_only_matching_files_under_their_path(
+    win: Any, windows_zip: ZipVFS, program: Path, monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    calls = _Calls(monkeypatch)
+    entries = [(_find(windows_zip, "Windows"), windows_zip)]
+    with caplog.at_level(logging.INFO):
+        win._send_to_external_tool(_collect_tool(program), entries, _items(win, entries))
+    [command] = calls.launched
+    [tmp_dir] = win._external_tool_dirs
+    folder = Path(command[1])
+    assert folder.relative_to(tmp_dir).as_posix() == "Windows"  # the path is rebuilt
+    # Case is ignored: the RegBack copy named "system" comes along.
+    assert _files_below(folder) == {
+        "System32/config/SYSTEM", "System32/config/RegBack/system",
+        "Prefetch/CMD.EXE-1A2B3C4D.PF",
+    }
+    assert "1 file(s) match *.pf" in caplog.text and "2 file(s) match SYSTEM" in caplog.text
+    assert calls.warnings == []
+
+
+def test_collect_copies_a_folder_on_disk(
+    win: Any, tmp_path: Path, program: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = _Calls(monkeypatch)
+    root = tmp_path / "mounted"
+    (root / "Prefetch").mkdir(parents=True)
+    (root / "Prefetch" / "A.pf").write_bytes(b"pf")
+    (root / "Prefetch" / "b.txt").write_bytes(b"b")
+    disk = DirectoryVFS(root)
+    node = _find(disk, "Prefetch")
+    win._send_to_external_tool(_collect_tool(program), [(node, disk)])
+    [command] = calls.launched
+    copy = Path(command[1])
+    assert copy != Path(node.path) and win._external_tool_dirs  # not passed as it is
+    assert _files_below(copy) == {"A.pf"}
+
+
+def test_collect_leaves_a_file_selected_directly_unfiltered(
+    win: Any, windows_zip: ZipVFS, program: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = _Calls(monkeypatch)
+    entries = [(_find(windows_zip, "Windows/Prefetch"), windows_zip),
+               (_find(windows_zip, "Windows/Prefetch/notes.txt"), windows_zip),
+               (_find(windows_zip, "Users/x/Desktop/a.txt"), windows_zip)]
+    tool = _collect_tool(program, accepts_files=True)
+    win._send_to_external_tool(tool, entries, _items(win, entries))
+    [command] = calls.launched
+    folder, notes, a = (Path(p) for p in command[1:])
+    # notes.txt is inside the selected folder but matches no pattern: it is
+    # copied for its own selection, at its place.
+    assert notes == folder / "notes.txt" and notes.read_bytes() == b"notes"
+    assert a.read_bytes() == b"a"
+    assert _files_below(folder) == {"CMD.EXE-1A2B3C4D.PF", "notes.txt"}
+
+
+def test_collect_warns_of_a_pattern_that_matched_nothing(
+    win: Any, windows_zip: ZipVFS, program: Path, monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    calls = _Calls(monkeypatch)
+    entries = [(_find(windows_zip, "Windows"), windows_zip)]
+    tool = _collect_tool(program, "*.pf", "*.evtx", "$MFT")
+    with caplog.at_level(logging.INFO):
+        win._send_to_external_tool(tool, entries, _items(win, entries))
+    assert len(calls.launched) == 1 and calls.warnings == []
+    warned = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    assert any("matches *.evtx" in m for m in warned) and any("matches $MFT" in m for m in warned)
+    assert "2 pattern(s) of the files to collect matched no file" in win._status.currentMessage()
+
+
+def test_collect_leaves_out_a_folder_with_no_match_and_says_so(
+    win: Any, windows_zip: ZipVFS, program: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = _Calls(monkeypatch)
+    windows, users = _find(windows_zip, "Windows"), _find(windows_zip, "Users")
+    entries = [(windows, windows_zip), (users, windows_zip)]
+    win._send_to_external_tool(
+        _collect_tool(program, arguments=("{path}",)), entries, _items(win, entries)
+    )
+    [command] = calls.launched  # a start for Windows only
+    assert Path(command[1]).name == "Windows"
+    [message] = calls.warnings
+    assert users.path in message and windows.path not in message
+    assert "not started" not in message
+    assert "Sent 1 entry(s)" in win._status.currentMessage()
+
+
+def test_collect_starts_nothing_when_no_folder_has_a_match(
+    win: Any, windows_zip: ZipVFS, program: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = _Calls(monkeypatch)
+    users = _find(windows_zip, "Users")
+    win._send_to_external_tool(_collect_tool(program), [(users, windows_zip)])
+    assert calls.launched == [] and win._external_tool_dirs == []
+    [message] = calls.warnings
+    assert users.path in message and "'Viewer' was not started" in message
+
+
+def test_collect_logs_a_collected_file_with_a_status(
+    win: Any, windows_zip: ZipVFS, program: Path, monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    _Calls(monkeypatch)
+    hive = _find(windows_zip, "Windows/System32/config/SYSTEM")
+    monkeypatch.setattr(hive, "status", "recovered, content not verified")
+    entries = [(_find(windows_zip, "Windows"), windows_zip)]
+    with caplog.at_level(logging.INFO):
+        win._send_to_external_tool(_collect_tool(program), entries, _items(win, entries))
+    assert (
+        f"collected {hive.path}, which has a status: recovered, content not verified"
+        in caplog.text
+    )
+
+
+def test_entry_states_include_the_disk_image_readers_note(monkeypatch: pytest.MonkeyPatch) -> None:
+    from crush.core.vfs import RawImageVFS
+    from crush.ui import main_window
+
+    vfs = RawImageVFS.__new__(RawImageVFS)
+    monkeypatch.setattr(vfs, "volume_info", lambda node: {"kind": "deleted file", "note": "intact"})
+    node = VFSNode(name="SYSTEM", path="/vol/$Recovered/SYSTEM", is_dir=False)
+    assert main_window._entry_states(node, vfs) == ["intact"]
+    node.status = "duplicate"
+    assert main_window._entry_states(node, vfs) == ["duplicate", "intact"]

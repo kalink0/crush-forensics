@@ -859,257 +859,283 @@ il vostro supporto rende possibile questo progetto.</translation>
     <name>ExternalToolsDialog</name>
     <message>
         <source>The tool needs a name.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lo strumento deve avere un nome.</translation>
     </message>
     <message>
         <source>The tool needs a program to start.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lo strumento deve avere un programma da avviare.</translation>
     </message>
     <message>
         <source>The tool has to accept files, folders or both.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lo strumento deve accettare file, cartelle o entrambi.</translation>
     </message>
     <message>
         <source>The arguments need {path} or {paths}, so the tool gets the selected entries.</source>
-        <translation type="unfinished"></translation>
+        <translation>Gli argomenti devono contenere {path} o {paths}, affinché lo strumento riceva le voci selezionate.</translation>
     </message>
     <message>
         <source>Use either {path} or {paths} in the arguments, not both.</source>
-        <translation type="unfinished"></translation>
+        <translation>Usa {path} oppure {paths} negli argomenti, non entrambi.</translation>
     </message>
     <message>
         <source>An argument before each path is only used with {paths}.</source>
-        <translation type="unfinished"></translation>
+        <translation>Un argomento prima di ogni percorso viene usato solo con {paths}.</translation>
     </message>
     <message>
         <source>Another tool has the same name.</source>
-        <translation type="unfinished"></translation>
+        <translation>Un altro strumento ha lo stesso nome.</translation>
+    </message>
+    <message>
+        <source>Files to collect are matched against file names only; remove the / or \ from the patterns.</source>
+        <translation>I file da raccogliere vengono confrontati solo con i nomi dei file; rimuovi / o \ dai pattern.</translation>
+    </message>
+    <message>
+        <source>Files to collect apply to folders only; let the tool accept folders or remove the patterns.</source>
+        <translation>I file da raccogliere valgono solo per le cartelle; fai accettare cartelle allo strumento o rimuovi i pattern.</translation>
     </message>
     <message>
         <source>The stored external tools can&apos;t be read: {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere gli strumenti esterni salvati: {reason}</translation>
     </message>
     <message>
         <source>Stored external tool {number} can&apos;t be read: {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere lo strumento esterno salvato {number}: {reason}</translation>
     </message>
     <message>
         <source>External Tools</source>
-        <translation type="unfinished"></translation>
+        <translation>Strumenti esterni</translation>
     </message>
     <message>
         <source>Add</source>
-        <translation type="unfinished"></translation>
+        <translation>Aggiungi</translation>
     </message>
     <message>
         <source>Remove</source>
-        <translation type="unfinished"></translation>
+        <translation>Rimuovi</translation>
     </message>
     <message>
         <source>Up</source>
-        <translation type="unfinished">Su</translation>
+        <translation>Su</translation>
     </message>
     <message>
         <source>Down</source>
-        <translation type="unfinished">Giù</translation>
+        <translation>Giù</translation>
     </message>
     <message>
         <source>Import…</source>
-        <translation type="unfinished"></translation>
+        <translation>Importa…</translation>
     </message>
     <message>
         <source>Export All…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta tutti…</translation>
     </message>
     <message>
         <source>Export Selected…</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta selezionati…</translation>
     </message>
     <message>
         <source>No external tools yet. Click Add to set up a program that selected files and folders can be sent to.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ancora nessuno strumento esterno. Fai clic su Aggiungi per configurare un programma a cui inviare file e cartelle selezionati.</translation>
     </message>
     <message>
         <source>Name:</source>
-        <translation type="unfinished">Nome:</translation>
+        <translation>Nome:</translation>
     </message>
     <message>
         <source>Full path, or a program name on PATH</source>
-        <translation type="unfinished"></translation>
+        <translation>Percorso completo, oppure il nome di un programma nel PATH</translation>
     </message>
     <message>
         <source>Browse…</source>
-        <translation type="unfinished">Sfoglia…</translation>
+        <translation>Sfoglia…</translation>
     </message>
     <message>
         <source>Program:</source>
-        <translation type="unfinished"></translation>
+        <translation>Programma:</translation>
     </message>
     <message>
         <source>Files and folders</source>
-        <translation type="unfinished"></translation>
+        <translation>File e cartelle</translation>
     </message>
     <message>
         <source>Arguments:</source>
-        <translation type="unfinished"></translation>
+        <translation>Argomenti:</translation>
     </message>
     <message>
         <source>e.g. --add-source</source>
-        <translation type="unfinished"></translation>
+        <translation>es. --add-source</translation>
     </message>
     <message>
         <source>Argument before each path:</source>
-        <translation type="unfinished"></translation>
+        <translation>Argomento prima di ogni percorso:</translation>
     </message>
     <message>
         <source>Rebuild the path from the evidence</source>
-        <translation type="unfinished"></translation>
+        <translation>Ricostruisci il percorso dall&apos;evidenza</translation>
     </message>
     <message>
         <source>Copies go under their path from the root of their source, with the folders above them, for programs that find files by their path. Off: each copy goes at the top of its own folder.</source>
-        <translation type="unfinished"></translation>
+        <translation>Le copie vanno sotto il loro percorso a partire dalla radice della sorgente, con le cartelle sovrastanti, per i programmi che trovano i file tramite il percorso. Disattivato: ogni copia va al primo livello di una cartella propria.</translation>
+    </message>
+    <message>
+        <source>One file name pattern per line, e.g. *.evtx or NTUSER.DAT (empty: a selected folder goes whole)</source>
+        <translation>Un pattern di nome file per riga, es. *.evtx o NTUSER.DAT (vuoto: una cartella selezionata va per intero)</translation>
+    </message>
+    <message>
+        <source>A selected folder goes to the tool as a copy of only the files under it whose name matches a pattern (* any text, ? one character, [...] one of these). Case is ignored. Files are picked by name, not by content: a renamed file is missed, a same-named file from elsewhere comes along. Files selected directly are not filtered.</source>
+        <translation>Una cartella selezionata va allo strumento come copia dei soli file al suo interno il cui nome corrisponde a un pattern (* qualsiasi testo, ? un carattere, [...] uno di questi caratteri). Maiuscole e minuscole vengono ignorate. I file sono scelti per nome, non per contenuto: un file rinominato manca, un file con lo stesso nome da un&apos;altra posizione viene incluso. I file selezionati direttamente non vengono filtrati.</translation>
+    </message>
+    <message>
+        <source>Files to collect:</source>
+        <translation>File da raccogliere:</translation>
     </message>
     <message>
         <source>Export</source>
-        <translation type="unfinished">Esporta</translation>
+        <translation>Esporta</translation>
     </message>
     <message>
         <source>No tool is selected.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessuno strumento selezionato.</translation>
     </message>
     <message>
         <source>Export external tools</source>
-        <translation type="unfinished"></translation>
+        <translation>Esporta strumenti esterni</translation>
     </message>
     <message>
         <source>Crush external tools</source>
-        <translation type="unfinished"></translation>
+        <translation>Strumenti esterni di Crush</translation>
     </message>
     <message>
         <source>The file could not be written:
 {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile scrivere il file:
+{reason}</translation>
     </message>
     <message>
         <source>Import external tools</source>
-        <translation type="unfinished"></translation>
+        <translation>Importa strumenti esterni</translation>
     </message>
     <message>
         <source>Import</source>
-        <translation type="unfinished"></translation>
+        <translation>Importa</translation>
     </message>
     <message>
         <source>The file could not be read:
 {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile leggere il file:
+{reason}</translation>
     </message>
     <message>
         <source>The list already has tools with these names:</source>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;elenco contiene già strumenti con questi nomi:</translation>
     </message>
     <message>
         <source>Replace</source>
-        <translation type="unfinished">Sostituisci</translation>
+        <translation>Sostituisci</translation>
     </message>
     <message>
         <source>Keep Both</source>
-        <translation type="unfinished"></translation>
+        <translation>Mantieni entrambi</translation>
     </message>
     <message>
         <source>Can&apos;t be saved yet:</source>
-        <translation type="unfinished"></translation>
+        <translation>Non ancora salvabile:</translation>
     </message>
     <message>
         <source>[folder {number}]</source>
-        <translation type="unfinished"></translation>
+        <translation>[cartella {number}]</translation>
     </message>
     <message>
         <source>[entry {number}]</source>
-        <translation type="unfinished"></translation>
+        <translation>[voce {number}]</translation>
     </message>
     <message>
         <source>[program name]</source>
-        <translation type="unfinished"></translation>
+        <translation>[nome del programma]</translation>
     </message>
     <message>
         <source>Files</source>
-        <translation type="unfinished">File</translation>
+        <translation>File</translation>
     </message>
     <message>
         <source>{paths} has to stand alone, with a space before and after it.</source>
-        <translation type="unfinished"></translation>
+        <translation>{paths} deve stare da solo, con uno spazio prima e dopo.</translation>
     </message>
     <message>
         <source>A quote (&quot;) in the arguments is not closed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Le virgolette (&quot;) negli argomenti non sono chiuse.</translation>
     </message>
     <message>
         <source>Folders</source>
-        <translation type="unfinished"></translation>
+        <translation>Cartelle</translation>
     </message>
     <message>
         <source>Accepts:</source>
-        <translation type="unfinished"></translation>
+        <translation>Accetta:</translation>
     </message>
     <message>
         <source>e.g. -t fs -i {path} -o &quot;/cases/my case/out&quot; (spaces separate arguments, &quot;...&quot; keeps them together)</source>
-        <translation type="unfinished"></translation>
+        <translation>es. -t fs -i {path} -o &quot;/cases/my case/out&quot; (gli spazi separano gli argomenti, &quot;...&quot; li tiene insieme)</translation>
     </message>
     <message>
         <source>Insert {path}</source>
-        <translation type="unfinished"></translation>
+        <translation>Inserisci {path}</translation>
     </message>
     <message>
         <source>Starts the program once per selected entry</source>
-        <translation type="unfinished"></translation>
+        <translation>Avvia il programma una volta per ogni voce selezionata</translation>
     </message>
     <message>
         <source>Insert {paths}</source>
-        <translation type="unfinished"></translation>
+        <translation>Inserisci {paths}</translation>
     </message>
     <message>
         <source>Starts the program once for all selected entries, one argument per path</source>
-        <translation type="unfinished"></translation>
+        <translation>Avvia il programma una sola volta per tutte le voci selezionate, con un argomento per percorso</translation>
     </message>
     <message>
         <source>Starts:</source>
-        <translation type="unfinished"></translation>
+        <translation>Avvia:</translation>
     </message>
     <message>
         <source>Always work on a copy</source>
-        <translation type="unfinished"></translation>
+        <translation>Lavora sempre su una copia</translation>
     </message>
     <message>
         <source>Entries from a folder on disk are copied first too, so the tool never gets the original files. Entries from archives and images are always copied.</source>
-        <translation type="unfinished"></translation>
+        <translation>Anche le voci da una cartella su disco vengono prima copiate, così lo strumento non riceve mai i file originali. Le voci da archivi e immagini vengono sempre copiate.</translation>
     </message>
     <message>
         <source>New tool</source>
-        <translation type="unfinished"></translation>
+        <translation>Nuovo strumento</translation>
     </message>
     <message>
         <source>{paths}: the program is started once for all selected entries, one argument per path.</source>
-        <translation type="unfinished"></translation>
+        <translation>{paths}: il programma viene avviato una sola volta per tutte le voci selezionate, con un argomento per percorso.</translation>
     </message>
     <message>
         <source>{path}: the program is started once per selected entry.</source>
-        <translation type="unfinished"></translation>
+        <translation>{path}: il programma viene avviato una volta per ogni voce selezionata.</translation>
     </message>
     <message>
         <source>For two selected entries:</source>
-        <translation type="unfinished"></translation>
+        <translation>Per due voci selezionate:</translation>
+    </message>
+    <message>
+        <source>Always on while the tool has files to collect: same-named files from different folders would clash otherwise, and the tool couldn&apos;t tell them apart.</source>
+        <translation>Sempre attivo finché lo strumento ha file da raccogliere: altrimenti file con lo stesso nome da cartelle diverse entrerebbero in conflitto e lo strumento non potrebbe distinguerli.</translation>
     </message>
     <message>
         <source>Choose program</source>
-        <translation type="unfinished"></translation>
+        <translation>Scegli programma</translation>
     </message>
     <message>
         <source>(no name)</source>
-        <translation type="unfinished"></translation>
+        <translation>(senza nome)</translation>
     </message>
     <message>
         <source>The tools can&apos;t be saved yet:</source>
-        <translation type="unfinished"></translation>
+        <translation>Gli strumenti non possono ancora essere salvati:</translation>
     </message>
 </context>
 <context>
@@ -1249,7 +1275,7 @@ Una cartella diversa su disco è più sicura.</translation>
     </message>
     <message>
         <source>Peach ({selected_entries_count} files)</source>
-        <translation type="unfinished"></translation>
+        <translation>Peach ({selected_entries_count} file)</translation>
     </message>
     <message>
         <source>Export {selected_items_count} selected entries to ZIP…</source>
@@ -1257,23 +1283,23 @@ Una cartella diversa su disco è più sicura.</translation>
     </message>
     <message>
         <source>Send to</source>
-        <translation type="unfinished"></translation>
+        <translation>Invia a</translation>
     </message>
     <message>
         <source>{tool_name} ({count} starts)</source>
-        <translation type="unfinished"></translation>
+        <translation>{tool_name} ({count} avvii)</translation>
     </message>
     <message>
         <source>No external tool takes this selection</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessuno strumento esterno accetta questa selezione</translation>
     </message>
     <message>
         <source>Some stored external tools can&apos;t be read</source>
-        <translation type="unfinished"></translation>
+        <translation>Alcuni strumenti esterni salvati non possono essere letti</translation>
     </message>
     <message>
         <source>Configure External Tools…</source>
-        <translation type="unfinished"></translation>
+        <translation>Configura strumenti esterni…</translation>
     </message>
     <message>
         <source>Compute Hash of {count} selected entries</source>
@@ -1361,19 +1387,19 @@ Una cartella diversa su disco è più sicura.</translation>
     </message>
     <message>
         <source>Peach</source>
-        <translation type="unfinished">Peach</translation>
+        <translation>Peach</translation>
     </message>
     <message>
         <source>Open With</source>
-        <translation type="unfinished"></translation>
+        <translation>Apri con</translation>
     </message>
     <message>
         <source>Default App</source>
-        <translation type="unfinished"></translation>
+        <translation>App predefinita</translation>
     </message>
     <message>
         <source>Choose App…</source>
-        <translation type="unfinished"></translation>
+        <translation>Scegli app…</translation>
     </message>
     <message>
         <source>Run Analyzer…</source>
@@ -1381,15 +1407,15 @@ Una cartella diversa su disco è più sicura.</translation>
     </message>
     <message>
         <source>Peach (Logs)…</source>
-        <translation type="unfinished"></translation>
+        <translation>Peach (log)…</translation>
     </message>
     <message>
         <source>Peach (Biome Streams)…</source>
-        <translation type="unfinished"></translation>
+        <translation>Peach (stream Biome)…</translation>
     </message>
     <message>
         <source>Multi-Log Studio</source>
-        <translation type="unfinished">Multi-Log Studio</translation>
+        <translation>Multi-Log Studio</translation>
     </message>
     <message>
         <source>Open in Multi-Log Studio</source>
@@ -7596,7 +7622,7 @@ Non può essere caricato in memoria in modo sicuro, perciò qui non viene propos
     </message>
     <message>
         <source>External Tools…</source>
-        <translation type="unfinished"></translation>
+        <translation>Strumenti esterni…</translation>
     </message>
     <message>
         <source>Help</source>
@@ -8282,52 +8308,75 @@ Aprire la posizione?</translation>
     </message>
     <message>
         <source>{count} sources</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} sorgenti</translation>
     </message>
     <message>
         <source>Copying for {tool}…</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia per {tool}…</translation>
     </message>
     <message>
         <source>Unable to materialize source for Peach:
 {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile materializzare la sorgente per Peach:
+{reason}</translation>
     </message>
     <message>
         <source>Unable to materialize source for the analyzer:
 {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile materializzare la sorgente per l&apos;analyzer:
+{reason}</translation>
     </message>
     <message>
         <source>Unable to materialize any of the selected sources for Peach:</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile materializzare per Peach una qualsiasi delle sorgenti selezionate:</translation>
     </message>
     <message>
         <source>Send to {tool_name}</source>
-        <translation type="unfinished"></translation>
+        <translation>Invia a {tool_name}</translation>
     </message>
     <message>
         <source>The program of &apos;{tool_name}&apos; was not found: {program}</source>
-        <translation type="unfinished"></translation>
+        <translation>Il programma di &apos;{tool_name}&apos; non è stato trovato: {program}</translation>
     </message>
     <message>
         <source>The entries could not be copied for the tool:
 {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile copiare le voci per lo strumento:
+{reason}</translation>
     </message>
     <message>
         <source>&apos;{tool_name}&apos; could not be started:
 {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile avviare &apos;{tool_name}&apos;:
+{reason}</translation>
+    </message>
+    <message>
+        <source>; {count} pattern(s) of the files to collect matched no file, see the log</source>
+        <translation>; {count} pattern dei file da raccogliere non corrispondono a nessun file, vedi il log</translation>
+    </message>
+    <message>
+        <source>Looking for the files to collect for {tool}…</source>
+        <translation>Ricerca dei file da raccogliere per {tool}…</translation>
+    </message>
+    <message>
+        <source>No file under these folders matches the files to collect of &apos;{tool_name}&apos;, so they are not sent:
+{folders}</source>
+        <translation>Nessun file in queste cartelle corrisponde ai file da raccogliere di &apos;{tool_name}&apos;, quindi non vengono inviate:
+{folders}</translation>
+    </message>
+    <message>
+        <source>Nothing is left to send; &apos;{tool_name}&apos; was not started.</source>
+        <translation>Non resta nulla da inviare; &apos;{tool_name}&apos; non è stato avviato.</translation>
     </message>
     <message>
         <source>{count} Biome file(s) from &apos;{name}&apos;</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} file Biome da &apos;{name}&apos;</translation>
     </message>
     <message>
         <source>Unable to materialize files for Peach:
 {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossibile materializzare i file per Peach:
+{reason}</translation>
     </message>
     <message>
         <source>Sent to Peach: {path}</source>
@@ -8383,7 +8432,7 @@ Aprire la posizione?</translation>
     </message>
     <message>
         <source>Sent {count} entry(s) to {tool_name} in {starts} start(s); the log shows when it ends</source>
-        <translation type="unfinished"></translation>
+        <translation>{count} voce/i inviata/e a {tool_name} in {starts} avvio/i; il log mostra quando termina</translation>
     </message>
     <message>
         <source>Sent {selected_count} Biome file(s) to Peach: {path}</source>

@@ -14,4 +14,6 @@ Crush doesn't ship these programs. After importing, each tool needs two things f
 
 - The **LEAPP** tools take a folder (`-t fs`), are started once per selected folder (`{path}`) and rebuild the path from the evidence, so the LEAPPs' path patterns find the files in a folder copied out of an archive or image.
 - The **EZ tools** take a single file with `-f` and a folder (searched recursively) with `-d`, so each is set up twice. On Linux and macOS they run with .NET: set **Program** to `dotnet` and put the path of the tool's `.dll` in front of the arguments.
+- A tool can also list file name patterns in `"collect"` (**Files to collect**), so a selected folder goes as a copy of only the matching files; none of these examples uses it.
+
 To add an example: set the tool up in Crush, select it, **Export Selected…**, and leave **Program** empty and machine-specific paths as placeholders.
