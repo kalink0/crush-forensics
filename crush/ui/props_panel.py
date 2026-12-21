@@ -40,7 +40,7 @@ from crush.ui.hash_dialog import add_hash_actions, content_note
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.ui.i18n import translate
 from crush.ui.knowledge_toggle import follow_knowledge_original, knowledge_original_checkbox
-from crush.ui.plain_text import plain_label
+from crush.ui.plain_text import BreakAnywhereLabel, plain_label
 
 _SELECTABLE = (
     Qt.TextInteractionFlag.TextSelectableByMouse
@@ -49,7 +49,7 @@ _SELECTABLE = (
 
 
 def _header_label(text: str) -> QLabel:
-    label = plain_label(text, wrap=False)
+    label = plain_label(text, break_anywhere=True)
     font = label.font()
     font.setBold(True)
     label.setFont(font)
@@ -72,6 +72,12 @@ class PropertiesPanel(QScrollArea):
         self._layout = QFormLayout(self._container)
         self._layout.setContentsMargins(8, 8, 8, 8)
         self._layout.setSpacing(4)
+        # Narrow panel: a field goes under its label instead of beside it,
+        # and long values wrap (BreakAnywhereLabel), so the panel fits its
+        # width rather than scrolling sideways.
+        self._layout.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        self._layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        self._button_row: QHBoxLayout | None = None
         self.setWidget(self._container)
         install_horizontal_wheel_scroll(self, smooth_item_scroll=False)
         self._current_node: VFSNode | None = None
@@ -91,7 +97,31 @@ class PropertiesPanel(QScrollArea):
         if self._current_node is not None and self._current_vfs is not None:
             self.update_properties(self._current_node, self._current_metadata, self._current_vfs)
 
+    def resizeEvent(self, event) -> None:  # type: ignore[override]
+        super().resizeEvent(event)
+        self._fit_buttons()
+
+    def _fit_buttons(self) -> None:
+        """Stack the buttons when the panel is too narrow for them side
+        by side."""
+        row = self._button_row
+        if row is None:
+            return
+        wide = sum(
+            row.itemAt(i).widget().sizeHint().width()
+            for i in range(row.count()) if row.itemAt(i).widget() is not None
+        ) + row.spacing() * max(row.count() - 2, 0)
+        margins = self._layout.contentsMargins()
+        room = self.viewport().width() - margins.left() - margins.right()
+        direction = (
+            QHBoxLayout.Direction.LeftToRight if wide <= room
+            else QHBoxLayout.Direction.TopToBottom
+        )
+        if row.direction() != direction:
+            row.setDirection(direction)
+
     def clear(self) -> None:
+        self._button_row = None
         while self._layout.rowCount():
             self._layout.removeRow(0)
 
@@ -114,7 +144,7 @@ class PropertiesPanel(QScrollArea):
         self._layout.addRow(_header_label(node.name))
 
         # Path (may be long — allow wrapping)
-        path_label = plain_label(node.path)
+        path_label = plain_label(node.path, break_anywhere=True)
         self._layout.addRow(translate("PropertiesPanel", "Path:"), path_label)
 
         # iTunes backups store files flat under a fileID (SHA1) sharded
@@ -125,7 +155,7 @@ class PropertiesPanel(QScrollArea):
         if isinstance(inner_vfs, ITunesBackupVFS):
             original = inner_vfs.original_backup_path(inner_node)
             if original is not None:
-                orig_label = plain_label(original)
+                orig_label = plain_label(original, break_anywhere=True)
                 self._layout.addRow(translate("PropertiesPanel", "Backup File ID:"), orig_label)
 
         # An iOS container folder (GUID-named): its owner's identifier from
@@ -133,7 +163,7 @@ class PropertiesPanel(QScrollArea):
         if vfs is not None:
             container = read_identifier(node, vfs)
             if container is not None:
-                id_label = plain_label(render_value(container, localized=True))
+                id_label = plain_label(render_value(container, localized=True), break_anywhere=True)
                 self._layout.addRow(
                     translate("PropertiesPanel", "Container Identifier:"), id_label
                 )
@@ -162,7 +192,9 @@ class PropertiesPanel(QScrollArea):
             hash_btn.setMenu(hash_menu)
             row.addWidget(hash_btn)
             row.addStretch(1)
+            self._button_row = row
             self._layout.addRow(buttons)
+            self._fit_buttons()
             self._add_computed_hashes(vfs, node)
 
         # Timestamps (MACB) — always show all four, mark unavailable ones clearly
@@ -196,7 +228,7 @@ class PropertiesPanel(QScrollArea):
         # CatalogText -- both are shown in the UI language.
         toggle_added = False
         for key, val in metadata.items():
-            lbl = plain_label(render_value(val, localized=True))
+            lbl = plain_label(render_value(val, localized=True), break_anywhere=True)
             shown_key = translate("MetadataLabel", key)  # i18n: keep -- marked in metadata_labels
             self._layout.addRow(
                 translate("PropertiesPanel", "{key}:").format(key=shown_key), lbl
@@ -257,14 +289,14 @@ class PropertiesPanel(QScrollArea):
         self._layout.addRow(_header_label(str(name)))
 
         if relevance:
-            relevance_lbl = plain_label(render_value(relevance, localized=True))
+            relevance_lbl = plain_label(render_value(relevance, localized=True), break_anywhere=True)
             self._layout.addRow(relevance_lbl)
             if isinstance(relevance, CatalogText) and relevance.knowledge:
                 self._follow(relevance_lbl, relevance)
                 self._add_knowledge_toggle()
 
         def _row(label: str, value: object) -> None:
-            lbl = plain_label(str(value) if value not in (None, "") else "—")
+            lbl = plain_label(str(value) if value not in (None, "") else "—", break_anywhere=True)
             self._layout.addRow(translate("PropertiesPanel", "{label}:").format(label=label), lbl)
 
         _row(translate("PropertiesPanel", "Module ID"), analyzer.get("id"))
@@ -309,7 +341,7 @@ class PropertiesPanel(QScrollArea):
         # itself controls -- must never be interpreted as HTML.
         source_files = run.get("source_files") or []
         if source_files:
-            files_lbl = QLabel("\n".join(str(f) for f in source_files))
+            files_lbl = BreakAnywhereLabel("\n".join(str(f) for f in source_files))
             files_lbl.setTextFormat(Qt.TextFormat.PlainText)
             files_lbl.setWordWrap(True)
             files_lbl.setTextInteractionFlags(_SELECTABLE)
@@ -354,7 +386,7 @@ class PropertiesPanel(QScrollArea):
             if not values:
                 continue
             differs = differs or len(values) > 1
-            lbl = QLabel("\n".join(v.hex() for v in values))
+            lbl = BreakAnywhereLabel("\n".join(v.hex() for v in values))
             lbl.setTextFormat(Qt.TextFormat.PlainText)
             lbl.setWordWrap(True)
             lbl.setTextInteractionFlags(_SELECTABLE)
@@ -449,7 +481,7 @@ class PropertiesPanel(QScrollArea):
 
     @staticmethod
     def _time_label(text: str, style: str = "") -> QLabel:
-        lbl = QLabel(text)
+        lbl = BreakAnywhereLabel(text)
         lbl.setTextFormat(Qt.TextFormat.PlainText)
         lbl.setWordWrap(True)
         lbl.setTextInteractionFlags(_SELECTABLE)
@@ -470,7 +502,7 @@ class PropertiesPanel(QScrollArea):
                 text = ts.strftime("%Y-%m-%d %H:%M:%S UTC")
         else:
             text = "—"
-        lbl = QLabel(text)
+        lbl = BreakAnywhereLabel(text)
         lbl.setTextInteractionFlags(_SELECTABLE)
         if ts_value is None:
             lbl.setStyleSheet("color: gray;")

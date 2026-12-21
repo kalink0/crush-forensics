@@ -9,6 +9,8 @@ markup like ``<span style="color:...">`` or ``<br>`` could hide text or add
 rows that aren't stored. The helpers here keep such text literal:
 
 - plain_label() / make_plain(): a label that never reads its text as markup.
+- BreakAnywhereLabel / plain_label(break_anywhere=True): one that also
+  wraps a long run without spaces (a path, a hash) instead of growing wider.
 - plain_tooltip(): a tooltip string whose text shows literally, line breaks
   kept.
 - PlainMessageBox: a QMessageBox (instance or the static warning/information/
@@ -17,8 +19,10 @@ rows that aren't stored. The helpers here keep such text literal:
 from __future__ import annotations
 
 import html
+import re
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QLabel, QMessageBox, QWidget
 
 _SELECTABLE = (
@@ -35,9 +39,70 @@ def make_plain(label: QLabel) -> QLabel:
     return label
 
 
-def plain_label(text: str = "", *, wrap: bool = True, selectable: bool = True) -> QLabel:
+# A zero-width space: a line may break there, and it shows nothing.
+_ZWSP = "\u200b"
+# Runs without spaces longer than this get break points; shorter words wrap
+# whole, as before.
+_LONG_RUN = re.compile(r"\S{25,}")
+
+
+def _with_break_points(text: str) -> str:
+    return _LONG_RUN.sub(lambda m: _ZWSP.join(m.group(0)), text.replace(_ZWSP, ""))
+
+
+class BreakAnywhereLabel(QLabel):
+    """A plain, wrapping label that also breaks a long run without spaces
+    (a path, a hash, base64) anywhere, so it never widens its panel.
+
+    The breaks are zero-width spaces in the shown text only: text() and
+    selectedText() give the text as set, and copying a selection puts the
+    text on the clipboard without them."""
+
+    def __init__(self, text: str = "", parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._text = ""
+        self.setTextFormat(Qt.TextFormat.PlainText)
+        self.setWordWrap(True)
+        self.setText(text)
+
+    def setText(self, text: str) -> None:  # type: ignore[override]
+        self._text = str(text)
+        super().setText(_with_break_points(self._text))
+
+    def text(self) -> str:  # type: ignore[override]
+        return self._text
+
+    def selectedText(self) -> str:  # type: ignore[override]
+        return super().selectedText().replace(_ZWSP, "")
+
+    def _clean_clipboard(self) -> None:
+        clipboard = QGuiApplication.clipboard()
+        copied = clipboard.text()
+        if _ZWSP in copied:
+            clipboard.setText(copied.replace(_ZWSP, ""))
+
+    # Ctrl+C and the label's own context menu (Copy) copy the shown text.
+    def keyPressEvent(self, event) -> None:  # type: ignore[override]
+        super().keyPressEvent(event)
+        self._clean_clipboard()
+
+    def contextMenuEvent(self, event) -> None:  # type: ignore[override]
+        super().contextMenuEvent(event)  # runs the menu to its end
+        self._clean_clipboard()
+
+
+def plain_label(
+    text: str = "", *, wrap: bool = True, selectable: bool = True,
+    break_anywhere: bool = False,
+) -> QLabel:
     """A label for text that is or may be from the evidence: shown as it
-    is, wrapping and selectable unless told otherwise."""
+    is, wrapping and selectable unless told otherwise. *break_anywhere*
+    also wraps a long run without spaces (BreakAnywhereLabel)."""
+    if break_anywhere:
+        label: QLabel = BreakAnywhereLabel(text)
+        if selectable:
+            label.setTextInteractionFlags(_SELECTABLE)
+        return label
     label = make_plain(QLabel(text))
     label.setWordWrap(wrap)
     if selectable:
