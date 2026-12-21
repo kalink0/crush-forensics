@@ -15677,6 +15677,10 @@ Gesamt: {total:.2f} s</translation>
         <translation>None</translation>
     </message>
     <message>
+        <source>Wrap lines</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Encoding:</source>
         <translation>Kodierung:</translation>
     </message>
@@ -15923,6 +15927,17 @@ Gesamt: {total:.2f} s</translation>
     <message>
         <source>The startup key file cannot be read: {reason}</source>
         <translation>Die Systemstartschlüssel-Datei kann nicht gelesen werden: {reason}</translation>
+    </message>
+</context>
+<context>
+    <name>ValueField</name>
+    <message>
+        <source>Wrap</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Wrap a long value over several lines</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 )
 from crush.ui.i18n import translate
 from crush.ui.plain_text import make_plain, plain_tooltip
-from crush.viewers.value_field import show_value
+from crush.viewers.value_field import ValueField, wrap_checkbox, show_value
 
 _ROW_STATUS_COLORS = {
     "error": QColor(255, 205, 205),
@@ -178,9 +178,11 @@ class AnalyzerResultViewer(QWidget):
 
         value_bar = QHBoxLayout()
         value_bar.addWidget(QLabel(translate("AnalyzerResultViewer", "Value:")))
-        self._value_field = QLineEdit()
+        self._value_field = ValueField()
         self._value_field.setReadOnly(True)
         value_bar.addWidget(self._value_field, 1)
+        self._value_wrap = wrap_checkbox(self._value_field)
+        value_bar.addWidget(self._value_wrap)
         layout.addLayout(value_bar)
 
     def _on_current_changed(self, current: QModelIndex, previous: QModelIndex) -> None:

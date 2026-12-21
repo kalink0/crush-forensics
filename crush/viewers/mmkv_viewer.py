@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
 from crush.viewers.hex_viewer import HexViewer
 from crush.viewers.table_viewer import BlobInspector
 from crush.viewers.tree_viewer import TreeViewer
-from crush.viewers.value_field import show_value
+from crush.viewers.value_field import ValueField, wrap_checkbox, show_value
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.ui.i18n import translate
 from crush.viewers.generated_text import (
@@ -249,9 +249,11 @@ class MMKVRecordsWidget(QWidget):
         vb_layout.setContentsMargins(8, 4, 8, 4)
         vb_layout.setSpacing(8)
         vb_layout.addWidget(QLabel(translate("MMKVRecordsWidget", "Value:")))
-        self._value_field = QLineEdit()
+        self._value_field = ValueField()
         self._value_field.setReadOnly(True)
         vb_layout.addWidget(self._value_field, 1)
+        self._value_wrap = wrap_checkbox(self._value_field)
+        vb_layout.addWidget(self._value_wrap)
         layout.addWidget(value_bar)
 
     def _populate_model(self) -> None:

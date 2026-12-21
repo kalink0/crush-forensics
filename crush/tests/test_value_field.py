@@ -94,3 +94,51 @@ def _varint(n: int) -> bytes:
         out.append(byte | (0x80 if n else 0))
         if not n:
             return bytes(out)
+
+
+def test_value_field_wraps_and_grows_to_a_few_lines(qapp) -> None:  # noqa: ARG001
+    from crush.viewers.value_field import ValueField
+
+    from PySide6.QtWidgets import QApplication
+
+    field = ValueField()
+    field.resize(200, field.height())
+    field.show()  # text is laid out (and so wrapped) only once shown
+    show_value(field, "short")
+    QApplication.processEvents()
+    one_line = field.height()
+    assert field.text() == "short"
+    assert field.isReadOnly()
+
+    show_value(field, "a" * 5_000)
+    QApplication.processEvents()
+    # Unwrapped by default: one line, like the QLineEdit it replaced.
+    assert field.lineWrapMode() == field.LineWrapMode.NoWrap
+    assert field.height() == one_line
+
+    from crush.viewers.value_field import wrap_checkbox
+
+    box = wrap_checkbox(field)
+    assert not box.isChecked()
+    box.setChecked(True)  # no spaces: wraps anywhere
+    QApplication.processEvents()
+    assert field.lineWrapMode() == field.LineWrapMode.WidgetWidth
+    assert field.text() == "a" * 5_000
+    assert one_line < field.height() <= one_line * ValueField.MAX_LINES + 4
+    assert field.horizontalScrollBar().maximum() == 0
+    box.setChecked(False)
+    assert field.height() == one_line
+
+
+def test_text_view_wrap_toggle(qapp) -> None:  # noqa: ARG001
+    from PySide6.QtWidgets import QPlainTextEdit
+
+    from crush.viewers.text_viewer import TextView
+
+    plain = TextView("x" * 2_000)
+    assert plain._editor.lineWrapMode() == QPlainTextEdit.LineWrapMode.NoWrap
+    wrapped = TextView("x" * 2_000, wrap=True)
+    assert wrapped._wrap_check.isChecked()
+    assert wrapped._editor.lineWrapMode() == QPlainTextEdit.LineWrapMode.WidgetWidth
+    wrapped._wrap_check.setChecked(False)
+    assert wrapped._editor.lineWrapMode() == QPlainTextEdit.LineWrapMode.NoWrap

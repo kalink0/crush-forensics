@@ -87,6 +87,8 @@ class AbxViewer(QWidget):
         # TextView brings its own XML syntax highlighting (auto-detected from
         # the leading "<?xml") plus a Ctrl+F search bar with regex/case
         # options and hit navigation — no need to duplicate either here.
+        # Its toolbar's Wrap lines checkbox wraps long attribute values, so
+        # the narrow split pane needs no horizontal scrolling.
         xml_view = TextView(data.get("xml_str", ""), right)
         right_layout.addWidget(xml_view)
 
