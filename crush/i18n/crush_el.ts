@@ -15577,6 +15577,10 @@ Total: {total:.2f} s</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Wrap lines</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Encoding:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15822,6 +15826,17 @@ Total: {total:.2f} s</source>
     </message>
     <message>
         <source>The startup key file cannot be read: {reason}</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ValueField</name>
+    <message>
+        <source>Wrap</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Wrap a long value over several lines</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

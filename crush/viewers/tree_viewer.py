@@ -28,7 +28,7 @@ from crush.core.derived_bytes import DerivedBytes
 from crush.core.issues import ParseIssue, render
 from crush.ui.i18n import translate
 from crush.viewers.generated_text import EXPORT_TEXT_ROLE, Gen, gen_text
-from crush.viewers.value_field import show_value, value_text
+from crush.viewers.value_field import ValueField, wrap_checkbox, show_value, value_text
 
 _USER_ROLE = Qt.ItemDataRole.UserRole
 _BYTE_RANGE_ROLE = Qt.ItemDataRole.UserRole + 1
@@ -372,9 +372,11 @@ class TreeViewer(QWidget):
         vb_layout.setContentsMargins(8, 4, 8, 4)
         vb_layout.setSpacing(8)
         vb_layout.addWidget(QLabel(translate("TreeViewer", "Value:")))
-        self._value_field = QLineEdit()
+        self._value_field = ValueField()
         self._value_field.setReadOnly(True)
         vb_layout.addWidget(self._value_field, 1)
+        self._value_wrap = wrap_checkbox(self._value_field)
+        vb_layout.addWidget(self._value_wrap)
 
         self._mapped_view: ByteMappedTreeHex | None = None
         if self._raw is not None:

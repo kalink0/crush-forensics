@@ -22,6 +22,7 @@ from PySide6.QtGui import (
     QSyntaxHighlighter,
     QTextCharFormat,
     QTextCursor,
+    QTextOption,
     QKeySequence,
 )
 from PySide6.QtWidgets import (
@@ -180,7 +181,9 @@ class _SearchResultModel(QAbstractTableModel):
 class TextView(QWidget):
     """Viewer for plain text and JSON content."""
 
-    def __init__(self, data: str | bytes, parent: QWidget | None = None) -> None:
+    def __init__(
+        self, data: str | bytes, parent: QWidget | None = None, *, wrap: bool = False
+    ) -> None:
         super().__init__(parent)
         self._raw_text = ""
         # Every hit of the current search, as document positions (sorted,
@@ -194,6 +197,7 @@ class TextView(QWidget):
         # that emits updateRequest synchronously, which calls it again.
         self._applying_highlights = False
         self._build_ui()
+        self._wrap_check.setChecked(wrap)
 
         if isinstance(data, bytes):
             text, enc = _detect_encoding(data)
@@ -237,6 +241,9 @@ class TextView(QWidget):
             lambda _index: self._on_highlight_changed(self._highlight_combo.currentData())
         )
         tb_layout.addWidget(self._highlight_combo)
+        self._wrap_check = QCheckBox(translate("TextView", "Wrap lines"))
+        self._wrap_check.toggled.connect(self._on_wrap_toggled)
+        tb_layout.addWidget(self._wrap_check)
         tb_layout.addStretch()
         tb_layout.addWidget(QLabel(translate("TextView", "Encoding:")))
         self._encoding_label = QLabel("")
@@ -334,6 +341,19 @@ class TextView(QWidget):
             self._search_input.selectAll()
             return
         super().keyPressEvent(event)  # type: ignore[arg-type]
+
+    def _on_wrap_toggled(self, on: bool) -> None:
+        # Wrap at word boundaries, or anywhere when a token (a long base64
+        # value, say) is wider than the view on its own.
+        self._editor.setWordWrapMode(QTextOption.WrapMode.WrapAtWordBoundaryOrAnywhere)
+        self._editor.setLineWrapMode(
+            QPlainTextEdit.LineWrapMode.WidgetWidth if on
+            else QPlainTextEdit.LineWrapMode.NoWrap
+        )
+        self._editor.refresh_line_numbers()
+        # The visible range changes with the layout: redraw search hits.
+        self._highlighted_range = None
+        self._update_visible_highlights()
 
     def _apply_auto_highlight(self) -> None:
         text = self._raw_text.lstrip()

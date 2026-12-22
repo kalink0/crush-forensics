@@ -35,7 +35,7 @@ from crush.viewers.byte_mapped_tree_hex import ByteMappedTreeHex
 from crush.viewers.tree_viewer import TreeViewer
 from crush.ui.i18n import translate
 from crush.viewers.generated_text import EXPORT_TEXT_ROLE, Gen, gen_item
-from crush.viewers.value_field import show_value
+from crush.viewers.value_field import ValueField, wrap_checkbox, show_value
 
 
 def _index_path(index: QModelIndex) -> list[str]:
@@ -513,9 +513,11 @@ class ProtobufTreeWidget(QWidget):
         vb_layout.setContentsMargins(8, 4, 8, 4)
         vb_layout.setSpacing(8)
         vb_layout.addWidget(QLabel(translate("ProtobufTreeWidget", "Value:")))
-        self._value_field = QLineEdit()
+        self._value_field = ValueField()
         self._value_field.setReadOnly(True)
         vb_layout.addWidget(self._value_field, 1)
+        self._value_wrap = wrap_checkbox(self._value_field)
+        vb_layout.addWidget(self._value_wrap)
 
         self._mapped_view = ByteMappedTreeHex(
             raw=self._raw,
