@@ -6848,7 +6848,7 @@ The file may be proprietary, encrypted, or not yet catalogued.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Copy All</source>
+        <source>Select bytes to copy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -16688,10 +16688,6 @@ Total: {total:.2f} s</source>
     </message>
     <message>
         <source>Search Selected as Hex</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Copy All</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

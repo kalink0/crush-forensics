@@ -28,7 +28,8 @@ All notable changes to Crush will be documented in this file.
 - Fixed nullable Boolean and OldDateTime columns in Realm files of file format 9 and earlier showing an extra first value, which shifted every row's value by one and showed nulls as values. ([@jsibitoye](https://github.com/jsibitoye), [#248](https://github.com/kalink0/crush-forensics/pull/248))
 - Fixed a ticked checkbox or radio button looking unticked when it is disabled. ([@Gear-I](https://github.com/Gear-I), [#252](https://github.com/kalink0/crush-forensics/issues/252))
 - Fixed copying from text views, the **Value:** field and other text panes changing Windows line endings, lone CRs, non-breaking spaces and line separators; the copy is now the shown text, character for character. ([#257](https://github.com/kalink0/crush-forensics/issues/257))
-- Fixed **Ctrl+C** in lists, tables and trees copying a shortened preview instead of the value. In the SQLite viewer's File Structure and Core Data panes it copied the grid's selected rows. ([#257](https://github.com/kalink0/crush-forensics/issues/257))
+- Fixed **Ctrl+C** in lists, tables and trees copying a shortened preview instead of the value. In the SQLite viewer's Core Data pane it copied the grid's selected rows. ([#257](https://github.com/kalink0/crush-forensics/issues/257))
+- Fixed **Copy Hex**, **Copy ASCII** and **Copy All** in the hex viewer copying only the shown page of a larger file; **Copy Hex** and **Copy ASCII** now copy the selection, and **Copy All** is removed. ([#256](https://github.com/kalink0/crush-forensics/issues/256))
 
 ## v0.27.0 - 2026-12-05
 

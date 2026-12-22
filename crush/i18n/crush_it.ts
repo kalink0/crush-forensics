@@ -6873,8 +6873,8 @@ Il file potrebbe essere proprietario, cifrato o non ancora catalogato.</translat
         <translation>Copia ASCII</translation>
     </message>
     <message>
-        <source>Copy All</source>
-        <translation>Copia tutto</translation>
+        <source>Select bytes to copy</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Offset: Hex</source>
@@ -16789,10 +16789,6 @@ Sono state scritte {written:,} righe. Il file è incompleto; la sua ultima riga 
     <message>
         <source>Search Selected as Hex</source>
         <translation>Cerca selezione come hex</translation>
-    </message>
-    <message>
-        <source>Copy All</source>
-        <translation>Copia tutto</translation>
     </message>
 </context>
 <context>
