@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 from bisect import bisect_left
+from collections.abc import Callable, Iterator
+from functools import partial
 
 from PySide6.QtCore import QT_TRANSLATE_NOOP, QPoint, QRegularExpression, Qt, Signal
 from PySide6.QtGui import (
@@ -32,6 +34,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from crush.core.load_phase import LoadCancelled, check_cancelled
 from crush.ui.busy_dialog import busy_call
 from crush.ui.elided_label import ElidedLabel
 from crush.ui.fonts import monospace_font
@@ -46,6 +49,13 @@ _PAGE_BYTES = 1024 * 256  # 256 KB per page
 # so the window keeps repainting; a UX cut-off only, nothing is skipped.
 _BUSY_SCAN_BYTES = 8 * 1024 * 1024
 _SCAN_SLICE = 16 * 1024 * 1024
+
+# Copying the whole data: built in slices of this size, with a Cancel check
+# between them (a UX granularity only, every byte is copied).
+_COPY_SLICE = 1024 * 1024
+
+# ASCII column: printable 0x20-0x7E as themselves, every other byte as ".".
+_ASCII_TABLE = bytes(b if 0x20 <= b < 0x7F else 0x2E for b in range(256))
 
 # Search-mode combo: item text is display-only (translatable later); logic
 # always branches on this stable, never-translated data value instead.
@@ -327,19 +337,9 @@ class HexViewer(QWidget):
     def _load_page(self) -> None:
         page_data = self._page_data()
         base_offset = self._page * _PAGE_BYTES
-        lines: list[str] = []
-
-        for i in range(0, len(page_data), _BYTES_PER_ROW):
-            chunk = page_data[i : i + _BYTES_PER_ROW]
-            off_str = self._format_offset(base_offset + i, prefixed=False)
-            hex_parts = [f"{b:02X}" for b in chunk]
-            hex_left  = " ".join(hex_parts[:8])
-            hex_right = " ".join(hex_parts[8:])
-            hex_str   = f"{hex_left:<23}  {hex_right:<23}"
-            ascii_str = "".join(chr(b) if 0x20 <= b < 0x7F else "." for b in chunk)
-            lines.append(f"{off_str}  {hex_str}  {ascii_str}")
-
-        self._text.setPlainText("\n".join(lines))
+        self._text.setPlainText(
+            "\n".join(_dump_lines(page_data, base_offset, self._offset_formatter()))
+        )
         self._update_highlights()
 
         pages = self._page_count()
@@ -484,10 +484,14 @@ class HexViewer(QWidget):
         self._ascii_start = self._hex_end + _GUTTER_GAP
 
     def _format_offset(self, value: int, *, prefixed: bool = True) -> str:
-        if self._offset_mode == "hex":
-            text = f"{value:0{self._offset_width}X}"
-            return f"0x{text}" if prefixed else text
-        return f"{value:0{self._offset_width}d}"
+        return _offset_text(value, self._offset_mode, self._offset_width, prefixed=prefixed)
+
+    def _offset_formatter(self) -> Callable[[int], str]:
+        """The dump's offset column format as it is set now, unprefixed;
+        fixed at the time of the call, so it is safe on a worker thread."""
+        return partial(
+            _offset_text, mode=self._offset_mode, width=self._offset_width, prefixed=False
+        )
 
     def _toggle_offset_mode(self) -> None:
         self._set_offset_mode("dec" if self._offset_mode == "hex" else "hex")
@@ -839,18 +843,35 @@ class HexViewer(QWidget):
     # Copy helpers
     # ------------------------------------------------------------------
 
+    # Copy Hex / Copy ASCII / Copy All take all of the data, whichever page is
+    # shown; only the display is paged. The context menu's "Copy Selected ..."
+    # actions take the selection.
+
     def _copy_hex(self) -> None:
-        QApplication.clipboard().setText(
-            " ".join(f"{b:02X}" for b in self._page_data())
-        )
+        self._copy_whole(partial(_hex_text, self._data))
 
     def _copy_ascii(self) -> None:
-        QApplication.clipboard().setText(
-            "".join(chr(b) if 0x20 <= b < 0x7F else "." for b in self._page_data())
-        )
+        self._copy_whole(partial(_ascii_text, self._data))
 
     def _copy_all(self) -> None:
-        QApplication.clipboard().setText(self._text.toPlainText())
+        data, fmt = self._data, self._offset_formatter()
+        self._copy_whole(lambda: "\n".join(_dump_lines(data, 0, fmt)))
+
+    def _copy_whole(self, build: Callable[[], str]) -> None:
+        """Put the text *build* makes on the clipboard. More than one page of
+        data is built behind a wait dialog with Cancel; a cancelled copy
+        leaves the clipboard as it was, never part of the data."""
+        if len(self._data) <= _PAGE_BYTES:
+            text = build()
+        else:
+            try:
+                text = busy_call(
+                    self, translate("HexViewer", "Copying all bytes to the clipboard…"),
+                    build, cancellable=True,
+                )
+            except LoadCancelled:
+                return
+        QApplication.clipboard().setText(text)
 
     def _first_selected_byte(self, col: int) -> int:
         """Byte in its row (0-16) of the first selected character at *col*.
@@ -947,6 +968,50 @@ class HexViewer(QWidget):
             QApplication.clipboard().setText(
                 "".join(chr(b) if 0x20 <= b < 0x7F else "." for b in chunk)
             )
+
+
+def _offset_text(value: int, mode: str, width: int, *, prefixed: bool = True) -> str:
+    if mode == "hex":
+        text = f"{value:0{width}X}"
+        return f"0x{text}" if prefixed else text
+    return f"{value:0{width}d}"
+
+
+def _dump_lines(
+    data: bytes, base_offset: int, format_offset: Callable[[int], str]
+) -> Iterator[str]:
+    """The hex dump rows of *data* as the view shows them: offset (from
+    *base_offset*), hex in two groups of 8, ASCII. The one row format for
+    both the view and Copy All. Passes a Cancel check every _COPY_SLICE
+    bytes (a no-op when nothing listens, e.g. on the UI thread)."""
+    rows_per_check = _COPY_SLICE // _BYTES_PER_ROW
+    for row, i in enumerate(range(0, len(data), _BYTES_PER_ROW)):
+        if row % rows_per_check == 0:
+            check_cancelled()
+        chunk = data[i : i + _BYTES_PER_ROW]
+        hex_left = chunk[:8].hex(" ").upper()
+        hex_right = chunk[8:].hex(" ").upper()
+        ascii_str = chunk.translate(_ASCII_TABLE).decode("latin-1")  # i18n: keep -- bytes.translate
+        yield f"{format_offset(base_offset + i)}  {hex_left:<23}  {hex_right:<23}  {ascii_str}"
+
+
+def _hex_text(data: bytes) -> str:
+    """Every byte of *data* as two uppercase hex digits, space-separated."""
+    parts: list[str] = []
+    for i in range(0, len(data), _COPY_SLICE):
+        check_cancelled()
+        parts.append(data[i : i + _COPY_SLICE].hex(" ").upper())
+    return " ".join(parts)
+
+
+def _ascii_text(data: bytes) -> str:
+    """Every byte of *data* as the ASCII column shows it ("." for non-printables)."""
+    parts: list[str] = []
+    for i in range(0, len(data), _COPY_SLICE):
+        check_cancelled()
+        chunk = data[i : i + _COPY_SLICE]
+        parts.append(chunk.translate(_ASCII_TABLE).decode("latin-1"))  # i18n: keep -- bytes.translate
+    return "".join(parts)
 
 
 def _focus_range_colors(palette: QPalette) -> list[QColor]:

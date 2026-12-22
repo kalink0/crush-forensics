@@ -4,9 +4,14 @@
 viewer with a hex/ASCII pane (LevelDB, Realm, SQLite blob cells, ...)."""
 from __future__ import annotations
 
+import math
+from collections.abc import Callable
+
 import pytest
 from PySide6.QtGui import QGuiApplication, QTextCursor
 
+from crush.core.load_phase import phase_reporter
+from crush.viewers import hex_viewer
 from crush.viewers.hex_viewer import HexViewer
 
 
@@ -318,3 +323,87 @@ def test_goto_offset_out_of_range_reports_status(qapp) -> None:
     hv._goto_offset_input.setText("FFFFFF")
     hv._do_goto()
     assert hv._goto_status.text() == "Invalid offset"
+
+
+# -- Copy Hex / Copy ASCII / Copy All: the whole data, not the shown page ------
+
+_TAIL = b"END-MARKER"
+# More than two pages, not a multiple of 16, with a distinct tail.
+_BIG = bytes(range(256)) * (600 * 4) + _TAIL
+
+
+def _copied_by(slot: Callable[[], None]) -> str:
+    QGuiApplication.clipboard().setText("<unchanged>")
+    slot()
+    return QGuiApplication.clipboard().text()
+
+
+def _pages_shown(hv: HexViewer) -> list[str]:
+    shown = []
+    for page in range(hv._page_count()):
+        hv._page = page
+        hv._load_page()
+        shown.append(hv._text.toPlainText())
+    return shown
+
+
+@pytest.mark.parametrize("page", ["first", "last"])
+def test_copy_buttons_take_the_whole_data_on_any_page(qapp, widgets, page: str) -> None:
+    hv = widgets(HexViewer(_BIG))
+    expected_all = "\n".join(_pages_shown(hv))
+    hv._page = 0 if page == "first" else hv._page_count() - 1
+    hv._load_page()
+    assert hv._page_count() == 3
+
+    hex_text = _copied_by(hv._copy_hex)
+    assert len(hex_text) == 3 * len(_BIG) - 1
+    assert hex_text.endswith(_TAIL.hex(" ").upper())
+    assert hex_text.startswith("00 01 02")
+
+    ascii_text = _copied_by(hv._copy_ascii)
+    assert len(ascii_text) == len(_BIG)
+    assert ascii_text.endswith("END-MARKER")
+    assert ascii_text[0x41] == "A" and ascii_text[0] == "." and ascii_text[0x7F] == "."
+
+    all_text = _copied_by(hv._copy_all)
+    lines = all_text.split("\n")
+    assert len(lines) == math.ceil(len(_BIG) / 16)
+    last_offset = (len(_BIG) - 1) // 16 * 16
+    assert lines[-1].startswith(f"{last_offset:08X}  ")
+    assert lines[-1].endswith("END-MARKER")
+    assert all_text == expected_all
+
+
+def test_copy_all_uses_decimal_offsets_in_decimal_mode(qapp, widgets) -> None:
+    hv = widgets(HexViewer(_BIG))
+    hv._set_offset_mode("dec")
+    expected_all = "\n".join(_pages_shown(hv))
+
+    lines = _copied_by(hv._copy_all).split("\n")
+    width = len(str(len(_BIG)))
+    last_offset = (len(_BIG) - 1) // 16 * 16
+    assert lines[1].startswith(f"{16:0{width}d}  ")
+    assert lines[-1].startswith(f"{last_offset:0{width}d}  ")
+    assert "\n".join(lines) == expected_all
+
+
+def test_copy_buttons_on_one_page_of_data(qapp, widgets) -> None:
+    data = b"AB\x00\xff" * 5
+    hv = widgets(HexViewer(data))
+    assert _copied_by(hv._copy_hex) == data.hex(" ").upper()
+    assert _copied_by(hv._copy_ascii) == "AB.." * 5
+    assert _copied_by(hv._copy_all) == hv._text.toPlainText()
+
+
+@pytest.mark.parametrize("slot", ["_copy_hex", "_copy_ascii", "_copy_all"])
+def test_cancelled_copy_leaves_the_clipboard_as_it_was(
+    qapp, widgets, monkeypatch: pytest.MonkeyPatch, slot: str
+) -> None:
+    def cancelled_busy_call(_owner, _text, work, *, cancellable=False):  # noqa: ANN001, ANN202
+        assert cancellable
+        with phase_reporter(lambda _p: None, cancelled=lambda: True):
+            return work()  # raises LoadCancelled at the first check
+
+    monkeypatch.setattr(hex_viewer, "busy_call", cancelled_busy_call)
+    hv = widgets(HexViewer(_BIG))
+    assert _copied_by(getattr(hv, slot)) == "<unchanged>"

@@ -6927,6 +6927,10 @@ The file may be proprietary, encrypted, or not yet catalogued.</source>
         <source>{n} found</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Copying all bytes to the clipboard…</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ImageViewer</name>

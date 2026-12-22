@@ -6952,6 +6952,10 @@ Il file potrebbe essere proprietario, cifrato o non ancora catalogato.</translat
         <source>{n} found</source>
         <translation>{n} trovati</translation>
     </message>
+    <message>
+        <source>Copying all bytes to the clipboard…</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ImageViewer</name>

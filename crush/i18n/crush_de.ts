@@ -6952,6 +6952,10 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
         <source>{n} found</source>
         <translation>{n} gefunden</translation>
     </message>
+    <message>
+        <source>Copying all bytes to the clipboard…</source>
+        <translation>Alle Bytes werden in die Zwischenablage kopiert…</translation>
+    </message>
 </context>
 <context>
     <name>ImageViewer</name>
