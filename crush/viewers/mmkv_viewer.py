@@ -250,7 +250,6 @@ class MMKVRecordsWidget(QWidget):
         vb_layout.setSpacing(8)
         vb_layout.addWidget(QLabel(translate("MMKVRecordsWidget", "Value:")))
         self._value_field = ValueField()
-        self._value_field.setReadOnly(True)
         vb_layout.addWidget(self._value_field, 1)
         self._value_wrap = wrap_checkbox(self._value_field)
         vb_layout.addWidget(self._value_wrap)
@@ -310,8 +309,7 @@ class MMKVRecordsWidget(QWidget):
                 self._hex_val.set_data(item.data(_RAW_ROLE) or b"")
             value_item = self._model.item(row, _VALUE_COL)
             # The whole value, as Copy Value takes it -- not the cell's
-            # shortened display text (show_value lifts QLineEdit's length
-            # limit, so nothing is cut).
+            # shortened display text (show_value never cuts it).
             full_value = value_item.data(_FULLTEXT_ROLE) if value_item else None
             show_value(
                 self._value_field,

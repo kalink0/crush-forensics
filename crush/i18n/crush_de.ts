@@ -15678,7 +15678,7 @@ Gesamt: {total:.2f} s</translation>
     </message>
     <message>
         <source>Wrap lines</source>
-        <translation type="unfinished"></translation>
+        <translation>Zeilen umbrechen</translation>
     </message>
     <message>
         <source>Encoding:</source>
@@ -15933,11 +15933,11 @@ Gesamt: {total:.2f} s</translation>
     <name>ValueField</name>
     <message>
         <source>Wrap</source>
-        <translation type="unfinished"></translation>
+        <translation>Umbrechen</translation>
     </message>
     <message>
         <source>Wrap a long value over several lines</source>
-        <translation type="unfinished"></translation>
+        <translation>Einen langen Wert auf mehrere Zeilen umbrechen</translation>
     </message>
 </context>
 <context>
