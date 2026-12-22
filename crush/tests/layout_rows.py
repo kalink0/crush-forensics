@@ -13,9 +13,16 @@ only for their positions, so no item wrapper is made.
 """
 from __future__ import annotations
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFormLayout, QLabel, QLayout, QWidget
 
+from crush.ui.plain_text import WrapAnywhereText
+
 Role = QFormLayout.ItemRole
+
+# The widgets that show a text of a panel: labels, and the wrapping value
+# texts of the Properties panel (both answer text()).
+TEXT_WIDGETS = (QLabel, WrapAnywhereText)
 
 
 def _children(layout: QLayout) -> list[QWidget]:
@@ -47,8 +54,18 @@ def layout_widgets(layout: QLayout) -> list[QWidget]:
 
 
 def label_texts(layout: QLayout) -> list[str]:
-    """The text of every QLabel directly in *layout*, in its order."""
-    return [w.text() for w in layout_widgets(layout) if isinstance(w, QLabel)]
+    """The text of every text widget (TEXT_WIDGETS) directly in *layout*, in its order."""
+    return [w.text() for w in layout_widgets(layout) if isinstance(w, TEXT_WIDGETS)]
+
+
+def is_plain_text(widget: QWidget) -> bool:
+    """Whether a text widget shows its text as it is, never read as markup:
+    a QLabel set to PlainText, or a WrapAnywhereText whose document holds
+    exactly its text."""
+    if isinstance(widget, WrapAnywhereText):
+        shown = widget.document().toRawText().replace("\N{PARAGRAPH SEPARATOR}", "\n")
+        return shown == widget.text()
+    return isinstance(widget, QLabel) and widget.textFormat() == Qt.TextFormat.PlainText
 
 
 def form_label_text(row: dict[Role, QWidget]) -> str | None:

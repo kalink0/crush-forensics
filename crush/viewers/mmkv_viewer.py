@@ -27,9 +27,11 @@ from crush.viewers.hex_viewer import HexViewer
 from crush.viewers.table_viewer import BlobInspector
 from crush.viewers.tree_viewer import TreeViewer
 from crush.viewers.value_field import ValueField, wrap_checkbox, show_value
+from crush.ui.exact_copy import cell_copy_text, install_cell_copy
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.ui.i18n import translate
 from crush.viewers.generated_text import (
+    COPY_TEXT_ROLE,
     EXPORT_TEXT_ROLE,
     Gen,
     gens,
@@ -236,6 +238,7 @@ class MMKVRecordsWidget(QWidget):
         self._table.selectionModel().currentRowChanged.connect(self._on_row_changed)
         self._table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self._table.customContextMenuRequested.connect(self._on_context_menu)
+        install_cell_copy(self._table)
         splitter.addWidget(self._table)
 
         self._hex_val = HexViewer(self._file_bytes or b"")
@@ -280,7 +283,10 @@ class MMKVRecordsWidget(QWidget):
                 items[0].setData(rec["entry_range"], _ENTRY_RANGE_ROLE)
             if "value_range" in rec:
                 items[0].setData(rec["value_range"], _VALUE_RANGE_ROLE)
-            items[_VALUE_COL].setData(_full_value_text(rec["decoded"], rec["raw"]), _FULLTEXT_ROLE)
+            full_value = _full_value_text(rec["decoded"], rec["raw"])
+            items[_VALUE_COL].setData(full_value, _FULLTEXT_ROLE)
+            # Copy Value and Ctrl+C: the whole value, not the shortened cell.
+            items[_VALUE_COL].setData(full_value, COPY_TEXT_ROLE)
             self._model.appendRow(items)
 
     def _apply_filter(self, state: str | None) -> None:
@@ -363,12 +369,13 @@ class MMKVRecordsWidget(QWidget):
                     ),
                 },
             ).show()
-        elif action == copy_key:
+        elif action in (copy_key, copy_value):
             from PySide6.QtWidgets import QApplication
-            QApplication.clipboard().setText(key)
-        elif action == copy_value:
-            from PySide6.QtWidgets import QApplication
-            QApplication.clipboard().setText(full_value)
+            col = 1 if action == copy_key else _VALUE_COL
+            # The same text Ctrl+C copies for that cell.
+            QApplication.clipboard().setText(
+                cell_copy_text(self._model, self._model.index(row, col))
+            )
 
     def _export_csv(self) -> None:
         path, _ = QFileDialog.getSaveFileName(

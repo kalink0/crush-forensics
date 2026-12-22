@@ -46,6 +46,7 @@ from crush.core.vfs import VFS, VFSNode
 from crush.core.magic import detect_fast_label
 from crush.core.work_priority import background_io
 from crush.ui.column_fit import ColumnFitter
+from crush.ui.exact_copy import COPY_TEXT_ROLE, install_cell_copy
 from crush.ui.hash_dialog import add_hash_menu
 from crush.ui.log_scope import window_log_scope
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
@@ -429,6 +430,7 @@ class FilesystemPanel(QWidget):
         self._tree.doubleClicked.connect(self._on_double_click)
         self._tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self._tree.customContextMenuRequested.connect(self._on_context_menu)
+        install_cell_copy(self._tree)
         self._tree.selectionModel().selectionChanged.connect(self._on_selection_changed)
         self._tree.expanded.connect(self._on_expanded)
         self._stack.addWidget(self._tree)
@@ -460,6 +462,7 @@ class FilesystemPanel(QWidget):
         self._search_view.doubleClicked.connect(self._on_search_double_click)
         self._search_view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self._search_view.customContextMenuRequested.connect(self._on_search_context_menu)
+        install_cell_copy(self._search_view)
         self._search_view.selectionModel().selectionChanged.connect(self._on_search_selection_changed)
         search_layout.addWidget(self._search_view)
         self._stack.addWidget(search_page)
@@ -617,6 +620,9 @@ class FilesystemPanel(QWidget):
         size_item = QStandardItem(_format_size(node.size) if not node.is_dir else "")
         size_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         size_item.setEditable(False)
+        if not node.is_dir:
+            # Copying a size gives it exactly, in bytes, not rounded as shown.
+            size_item.setData(str(node.size), COPY_TEXT_ROLE)
 
         files_item = QStandardItem(
             f"{vfs.file_count(node):,}" if node.is_dir else ""
@@ -624,9 +630,9 @@ class FilesystemPanel(QWidget):
         files_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         files_item.setEditable(False)
 
-        total_item = QStandardItem(
-            _format_size(vfs.total_size(node)) if node.is_dir else _format_size(node.size)
-        )
+        total = vfs.total_size(node) if node.is_dir else node.size
+        total_item = QStandardItem(_format_size(total))
+        total_item.setData(str(total), COPY_TEXT_ROLE)
         total_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         total_item.setEditable(False)
 
@@ -1504,6 +1510,8 @@ class FilesystemPanel(QWidget):
             size_item = QStandardItem(_format_size(node.size) if not node.is_dir else "")
             size_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             size_item.setData(node.size if not node.is_dir else 0, _ROLE_SORT)
+            if not node.is_dir:
+                size_item.setData(str(node.size), COPY_TEXT_ROLE)
             size_item.setEditable(False)
 
             resolved = type_label if type_label is not None else ("DIR" if node.is_dir else "-")
@@ -2014,6 +2022,9 @@ class FilesystemPanel(QWidget):
         shown = identifier if self._show_container_names and identifier else None
         try:
             item.setText(shown or node.name)
+            # Copying the cell gives the folder's real name (as Copy File
+            # Name does), not the identifier shown in its place.
+            item.setData(node.name if shown else None, COPY_TEXT_ROLE)
             item.setToolTip(plain_tooltip(
                 translate("FilesystemPanel", "{identifier}\nFolder: {name}").format(
                     identifier=shown, name=node.name

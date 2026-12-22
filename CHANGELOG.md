@@ -10,6 +10,7 @@ All notable changes to Crush will be documented in this file.
 - Added to the release builds -> Support for Linux aarch64 (ARM64) as an AppImage.
 - Added to the context menu -> Support for sending selected files and folders to programs the analyst sets up (**Tools → External Tools…**, **Send to**), with tool setups to import and export; entries from archives and images are copied first, a tool can collect only files of given names from a selected folder, and each run's exit code is logged.
 - Added to text views and the **Value:** bar of tree views -> Support for word wrap, switched on with **Wrap lines** in the text view's toolbar or **Wrap** next to the Value field. ([@charpy4n6](https://github.com/charpy4n6), [#254](https://github.com/kalink0/crush-forensics/pull/254))
+- Added to the Properties panel -> Support for narrow docks: long values such as paths and hashes wrap, a value that doesn't fit beside its label goes under it and the **Open Format Info…** / **Compute Hash…** buttons stack; copying gives the value as stored. ([@charpy4n6](https://github.com/charpy4n6), [#255](https://github.com/kalink0/crush-forensics/pull/255))
 
 ### Changed
 
@@ -26,6 +27,8 @@ All notable changes to Crush will be documented in this file.
 - Fixed **Open External (Choose App…)** in the Linux AppImage starting the chosen app with Crush's bundled libraries, which could make it fail to start.
 - Fixed nullable Boolean and OldDateTime columns in Realm files of file format 9 and earlier showing an extra first value, which shifted every row's value by one and showed nulls as values. ([@jsibitoye](https://github.com/jsibitoye), [#248](https://github.com/kalink0/crush-forensics/pull/248))
 - Fixed a ticked checkbox or radio button looking unticked when it is disabled. ([@Gear-I](https://github.com/Gear-I), [#252](https://github.com/kalink0/crush-forensics/issues/252))
+- Fixed copying from text views, the **Value:** field and other text panes changing Windows line endings, lone CRs, non-breaking spaces and line separators; the copy is now the shown text, character for character. ([#257](https://github.com/kalink0/crush-forensics/issues/257))
+- Fixed **Ctrl+C** in lists, tables and trees copying the shown text instead of the value: a shortened preview, a rounded size or, in the filesystem tree with container names shown, an app container's identifier instead of the folder name. In the SQLite viewer's File Structure and Core Data panes it copied the grid's selected rows. ([#257](https://github.com/kalink0/crush-forensics/issues/257))
 
 ## v0.27.0 - 2026-12-05
 

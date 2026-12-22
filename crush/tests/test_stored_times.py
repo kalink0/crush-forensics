@@ -18,7 +18,6 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from PySide6.QtWidgets import QLabel
 
 from crush.core.stored_times import (
     ACCESSED,
@@ -365,15 +364,15 @@ class TestFatReadings:
 class TestDisplay:
     def _rows(self, panel) -> dict[str, list[str]]:
         """Each labelled row: its label and the texts of its field, top to
-        bottom (one QLabel, or the labels of a stored-times column)."""
-        from crush.tests.layout_rows import Role, form_rows, label_texts
+        bottom (one text, or the texts of a stored-times column)."""
+        from crush.tests.layout_rows import TEXT_WIDGETS, Role, form_rows, label_texts
 
         rows: dict[str, list[str]] = {}
         for row in form_rows(panel._layout):
             label, widget = row.get(Role.LabelRole), row.get(Role.FieldRole)
             if label is None or widget is None:
                 continue
-            if isinstance(widget, QLabel):
+            if isinstance(widget, TEXT_WIDGETS):
                 texts = [widget.text()]
             else:
                 texts = label_texts(widget.layout())

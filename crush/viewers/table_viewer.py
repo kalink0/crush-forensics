@@ -115,6 +115,7 @@ from crush.core.issues import ParseIssue, render_value
 from crush.core.load_phase import LoadCancelled
 from crush.ui.busy_dialog import busy_call, run_with_busy_dialog
 from crush.ui.elided_label import ElidedLabel
+from crush.ui.exact_copy import ExactPlainTextEdit, install_cell_copy
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.viewers.blob_inspector import BlobInspector
 from crush.viewers import coredata_views as _cdv
@@ -1626,6 +1627,8 @@ class TableViewer(QWidget):
         self._structure_tree.setColumnWidth(0, 260)
         self._structure_tree.setColumnWidth(1, 420)
         install_horizontal_wheel_scroll(self._structure_tree)
+        # Its own Ctrl+C (the cell), not the viewer's (rows of the grid).
+        install_cell_copy(self._structure_tree)
         self._structure_tree.selectionModel().currentChanged.connect(
             self._on_structure_current_changed
         )
@@ -1639,7 +1642,7 @@ class TableViewer(QWidget):
         self._cell_detail_label = make_plain(QLabel(translate("TableViewer", "—  No cell selected")))
         self._cell_detail_label.setStyleSheet("color: gray; font-size: 11px;")
         cell_detail_layout.addWidget(self._cell_detail_label)
-        self._cell_detail_view = QPlainTextEdit()
+        self._cell_detail_view = ExactPlainTextEdit()
         self._cell_detail_view.setReadOnly(True)
         self._cell_detail_view.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse

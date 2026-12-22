@@ -777,8 +777,8 @@ eure Unterstützung macht dieses Projekt erst möglich.</translation>
         <translation>(kein Vorschau-Inhalt)</translation>
     </message>
     <message>
-        <source>&lt;pre style=&apos;color:#888;&apos;&gt;(enter a parse pattern to see matches)&lt;br&gt;&lt;br&gt;{raw_block}&lt;/pre&gt;</source>
-        <translation>&lt;pre style=&apos;color:#888;&apos;&gt;(Geben Sie ein Parsing-Muster ein, um Übereinstimmungen anzuzeigen)&lt;br&gt;&lt;br&gt;{raw_block}&lt;/pre&gt;</translation>
+        <source>(enter a parse pattern to see matches)</source>
+        <translation>(Geben Sie ein Parsing-Muster ein, um Übereinstimmungen anzuzeigen)</translation>
     </message>
     <message>
         <source>Invalid regex: {error}</source>

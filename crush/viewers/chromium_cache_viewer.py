@@ -40,6 +40,7 @@ from PySide6.QtWidgets import (
 
 from crush.core.issues import CatalogText, ParseIssue, render_value
 from crush.ui.busy_dialog import busy_call
+from crush.ui.exact_copy import install_cell_copy
 from crush.ui.i18n import translate
 from crush.ui.plain_text import PlainMessageBox, make_plain, plain_tooltip
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
@@ -363,6 +364,7 @@ class _DetailPane(QTabWidget):
         table.horizontalHeader().setStretchLastSection(True)
         table.resizeColumnToContents(0)
         install_horizontal_wheel_scroll(table)
+        install_cell_copy(table)
         return table
 
     def _certificates_tab(self, certificates: list[dict[str, Any]]) -> QWidget:
@@ -512,6 +514,7 @@ class _DetailPane(QTabWidget):
                 item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 table.setItem(i, col, item)
         table.horizontalHeader().setStretchLastSection(True)
+        install_cell_copy(table)
         table.cellDoubleClicked.connect(
             lambda row, _col: rows[row][5] is not None and self._open(
                 rows[row][5] or b"", f"child-range-{rows[row][1].replace(',', '')}", rows[row][3]
@@ -539,6 +542,7 @@ class _DetailPane(QTabWidget):
                 item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 table.setItem(i, col, item)
         table.horizontalHeader().setStretchLastSection(True)
+        install_cell_copy(table)
         table.cellDoubleClicked.connect(
             lambda row, _col: rows[row][3] is not None and self._open(
                 rows[row][3] or b"", f"range-{rows[row][0]}", rows[row][2]
@@ -625,6 +629,7 @@ class _RowsWidget(QWidget):
         self._table.horizontalHeader().setStretchLastSection(True)
         self._table.verticalHeader().setVisible(False)
         install_horizontal_wheel_scroll(self._table)
+        install_cell_copy(self._table)
         self._table.selectionModel().currentRowChanged.connect(self._on_row)
         splitter.addWidget(self._table)
         self._pane = _DetailPane(splitter)

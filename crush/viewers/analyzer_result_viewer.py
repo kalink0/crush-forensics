@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from crush.ui.exact_copy import cell_copy_text, install_cell_copy
 from crush.ui.i18n import translate
 from crush.ui.plain_text import make_plain, plain_tooltip
 from crush.viewers.value_field import ValueField, wrap_checkbox, show_value
@@ -173,6 +174,7 @@ class AnalyzerResultViewer(QWidget):
         self._table.setSelectionMode(QTableView.SelectionMode.ExtendedSelection)
         self._table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self._table.customContextMenuRequested.connect(self._on_context_menu)
+        install_cell_copy(self._table)
         self._table.selectionModel().currentChanged.connect(self._on_current_changed)
         layout.addWidget(self._table)
 
@@ -225,7 +227,7 @@ class AnalyzerResultViewer(QWidget):
         copy_selection = menu.addAction(translate("AnalyzerResultViewer", "Copy selection (TSV)"))
         action = menu.exec(self._table.viewport().mapToGlobal(pos))
         if action == copy_cell:
-            QApplication.clipboard().setText(str(index.data() or ""))
+            QApplication.clipboard().setText(cell_copy_text(self._proxy_model, index))
         elif action == copy_row:
             values = [
                 str(self._proxy_model.index(index.row(), col).data() or "")

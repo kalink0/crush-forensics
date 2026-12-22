@@ -43,6 +43,7 @@ from PySide6.QtWidgets import (
 
 from crush.core.encodings import detect_encoding as _detect_encoding
 from crush.core.formatters import pretty_json
+from crush.ui.exact_copy import ExactTextMixin
 from crush.ui.fonts import monospace_font
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.ui.i18n import translate
@@ -60,7 +61,10 @@ class _LineNumberArea(QWidget):
         self._editor.line_number_area_paint(event)
 
 
-class _CodeEditor(QPlainTextEdit):
+class _CodeEditor(ExactTextMixin, QPlainTextEdit):
+    """The text, with line numbers; copying gives the text as shown,
+    character for character (line endings included)."""
+
     def __init__(self) -> None:
         super().__init__()
         self._line_number_area = _LineNumberArea(self)

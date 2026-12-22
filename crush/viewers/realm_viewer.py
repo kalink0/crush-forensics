@@ -32,12 +32,13 @@ from crush.core.realm_offsets import RealmCellLocator
 from crush.core.realm_strings import FILE_REALM, scan_realm_strings
 from crush.core.realm_structure import build_realm_structure
 from crush.core.sql_ident import quote_ident
+from crush.ui.exact_copy import install_cell_copy
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.viewers.hex_viewer import HexViewer
 from crush.viewers.table_viewer import BlobInspector, TableViewer, _cap_columns
 from crush.viewers.tree_viewer import TreeViewer
 from crush.ui.i18n import translate
-from crush.viewers.generated_text import Gen, gen_text, gens, set_headers
+from crush.viewers.generated_text import COPY_TEXT_ROLE, Gen, gen_text, gens, set_headers
 
 
 class _RealmStringsSource:
@@ -162,6 +163,9 @@ class FreeDataViewer(QWidget):
                 self._item(type_str, color),
                 self._item(notes, color),
             ]
+            if len(strings) > 4:
+                # Copying the cell gives every string, not the first four.
+                row_items[4].setData(" | ".join(strings), COPY_TEXT_ROLE)
             self._model.appendRow(row_items)
 
         self._table = QTableView()
@@ -176,6 +180,7 @@ class FreeDataViewer(QWidget):
         self._table.selectionModel().currentRowChanged.connect(self._on_row_changed)
         self._table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self._table.customContextMenuRequested.connect(self._on_context_menu)
+        install_cell_copy(self._table)
         splitter.addWidget(self._table)
 
         # --- bottom: hex viewer ---

@@ -20,19 +20,21 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QTextOption
 from PySide6.QtWidgets import QCheckBox, QFrame, QLineEdit, QPlainTextEdit, QSizePolicy
 
+from crush.ui.exact_copy import ExactTextMixin
 from crush.ui.i18n import translate
 
 # The largest maxLength() QLineEdit accepts (a C int).
 _NO_LIMIT = 2**31 - 1
 
 
-class ValueField(QPlainTextEdit):
+class ValueField(ExactTextMixin, QPlainTextEdit):
     """A read-only value field that wraps instead of scrolling sideways.
 
     It answers the QLineEdit calls a viewer makes on its value field
     (text(), setText(), setCursorPosition(), maxLength()). Unwrapped (the
     default) it is one line that scrolls sideways; wrapped (set_wrap()) it
-    grows to at most MAX_LINES as the value needs, then scrolls down."""
+    grows to at most MAX_LINES as the value needs, then scrolls down.
+    text() and copying give the value as set, character for character."""
 
     MAX_LINES = 6
 
@@ -71,7 +73,7 @@ class ValueField(QPlainTextEdit):
 
     # -- the QLineEdit calls viewers make ---------------------------------
     def text(self) -> str:
-        return self.toPlainText()
+        return self.shown_text()
 
     def setText(self, text: str) -> None:
         self.setPlainText(text)

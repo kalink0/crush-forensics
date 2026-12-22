@@ -9,8 +9,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLabel
 
 from crush.core import ios_containers
 from crush.core.issues import ParseIssue
@@ -138,14 +136,14 @@ def test_read_error_is_reported(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert "sector 42 unreadable" in str(result)
 
 
-def _field(panel: Any, label: str) -> QLabel | None:
-    """The value label of the Properties row *label*, None when there is none."""
-    from crush.tests.layout_rows import Role, form_label_text, form_rows
+def _field(panel: Any, label: str) -> Any:
+    """The value text of the Properties row *label*, None when there is none."""
+    from crush.tests.layout_rows import TEXT_WIDGETS, Role, form_label_text, form_rows
 
     for row in form_rows(panel._layout):
         if form_label_text(row) == label:
             field = row.get(Role.FieldRole)
-            return field if isinstance(field, QLabel) else None
+            return field if isinstance(field, TEXT_WIDGETS) else None
     return None
 
 
@@ -192,8 +190,10 @@ def test_properties_show_identifier_as_plain_text(
     panel.update_properties(node, {}, vfs)
     field = _field(panel, "Container Identifier:")
     assert field is not None
+    from crush.tests.layout_rows import is_plain_text
+
     assert field.text() == identifier
-    assert field.textFormat() == Qt.TextFormat.PlainText
+    assert is_plain_text(field)
 
 
 def test_worker_takes_an_item_put_while_its_thread_ends() -> None:
