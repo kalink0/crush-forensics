@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import pytest
 from PySide6.QtGui import QGuiApplication, QTextCursor
+from PySide6.QtWidgets import QPushButton
 
 from crush.viewers.hex_viewer import HexViewer
 
@@ -318,3 +319,73 @@ def test_goto_offset_out_of_range_reports_status(qapp) -> None:
     hv._goto_offset_input.setText("FFFFFF")
     hv._do_goto()
     assert hv._goto_status.text() == "Invalid offset"
+
+
+# -- Copy Hex / Copy ASCII buttons: the selection -----------------------------
+
+# More than one page; every byte value, so the ASCII column has dots too.
+_BIG = bytes(range(256)) * (600 * 4)
+
+
+def _clicked(button: QPushButton) -> str:
+    QGuiApplication.clipboard().setText("<unchanged>")
+    button.click()
+    return QGuiApplication.clipboard().text()
+
+
+def _as_hex(chunk: bytes) -> str:
+    return " ".join(f"{b:02X}" for b in chunk)
+
+
+def _as_ascii(chunk: bytes) -> str:
+    return "".join(chr(b) if 0x20 <= b < 0x7F else "." for b in chunk)
+
+
+@pytest.mark.parametrize("column", ["hex", "ascii"])
+def test_copy_buttons_copy_the_selected_bytes_on_a_later_page(
+    qapp, widgets, column: str
+) -> None:
+    hv = widgets(HexViewer(_BIG))
+    hv._next_page()
+    assert hv._page == 1
+    # Row 3 byte 5 to row 5 byte 10 of page 2: starts and ends mid-row.
+    if column == "hex":
+        _select(hv, (3, _hex_col(hv, 5)), (5, _hex_col(hv, 10) + 2))
+    else:
+        _select(hv, (3, _ascii_col(hv, 5)), (5, _ascii_col(hv, 10) + 1))
+    first = 256 * 1024 + 3 * 16 + 5
+    last = 256 * 1024 + 5 * 16 + 10
+    chunk = _BIG[first : last + 1]
+
+    assert _clicked(hv._copy_hex_btn) == _as_hex(chunk)
+    assert _clicked(hv._copy_ascii_btn) == _as_ascii(chunk)
+
+
+def test_copy_buttons_are_enabled_only_while_bytes_are_selected(qapp, widgets) -> None:
+    hv = widgets(HexViewer(_BIG))
+    buttons = (hv._copy_hex_btn, hv._copy_ascii_btn)
+    assert not any(b.isEnabled() for b in buttons)
+    assert all(b.toolTip() == "Select bytes to copy" for b in buttons)
+
+    _select(hv, (0, _hex_col(hv, 1)), (0, _hex_col(hv, 4) + 2))
+    assert all(b.isEnabled() for b in buttons)
+
+    cursor = hv._text.textCursor()
+    cursor.clearSelection()
+    hv._text.setTextCursor(cursor)
+    assert not any(b.isEnabled() for b in buttons)
+
+    # A selection of offsets only covers no byte.
+    _select(hv, (1, 0), (1, 4))
+    assert not any(b.isEnabled() for b in buttons)
+
+    _select(hv, (0, _hex_col(hv, 1)), (0, _hex_col(hv, 4) + 2))
+    hv._next_page()
+    assert not any(b.isEnabled() for b in buttons)
+
+
+def test_copy_all_button_is_gone(qapp, widgets) -> None:
+    hv = widgets(HexViewer(_BIG))
+    labels = [b.text() for b in hv.findChildren(QPushButton)]
+    assert "Copy Hex" in labels and "Copy ASCII" in labels
+    assert "Copy All" not in labels
