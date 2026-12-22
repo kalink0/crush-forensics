@@ -26,7 +26,7 @@ All notable changes to Crush will be documented in this file.
 - Fixed **Open External (Choose App…)** in the Linux AppImage starting the chosen app with Crush's bundled libraries, which could make it fail to start.
 - Fixed nullable Boolean and OldDateTime columns in Realm files of file format 9 and earlier showing an extra first value, which shifted every row's value by one and showed nulls as values. ([@jsibitoye](https://github.com/jsibitoye), [#248](https://github.com/kalink0/crush-forensics/pull/248))
 - Fixed a ticked checkbox or radio button looking unticked when it is disabled. ([@Gear-I](https://github.com/Gear-I), [#252](https://github.com/kalink0/crush-forensics/issues/252))
-- Fixed **Copy Hex**, **Copy ASCII** and **Copy All** in the hex viewer copying only the shown page (256 KiB) of a larger file; they now copy the whole file. ([#256](https://github.com/kalink0/crush-forensics/issues/256))
+- Fixed **Copy Hex**, **Copy ASCII** and **Copy All** in the hex viewer copying only the shown page of a larger file; **Copy Hex** and **Copy ASCII** now copy the selection, and **Copy All** is removed. ([#256](https://github.com/kalink0/crush-forensics/issues/256))
 
 ## v0.27.0 - 2026-12-05
 

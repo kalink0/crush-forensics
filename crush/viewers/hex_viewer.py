@@ -34,7 +34,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from crush.core.load_phase import LoadCancelled, check_cancelled
 from crush.ui.busy_dialog import busy_call
 from crush.ui.elided_label import ElidedLabel
 from crush.ui.fonts import monospace_font
@@ -49,10 +48,6 @@ _PAGE_BYTES = 1024 * 256  # 256 KB per page
 # so the window keeps repainting; a UX cut-off only, nothing is skipped.
 _BUSY_SCAN_BYTES = 8 * 1024 * 1024
 _SCAN_SLICE = 16 * 1024 * 1024
-
-# Copying the whole data: built in slices of this size, with a Cancel check
-# between them (a UX granularity only, every byte is copied).
-_COPY_SLICE = 1024 * 1024
 
 # ASCII column: printable 0x20-0x7E as themselves, every other byte as ".".
 _ASCII_TABLE = bytes(b if 0x20 <= b < 0x7F else 0x2E for b in range(256))
@@ -107,10 +102,6 @@ class _HexPlainTextEdit(QPlainTextEdit):
                 action = menu.addAction(translate("_HexPlainTextEdit", label))  # i18n: keep -- marked above
                 action.triggered.connect(slot)
                 action.setEnabled(covers_bytes)
-        menu.addSeparator()
-        menu.addAction(translate("_HexPlainTextEdit", "Copy All")).triggered.connect(
-            self._viewer._copy_all
-        )
         menu.exec(event.globalPos())
 
 
@@ -226,17 +217,20 @@ class HexViewer(QWidget):
 
         nav_row.addSpacing(8)
 
+        # Both copy the selected bytes, like the context menu's "Copy Selected
+        # ..." actions; enabled only while the selection covers a byte.
         self._copy_hex_btn = QPushButton(translate("HexViewer", "Copy Hex"))
-        self._copy_hex_btn.clicked.connect(self._copy_hex)
+        self._copy_hex_btn.clicked.connect(self._copy_selected_hex)
         nav_row.addWidget(self._copy_hex_btn)
 
         self._copy_ascii_btn = QPushButton(translate("HexViewer", "Copy ASCII"))
-        self._copy_ascii_btn.clicked.connect(self._copy_ascii)
+        self._copy_ascii_btn.clicked.connect(self._copy_selected_ascii)
         nav_row.addWidget(self._copy_ascii_btn)
 
-        self._copy_all_btn = QPushButton(translate("HexViewer", "Copy All"))
-        self._copy_all_btn.clicked.connect(self._copy_all)
-        nav_row.addWidget(self._copy_all_btn)
+        copy_tip = translate("HexViewer", "Select bytes to copy")
+        for btn in (self._copy_hex_btn, self._copy_ascii_btn):
+            btn.setToolTip(copy_tip)
+            btn.setEnabled(False)
         nav_row.addStretch(1)
         toolbar.addLayout(nav_row)
 
@@ -292,6 +286,7 @@ class HexViewer(QWidget):
 
         self._text.setFont(monospace_font(10))
         self._text.cursorPositionChanged.connect(self._emit_cursor_offset_changed)
+        self._text.selectionChanged.connect(self._update_copy_buttons)
 
         self._splitter.addWidget(self._text)
 
@@ -341,6 +336,7 @@ class HexViewer(QWidget):
             "\n".join(_dump_lines(page_data, base_offset, self._offset_formatter()))
         )
         self._update_highlights()
+        self._update_copy_buttons()
 
         pages = self._page_count()
         self._page_label.setText(
@@ -487,8 +483,7 @@ class HexViewer(QWidget):
         return _offset_text(value, self._offset_mode, self._offset_width, prefixed=prefixed)
 
     def _offset_formatter(self) -> Callable[[int], str]:
-        """The dump's offset column format as it is set now, unprefixed;
-        fixed at the time of the call, so it is safe on a worker thread."""
+        """The dump's offset column format as it is set now, unprefixed."""
         return partial(
             _offset_text, mode=self._offset_mode, width=self._offset_width, prefixed=False
         )
@@ -843,35 +838,12 @@ class HexViewer(QWidget):
     # Copy helpers
     # ------------------------------------------------------------------
 
-    # Copy Hex / Copy ASCII / Copy All take all of the data, whichever page is
-    # shown; only the display is paged. The context menu's "Copy Selected ..."
-    # actions take the selection.
-
-    def _copy_hex(self) -> None:
-        self._copy_whole(partial(_hex_text, self._data))
-
-    def _copy_ascii(self) -> None:
-        self._copy_whole(partial(_ascii_text, self._data))
-
-    def _copy_all(self) -> None:
-        data, fmt = self._data, self._offset_formatter()
-        self._copy_whole(lambda: "\n".join(_dump_lines(data, 0, fmt)))
-
-    def _copy_whole(self, build: Callable[[], str]) -> None:
-        """Put the text *build* makes on the clipboard. More than one page of
-        data is built behind a wait dialog with Cancel; a cancelled copy
-        leaves the clipboard as it was, never part of the data."""
-        if len(self._data) <= _PAGE_BYTES:
-            text = build()
-        else:
-            try:
-                text = busy_call(
-                    self, translate("HexViewer", "Copying all bytes to the clipboard…"),
-                    build, cancellable=True,
-                )
-            except LoadCancelled:
-                return
-        QApplication.clipboard().setText(text)
+    def _update_copy_buttons(self) -> None:
+        """Copy Hex / Copy ASCII are enabled only while the selection covers
+        at least one byte (not just offsets or gaps)."""
+        covers_bytes = self._selection_byte_range() is not None
+        self._copy_hex_btn.setEnabled(covers_bytes)
+        self._copy_ascii_btn.setEnabled(covers_bytes)
 
     def _first_selected_byte(self, col: int) -> int:
         """Byte in its row (0-16) of the first selected character at *col*.
@@ -981,37 +953,13 @@ def _dump_lines(
     data: bytes, base_offset: int, format_offset: Callable[[int], str]
 ) -> Iterator[str]:
     """The hex dump rows of *data* as the view shows them: offset (from
-    *base_offset*), hex in two groups of 8, ASCII. The one row format for
-    both the view and Copy All. Passes a Cancel check every _COPY_SLICE
-    bytes (a no-op when nothing listens, e.g. on the UI thread)."""
-    rows_per_check = _COPY_SLICE // _BYTES_PER_ROW
-    for row, i in enumerate(range(0, len(data), _BYTES_PER_ROW)):
-        if row % rows_per_check == 0:
-            check_cancelled()
+    *base_offset*), hex in two groups of 8, ASCII."""
+    for i in range(0, len(data), _BYTES_PER_ROW):
         chunk = data[i : i + _BYTES_PER_ROW]
         hex_left = chunk[:8].hex(" ").upper()
         hex_right = chunk[8:].hex(" ").upper()
         ascii_str = chunk.translate(_ASCII_TABLE).decode("latin-1")  # i18n: keep -- bytes.translate
         yield f"{format_offset(base_offset + i)}  {hex_left:<23}  {hex_right:<23}  {ascii_str}"
-
-
-def _hex_text(data: bytes) -> str:
-    """Every byte of *data* as two uppercase hex digits, space-separated."""
-    parts: list[str] = []
-    for i in range(0, len(data), _COPY_SLICE):
-        check_cancelled()
-        parts.append(data[i : i + _COPY_SLICE].hex(" ").upper())
-    return " ".join(parts)
-
-
-def _ascii_text(data: bytes) -> str:
-    """Every byte of *data* as the ASCII column shows it ("." for non-printables)."""
-    parts: list[str] = []
-    for i in range(0, len(data), _COPY_SLICE):
-        check_cancelled()
-        chunk = data[i : i + _COPY_SLICE]
-        parts.append(chunk.translate(_ASCII_TABLE).decode("latin-1"))  # i18n: keep -- bytes.translate
-    return "".join(parts)
 
 
 def _focus_range_colors(palette: QPalette) -> list[QColor]:

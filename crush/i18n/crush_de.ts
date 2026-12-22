@@ -6873,8 +6873,8 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
         <translation>ASCII-Wert kopieren</translation>
     </message>
     <message>
-        <source>Copy All</source>
-        <translation>Alles kopieren</translation>
+        <source>Select bytes to copy</source>
+        <translation>Bytes auswählen, um sie zu kopieren</translation>
     </message>
     <message>
         <source>Offset: Hex</source>
@@ -6951,10 +6951,6 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
     <message>
         <source>{n} found</source>
         <translation>{n} gefunden</translation>
-    </message>
-    <message>
-        <source>Copying all bytes to the clipboard…</source>
-        <translation>Alle Bytes werden in die Zwischenablage kopiert…</translation>
     </message>
 </context>
 <context>
@@ -16793,10 +16789,6 @@ Gesamt: {total:.2f} s</translation>
     <message>
         <source>Search Selected as Hex</source>
         <translation>Ausgewählten Wert als Hex-Wert suchen</translation>
-    </message>
-    <message>
-        <source>Copy All</source>
-        <translation>Alles kopieren</translation>
     </message>
 </context>
 <context>
