@@ -179,14 +179,13 @@ class AnalyzerResultViewer(QWidget):
         value_bar = QHBoxLayout()
         value_bar.addWidget(QLabel(translate("AnalyzerResultViewer", "Value:")))
         self._value_field = ValueField()
-        self._value_field.setReadOnly(True)
         value_bar.addWidget(self._value_field, 1)
         self._value_wrap = wrap_checkbox(self._value_field)
         value_bar.addWidget(self._value_wrap)
         layout.addLayout(value_bar)
 
     def _on_current_changed(self, current: QModelIndex, previous: QModelIndex) -> None:
-        # A plain read-only QLineEdit, not a QLabel -- lets the user select
+        # A read-only text field, not a QLabel -- lets the user select
         # and copy just part of a long cell value (e.g. one path segment
         # out of a full app bundle path), which the row-level copy actions
         # above can't do since they always copy the whole cell/row.
