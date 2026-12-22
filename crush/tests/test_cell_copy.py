@@ -212,7 +212,8 @@ def test_analyzer_cell_copy_equals_copy_cell(qapp, widgets) -> None:  # noqa: AN
     assert cell_copy_text(viewer._proxy_model, index) == "/private/var/mobile/x"
 
 
-def test_search_panel_size_copies_the_exact_bytes(qapp, widgets, tmp_path: Path) -> None:  # noqa: ANN001
+def test_search_panel_size_copies_as_shown(qapp, widgets, tmp_path: Path) -> None:  # noqa: ANN001
+    """A size is a presentation, not a shortening: copied as shown."""
     from crush.core.vfs import DirectoryVFS
     from crush.ui.search_panel import SearchPanel
 
@@ -222,14 +223,14 @@ def test_search_panel_size_copies_the_exact_bytes(qapp, widgets, tmp_path: Path)
     panel = widgets(SearchPanel())
     panel._vfs = vfs
     panel._populate([node])
-    index = panel._proxy.index(0, 3)
-    assert index.data() == "4.9 KB"
-    assert _ctrl_c(panel._table, index) == "5000"
+    assert _ctrl_c(panel._table, panel._proxy.index(0, 3)) == "4.9 KB"
 
 
-def test_filesystem_tree_copies_the_folder_name_not_the_identifier(
+def test_filesystem_tree_copies_the_identifier_shown(
     qapp, widgets, tmp_path: Path,  # noqa: ANN001
 ) -> None:
+    """Ctrl+C copies the container identifier the cell shows; Copy File
+    Name (the context menu) gives the folder's real name."""
     from crush.tests.test_ios_containers import APP_GUID, _device, _find, _tree_item, _wait
     from crush.core.session import Session
     from crush.core.vfs import DirectoryVFS
@@ -240,10 +241,9 @@ def test_filesystem_tree_copies_the_folder_name_not_the_identifier(
     panel.load_vfs(vfs)
     item = _tree_item(panel, vfs, _find(vfs.root(), APP_GUID))
     _wait(qapp, lambda: item.text() != APP_GUID)
-    assert item.text() == "com.example.app"
     index = panel._proxy.mapFromSource(item.index())
     panel._tree.expand(index.parent())
-    assert _ctrl_c(panel._tree, index) == APP_GUID  # as Copy File Name gives it
+    assert _ctrl_c(panel._tree, index) == "com.example.app"
 
     panel.set_show_container_names(False)
     assert _ctrl_c(panel._tree, index) == APP_GUID

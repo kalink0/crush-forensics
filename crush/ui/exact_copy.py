@@ -230,9 +230,12 @@ def _block_starts(text: str) -> list[int]:
     return [0] + [m.end() for m in _BLOCK_BREAK.finditer(text)]
 
 
+_WIDE = re.compile("[\U00010000-\U0010FFFF]")
+
+
 def _has_wide(text: str) -> bool:
     """Whether *text* has a character Qt counts as two positions (outside the BMP)."""
-    return not text.isascii() and any(ord(c) > 0xFFFF for c in text)
+    return not text.isascii() and _WIDE.search(text) is not None
 
 
 class ExactPlainTextEdit(ExactTextMixin, QPlainTextEdit):

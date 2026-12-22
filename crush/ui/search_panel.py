@@ -30,7 +30,6 @@ from crush.core.magic import looks_like_media
 from crush.core.stored_times import MODIFIED
 from crush.core.ts_decode import unix_to_utc
 from crush.core.vfs import VFS, VFSNode
-from crush.ui.exact_copy import COPY_TEXT_ROLE, install_cell_copy
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.ui.i18n import translate
 from crush.ui.plain_text import make_plain, plain_tooltip
@@ -262,7 +261,6 @@ class SearchPanel(QWidget):
         self._table.setSelectionBehavior(QTableView.SelectionBehavior.SelectRows)
         self._table.setSelectionMode(QTableView.SelectionMode.SingleSelection)
         install_horizontal_wheel_scroll(self._table)
-        install_cell_copy(self._table)
         self._table.verticalHeader().setDefaultSectionSize(20)
         self._table.verticalHeader().setVisible(False)
         self._table.horizontalHeader().setStretchLastSection(False)
@@ -383,8 +381,6 @@ class SearchPanel(QWidget):
 
             size_item = QStandardItem(size_str)
             size_item.setData(node.size, _ROLE_SORT)
-            # Copying gives the exact size in bytes, not the rounded one shown.
-            size_item.setData(str(node.size), COPY_TEXT_ROLE)
             size_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             size_item.setEditable(False)
 
