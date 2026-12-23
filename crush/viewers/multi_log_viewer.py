@@ -59,7 +59,7 @@ from PySide6.QtCore import (
     QTimer,
     Signal,
 )
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QFont, QTextCharFormat
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -93,12 +93,18 @@ from crush.core.log_db import _INSERT_SQL, FilterSpec, LogDatabase, _unix_to_ts,
 from crush.core.log_ts import TS_NO_YEAR, TS_NO_ZONE, TS_UNPARSED
 from crush.core.ts_decode import unix_to_utc
 from crush.core.vfs import VFS, VFSNode
+from crush.ui.exact_copy import (
+    ExactPlainTextEdit,
+    ExactTextEdit,
+    cell_copy_text,
+    install_cell_copy,
+)
 from crush.ui.log_scope import window_log_scope
-from crush.ui.fonts import MONOSPACE_CSS, monospace_font
+from crush.ui.fonts import monospace_font
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.ui.i18n import translate
 from crush.ui.plain_text import PlainMessageBox, plain_tooltip
-from crush.viewers.generated_text import gen_text
+from crush.viewers.generated_text import COPY_TEXT_ROLE, gen_text
 
 _log = logging.getLogger("crush")
 
@@ -410,7 +416,7 @@ class DefineFormatDialog(QDialog):
         legend_row.addWidget(legend_lbl)
         prev_layout.addLayout(legend_row)
 
-        self._preview = QTextEdit()
+        self._preview = ExactTextEdit()
         self._preview.setReadOnly(True)
         self._preview.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse
@@ -550,56 +556,49 @@ class DefineFormatDialog(QDialog):
         self._preview_timer.start(self.PREVIEW_DELAY)
 
     def _refresh_preview(self) -> None:
+        # Built from formatted pieces, not HTML: each line shows its own
+        # characters (runs of spaces, tabs) and copying gives them as shown.
         if not self._preview_lines:
             self._preview.setPlainText(translate("DefineFormatDialog", "(no preview content)"))
             return
 
         pattern = self._pattern_edit.text().strip()
         if not pattern:
-            raw_block = "<br>".join(html.escape(ln) for ln in self._preview_lines)
-            self._preview.setHtml(
-                translate(
-                    "DefineFormatDialog",
-                    "<pre style='color:#888;'>(enter a parse pattern to see matches)<br><br>{raw_block}</pre>",
-                ).format(raw_block=raw_block)
+            hint = translate("DefineFormatDialog", "(enter a parse pattern to see matches)")
+            self._preview.set_formatted(
+                [(hint + "\n\n" + "\n".join(self._preview_lines), _preview_format("#888"))]
             )
             return
 
         try:
             rx = re.compile(pattern)
         except re.error as exc:
-            self._preview.setHtml(
-                "<pre style='color:#e74c3c;'>"  # i18n: keep -- markup
-                + html.escape(
-                    translate("DefineFormatDialog", "Invalid regex: {error}").format(error=exc)
-                )
-                + "</pre>"  # i18n: keep -- markup
-            )
+            self._preview.set_formatted([(
+                translate("DefineFormatDialog", "Invalid regex: {error}").format(error=exc),
+                _preview_format("#e74c3c"),
+            )])
             return
 
-        rows: list[str] = []
+        pieces: list[tuple[str, QTextCharFormat | None]] = []
         for i, line in enumerate(self._preview_lines, 1):
+            if i > 1:
+                pieces.append(("\n", None))
             m = rx.search(line)
             if m:
-                rows.append(self._colorize_line(i, line, m))
+                pieces.extend(self._colorize_line(i, line, m))
             else:
-                rows.append(
-                    f"<div style='padding:1px 4px;'>"
-                    f"<span style='color:#7f8c8d;'>{i:3d}</span> "
-                    f"<span style='color:#e74c3c;'>✗</span> "
-                    f"<span style='color:#666;'>{html.escape(line)}</span>"
-                    f"</div>"
-                )
-
-        self._preview.setHtml(
-            f"<div style='font-family:{MONOSPACE_CSS};font-size:10pt;'>"  # i18n: keep -- markup
-            + "".join(rows)
-            + "</div>"  # i18n: keep -- markup
-        )
+                pieces.extend([
+                    (f"{i:3d}", _preview_format("#7f8c8d")), (" ", None),
+                    ("✗", _preview_format("#e74c3c")), (" ", None),
+                    (line, _preview_format("#666")),
+                ])
+        self._preview.set_formatted(pieces)
 
     @staticmethod
-    def _colorize_line(line_num: int, line: str, m: re.Match) -> str:  # type: ignore[type-arg]
-        """Return an HTML row with each named group highlighted."""
+    def _colorize_line(
+        line_num: int, line: str, m: re.Match,  # type: ignore[type-arg]
+    ) -> list[tuple[str, QTextCharFormat | None]]:
+        """One preview row as formatted pieces, each named group highlighted."""
         spans: list[tuple[int, int, str]] = []
         for name in m.groupdict():
             try:
@@ -619,30 +618,28 @@ class DefineFormatDialog(QDialog):
                 continue
             merged.append(span)
 
-        parts: list[str] = []
+        pieces: list[tuple[str, QTextCharFormat | None]] = [
+            (f"{line_num:3d}", _preview_format("#7f8c8d")), (" ", None),
+            ("✓", _preview_format("#27ae60")), (" ", None),
+        ]
         pos = 0
         for start, end, color in merged:
             if pos < start:
-                parts.append(
-                    f"<span style='color:#bdc3c7;'>{html.escape(line[pos:start])}</span>"
-                )
-            parts.append(
-                f"<span style='color:{color};font-weight:bold;'>"
-                f"{html.escape(line[start:end])}</span>"
-            )
+                pieces.append((line[pos:start], _preview_format("#bdc3c7")))
+            pieces.append((line[start:end], _preview_format(color, bold=True)))
             pos = end
         if pos < len(line):
-            parts.append(
-                f"<span style='color:#bdc3c7;'>{html.escape(line[pos:])}</span>"
-            )
+            pieces.append((line[pos:], _preview_format("#bdc3c7")))
+        return pieces
 
-        return (
-            f"<div style='padding:1px 4px;'>"
-            f"<span style='color:#7f8c8d;'>{line_num:3d}</span> "
-            f"<span style='color:#27ae60;'>✓</span> "
-            + "".join(parts)
-            + "</div>"
-        )
+
+def _preview_format(color: str, *, bold: bool = False) -> QTextCharFormat:
+    """A character format of the format dialog's preview."""
+    fmt = QTextCharFormat()
+    fmt.setForeground(QColor(color))
+    if bold:
+        fmt.setFontWeight(QFont.Weight.Bold)
+    return fmt
 
 
 # ---------------------------------------------------------------------------
@@ -1083,7 +1080,8 @@ class MultiLogModel(QAbstractTableModel):
             # Raw is only fetched on demand (not in the page query)
             detail = self._db.fetch_row_detail(db_rowid)
             return detail[0] if detail else ""
-        if role == _ROLE_MSG_FULL:
+        if role == _ROLE_MSG_FULL or (role == COPY_TEXT_ROLE and col == _COL_MSG):
+            # Copying the cell gives the whole message, as Copy message does.
             return message
 
         # Store the db_rowid so the viewer can call fetch_row_detail()
@@ -1469,11 +1467,12 @@ class MultiLogViewer(QWidget):
         self._table.verticalHeader().hide()
         self._table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self._table.customContextMenuRequested.connect(self._on_context_menu)
+        install_cell_copy(self._table)
         self._table.selectionModel().selectionChanged.connect(self._on_selection)
         self._table.horizontalHeader().setSortIndicator(_COL_TS, Qt.SortOrder.AscendingOrder)
         splitter.addWidget(self._table)
 
-        self._raw_panel = QPlainTextEdit()
+        self._raw_panel = ExactPlainTextEdit()
         self._raw_panel.setReadOnly(True)
         self._raw_panel.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse
@@ -2096,7 +2095,10 @@ class MultiLogViewer(QWidget):
         action = menu.exec(self._table.viewport().mapToGlobal(pos))
 
         if action == copy_msg:
-            QApplication.clipboard().setText(entry.get("message", ""))
+            # The same text Ctrl+C copies on the Message cell.
+            QApplication.clipboard().setText(
+                cell_copy_text(self._model, index.siblingAtColumn(_COL_MSG))
+            )
         elif action == copy_raw:
             QApplication.clipboard().setText(entry.get("raw", ""))
         elif action == copy_rows:

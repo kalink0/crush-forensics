@@ -15,7 +15,6 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QMenu,
-    QPlainTextEdit,
     QPushButton,
     QScrollArea,
     QSlider,
@@ -30,6 +29,7 @@ from PySide6.QtWidgets import (
 from crush.core.host_paths import safe_name
 from crush.core.issues import ParseIssue, render
 from crush.parsers.pdf_parser import PdfRevision
+from crush.ui.exact_copy import ExactPlainTextEdit
 from crush.ui.fonts import monospace_font
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.viewers.text_viewer import TextView
@@ -350,7 +350,7 @@ class _PdfDiffView(QWidget):
         picker_row.addStretch(1)
         layout.addLayout(picker_row)
 
-        self._diff_view = QPlainTextEdit()
+        self._diff_view = ExactPlainTextEdit()
         self._diff_view.setReadOnly(True)
         self._diff_view.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse
@@ -376,15 +376,15 @@ class _PdfDiffView(QWidget):
             fromfile=f"Revision {idx_a + 1}", tofile=f"Revision {idx_b + 1}",
             lineterm="", n=2,
         ))
-        cursor = self._diff_view.textCursor()
+        # set_formatted(): copying gives these lines as written here.
+        pieces: list[tuple[str, QTextCharFormat | None]] = []
         note_fmt = QTextCharFormat()
         note_fmt.setForeground(QColor(128, 128, 128))
         for idx, rev in ((idx_a, rev_a), (idx_b, rev_b)):
             if rev.text_status is not None:
-                cursor.insertText(f"Revision {idx + 1}: {rev.text_status}\n", note_fmt)
+                pieces.append((f"Revision {idx + 1}: {rev.text_status}\n", note_fmt))
         if not diff_lines:
-            cursor.insertText("No text differences between these revisions.\n")
-            return
+            pieces.append(("No text differences between these revisions.\n", None))
         for line in diff_lines:
             fmt = QTextCharFormat()
             if line.startswith(("+++", "---")):
@@ -395,7 +395,8 @@ class _PdfDiffView(QWidget):
                 fmt.setBackground(_DIFF_ADD_BG)
             elif line.startswith("-"):
                 fmt.setBackground(_DIFF_DEL_BG)
-            cursor.insertText(line + "\n", fmt)
+            pieces.append((line + "\n", fmt))
+        self._diff_view.set_formatted(pieces)
 
 
 def _render_pdf_page_pil(

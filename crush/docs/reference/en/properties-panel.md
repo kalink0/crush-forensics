@@ -20,5 +20,7 @@ The right panel updates whenever you select or open a file. It shows:
 
 The panel refreshes automatically whenever you switch between already-open viewer tabs, not just when a new one is opened.
 
+The panel fits its width: long values wrap — a value without spaces, such as a path or a hash, anywhere — instead of making the panel scroll sideways; a value that doesn't fit beside its label goes under it, and **Open Format Info…** / **Compute Hash…** stack when they don't fit side by side. Every value can be selected; copying it (`Ctrl+C`, the context menu, middle-click on Linux) gives it as stored, with nothing added where it wraps.
+
 ---
 

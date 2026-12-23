@@ -14,6 +14,7 @@ from PySide6.QtCore import QAbstractItemModel, QModelIndex, Qt
 from PySide6.QtGui import QStandardItem, QStandardItemModel
 
 from crush.core.issues import CatalogText, ParseIssue, render_value
+from crush.ui.exact_copy import COPY_TEXT_ROLE  # noqa: F401 -- re-exported for the viewers
 from crush.ui.i18n import translate
 
 # A generated view (Summary, DB Info, WAL Frames, Freelist Recovery, ...)
@@ -23,6 +24,10 @@ from crush.ui.i18n import translate
 # analyst's UI is in: it's kept in this role wherever the display differs.
 # File data never carries it (it's shown and exported as it is).
 EXPORT_TEXT_ROLE = Qt.ItemDataRole.UserRole + 28
+
+# COPY_TEXT_ROLE (defined with the copy mechanism in crush.ui.exact_copy): what
+# copying a cell writes when that differs from what it shows -- data of the
+# artifact, unlike EXPORT_TEXT_ROLE.
 
 
 def gen_text(english: str) -> str:

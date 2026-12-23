@@ -770,7 +770,7 @@ your support makes this project possible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>&lt;pre style=&apos;color:#888;&apos;&gt;(enter a parse pattern to see matches)&lt;br&gt;&lt;br&gt;{raw_block}&lt;/pre&gt;</source>
+        <source>(enter a parse pattern to see matches)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

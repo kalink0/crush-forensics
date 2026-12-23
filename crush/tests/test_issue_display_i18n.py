@@ -12,7 +12,7 @@ from crush.core.issues import ParseIssue, ParseIssueError
 from crush.core.passwords import WrongPasswordError
 from crush.core.vfs import VFSNode
 from crush.ui.i18n import exception_text
-from crush.tests.layout_rows import Role, form_rows
+from crush.tests.layout_rows import TEXT_WIDGETS, Role, form_rows
 from crush.viewers.generated_text import Gen
 
 
@@ -44,7 +44,7 @@ def test_properties_panel_translates_label_and_issue(qapp, issue_translation, mo
     rows = {}
     for row in form_rows(form):
         label, field = row.get(Role.LabelRole), row.get(Role.FieldRole)
-        if isinstance(label, QLabel) and isinstance(field, QLabel):
+        if isinstance(label, QLabel) and isinstance(field, TEXT_WIDGETS):
             rows[label.text()] = field.text()
     assert rows["‹Status›:"] == f"«{str(ParseIssue('realm.table_ref_invalid'))}»"
 

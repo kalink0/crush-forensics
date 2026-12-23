@@ -65,6 +65,7 @@ from crush.parsers.protobuf_schema import (
     decode_for_tree,
     load_descriptor_set,
 )
+from crush.ui.exact_copy import ExactPlainTextEdit, ExactTextMixin
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.viewers.hex_viewer import HexViewer
 from crush.viewers.open_bytes import can_open_bytes as request_can_open
@@ -448,8 +449,9 @@ def _is_flatbuffers_entry(name: str) -> bool:
     return name == _FLATBUFFERS or name.startswith(_FB_SCHEMA_PREFIX)
 
 
-class _BlobViewerEdit(QPlainTextEdit):
-    """QPlainTextEdit with a Copy All context-menu entry."""
+class _BlobViewerEdit(ExactTextMixin, QPlainTextEdit):
+    """QPlainTextEdit with a Copy All context-menu entry; copying gives the
+    text as shown, character for character."""
 
     def __init__(self, panel: "_BlobPanel") -> None:
         super().__init__()
@@ -1312,7 +1314,7 @@ class _BlobPanel(QWidget):
                 from crush.viewers.image_viewer import ImageViewer
                 self._image_view = ImageViewer(result.data, self._image_page)
             else:
-                text = QPlainTextEdit(str(result.data), self._image_page)
+                text = ExactPlainTextEdit(str(result.data), self._image_page)
                 text.setReadOnly(True)
                 self._image_view = text
             self._image_page.layout().addWidget(self._image_view)
@@ -1592,10 +1594,10 @@ class _BlobPanel(QWidget):
             # The tree's text export: complete payloads, built when asked for.
             QApplication.clipboard().setText(reading.text())
             return
-        QApplication.clipboard().setText(self._viewer.toPlainText())
+        QApplication.clipboard().setText(self._viewer.shown_text())
 
     def _copy_all(self) -> None:
-        QApplication.clipboard().setText(self._viewer.toPlainText())
+        QApplication.clipboard().setText(self._viewer.shown_text())
 
 
 class BlobInspector(QDialog):

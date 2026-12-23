@@ -4,10 +4,16 @@ MainWindow's tab-switch refresh (crush/ui/props_panel.py,
 crush/ui/main_window.py's _on_viewer_tab_changed)."""
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel
 
-from crush.tests.layout_rows import Role, form_label_text, form_rows, label_texts, layout_widgets
+from crush.tests.layout_rows import (
+    Role,
+    form_label_text,
+    form_rows,
+    is_plain_text,
+    label_texts,
+    layout_widgets,
+)
 from crush.ui.props_panel import PropertiesPanel
 
 _RESULT = {
@@ -153,7 +159,7 @@ def test_show_analyzer_result_lists_source_files(qapp) -> None:
     files_lbl = next(w for w in field_widgets if "applicationState.db-wal" in w.text())
     assert "applicationState.db" in files_lbl.text()
     # Real evidence filenames must never be interpreted as HTML.
-    assert files_lbl.textFormat() == Qt.TextFormat.PlainText
+    assert is_plain_text(files_lbl)
     assert "Source files (2):" in _label_texts(panel)
 
 

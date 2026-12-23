@@ -10,15 +10,16 @@ from PySide6.QtWidgets import QApplication, QLabel
 
 from crush.core.issues import ParseIssue
 from crush.core.vfs import VFSNode
-from crush.tests.layout_rows import layout_widgets
+from crush.tests.layout_rows import TEXT_WIDGETS, is_plain_text, layout_widgets
 from crush.ui.props_panel import PropertiesPanel
 
 MARKUP = "<b>Acme</b> &lt;1&gt;"
 
 
-def _labels_with(panel: PropertiesPanel, text: str) -> list[QLabel]:
+def _labels_with(panel: PropertiesPanel, text: str) -> list:
     return [
-        w for w in layout_widgets(panel._layout) if isinstance(w, QLabel) and text in w.text()
+        w for w in layout_widgets(panel._layout)
+        if isinstance(w, TEXT_WIDGETS) and text in w.text()
     ]
 
 
@@ -34,7 +35,7 @@ def test_metadata_value_is_plain_text(
     node = VFSNode(name="a.png", path="/a.png", is_dir=False)
     panel.update_properties(node, {"Make": value})
     (label,) = _labels_with(panel, MARKUP)
-    assert label.textFormat() == Qt.TextFormat.PlainText
+    assert is_plain_text(label)
     assert label.text() == str(value)
 
 
@@ -47,7 +48,7 @@ def test_file_name_and_path_are_plain_text(
     header, path = _labels_with(panel, name)
     assert (header.text(), path.text()) == (name, f"/dir/{name}")
     assert header.font().bold()
-    assert all(w.textFormat() == Qt.TextFormat.PlainText for w in (header, path))
+    assert all(is_plain_text(w) for w in (header, path))
 
 
 def test_analyzer_result_texts_are_plain_text(
@@ -60,7 +61,7 @@ def test_analyzer_result_texts_are_plain_text(
     )
     labels = _labels_with(panel, MARKUP)
     assert [w.text() for w in labels] == [f"T {MARKUP}", f"R {MARKUP}", f"/in/{MARKUP}"]
-    assert all(w.textFormat() == Qt.TextFormat.PlainText for w in labels)
+    assert all(is_plain_text(w) for w in labels)
 
 
 def test_analyzer_status_is_plain_text(
@@ -70,7 +71,7 @@ def test_analyzer_status_is_plain_text(
     panel.show_analyzer_result({"analyzer": {"id": "x"}, "status": MARKUP})
     (label,) = _labels_with(panel, MARKUP)
     assert label.text() == MARKUP
-    assert label.textFormat() == Qt.TextFormat.PlainText
+    assert is_plain_text(label)
 
 
 def test_analyzer_source_link_shows_values_as_stored(

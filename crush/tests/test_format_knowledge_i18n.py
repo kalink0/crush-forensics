@@ -14,7 +14,9 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QSettings
-from PySide6.QtWidgets import QCheckBox, QLabel
+from PySide6.QtWidgets import QCheckBox, QWidget
+
+from crush.tests.layout_rows import TEXT_WIDGETS
 
 from crush.core import issues
 from crush.core.format_db import (
@@ -203,7 +205,9 @@ def test_empty_translation_falls_back_to_english(qapp) -> None:
 # -- UI ---------------------------------------------------------------------------
 
 def _labels(widget) -> list[str]:
-    return [lbl.text() for lbl in widget.findChildren(QLabel)]
+    return [
+        lbl.text() for lbl in widget.findChildren(QWidget) if isinstance(lbl, TEXT_WIDGETS)
+    ]
 
 
 def _checkbox(widget) -> QCheckBox | None:

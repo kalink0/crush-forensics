@@ -30,6 +30,7 @@ from crush.parsers.protobuf_schema import (
     decode_for_tree,
     load_descriptor_set,
 )
+from crush.ui.exact_copy import cell_copy_text, install_cell_copy
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.viewers.byte_mapped_tree_hex import ByteMappedTreeHex
 from crush.viewers.tree_viewer import TreeViewer
@@ -507,6 +508,7 @@ class ProtobufTreeWidget(QWidget):
         self._tree.setSelectionBehavior(QTreeView.SelectionBehavior.SelectRows)
         self._tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self._tree.customContextMenuRequested.connect(self._on_context_menu)
+        install_cell_copy(self._tree, self._cell_copy_text)
 
         value_bar = QWidget()
         vb_layout = QHBoxLayout(value_bar)
@@ -792,6 +794,20 @@ class ProtobufTreeWidget(QWidget):
             return None
         return key_item, val_item
 
+    def _cell_copy_text(self, index: QModelIndex) -> str:
+        """What copying a cell gives (Ctrl+C, Copy key / Copy value): the
+        English original of Crush's own words, a value complete (a cell
+        shows a payload's first bytes), else the cell's text."""
+        item = self._model.itemFromIndex(index)
+        if item is None:
+            return ""
+        original = item.data(EXPORT_TEXT_ROLE)
+        if original is not None:
+            return str(original)
+        if index.column() == 1:
+            return self._item_full_text(item)
+        return cell_copy_text(self._model, index)
+
     def _update_value_field(self) -> None:
         items = self._current_row_items()
         if items is None:
@@ -810,9 +826,9 @@ class ProtobufTreeWidget(QWidget):
             return
         key_item, val_item = items
         # Copy and export file names use the English originals of Crush's
-        # own words ("field 7", "{ 3 field(s) }").
-        key = key_item.data(EXPORT_TEXT_ROLE) or key_item.text()
-        value = val_item.data(EXPORT_TEXT_ROLE) or self._item_full_text(val_item)
+        # own words ("field 7", "{ 3 field(s) }") -- what Ctrl+C copies too.
+        key = self._cell_copy_text(index.siblingAtColumn(0))
+        value = self._cell_copy_text(index.siblingAtColumn(1))
         raw_bytes = self._item_raw(val_item)
         subtree_ref = key_item.data(_ENTRY_ROLE)  # None for interpretation hint rows
         subtree_entry = subtree_ref.entry if isinstance(subtree_ref, _EntryRef) else None

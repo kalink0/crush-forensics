@@ -6,7 +6,7 @@ from __future__ import annotations
 import csv
 from typing import Any
 
-from PySide6.QtCore import QT_TRANSLATE_NOOP, Qt, QSortFilterProxyModel, Signal
+from PySide6.QtCore import QT_TRANSLATE_NOOP, QModelIndex, Qt, QSortFilterProxyModel, Signal
 from PySide6.QtGui import QColor, QStandardItem, QStandardItemModel, QTextCursor
 from PySide6.QtWidgets import (
     QFileDialog,
@@ -27,6 +27,7 @@ from crush.core.issues import render_value
 from crush.viewers.hex_viewer import HexViewer
 from crush.viewers.table_viewer import BlobInspector
 from crush.viewers.tree_viewer import TreeViewer
+from crush.ui.exact_copy import ExactPlainTextEdit, cell_copy_text, install_cell_copy
 from crush.ui.fonts import monospace_font
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.ui.i18n import translate
@@ -62,6 +63,15 @@ _COLUMNS = [
     QT_TRANSLATE_NOOP("GeneratedView", "Compressed"),
     QT_TRANSLATE_NOOP("GeneratedView", "Checksum"),
 ]
+# Columns showing a preview of a record's key or value: which part
+# ("user_key" / "value", the parser's field prefix) each one shows.
+_FULL_VALUE_COLUMNS = {
+    _COLUMNS.index("User Key (text)"): "user_key",
+    _COLUMNS.index("User Key (hex)"): "user_key",
+    _COLUMNS.index("Value (text)"): "value",
+    _COLUMNS.index("Value (hex)"): "value",
+}
+_HEX_COLUMNS = {_COLUMNS.index("User Key (hex)"), _COLUMNS.index("Value (hex)")}
 
 
 def _checksum_text(checksum_ok: bool | None) -> str:
@@ -279,6 +289,7 @@ class LevelDbRecordsWidget(QWidget):
         self._table.selectionModel().currentRowChanged.connect(self._on_row_changed)
         self._table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self._table.customContextMenuRequested.connect(self._on_context_menu)
+        install_cell_copy(self._table, self._cell_copy_text)
         splitter.addWidget(self._table)
 
         hex_tabs = QTabWidget()
@@ -374,6 +385,22 @@ class LevelDbRecordsWidget(QWidget):
 
     def _source_row(self, proxy_index) -> int:
         return self._proxy.mapToSource(proxy_index).row()
+
+    def _cell_copy_text(self, proxy_index: QModelIndex) -> str:
+        """What Ctrl+C copies for a cell: a key's or value's whole text, or
+        every byte as hex (the cells show the first 120 characters / 16
+        bytes); a key or value without text copies as the cell names it."""
+        row = self._source_row(proxy_index)
+        part = _FULL_VALUE_COLUMNS.get(proxy_index.column())
+        if part is not None and 0 <= row < len(self._records):
+            rec = self._records[row]
+            data: bytes = rec.get(f"{part}_bytes") or b""
+            if proxy_index.column() in _HEX_COLUMNS:
+                return data.hex(" ")
+            text = rec.get(f"{part}_text")
+            if text is not None:
+                return text
+        return cell_copy_text(self._proxy, proxy_index)
 
     def _on_row_changed(self, current, _previous) -> None:
         row = self._source_row(current)
@@ -698,6 +725,7 @@ class LevelDbViewer(QWidget):
         table.setEditTriggers(QTableView.EditTrigger.NoEditTriggers)
         table.setSortingEnabled(True)
         install_horizontal_wheel_scroll(table)
+        install_cell_copy(table)
         table.horizontalHeader().setStretchLastSection(True)
         table.resizeColumnsToContents()
 
@@ -734,7 +762,7 @@ class LevelDbViewer(QWidget):
         toolbar.addWidget(find_next_btn)
         layout.addWidget(toolbar)
 
-        text_view = QPlainTextEdit()
+        text_view = ExactPlainTextEdit()
         text_view.setReadOnly(True)
         text_view.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse

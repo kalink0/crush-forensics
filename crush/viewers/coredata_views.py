@@ -31,10 +31,12 @@ from PySide6.QtWidgets import (
 )
 
 from crush.core.issues import ParseIssue, render_value
+from crush.ui.exact_copy import install_cell_copy
 from crush.ui.i18n import translate
 from crush.ui.plain_text import make_plain, plain_tooltip
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.viewers.generated_text import (
+    COPY_TEXT_ROLE,
     EXPORT_TEXT_ROLE,
     Gen,
     gen_item,
@@ -564,6 +566,7 @@ class EntityTreePanel(QWidget):
         self.tree.setSelectionBehavior(QTreeView.SelectionBehavior.SelectRows)
         self.tree.selectionModel().currentChanged.connect(self._on_current)
         install_horizontal_wheel_scroll(self.tree)
+        install_cell_copy(self.tree)
         layout.addWidget(self.tree, stretch=1)
         self._items: dict[str, QStandardItem] = {}
         self._loading = False
@@ -679,6 +682,7 @@ class RecordDetailPanel(QWidget):
         self.tree.setSelectionBehavior(QTreeView.SelectionBehavior.SelectRows)
         self.tree.doubleClicked.connect(self._on_double_clicked)
         install_horizontal_wheel_scroll(self.tree)
+        install_cell_copy(self.tree)
         layout.addWidget(self.tree, stretch=1)
 
     def clear(self) -> None:
@@ -879,6 +883,7 @@ class ObjectDetailPanel(QWidget):
         self.tree.setModel(self.model)
         self.tree.setAlternatingRowColors(True)
         install_horizontal_wheel_scroll(self.tree)
+        install_cell_copy(self.tree)
         layout.addWidget(self.tree, stretch=1)
 
     def show_sections(self, sections: list[tuple[str, list[Any]]]) -> None:
@@ -962,6 +967,7 @@ class ModelView(QWidget):
         self.table.setSortingEnabled(True)
         self.table.setSelectionBehavior(QTableView.SelectionBehavior.SelectRows)
         self.table.resizeColumnsToContents()
+        install_cell_copy(self.table)
         self.table.selectionModel().currentChanged.connect(self._on_current)
         self.detail = ObjectDetailPanel()
         splitter = QSplitter(Qt.Orientation.Vertical)
@@ -1017,10 +1023,25 @@ def _raw_text(value: Any, openable: bool = True) -> str:
 
 
 def _set_raw(name_item: QStandardItem, raw_item: QStandardItem, raw: Any, column: str) -> None:
-    """Make a row's complete stored bytes reachable: double-click opens them."""
+    """Make a row's complete stored value reachable: double-click opens its
+    bytes; copying the Stored cell gives the value, not its shown form."""
     if isinstance(raw, (bytes, bytearray, memoryview)):
         name_item.setData(bytes(raw), BYTES_ROLE)
         name_item.setData(column, COLUMN_ROLE)
+    copy = _raw_copy_text(raw)
+    if copy is not None and copy != raw_item.text():
+        raw_item.setData(copy, COPY_TEXT_ROLE)
+
+
+def _raw_copy_text(value: Any) -> str | None:
+    """A stored value as copying gives it: every byte of a BLOB as hex, a
+    string as stored (the cell shows it quoted, escaped); None for NULL,
+    which the cell names."""
+    if value is None:
+        return None
+    if isinstance(value, (bytes, bytearray, memoryview)):
+        return bytes(value).hex(" ")
+    return str(value)
 
 
 class HistoryTable:
