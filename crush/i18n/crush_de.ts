@@ -12495,6 +12495,21 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>der Knoten des Datensatzes (Page {page}, Tag {tag}) konnte nicht erneut gelesen werden</translation>
     </message>
     <message>
+        <source>fileID {file_id} is not a SHA-1 hash, so it is not looked up in the backup; no content read</source>
+        <comment>entry.backup_file_id_invalid</comment>
+        <translation>fileID {file_id} ist kein SHA-1-Hash und wird daher im Backup nicht nachgeschlagen; kein Inhalt gelesen</translation>
+    </message>
+    <message>
+        <source>Stored in the backup as a link: {path} → {target} (not followed; content shown is the target)</source>
+        <comment>entry.backup_file_linked</comment>
+        <translation>Im Backup als Link gespeichert: {path} → {target} (nicht aufgelöst; angezeigter Inhalt ist das Ziel)</translation>
+    </message>
+    <message>
+        <source>Stored in the backup as a link: {path} (not followed); its target could not be read: {detail}</source>
+        <comment>entry.backup_file_link_unreadable</comment>
+        <translation>Im Backup als Link gespeichert: {path} (nicht aufgelöst); sein Ziel konnte nicht gelesen werden: {detail}</translation>
+    </message>
+    <message>
         <source>recovered, content unverified: nothing on the volume contradicts it, but the volume does not record whether its clusters were reused, so the content can be another file&apos;s</source>
         <comment>entry.recovered_unverified</comment>
         <translation>wiederhergestellt, Inhalt nicht verifiziert: Auf dem Volume widerspricht nichts, aber das Volume zeichnet nicht auf, ob die Cluster wiederverwendet wurden; der Inhalt kann zu einer anderen Datei gehören</translation>

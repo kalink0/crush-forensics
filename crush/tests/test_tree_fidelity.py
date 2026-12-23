@@ -266,6 +266,130 @@ def test_itunes_symbolic_link_and_missing_content(itunes_backup_fixture: Path) -
     assert str(names["gone.txt"].status).startswith("No content stored in the backup")
 
 
+def _add_files_row(backup: Path, file_id: object, name: str) -> None:
+    conn = sqlite3.connect(backup / "Manifest.db")
+    conn.execute("INSERT INTO Files VALUES (?, ?, ?, ?, ?)",
+                 (file_id, "HomeDomain", f"Library/{name}", 1, b""))
+    conn.commit()
+    conn.close()
+
+
+def _library(vfs: ITunesBackupVFS) -> dict[str, VFSNode]:
+    return _children(_children(_children(vfs.root())["HomeDomain"])["Library"])
+
+
+def test_itunes_file_id_that_is_no_hash_never_reaches_the_filesystem(
+    itunes_backup_fixture: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # fileID comes from the evidence: as a path it could leave the backup.
+    secret = itunes_backup_fixture.parent / "secret.txt"
+    secret.write_bytes(b"examiner's own file")
+    file_ids: dict[str, object] = {
+        "absolute": str(secret),
+        "relative": "../secret.txt",
+        "unc": r"\\server\share\x",
+        "blob": b"\x01\x02",
+    }
+    for name, file_id in file_ids.items():
+        _add_files_row(itunes_backup_fixture, file_id, name)
+    looked_up: list[str] = []
+    real_lstat = Path.lstat
+
+    def recording_lstat(self: Path) -> os.stat_result:
+        looked_up.append(str(self))
+        return real_lstat(self)
+
+    monkeypatch.setattr(Path, "lstat", recording_lstat)
+    vfs = ITunesBackupVFS(itunes_backup_fixture)
+    monkeypatch.undo()
+
+    names = _library(vfs)
+    for name, file_id in file_ids.items():
+        node = names[name]
+        raw = file_id if isinstance(file_id, str) else repr(file_id)
+        assert str(node.status) == (
+            f"fileID {raw} is not a SHA-1 hash, so it is not looked up in the backup; "
+            "no content read"
+        )
+        assert vfs.read(node) == b""
+        assert vfs_module.has_no_content(node)
+        assert vfs.original_backup_path(node) is None
+    assert not [p for p in looked_up if "secret" in p or "server" in p]
+    sms = _children(names["SMS"])["sms.db"]
+    assert vfs.read(sms) == b"SQLite format 3\x00"  # a real fileID is still read
+    assert vfs.original_backup_path(sms) == "3d/3d0d7e5fb2ce288813306e4d0f11ac329e64a91d"
+
+
+@posix_only
+def test_itunes_link_in_place_of_a_stored_file_is_not_followed(
+    itunes_backup_fixture: Path,
+) -> None:
+    outside = itunes_backup_fixture.parent / "outside"
+    outside.mkdir()
+    secret = outside / "secret.txt"
+    secret.write_bytes(b"examiner's own file")
+    linked_file, linked_folder = "c" * 40, "d" * 40
+    (itunes_backup_fixture / "cc").mkdir()
+    os.symlink(secret, itunes_backup_fixture / "cc" / linked_file)
+    (outside / linked_folder).write_bytes(b"examiner's own file")
+    os.symlink(outside, itunes_backup_fixture / "dd")
+    _add_files_row(itunes_backup_fixture, linked_file, "file")
+    _add_files_row(itunes_backup_fixture, linked_folder, "folder")
+
+    vfs = ITunesBackupVFS(itunes_backup_fixture)
+    names = _library(vfs)
+    for name, rel, target in (("file", f"cc/{linked_file}", str(secret)),
+                              ("folder", "dd", str(outside))):
+        node = names[name]
+        assert str(node.status) == (
+            f"Stored in the backup as a link: {rel} → {target} "
+            "(not followed; content shown is the target)"
+        )
+        assert vfs.read(node) == target.encode()
+        assert node.size == len(target.encode())
+        assert vfs.original_backup_path(node) is None
+
+
+def test_junction_counts_as_link() -> None:
+    # lstat() reports a Windows junction as a plain directory.
+    from types import SimpleNamespace
+
+    junction = SimpleNamespace(st_mode=stat.S_IFDIR | 0o755, st_reparse_tag=0xA0000003)
+    folder = SimpleNamespace(st_mode=stat.S_IFDIR | 0o755, st_reparse_tag=0)
+    assert vfs_module._is_link(junction)  # type: ignore[arg-type]
+    assert not vfs_module._is_link(folder)  # type: ignore[arg-type]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="junctions are Windows-only")
+def test_junctions_are_shown_not_followed(
+    tmp_path: Path, itunes_backup_fixture: Path,
+) -> None:
+    import subprocess
+
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    file_id = "e" * 40
+    (outside / file_id).write_bytes(b"examiner's own file")
+
+    def junction(link: Path, target: Path) -> None:
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(target)],
+                       check=True, capture_output=True)
+
+    folder = tmp_path / "evidence"
+    folder.mkdir()
+    junction(folder / "users", outside)
+    node = _children(DirectoryVFS(folder).root())["users"]
+    assert not node.is_dir and not node.children
+    assert str(node.status).startswith("Symbolic link → ")
+
+    junction(itunes_backup_fixture / "ee", outside)
+    _add_files_row(itunes_backup_fixture, file_id, "junction")
+    vfs = ITunesBackupVFS(itunes_backup_fixture)
+    linked = _library(vfs)["junction"]
+    assert str(linked.status).startswith("Stored in the backup as a link: ee → ")
+    assert vfs.read(linked) != b"examiner's own file"
+
+
 # -- Disk images (qnxprobe walk) --------------------------------------------------
 
 class _FakeWalker:

@@ -31,6 +31,13 @@ All notable changes to Crush will be documented in this file.
 - Fixed **Ctrl+C** in lists, tables and trees copying a shortened preview instead of the value. In the SQLite viewer's Core Data pane it copied the grid's selected rows. ([#257](https://github.com/kalink0/crush-forensics/issues/257))
 - Fixed **Copy Hex**, **Copy ASCII** and **Copy All** in the hex viewer copying only the shown page of a larger file; **Copy Hex** and **Copy ASCII** now copy the selection, and **Copy All** is removed. ([#256](https://github.com/kalink0/crush-forensics/issues/256))
 
+## v0.27.1 - 2026-12-23
+
+### Security
+
+- An iTunes/Finder backup can no longer show files from outside the backup as its content: a `fileID` that is not a SHA-1 hash (such as an absolute path, a path with `../` or a network share) is not looked up and says so, and a symbolic link or junction in place of a stored file is shown with its target instead of followed. ([@S-Venky-06](https://github.com/S-Venky-06))
+- A Windows junction in an opened folder is shown as a link with its target instead of being opened as a folder, as symbolic links already were.
+
 ## v0.27.0 - 2026-12-05
 
 **Focus: ESE database support; hex provenance for ABX and binary plists; export into ZIP archives; Italian translation; bundled qnxprobe updated to v1.88.**

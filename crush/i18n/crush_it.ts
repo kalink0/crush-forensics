@@ -13850,6 +13850,21 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation>Nessun contenuto memorizzato nel backup per questa voce (fileID {file_id})</translation>
     </message>
     <message>
+        <source>fileID {file_id} is not a SHA-1 hash, so it is not looked up in the backup; no content read</source>
+        <comment>entry.backup_file_id_invalid</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stored in the backup as a link: {path} → {target} (not followed; content shown is the target)</source>
+        <comment>entry.backup_file_linked</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stored in the backup as a link: {path} (not followed); its target could not be read: {detail}</source>
+        <comment>entry.backup_file_link_unreadable</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Encrypted in the backup, but its file key could not be read ({detail}); the content is shown as stored (ciphertext)</source>
         <comment>entry.file_key_unreadable</comment>
         <translation>Cifrato nel backup, ma non è stato possibile leggerne la chiave del file ({detail}); il contenuto è mostrato come memorizzato (testo cifrato)</translation>
