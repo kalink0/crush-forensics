@@ -16,6 +16,10 @@ def _linux() -> int | None:
 
 
 def _windows() -> int | None:
+    # A platform check mypy understands: it checks the rest for Windows
+    # only, where ctypes.windll exists.
+    if sys.platform != "win32":
+        return None
     import ctypes
 
     class _Status(ctypes.Structure):
@@ -33,7 +37,7 @@ def _windows() -> int | None:
 
     status = _Status()
     status.dwLength = ctypes.sizeof(_Status)
-    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):  # type: ignore[attr-defined]
+    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
         return None
     return int(status.ullAvailPhys)
 

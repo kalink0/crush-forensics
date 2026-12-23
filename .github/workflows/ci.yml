@@ -44,8 +44,16 @@ jobs:
       - name: Ruff
         run: python -m ruff check .
 
-      - name: Mypy
+      # mypy checks for the platform it runs on (sys.platform). Linux alone
+      # missed Windows-only errors, so Windows and macOS are checked too.
+      - name: Mypy (Linux)
         run: python -m mypy crush
+
+      - name: Mypy (Windows)
+        run: python -m mypy crush --platform win32
+
+      - name: Mypy (macOS)
+        run: python -m mypy crush --platform darwin
 
       - name: Translation catalogs
         run: python scripts/i18n.py check

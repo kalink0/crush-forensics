@@ -426,7 +426,7 @@ def compile_fbs(path: Path) -> tuple[bytes, str]:
     ]
     kwargs: dict[str, Any] = {}
     if sys.platform == "win32":
-        kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW  # type: ignore[attr-defined]
+        kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
     try:
         proc = subprocess.run(args, capture_output=True, text=True, check=False, **kwargs)
     except OSError as exc:
