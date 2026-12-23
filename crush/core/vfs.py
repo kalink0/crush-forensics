@@ -3067,9 +3067,11 @@ def open_vfs(
 
 
 def _read_only_mount(path: Path) -> bool:
+    if sys.platform == "win32":  # no statvfs on Windows
+        return False
     try:
         return bool(os.statvfs(path).f_flag & os.ST_RDONLY)
-    except (OSError, AttributeError):  # no statvfs on Windows
+    except OSError:
         return False
 
 
