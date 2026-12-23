@@ -4405,6 +4405,24 @@ MESSAGES: dict[str, str] = {
         "No content stored in the backup for this entry (fileID {file_id})",
         "entry.no_backup_content",
     ),
+    "entry.backup_file_id_invalid": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "fileID {file_id} is not a SHA-1 hash, so it is not looked up in the backup; "
+        "no content read",
+        "entry.backup_file_id_invalid",
+    ),
+    "entry.backup_file_linked": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Stored in the backup as a link: {path} → {target} "
+        "(not followed; content shown is the target)",
+        "entry.backup_file_linked",
+    ),
+    "entry.backup_file_link_unreadable": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Stored in the backup as a link: {path} (not followed); "
+        "its target could not be read: {detail}",
+        "entry.backup_file_link_unreadable",
+    ),
     "entry.file_key_unreadable": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "Encrypted in the backup, but its file key could not be read ({detail}); "
