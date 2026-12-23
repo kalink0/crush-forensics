@@ -2,6 +2,13 @@
 
 All notable changes to Crush will be documented in this file.
 
+## v0.27.1 - 2026-12-23
+
+### Bug Fixes
+
+- An iTunes/Finder backup can no longer show files from outside the backup as its content: a `fileID` that is not a SHA-1 hash (such as an absolute path, a path with `../` or a network share) is not looked up and says so, and a symbolic link or junction in place of a stored file is shown with its target instead of followed. ([@S-Venky-06](https://github.com/S-Venky-06))
+- A Windows junction in an opened folder is shown as a link with its target instead of being opened as a folder, as symbolic links already were.
+
 ## v0.27.0 - 2026-12-05
 
 **Focus: ESE database support; hex provenance for ABX and binary plists; export into ZIP archives; Italian translation; bundled qnxprobe updated to v1.88.**

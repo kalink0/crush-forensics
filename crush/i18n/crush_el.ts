@@ -13287,6 +13287,21 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>fileID {file_id} is not a SHA-1 hash, so it is not looked up in the backup; no content read</source>
+        <comment>entry.backup_file_id_invalid</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stored in the backup as a link: {path} → {target} (not followed; content shown is the target)</source>
+        <comment>entry.backup_file_linked</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stored in the backup as a link: {path} (not followed); its target could not be read: {detail}</source>
+        <comment>entry.backup_file_link_unreadable</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Encrypted in the backup, but its file key could not be read ({detail}); the content is shown as stored (ciphertext)</source>
         <comment>entry.file_key_unreadable</comment>
         <translation type="unfinished"></translation>

@@ -376,6 +376,20 @@ def _special_file_kind(mode: int) -> str:
     return f"mode {stat.S_IFMT(mode):o}"
 
 
+# Windows reparse tag of a junction (also of a volume mounted into a folder).
+# Not in Python's stat module on other platforms.
+_IO_REPARSE_TAG_MOUNT_POINT = 0xA0000003
+
+
+def _is_link(st: os.stat_result) -> bool:
+    """True for an lstat() result of a symbolic link, or of a Windows
+    junction: lstat() reports a junction as a plain directory, and listing
+    it lists its target."""
+    if stat.S_ISLNK(st.st_mode):
+        return True
+    return getattr(st, "st_reparse_tag", 0) == _IO_REPARSE_TAG_MOUNT_POINT
+
+
 def join_notes(notes: list[Any]) -> str | ParseIssue:
     """One note from several (empty ones dropped): "" for none, the note
     itself for one, else all of them joined with "; " when rendered."""
@@ -400,6 +414,8 @@ NO_CONTENT_STATUSES: frozenset[str] = frozenset({
     "entry.special_stored",        # TAR: device/FIFO member, no content stored
     "entry.symlink_no_target",     # iTunes backup: link without a target
     "entry.no_backup_content",     # iTunes backup: no file in the backup
+    "entry.backup_file_id_invalid",       # iTunes backup: fileID not looked up
+    "entry.backup_file_link_unreadable",  # iTunes backup: link target unreadable
     "entry.raw_entry_unreadable",  # disk image: entry metadata unreadable
     "entry.raw_unreached",         # disk image: entry no listing reaches, not read
     "entry.symlink_raw",           # disk image: link target not decoded
@@ -460,8 +476,9 @@ def _mark_duplicates(occurrences: dict[str, list[VFSNode]]) -> None:
 class DirectoryVFS(VFS):
     """VFS backed by a plain directory on disk.
 
-    Symbolic links below the opened folder are shown as links (their target
-    is their content) and never followed: following would show the target's
+    Symbolic links (and Windows junctions) below the opened folder are shown
+    as links (their target is their content) and never followed: following
+    would show bytes from outside the opened folder, the target's
     bytes under the link's name, loop on a link to a parent folder, and fail
     on a broken link. A folder that can't be listed and an entry that can't
     be read stay in the tree with a status instead of failing the whole
@@ -497,17 +514,18 @@ class DirectoryVFS(VFS):
                            status=ParseIssue("entry.unreadable", detail=str(exc)))
             self._stored_content[node.path] = b""
             return node
+        is_link = not is_root and _is_link(st)
         node = VFSNode(
             name=name,
             path=str(path),
-            is_dir=stat.S_ISDIR(st.st_mode),
+            is_dir=stat.S_ISDIR(st.st_mode) and not is_link,
             size=st.st_size if stat.S_ISREG(st.st_mode) else 0,
             modified=st.st_mtime,
             accessed=st.st_atime,
             changed=st.st_ctime,
             birth=getattr(st, "st_birthtime", None),
         )
-        if stat.S_ISLNK(st.st_mode):
+        if is_link:
             try:
                 target = os.readlink(path)
             except OSError as exc:
@@ -1384,6 +1402,7 @@ class ITunesBackupVFS(VFS):
 
     _FLAG_DIR = 2  # iOS backup Files.flags: 1 = file, 2 = directory, 4 = symlink.
     _FLAG_SYMLINK = 4
+    _FILE_ID = re.compile(r"[0-9a-fA-F]{40}")  # SHA-1 of "domain-relativePath"
 
     def __init__(
         self, path: str | Path, *, password: str = "", _cleanup_dir: Path | None = None
@@ -1496,27 +1515,68 @@ class ITunesBackupVFS(VFS):
                     self._stored_content[virtual_path] = target.encode("utf-8")
                 node.size = len(self._stored_content[virtual_path])
             elif not is_leaf_dir:
-                located = self._locate_file(file_id)
-                if located is not None:
-                    nodes[virtual_path].size = located.stat().st_size
-                    self._file_locations[virtual_path] = located
-                else:
-                    nodes[virtual_path].status = ParseIssue(
-                        "entry.no_backup_content", {"file_id": file_id},
-                    )
+                self._attach_stored_file(nodes[virtual_path], file_id)
 
         for node in nodes.values():
             node.children.sort(key=lambda n: (not n.is_dir, n.name.lower()))
         return root
 
-    def _locate_file(self, file_id: str) -> Path | None:
-        sharded = self._backup_path / file_id[:2] / file_id
-        if sharded.is_file():
-            return sharded
-        flat = self._backup_path / file_id
-        if flat.is_file():
-            return flat
-        return None
+    def _attach_stored_file(self, node: VFSNode, file_id: object) -> None:
+        """Point *node* at the file storing its content in the backup, or give
+        it a status saying why no content is read.
+
+        fileID comes from the evidence. Only a SHA-1 hash is looked up: any
+        other value could name a path outside the backup (absolute, with
+        "../", or a UNC share that Windows would contact), so it never reaches
+        the filesystem. A link (symbolic link or junction) in place of the
+        stored file or its shard folder is shown with its target and never
+        followed: following it would show bytes from outside the backup.
+        """
+        if not isinstance(file_id, str) or not self._FILE_ID.fullmatch(file_id):
+            raw = file_id if isinstance(file_id, str) else repr(file_id)
+            node.status = join_notes([
+                node.status, ParseIssue("entry.backup_file_id_invalid", {"file_id": raw}),
+            ])
+            self._stored_content[node.path] = b""
+            node.size = 0
+            return
+        # Sharded into "ab/ab..." since iOS 10, flat before.
+        for parts in ((file_id[:2], file_id), (file_id,)):
+            path = self._backup_path
+            for i, part in enumerate(parts):
+                path = path / part
+                try:
+                    st = path.lstat()
+                except OSError:
+                    break
+                if _is_link(st):
+                    self._attach_link(node, path)
+                    return
+                if i < len(parts) - 1:
+                    if not stat.S_ISDIR(st.st_mode):
+                        break
+                elif stat.S_ISREG(st.st_mode):
+                    node.size = st.st_size
+                    self._file_locations[node.path] = path
+                    return
+        node.status = join_notes([
+            node.status, ParseIssue("entry.no_backup_content", {"file_id": file_id}),
+        ])
+
+    def _attach_link(self, node: VFSNode, path: Path) -> None:
+        """*node*'s stored file (or its shard folder) is a link: its target is
+        the content, as for a link in a folder (DirectoryVFS)."""
+        rel = path.relative_to(self._backup_path).as_posix()
+        try:
+            target = os.readlink(path)
+        except OSError as exc:
+            issue = ParseIssue("entry.backup_file_link_unreadable", {"path": rel}, detail=str(exc))
+            self._stored_content[node.path] = b""
+        else:
+            issue = ParseIssue("entry.backup_file_linked", {"path": rel, "target": target})
+            self._stored_content[node.path] = os.fsencode(target)
+        node.status = join_notes([node.status, issue])
+        node.size = len(self._stored_content[node.path])
 
     def original_backup_path(self, node: VFSNode) -> str | None:
         """On-disk path (relative to the backup root) this node's content is
