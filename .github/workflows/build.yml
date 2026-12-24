@@ -401,8 +401,9 @@ jobs:
   # Merge the per-OS runs into one report and attach it to the release under
   # a version-less name, so .../releases/latest/download/crush-forensic-audit.html
   # always points at the newest release's report (the version is inside it).
-  # Published whatever the outcome -- a FAIL is attached and shown in the
-  # release notes, then this job goes red.
+  # Published whatever the outcome -- a FAIL or INCOMPLETE (a platform that
+  # produced no results) is attached and shown in the release notes, then
+  # this job goes red.
   forensic-audit-publish:
     needs: forensic-audit
     if: always() && github.repository == 'kalink0/crush-forensics'
@@ -423,13 +424,17 @@ jobs:
           pattern: forensic-audit-*
           path: audit-runs
 
+      # --expected-os uses the labels the report gives each run (forensic_report._run_label).
       - name: Combine report
+        id: combine
         run: |
           python scripts/combine_forensic_audit.py audit-runs/*/forensic_audit.json \
             --html crush-forensic-audit.html \
             --json crush-forensic-audit.json \
             --notes forensic-audit-notes.md \
             --expected 3 \
+            --expected-os Linux,macOS,Windows \
+            --github-output "$GITHUB_OUTPUT" \
             --history-url "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/audit/history.html" \
             --report-url "${{ github.server_url }}/${{ github.repository }}/releases/download/${{ github.ref_name }}/crush-forensic-audit.html"
 
@@ -439,13 +444,33 @@ jobs:
           files: |
             crush-forensic-audit.html
             crush-forensic-audit.json
-          body_path: forensic-audit-notes.md
-          append_body: true
+
+      # The audit section sits between markers in the release body, so a
+      # re-run ("Re-run failed jobs") replaces it instead of adding another.
+      # Body read and written as JSON, so the author's text outside the
+      # markers stays byte-for-byte as it was.
+      - name: Put audit section into release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RELEASE_ID: ${{ github.event.release.id }}
+        run: |
+          gh api "repos/$REPO/releases/$RELEASE_ID" > release.json
+          python scripts/release_notes_section.py --release-json release.json \
+            --section forensic-audit-notes.md --out release-body.json
+          gh api -X PATCH "repos/$REPO/releases/$RELEASE_ID" --input release-body.json > /dev/null
 
       - name: Fail on audit failure
         if: needs.forensic-audit.result != 'success'
+        env:
+          VERDICT: ${{ steps.combine.outputs.verdict }}
+          AUDIT_RESULT: ${{ needs.forensic-audit.result }}
         run: |
-          echo "Forensic audit did not pass on every platform (${{ needs.forensic-audit.result }}); the report was attached anyway."
+          if [ "$VERDICT" = "INCOMPLETE" ]; then
+            echo "Forensic audit INCOMPLETE: not every platform produced results, no check failed (audit job: $AUDIT_RESULT). The report was attached anyway."
+          else
+            echo "Forensic audit ${VERDICT:-not combined}: audit job result $AUDIT_RESULT. The report was attached anyway."
+          fi
           exit 1
 
   # Rebuild the GitHub Pages site (all releases' attached reports, format

@@ -279,15 +279,37 @@ def _by_category(tests: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]
 
 
 def overall_verdict(runs: list[dict[str, Any]], expected: int | None = None) -> str:
-    """FAIL on any failed check, or when a platform produced no run at all."""
-    if expected is not None and len(runs) < expected:
+    """FAIL when a check failed in any run that reported, even if a platform
+    is missing. INCOMPLETE when no check failed but fewer platforms reported
+    than `expected`: the audit did not cover every platform, so it is neither
+    a pass nor a failure. PASS otherwise."""
+    if any(counts(r["results"])["failed"] for r in runs):
         return "FAIL"
-    return "FAIL" if any(counts(r["results"])["failed"] for r in runs) else "PASS"
+    if expected is not None and len(runs) < expected:
+        return "INCOMPLETE"
+    return "PASS"
 
 
-def missing_runs_note(runs: list[dict[str, Any]], expected: int | None) -> str:
+def missing_runs_note(
+    runs: list[dict[str, Any]], expected: int | None,
+    expected_os: list[str] | None = None,
+) -> str:
+    """Why the report covers fewer platforms than expected. Names the missing
+    platforms when the report records which ones were expected (`expected_os`,
+    labels as _run_label() gives them); older reports only hold the count."""
     if expected is None or len(runs) >= expected:
         return ""
+    reported = {_run_label(r["environment"]) for r in runs}
+    missing = [os_name for os_name in expected_os or [] if os_name not in reported]
+    if missing:
+        names = " and ".join(missing) if len(missing) <= 2 else (
+            ", ".join(missing[:-1]) + f" and {missing[-1]}"
+        )
+        pronoun = "it" if len(missing) == 1 else "they"
+        return (
+            f"No results from {names}; {pronoun} never reached the end of the "
+            "test run (see the workflow log)."
+        )
     return (
         f"Only {len(runs)} of {expected} platforms produced results; the missing "
         "platform(s) never reached the end of the test run (see the workflow log)."
@@ -311,7 +333,7 @@ _CSS = site_theme.CSS + """
              margin-top:14px;background:rgba(255,255,255,.08);
              padding:8px 16px;border-radius:6px}
     .verdict{font-size:18px;font-weight:700;letter-spacing:1px}
-    .verdict.pass{color:#4ade80}.verdict.fail{color:#f87171}
+    .verdict.pass{color:#4ade80}.verdict.fail{color:#f87171}.verdict.incomplete{color:#fbbf24}
     .counts{font-size:12px;opacity:.75}
     main{max-width:1040px;margin:0 auto;padding:24px 16px 40px}
     section{background:var(--surface);border-radius:8px;padding:20px 24px;
@@ -334,6 +356,7 @@ _CSS = site_theme.CSS + """
     .cell-status{font-weight:700;font-size:11px;letter-spacing:.5px;white-space:nowrap}
     .status-passed{color:var(--pass)}.status-failed{color:var(--fail)}
     .status-skipped,.status-missing{color:var(--skip)}
+    .status-incomplete{color:var(--warn-fg)}
     .cell-fn{font-family:"SF Mono","Fira Code",monospace;font-size:12px;color:var(--accent);
              word-break:break-all}
     .cell-hash{font-family:"SF Mono","Fira Code",monospace;font-size:11px;
@@ -431,11 +454,14 @@ def _corpus_section(corpus: dict[str, dict[str, Any]]) -> str:
 
 def render_html(
     runs: list[dict[str, Any]], expected: int | None = None, history_url: str | None = None,
+    expected_os: list[str] | None = None,
 ) -> str:
     """Render one or more runs (one per OS) of the same commit as one report.
 
-    `expected`: how many platforms should have reported; fewer is shown as a
-    FAIL with a warning rather than as a clean report over fewer columns.
+    `expected`: how many platforms should have reported; fewer is shown as
+    INCOMPLETE (or FAIL if a check failed) with a warning rather than as a
+    clean report over fewer columns. `expected_os`: which platforms those
+    are, so the warning can name the missing ones.
     `history_url`: absolute link to the published overview of all releases'
     reports (the file is also opened from a release download, so no relative link).
     """
@@ -446,7 +472,7 @@ def render_html(
     tests = _merged_tests(runs)
     verdict = overall_verdict(runs, expected)
     ov_cls = verdict.lower()
-    missing = missing_runs_note(runs, expected)
+    missing = missing_runs_note(runs, expected, expected_os)
     warning = f'<div class="meta"><strong>{_html.escape(missing)}</strong></div>' if missing else ""
     history = (
         f'<div class="meta"><a href="{_html.escape(history_url)}">'
@@ -557,12 +583,16 @@ def render_html(
 # Markdown (GitHub Actions job summary / release notes)
 # ---------------------------------------------------------------------------
 
+_MARKDOWN_ICONS = {"PASS": "white_check_mark", "INCOMPLETE": "warning", "FAIL": "x"}
+
+
 def render_markdown_summary(
     runs: list[dict[str, Any]], footer: str, expected: int | None = None,
+    expected_os: list[str] | None = None,
 ) -> str:
     verdict = overall_verdict(runs, expected)
-    missing = missing_runs_note(runs, expected)
-    icon = "white_check_mark" if verdict == "PASS" else "x"
+    missing = missing_runs_note(runs, expected, expected_os)
+    icon = _MARKDOWN_ICONS[verdict]
     labels = [_run_label(r["environment"]) for r in runs]
     tests = _merged_tests(runs)
 
@@ -605,6 +635,9 @@ def release_summary(
     if not runs:
         raise ValueError("combined report holds no runs")
     expected = combined.get("expected_platforms", fallback_expected)
+    # Only reports combined with --expected-os name the platforms; older ones
+    # hold the count alone.
+    expected_os = combined.get("expected_os")
     env0 = runs[0]["environment"]
     return {
         "verdict": overall_verdict(runs, expected),
@@ -612,7 +645,7 @@ def release_summary(
         "counts": counts([r for run in runs for r in run["results"]]),
         "platforms": [_run_label(r["environment"]) for r in runs],
         "expected_platforms": expected,
-        "missing_note": missing_runs_note(runs, expected),
+        "missing_note": missing_runs_note(runs, expected, expected_os),
         "commit": env0.get("commit"),
         "repository": env0.get("repository") or DEFAULT_REPOSITORY,
         "crush_version": env0.get("crush_version"),
@@ -621,13 +654,23 @@ def release_summary(
 
 def render_badge_json(summary: dict[str, Any]) -> str:
     """shields.io endpoint badge (https://shields.io/badges/endpoint-badge)."""
-    passed = summary["verdict"] == "PASS"
     return json.dumps({
         "schemaVersion": 1,
         "label": "forensic audit",
         "message": f"{summary['verdict']} · {summary['checks']} checks",
-        "color": "brightgreen" if passed else "red",
+        "color": _BADGE_COLOURS[summary["verdict"]],
     })
+
+
+# shields.io named colours
+_BADGE_COLOURS = {"PASS": "brightgreen", "INCOMPLETE": "orange", "FAIL": "red"}
+
+# History status cell and row per verdict
+_HISTORY_CLASSES = {
+    "PASS": ("status-passed", ""),
+    "INCOMPLETE": ("status-incomplete", ""),
+    "FAIL": ("status-failed", "row-failed"),
+}
 
 
 def render_history_html(entries: list[dict[str, Any]], latest: str) -> str:
@@ -638,7 +681,7 @@ def render_history_html(entries: list[dict[str, Any]], latest: str) -> str:
         s = e["summary"]
         c = s["counts"]
         tag = _html.escape(e["tag"])
-        verdict_cls = s["verdict"].lower()
+        status_cls, row_cls = _HISTORY_CLASSES[s["verdict"]]
         commit = s["commit"]
         commit_html = (
             f'<a href="{_html.escape(s["repository"])}/tree/{_html.escape(commit)}">'
@@ -648,11 +691,11 @@ def render_history_html(entries: list[dict[str, Any]], latest: str) -> str:
         note = f"<br><small>{_html.escape(s['missing_note'])}</small>" if s["missing_note"] else ""
         marker = " (latest)" if e["tag"] == latest else ""
         rows += (
-            f'<tr class="{"row-failed" if verdict_cls == "fail" else ""}">'
+            f'<tr class="{row_cls}">'
             f'<td><a href="{_html.escape(e["release_url"])}">{tag}</a>{marker}</td>'
             f"<td>{_html.escape(str(e['published_at'] or ''))}</td>"
             f'<td class="cell-fn">{commit_html}</td>'
-            f'<td class="cell-status status-{"passed" if verdict_cls == "pass" else "failed"}">'
+            f'<td class="cell-status {status_cls}">'
             f"{s['verdict']}</td>"
             f"<td>{s['checks']} checks<br><small>{c['passed']} passed · {c['failed']} failed · "
             f"{c['skipped']} skipped (across all platforms)</small>{note}</td>"
