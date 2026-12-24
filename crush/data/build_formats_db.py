@@ -11160,7 +11160,9 @@ FORMATS: list[dict[str, Any]] = [
             "on common platforms). In LMDB 0.9 the signature "
             "offset depends on the page number size of the build: 16 on 64-bit, 12 on 32-bit. "
             "Used by OpenLDAP and many embedded applications, for example Monero node data "
-            "(lmdb/data.mdb), Ethereum clients such as Erigon and Reth (libmdbx), and Flutter "
+            "(lmdb/data.mdb), Nano (XNO) node data in single-file mode (data.ldb and "
+            "wallets.ldb, each with a -lock file, despite the LevelDB-like extension), "
+            "Ethereum clients such as Erigon and Reth (libmdbx), and Flutter "
             "apps using Isar (see Isar Database).",
             "LMDB / libmdbx Database",
         ),
@@ -11214,6 +11216,10 @@ FORMATS: list[dict[str, Any]] = [
             (
                 "libmdbx (GitHub mirror)",
                 "https://github.com/erthink/libmdbx",
+            ),
+            (
+                "Nano node V28.2: LMDB environment in single-file mode (lmdb_env.cpp)",
+                "https://github.com/nanocurrency/nano-node/blob/V28.2/nano/store/lmdb/lmdb_env.cpp",
             ),
         ],
         "status": "reviewed",
