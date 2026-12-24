@@ -8,7 +8,7 @@ Only the latest release receives security fixes.
 
 Please **do not** open a public GitHub issue for security vulnerabilities.
 
-Report security issues privately via [GitHub's private vulnerability reporting](https://github.com/kalink0/crush-forensics/security/advisories/new), or by emailing **crush@be-binary.de**.
+Report security issues privately via [GitHub's private vulnerability reporting](https://github.com/kalink0/crush-forensics/security/advisories/new), or by emailing **kalinko4n6@proton.me**.
 
 Include:
 
