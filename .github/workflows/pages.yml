@@ -41,6 +41,12 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # One artifact name per attempt: deploy-pages refuses a run that holds
+    # several artifacts of the same name, which every re-run of the calling
+    # release workflow would otherwise add. deploy reads the name from here,
+    # so a re-run of deploy alone still names the artifact build uploaded.
+    outputs:
+      artifact_name: github-pages-${{ github.run_attempt }}
     steps:
       # The build that calls this: nightly.yml passes its commit; a release
       # and a run by hand take main.
@@ -88,6 +94,7 @@ jobs:
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: site
+          name: github-pages-${{ github.run_attempt }}
 
   deploy:
     needs: build
@@ -99,3 +106,5 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact_name }}

@@ -12,7 +12,9 @@ the files attached to all releases into the GitHub Pages site.
 Usage:
     python scripts/combine_forensic_audit.py RUN.json [RUN.json ...] \\
         --html crush-forensic-audit.html --json crush-forensic-audit.json \\
-        [--notes release-notes.md --report-url URL] [--expected N] [--history-url URL]
+        [--notes release-notes.md --report-url URL] [--expected N] \\
+        [--expected-os Linux,macOS,Windows] [--history-url URL] \\
+        [--github-output "$GITHUB_OUTPUT"]
 """
 from __future__ import annotations
 
@@ -34,8 +36,28 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--notes", type=Path, help="Markdown summary for the release notes")
     ap.add_argument("--report-url", default="", help="report link to put in --notes")
     ap.add_argument("--expected", type=int, help="number of platforms that should have reported")
+    ap.add_argument("--expected-os",
+                    help="comma-separated platforms that should have reported "
+                         "(Linux,macOS,Windows); names the missing ones in the report")
     ap.add_argument("--history-url", help="link to the overview of all releases' reports")
+    ap.add_argument("--github-output", type=Path,
+                    help="file to append verdict=<PASS|INCOMPLETE|FAIL> to "
+                         "(the step's $GITHUB_OUTPUT)")
     args = ap.parse_args(argv)
+
+    expected_os: list[str] | None = None
+    if args.expected_os is not None:
+        expected_os = [s.strip() for s in args.expected_os.split(",")]
+        if not all(expected_os) or len(set(expected_os)) != len(expected_os):
+            print(f"error: --expected-os needs distinct, non-empty names: {args.expected_os!r}",
+                  file=sys.stderr)
+            return 2
+        if args.expected is None:
+            args.expected = len(expected_os)
+        elif args.expected != len(expected_os):
+            print(f"error: --expected {args.expected} but --expected-os names "
+                  f"{len(expected_os)} platform(s)", file=sys.stderr)
+            return 2
 
     runs = [json.loads(p.read_text(encoding="utf-8")) for p in args.runs]
     # Stable column order regardless of artifact download order
@@ -48,15 +70,20 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     args.html.write_text(
-        forensic_report.render_html(runs, args.expected, args.history_url), encoding="utf-8",
+        forensic_report.render_html(runs, args.expected, args.history_url, expected_os),
+        encoding="utf-8",
     )
     # expected_platforms is stored so the verdict can be recomputed from this
-    # file alone (a missing platform is a FAIL, see overall_verdict()).
-    combined = {
+    # file alone (a missing platform is INCOMPLETE, see overall_verdict());
+    # expected_os so the missing platforms can be named. Reports from before
+    # expected_os have only the count.
+    combined: dict[str, object] = {
         "schema_version": forensic_report.SCHEMA_VERSION,
         "expected_platforms": args.expected,
-        "runs": runs,
     }
+    if expected_os is not None:
+        combined["expected_os"] = expected_os
+    combined["runs"] = runs
     args.json.write_text(json.dumps(combined, indent=2), encoding="utf-8")
     if args.notes:
         footer = (
@@ -65,11 +92,15 @@ def main(argv: list[str] | None = None) -> int:
             if args.report_url else ""
         )
         args.notes.write_text(
-            forensic_report.render_markdown_summary(runs, footer, args.expected), encoding="utf-8",
+            forensic_report.render_markdown_summary(runs, footer, args.expected, expected_os),
+            encoding="utf-8",
         )
 
     verdict = forensic_report.overall_verdict(runs, args.expected)
     print(f"Forensic audit ({len(runs)} platform(s)): {verdict}")
+    if args.github_output:
+        with args.github_output.open("a", encoding="utf-8") as f:
+            f.write(f"verdict={verdict}\n")
     return 0
 
 

@@ -46,12 +46,14 @@ def _run(os_name: str, outcomes: list[str]) -> dict:
 
 
 def _combined(outcomes_per_os: list[list[str]], expected: int | None = 3,
-              store_expected: bool = True) -> dict:
-    labels = ["Darwin", "Linux", "Windows"]
+              store_expected: bool = True, expected_os: list[str] | None = None,
+              labels: tuple[str, ...] = ("Darwin", "Linux", "Windows")) -> dict:
     data: dict = {"schema_version": 1,
                   "runs": [_run(labels[i], oc) for i, oc in enumerate(outcomes_per_os)]}
     if store_expected:
         data["expected_platforms"] = expected
+    if expected_os is not None:
+        data["expected_os"] = expected_os
     return data
 
 
@@ -136,22 +138,77 @@ def test_badge_pass_and_fail(tmp_path):
     assert json.loads(forensic_report.render_badge_json(s))["message"] == "PASS · 2 checks"
 
 
-def test_missing_platform_is_fail_with_note(tmp_path):
+def test_missing_platform_is_incomplete_with_note(tmp_path):
+    """No result from a platform is neither a pass nor a failure: no check
+    failed, but the audit did not cover every platform."""
     assets = tmp_path / "assets"
     rels = [_release(assets, "v1", _combined([["passed"]] * 2, expected=3))]
     summary = pages.build(rels, assets, "v1", tmp_path / "site")
-    assert summary["verdict"] == "FAIL"
+    assert summary["verdict"] == "INCOMPLETE"
     history = (tmp_path / "site" / "audit" / "history.html").read_text(encoding="utf-8")
     assert "Only 2 of 3 platforms" in history
+    row = history[history.index("<tbody>"):]
+    assert 'class="cell-status status-incomplete">INCOMPLETE' in row
+    assert "row-failed" not in row and "status-failed" not in row
+
+
+def test_failed_check_wins_over_missing_platform():
+    s = forensic_report.release_summary(_combined([["passed"], ["failed"]], expected=3))
+    assert s["verdict"] == "FAIL"
+    assert "Only 2 of 3 platforms" in s["missing_note"]
+
+
+def test_note_names_the_missing_platform_when_recorded():
+    named = _combined([["passed"]] * 2, expected=3,
+                      expected_os=["Linux", "macOS", "Windows"],
+                      labels=("Linux", "Windows"))
+    s = forensic_report.release_summary(named)
+    assert s["verdict"] == "INCOMPLETE"
+    assert s["missing_note"] == ("No results from macOS; it never reached the end of the "
+                                 "test run (see the workflow log).")
+    two_missing = _combined([["passed"]], expected=3,
+                            expected_os=["Linux", "macOS", "Windows"], labels=("Linux",))
+    assert forensic_report.release_summary(two_missing)["missing_note"].startswith(
+        "No results from macOS and Windows; they never reached")
+    # Reports from before expected_os keep the count-only note.
+    count_only = _combined([["passed"]] * 2, expected=3, labels=("Linux", "Windows"))
+    assert forensic_report.release_summary(count_only)["missing_note"].startswith(
+        "Only 2 of 3 platforms produced results")
 
 
 def test_report_without_expected_platforms_uses_fallback():
     old = _combined([["passed"]] * 2, store_expected=False)
-    assert forensic_report.release_summary(old, fallback_expected=3)["verdict"] == "FAIL"
+    assert forensic_report.release_summary(old, fallback_expected=3)["verdict"] == "INCOMPLETE"
     assert forensic_report.release_summary(old)["verdict"] == "PASS"
     # a stored value wins over the fallback
     stored = _combined([["passed"]] * 2, expected=2)
     assert forensic_report.release_summary(stored, fallback_expected=3)["verdict"] == "PASS"
+
+
+def test_badge_incomplete():
+    s = forensic_report.release_summary(_combined([["passed", "passed"]] * 2, expected=3))
+    assert json.loads(forensic_report.render_badge_json(s)) == {
+        "schemaVersion": 1, "label": "forensic audit",
+        "message": "INCOMPLETE · 2 checks", "color": "orange"}
+
+
+@pytest.mark.parametrize("outcomes, verdict, icon", [
+    ([["passed"]] * 3, "PASS", ":white_check_mark:"),
+    ([["passed"]] * 2, "INCOMPLETE", ":warning:"),
+    ([["passed"], ["failed"], ["passed"]], "FAIL", ":x:"),
+])
+def test_markdown_heading_per_verdict(outcomes, verdict, icon):
+    runs = _combined(outcomes)["runs"]
+    md = forensic_report.render_markdown_summary(runs, "", 3)
+    assert f"\n## {icon} Forensic Integrity Audit &mdash; {verdict}\n" in md
+
+
+def test_html_verdict_class_per_verdict():
+    for outcomes, verdict in (([["passed"]] * 3, "PASS"), ([["passed"]] * 2, "INCOMPLETE"),
+                              ([["failed"]] * 3, "FAIL")):
+        page = forensic_report.render_html(_combined(outcomes)["runs"], 3)
+        assert f'<span class="verdict {verdict.lower()}">{verdict}</span>' in page
+        assert f".verdict.{verdict.lower()}{{" in page
 
 
 def test_errors_are_explicit(tmp_path):
@@ -182,19 +239,66 @@ def test_main_reads_jsonl_and_reports_errors(tmp_path, capsys):
     assert "error: latest release v9" in capsys.readouterr().err
 
 
-def test_combine_stores_expected_platforms(tmp_path):
+def _load_combine():
     spec = importlib.util.spec_from_file_location(
         "combine_forensic_audit_script", ROOT / "scripts" / "combine_forensic_audit.py"
     )
     assert spec and spec.loader
     combine = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(combine)
+    return combine
+
+
+def test_combine_stores_expected_platforms(tmp_path):
+    combine = _load_combine()
     run = tmp_path / "run.json"
     run.write_text(json.dumps(_run("Linux", ["passed"])), encoding="utf-8")
     out = tmp_path / "c.json"
     assert combine.main([str(run), "--html", str(tmp_path / "c.html"), "--json", str(out),
                          "--expected", "3"]) == 0
-    assert json.loads(out.read_text(encoding="utf-8"))["expected_platforms"] == 3
+    data = json.loads(out.read_text(encoding="utf-8"))
+    assert data["expected_platforms"] == 3
+    assert "expected_os" not in data
+
+
+def test_combine_stores_expected_os_and_writes_the_verdict(tmp_path, capsys):
+    combine = _load_combine()
+    run = tmp_path / "run.json"
+    run.write_text(json.dumps(_run("Linux", ["passed"])), encoding="utf-8")
+    out, notes, gh_out = tmp_path / "c.json", tmp_path / "n.md", tmp_path / "gh_output"
+    gh_out.write_text("earlier=1\n", encoding="utf-8")
+    assert combine.main([str(run), "--html", str(tmp_path / "c.html"), "--json", str(out),
+                         "--notes", str(notes), "--expected", "3",
+                         "--expected-os", "Linux,macOS,Windows",
+                         "--github-output", str(gh_out)]) == 0
+    data = json.loads(out.read_text(encoding="utf-8"))
+    assert data["expected_platforms"] == 3
+    assert data["expected_os"] == ["Linux", "macOS", "Windows"]
+    assert gh_out.read_text(encoding="utf-8") == "earlier=1\nverdict=INCOMPLETE\n"
+    assert "No results from macOS and Windows" in notes.read_text(encoding="utf-8")
+    assert "No results from macOS and Windows" in (tmp_path / "c.html").read_text(encoding="utf-8")
+    assert "INCOMPLETE" in capsys.readouterr().out
+    # --expected-os alone gives the count
+    assert combine.main([str(run), "--html", str(tmp_path / "d.html"),
+                         "--json", str(tmp_path / "d.json"),
+                         "--expected-os", "Linux,macOS"]) == 0
+    assert json.loads((tmp_path / "d.json").read_text(encoding="utf-8"))[
+        "expected_platforms"] == 2
+
+
+@pytest.mark.parametrize("extra, message", [
+    (["--expected", "2", "--expected-os", "Linux,macOS,Windows"], "--expected 2 but"),
+    (["--expected-os", "Linux,,Windows"], "distinct, non-empty"),
+    (["--expected-os", "Linux,Linux"], "distinct, non-empty"),
+])
+def test_combine_rejects_inconsistent_expected_os(tmp_path, capsys, extra, message):
+    combine = _load_combine()
+    run = tmp_path / "run.json"
+    run.write_text(json.dumps(_run("Linux", ["passed"])), encoding="utf-8")
+    assert combine.main([str(run), "--html", str(tmp_path / "c.html"),
+                         "--json", str(tmp_path / "c.json"), *extra]) == 2
+    assert message in capsys.readouterr().err
+    assert not (tmp_path / "c.json").exists()
 
 
 def test_report_links_to_history_only_when_given():
@@ -219,6 +323,8 @@ def test_audit_pages_have_the_theme():
         assert 'id="theme-toggle"' in page
     own_css = forensic_report._CSS.removeprefix(site_theme.CSS)
     # The header is dark in both themes; its verdict colours stay fixed.
-    own_css = own_css.replace(".verdict.pass{color:#4ade80}.verdict.fail{color:#f87171}", "")
+    own_css = own_css.replace(
+        ".verdict.pass{color:#4ade80}.verdict.fail{color:#f87171}"
+        ".verdict.incomplete{color:#fbbf24}", "")
     import re
     assert not re.findall(r"#[0-9a-fA-F]{3,6}\b", own_css)
