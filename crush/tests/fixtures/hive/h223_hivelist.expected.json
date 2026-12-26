@@ -1,0 +1,31 @@
+{
+  "file": "h223_hivelist.hive",
+  "writer": "hive 2.2.3 (hive_generator 2.0.1 adapters)",
+  "frames": [
+    {
+      "index": 0,
+      "key": {
+        "t": "str",
+        "v": "members",
+        "utf8_len": 7
+      },
+      "deleted": false,
+      "value": {
+        "type": 12,
+        "box": "h223_hivelist_contacts",
+        "keys": [
+          {
+            "t": "str",
+            "v": "ann",
+            "utf8_len": 3
+          },
+          {
+            "t": "int",
+            "v": 0
+          }
+        ]
+      },
+      "state": "Live"
+    }
+  ]
+}

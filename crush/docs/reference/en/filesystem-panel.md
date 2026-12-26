@@ -14,10 +14,12 @@ The left panel shows the loaded archive or folder as a tree.
     - **Protobuf** — schema-less Protobuf decode (optionally load a `.proto` schema)
     - **FlatBuffers** — schema-less FlatBuffers decode (optionally load a `.fbs` or `.bfbs` schema)
     - **MMKV** — open a Tencent MMKV key-value store. MMKV has no magic bytes at all, so — unlike every other format — it can never be auto-detected from content; this is the only way to open one
+    - **Hive** — read the file as a Dart/Flutter Hive box (see [Hive Viewer](hive-viewer.md)). An intact unencrypted box opens by double-click; this reads any file as a box, also one whose first frame is damaged
     - **Realm DB (Encrypted)…** — decrypt and open a Realm database given its 64-byte encryption key (as a hex string). This is the only way to open an encrypted `.realm` file — a normal double-click never prompts for a key, since a header that fails to decode is equally consistent with "encrypted" and "corrupt/non-standard" and can't be told apart from content alone
     - **SQLite DB (Encrypted)…** — open a SQLCipher-encrypted SQLite database given its password or raw key, with optional advanced cipher parameters. Same no-auto-prompt rule as Realm above
     - **PDF (Encrypted)…** — open a password-protected PDF; a wrong password re-prompts instead of failing silently. Same no-auto-prompt rule as Realm above
     - **MMKV (Encrypted)…** — decrypt and open an AES-CFB-encrypted MMKV store, given the key as text or hex, and AES-128/256. An MMKV store's encryption status comes from its `.crc` meta file's AES vector (a non-zero vector is cross-checked against a plaintext read before it is believed), so a wrong key re-prompts rather than the tool guessing "encrypted vs. corrupt". A key given for a store that isn't encrypted is ignored, and the metadata says so rather than claiming it was decrypted
+    - **Hive (Encrypted)…** — decrypt and open an encrypted Hive box, given its 32-byte key as hex or base64. A wrong key re-prompts
   - **Multi-Log Studio** — submenu for a file:
     - **Open in Multi-Log Studio** — structured log viewer with level/time/text filtering and multi-source support
     - **Add to Multi-Log Studio** — adds the file as an additional source to the currently open studio tab

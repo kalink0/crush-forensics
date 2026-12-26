@@ -1,0 +1,140 @@
+{
+  "file": "h223_hivelist_contacts.hive",
+  "writer": "hive 2.2.3 (hive_generator 2.0.1 adapters)",
+  "frames": [
+    {
+      "index": 0,
+      "key": {
+        "t": "str",
+        "v": "ann",
+        "utf8_len": 3
+      },
+      "deleted": false,
+      "value": {
+        "type": 32,
+        "declared": 0,
+        "adapter": "ContactAdapter (generated)",
+        "fields": [
+          [
+            0,
+            {
+              "type": 4,
+              "v": "Ann"
+            }
+          ],
+          [
+            1,
+            {
+              "type": 0
+            }
+          ],
+          [
+            2,
+            {
+              "type": 1,
+              "input": "20"
+            }
+          ],
+          [
+            3,
+            {
+              "type": 18,
+              "us": "1577836800000000",
+              "is_utc": true,
+              "encoding": "ms"
+            }
+          ],
+          [
+            4,
+            {
+              "type": 9,
+              "items": []
+            }
+          ],
+          [
+            5,
+            {
+              "type": 11,
+              "entries": []
+            }
+          ],
+          [
+            7,
+            {
+              "type": 0
+            }
+          ]
+        ]
+      },
+      "state": "Live"
+    },
+    {
+      "index": 1,
+      "key": {
+        "t": "int",
+        "v": 0
+      },
+      "deleted": false,
+      "value": {
+        "type": 32,
+        "declared": 0,
+        "adapter": "ContactAdapter (generated)",
+        "fields": [
+          [
+            0,
+            {
+              "type": 4,
+              "v": "Ben"
+            }
+          ],
+          [
+            1,
+            {
+              "type": 4,
+              "v": "555"
+            }
+          ],
+          [
+            2,
+            {
+              "type": 1,
+              "input": "30"
+            }
+          ],
+          [
+            3,
+            {
+              "type": 18,
+              "us": "1609459200000000",
+              "is_utc": true,
+              "encoding": "ms"
+            }
+          ],
+          [
+            4,
+            {
+              "type": 9,
+              "items": [
+                "x"
+              ]
+            }
+          ],
+          [
+            5,
+            {
+              "type": 11,
+              "entries": []
+            }
+          ],
+          [
+            7,
+            {
+              "type": 0
+            }
+          ]
+        ]
+      },
+      "state": "Live"
+    }
+  ]
+}

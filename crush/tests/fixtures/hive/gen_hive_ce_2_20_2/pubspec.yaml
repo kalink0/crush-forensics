@@ -1,0 +1,12 @@
+name: gen_hive_ce_2_20_2
+description: Writes DateTime/Duration with hive_ce 2.20.2, the last version that stores them as whole milliseconds.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  hive_ce: 2.20.2
+  hive_fixture_common:
+    path: ../common

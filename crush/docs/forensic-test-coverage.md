@@ -18,7 +18,7 @@ In the tables, a number is how many checks exist; **not tested** means there is 
 
 ## Overview
 
-351 checks in total.
+357 checks in total.
 
 ### Sources
 
@@ -88,6 +88,7 @@ In the tables, a number is how many checks exist; **not tested** means there is 
 | [LevelDB](#leveldb) | 2 | 1 | 1 | 4 | 4 | 1 |
 | [Chromium Disk Cache](#chromium-disk-cache) | 2 | 1 | 1 | 6 | 9 | 1 |
 | [MMKV](#mmkv) | 2 | 1 | 1 | 1 | not tested | 1 |
+| [Hive box](#hive-box) | 1 | 1 | 1 | 1 | 1 | 1 |
 | [Property list (plist)](#property-list-plist) | 2 | 1 | 1 | 2 | not tested | 1 |
 | [Core Data optimized model (.omo)](#core-data-optimized-model-omo) | 1 | 1 | 1 | 1 | not tested | 1 |
 | [Android Binary XML (ABX)](#android-binary-xml-abx) | 2 | 1 | 1 | 2 | not tested | 1 |
@@ -553,6 +554,15 @@ No forensic checks.
 - **Known-output Verification** — Synthetic MMKV store must parse to exactly one live string entry: channel='googleplay' ([test_forensic.py](../../crush/tests/test_forensic.py), `test_mmkv_fixture_known_output`)
 - **Reproducibility** — Parsing the same MMKV store twice must produce identical records ([test_forensic.py](../../crush/tests/test_forensic.py), `test_mmkv_parse_is_reproducible`)
 - *Not tested:* Completeness
+
+#### Hive box
+
+- **Source Immutability** — HiveParser.parse must leave the box's bytes and mtime unchanged ([test_hive_parser.py](../../crush/tests/test_hive_parser.py), `test_hive_parser_does_not_modify_source`)
+- **No Side Effects** — HiveParser.parse must not create files next to the box (no .lock, no .hivec) ([test_hive_parser.py](../../crush/tests/test_hive_parser.py), `test_hive_parse_creates_no_sibling_files`)
+- **Read-only Media** — HiveParser.parse must work when the box file is chmod 0o444 ([test_hive_parser.py](../../crush/tests/test_hive_parser.py), `test_hive_parser_works_on_readonly_media`)
+- **Known-output Verification** — Boxes written by hive 2.2.3 and hive_ce 2.26.5 must read to the values the writer was given ([test_hive_parser.py](../../crush/tests/test_hive_parser.py), `test_hive_known_output`)
+- **Completeness** — Frames after a damaged frame must be listed as recovered, and every reading of a custom value that covers the same bytes must be kept ([test_hive_parser.py](../../crush/tests/test_hive_parser.py), `test_hive_completeness`)
+- **Reproducibility** — Parsing the same Hive box twice must produce identical results ([test_hive_parser.py](../../crush/tests/test_hive_parser.py), `test_hive_parse_is_reproducible`)
 
 #### Property list (plist)
 

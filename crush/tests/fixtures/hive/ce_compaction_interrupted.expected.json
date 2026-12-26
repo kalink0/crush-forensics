@@ -1,0 +1,57 @@
+{
+  "file": "ce_compaction_interrupted.hivec",
+  "writer": "hive_ce 2.26.5 (hive_ce_generator 1.13.1 adapters)",
+  "notes": [
+    "Copy of ce_compacted.hive cut 5 bytes into its last frame, as left by a crash during compaction."
+  ],
+  "damage": {
+    "kind": "truncated",
+    "file_size": 45,
+    "incomplete_frame_index": 2,
+    "incomplete_frame_offset": 40
+  },
+  "frames": [
+    {
+      "index": 0,
+      "key": {
+        "t": "str",
+        "v": "a",
+        "utf8_len": 1
+      },
+      "deleted": false,
+      "value": {
+        "type": 1,
+        "input": "3"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 1,
+      "key": {
+        "t": "str",
+        "v": "c",
+        "utf8_len": 1
+      },
+      "deleted": false,
+      "value": {
+        "type": 1,
+        "input": "5"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 2,
+      "key": {
+        "t": "str",
+        "v": "d",
+        "utf8_len": 1
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "last"
+      },
+      "state": "Live"
+    }
+  ]
+}

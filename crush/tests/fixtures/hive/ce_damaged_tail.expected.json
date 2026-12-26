@@ -1,0 +1,72 @@
+{
+  "file": "ce_damaged_tail.hive",
+  "writer": "hive_ce 2.26.5 (hive_ce_generator 1.13.1 adapters)",
+  "damage": {
+    "kind": "truncated",
+    "file_size": 123,
+    "incomplete_frame_index": 3,
+    "incomplete_frame_offset": 88
+  },
+  "frames": [
+    {
+      "index": 0,
+      "key": {
+        "t": "str",
+        "v": "one",
+        "utf8_len": 3
+      },
+      "deleted": false,
+      "value": {
+        "type": 1,
+        "input": "1"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 1,
+      "key": {
+        "t": "str",
+        "v": "two",
+        "utf8_len": 3
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "zwei"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 2,
+      "key": {
+        "t": "str",
+        "v": "three",
+        "utf8_len": 5
+      },
+      "deleted": false,
+      "value": {
+        "type": 6,
+        "items": [
+          "3",
+          "3",
+          "3"
+        ]
+      },
+      "state": "Live"
+    },
+    {
+      "index": 3,
+      "key": {
+        "t": "str",
+        "v": "four",
+        "utf8_len": 4
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "the frame that gets cut"
+      },
+      "state": "Live"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "file": "ce_first_duration.hive",
+  "writer": "hive_ce 2.26.5 (hive_ce_generator 1.13.1 adapters)",
+  "frames": [
+    {
+      "index": 0,
+      "key": {
+        "t": "str",
+        "v": "elapsed",
+        "utf8_len": 7
+      },
+      "deleted": false,
+      "value": {
+        "type": 20,
+        "us": "90000001",
+        "encoding": "ms_fraction"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 1,
+      "key": {
+        "t": "str",
+        "v": "label",
+        "utf8_len": 5
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "after the duration"
+      },
+      "state": "Live"
+    }
+  ]
+}

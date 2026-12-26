@@ -1,0 +1,49 @@
+{
+  "file": "ce_isolated_encrypted.hive",
+  "writer": "hive_ce 2.26.5 (hive_ce_generator 1.13.1 adapters)",
+  "notes": [
+    "Written through IsolatedHive with the AES key 00..1f."
+  ],
+  "aes_key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "crc_seed": "key",
+  "frames": [
+    {
+      "index": 0,
+      "key": {
+        "t": "str",
+        "v": "s",
+        "utf8_len": 1
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "isolated secret"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 1,
+      "key": {
+        "t": "str",
+        "v": "n",
+        "utf8_len": 1
+      },
+      "deleted": false,
+      "value": {
+        "type": 2,
+        "f64": "4004000000000000"
+      },
+      "state": "Overwritten"
+    },
+    {
+      "index": 2,
+      "key": {
+        "t": "str",
+        "v": "n",
+        "utf8_len": 1
+      },
+      "deleted": true,
+      "state": "Deleted"
+    }
+  ]
+}

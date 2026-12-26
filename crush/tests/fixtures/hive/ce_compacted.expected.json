@@ -1,0 +1,51 @@
+{
+  "file": "ce_compacted.hive",
+  "writer": "hive_ce 2.26.5 (hive_ce_generator 1.13.1 adapters)",
+  "notes": [
+    "Written with the ops of ce_overwrite_delete, then box.compact(): only live frames remain, in their original order."
+  ],
+  "frames": [
+    {
+      "index": 0,
+      "key": {
+        "t": "str",
+        "v": "a",
+        "utf8_len": 1
+      },
+      "deleted": false,
+      "value": {
+        "type": 1,
+        "input": "3"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 1,
+      "key": {
+        "t": "str",
+        "v": "c",
+        "utf8_len": 1
+      },
+      "deleted": false,
+      "value": {
+        "type": 1,
+        "input": "5"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 2,
+      "key": {
+        "t": "str",
+        "v": "d",
+        "utf8_len": 1
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "last"
+      },
+      "state": "Live"
+    }
+  ]
+}

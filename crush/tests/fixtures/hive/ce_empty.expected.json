@@ -1,0 +1,8 @@
+{
+  "file": "ce_empty.hive",
+  "writer": "hive_ce 2.26.5 (hive_ce_generator 1.13.1 adapters)",
+  "notes": [
+    "Opened and closed by Hive without a write: 0 B."
+  ],
+  "frames": []
+}

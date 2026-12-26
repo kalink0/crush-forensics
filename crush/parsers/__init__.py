@@ -27,6 +27,7 @@ from crush.parsers.flatbuffers_parser import FlatBuffersParser
 from crush.parsers.mmkv_parser import MMKVParser
 from crush.parsers.coredata_omo_parser import CoreDataOmoParser
 from crush.parsers.ese_parser import EseParser
+from crush.parsers.hive_parser import HiveParser
 
 __all__ = ["ParserRegistry"]
 
@@ -46,6 +47,7 @@ ParserRegistry.register(JsonParser())
 ParserRegistry.register(PDFParser())
 ParserRegistry.register(CoreDataOmoParser())
 ParserRegistry.register(EseParser())
+ParserRegistry.register(HiveParser())  # by the first frame (can_parse_node), no magic bytes
 ParserRegistry.register(ProtobufParser())  # explicit-only (can_parse=False), registered for DISPLAY_NAME lookup
 ParserRegistry.register(FlatBuffersParser())  # explicit-only (no reliable magic), as Protobuf
 ParserRegistry.register(MMKVParser())  # explicit-only (can_parse=False, no magic bytes to detect)

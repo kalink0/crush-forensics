@@ -1,0 +1,142 @@
+{
+  "file": "h223_encrypted.hive",
+  "writer": "hive 2.2.3 (hive_generator 2.0.1 adapters)",
+  "notes": [
+    "AES key = bytes 00..1f. IVs are random per frame (Hive draws them)."
+  ],
+  "aes_key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "crc_seed": "key",
+  "frames": [
+    {
+      "index": 0,
+      "key": {
+        "t": "str",
+        "v": "string",
+        "utf8_len": 6
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "secret text"
+      },
+      "state": "Overwritten"
+    },
+    {
+      "index": 1,
+      "key": {
+        "t": "str",
+        "v": "int",
+        "utf8_len": 3
+      },
+      "deleted": false,
+      "value": {
+        "type": 1,
+        "input": "12345"
+      },
+      "state": "Overwritten"
+    },
+    {
+      "index": 2,
+      "key": {
+        "t": "str",
+        "v": "contact",
+        "utf8_len": 7
+      },
+      "deleted": false,
+      "value": {
+        "type": 32,
+        "declared": 0,
+        "adapter": "ContactAdapter (generated)",
+        "fields": [
+          [
+            0,
+            {
+              "type": 4,
+              "v": "Eve"
+            }
+          ],
+          [
+            1,
+            {
+              "type": 0
+            }
+          ],
+          [
+            2,
+            {
+              "type": 1,
+              "input": "33"
+            }
+          ],
+          [
+            3,
+            {
+              "type": 18,
+              "us": "1683331200000000",
+              "is_utc": true,
+              "encoding": "ms"
+            }
+          ],
+          [
+            4,
+            {
+              "type": 9,
+              "items": [
+                "x"
+              ]
+            }
+          ],
+          [
+            5,
+            {
+              "type": 11,
+              "entries": [
+                [
+                  {
+                    "type": 4,
+                    "v": "s"
+                  },
+                  {
+                    "type": 2,
+                    "f64": "3ff0000000000000"
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            7,
+            {
+              "type": 0
+            }
+          ]
+        ]
+      },
+      "state": "Live"
+    },
+    {
+      "index": 3,
+      "key": {
+        "t": "str",
+        "v": "string",
+        "utf8_len": 6
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "overwritten secret"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 4,
+      "key": {
+        "t": "str",
+        "v": "int",
+        "utf8_len": 3
+      },
+      "deleted": true,
+      "state": "Deleted"
+    }
+  ]
+}

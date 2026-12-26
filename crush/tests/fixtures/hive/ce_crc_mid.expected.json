@@ -1,0 +1,97 @@
+{
+  "file": "ce_crc_mid.hive",
+  "writer": "hive_ce 2.26.5 (hive_ce_generator 1.13.1 adapters)",
+  "damage": {
+    "kind": "bit_flipped",
+    "frame_index": 2,
+    "frame_offset": 45,
+    "byte_offset": 71,
+    "frames_after": 3
+  },
+  "frames": [
+    {
+      "index": 0,
+      "key": {
+        "t": "str",
+        "v": "k1",
+        "utf8_len": 2
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "first"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 1,
+      "key": {
+        "t": "str",
+        "v": "k2",
+        "utf8_len": 2
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "second"
+      },
+      "state": "Overwritten"
+    },
+    {
+      "index": 2,
+      "key": {
+        "t": "str",
+        "v": "k3",
+        "utf8_len": 2
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "third, damaged"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 3,
+      "key": {
+        "t": "str",
+        "v": "k4",
+        "utf8_len": 2
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "fourth"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 4,
+      "key": {
+        "t": "str",
+        "v": "k2",
+        "utf8_len": 2
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "second, overwritten after the damage"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 5,
+      "key": {
+        "t": "str",
+        "v": "k5",
+        "utf8_len": 2
+      },
+      "deleted": false,
+      "value": {
+        "type": 1,
+        "input": "5"
+      },
+      "state": "Live"
+    }
+  ]
+}

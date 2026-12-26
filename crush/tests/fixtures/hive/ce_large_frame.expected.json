@@ -1,0 +1,49 @@
+{
+  "file": "ce_large_frame.hive",
+  "writer": "hive_ce 2.26.5 (hive_ce_generator 1.13.1 adapters)",
+  "frames": [
+    {
+      "index": 0,
+      "key": {
+        "t": "str",
+        "v": "before",
+        "utf8_len": 6
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "small"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 1,
+      "key": {
+        "t": "str",
+        "v": "big",
+        "utf8_len": 3
+      },
+      "deleted": false,
+      "value": {
+        "type": 5,
+        "len": 1572864,
+        "pattern": "byte[i] = i & 0xFF"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 2,
+      "key": {
+        "t": "str",
+        "v": "after",
+        "utf8_len": 5
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "small again"
+      },
+      "state": "Live"
+    }
+  ]
+}

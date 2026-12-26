@@ -1,0 +1,51 @@
+{
+  "file": "ce_hivelist.hive",
+  "writer": "hive_ce 2.26.5 (hive_ce_generator 1.13.1 adapters)",
+  "frames": [
+    {
+      "index": 0,
+      "key": {
+        "t": "str",
+        "v": "members",
+        "utf8_len": 7
+      },
+      "deleted": false,
+      "value": {
+        "type": 12,
+        "box": "ce_hivelist_contacts",
+        "keys": [
+          {
+            "t": "str",
+            "v": "ann",
+            "utf8_len": 3
+          },
+          {
+            "t": "str",
+            "v": "ben",
+            "utf8_len": 3
+          },
+          {
+            "t": "int",
+            "v": 0
+          }
+        ]
+      },
+      "state": "Live"
+    },
+    {
+      "index": 1,
+      "key": {
+        "t": "str",
+        "v": "nobody",
+        "utf8_len": 6
+      },
+      "deleted": false,
+      "value": {
+        "type": 12,
+        "box": "ce_hivelist_contacts",
+        "keys": []
+      },
+      "state": "Live"
+    }
+  ]
+}

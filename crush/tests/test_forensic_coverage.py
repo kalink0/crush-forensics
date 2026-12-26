@@ -100,6 +100,7 @@ PARSER_SUBJECTS: dict[str, tuple[str, ...]] = {
     "LeveldbParser": ("LevelDB",),
     "ChromiumCacheParser": ("Chromium Disk Cache",),
     "MMKVParser": ("MMKV",),
+    "HiveParser": ("Hive box",),
     "PlistParser": ("Property list (plist)",),
     "CoreDataOmoParser": ("Core Data optimized model (.omo)",),
     "AbxParser": ("Android Binary XML (ABX)",),

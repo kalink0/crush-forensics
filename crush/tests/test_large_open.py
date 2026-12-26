@@ -239,7 +239,7 @@ def test_only_plain_data_parsers_run_off_the_ui_thread() -> None:
     # inside parse(); the result holds only the file's path.
     assert off_thread == {
         "HexFallbackParser", "JsonParser", "XmlParser", "PlistParser", "ChromiumCacheParser",
-        "FlatBuffersParser", "MediaParser", "EseParser",
+        "FlatBuffersParser", "MediaParser", "EseParser", "HiveParser",
     }
 
 

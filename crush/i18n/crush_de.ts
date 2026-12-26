@@ -1354,6 +1354,10 @@ Ein anderes Verzeichnis auf der Festplatte ist sicherer.</translation>
         <translation>MMKV</translation>
     </message>
     <message>
+        <source>Hive</source>
+        <translation>Hive</translation>
+    </message>
+    <message>
         <source>Realm DB (Encrypted)…</source>
         <translation>Realm DB (verschlüsselt)…</translation>
     </message>
@@ -1368,6 +1372,10 @@ Ein anderes Verzeichnis auf der Festplatte ist sicherer.</translation>
     <message>
         <source>MMKV (Encrypted)…</source>
         <translation>MMKV (verschlüsselt)…</translation>
+    </message>
+    <message>
+        <source>Hive (Encrypted)…</source>
+        <translation>Hive (verschlüsselt)…</translation>
     </message>
     <message>
         <source>Open as Unified Log Archive</source>
@@ -4748,10 +4756,10 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
         <translation>Header-Signatur der Mapping-Dateien 0x0000ABCD (MAPPING*.MAP)</translation>
     </message>
     <message>
-        <source>Append-only key-value store of the Dart/Flutter Hive library (Hive 2.x and its Hive CE continuation). Each box is one &lt;name&gt;.hive file, the box name in lower case, next to a &lt;name&gt;.lock file; a &lt;name&gt;.hivec file is the intermediate result of a compaction. Has no magic bytes: the file is a plain sequence of frames, each made of a little-endian uint32 frame length, the key (type 0: uint32, type 1: UTF-8 string of up to 255 bytes), the value (a type ID byte followed by the data, absent for a deletion) and a CRC32 over the frame. Every write or delete appends a new frame, so earlier values and deleted keys remain in the file until a compaction rewrites only the live frames (automatically once more than 60 obsolete frames make up over 15 % of the entries, or when the app requests it). With encryption only the value is encrypted (AES-256-CBC, random 16-byte IV in front, PKCS7 padding); keys stay in plain text and the CRC is seeded with a checksum of the key. Integers are stored as 64-bit floats. Custom objects carry an app-defined type ID (stored as ID + 32) and store their fields by numeric index, not by name. Hive CE adds value types such as sets, DateTime, BigInt and Duration plus 16-bit type IDs, but keeps the frame layout. Opening a box whose last frame is damaged truncates the file at the last valid frame by default. The Hive 4 development versions store boxes as Isar databases instead (see Isar Database). Depending on the app, boxes hold settings, cached content, session state such as account IDs or tokens, histories or the app&apos;s main records. Found in the app data directories of Flutter apps on Android, iOS and desktop systems.</source>
+        <source>Append-only key-value store of the Dart/Flutter Hive library (Hive 2.x and its Hive CE continuation). Each box is one &lt;name&gt;.hive file, the box name in lower case, next to a &lt;name&gt;.lock file; a &lt;name&gt;.hivec file is the intermediate result of a compaction. Has no magic bytes: the file is a plain sequence of frames, each made of a little-endian uint32 frame length, the key (type 0: uint32, type 1: UTF-8 string of up to 255 bytes), the value (a type ID byte followed by the data, absent for a deletion) and a CRC32 over the frame. Every write or delete appends a new frame, so earlier values and deleted keys remain in the file until a compaction rewrites only the live frames (automatically once more than 60 obsolete frames make up over 15 % of the entries, or when the app requests it). With encryption only the value is encrypted (AES-256-CBC, random 16-byte IV in front, PKCS7 padding); keys stay in plain text and the CRC is seeded with a checksum of the key (Hive CE 2.11 to 2.17 IsolatedHive wrote encrypted values with an unseeded CRC). Integers are stored as 64-bit floats; DateTime as milliseconds since the Unix epoch (a 64-bit float) plus an isUtc flag. Custom objects carry an app-defined type ID (stored as ID + 32) and store their fields by numeric index, not by name. Hive CE adds sets, Duration and 16-bit type IDs, and from 2.21 keeps microseconds in DateTime and Duration, but keeps the frame layout. Opening a box whose last frame is damaged truncates the file at the last valid frame by default. The Hive 4 development versions store boxes as Isar databases instead (see Isar Database). Depending on the app, boxes hold settings, cached content, session state such as account IDs or tokens, histories or the app&apos;s main records. Found in the app data directories of Flutter apps on Android, iOS and desktop systems.</source>
         <comment>Hive Database (Dart / Flutter)</comment>
         <extracomment>Format knowledge: optional, doesn&apos;t count towards the 90 % for View → Language</extracomment>
-        <translation>Append-only-Key-Value-Store der Dart/Flutter-Bibliothek Hive (Hive 2.x und deren Fortführung Hive CE). Jede Box ist eine Datei &lt;name&gt;.hive, der Box-Name in Kleinbuchstaben, neben einer Datei &lt;name&gt;.lock; eine Datei &lt;name&gt;.hivec ist das Zwischenergebnis einer Compaction. Hat keine Magic Bytes: Die Datei ist eine einfache Folge von Frames, jeweils bestehend aus einer Little-Endian-uint32-Frame-Länge, dem Key (Typ 0: uint32, Typ 1: UTF-8-String mit bis zu 255 Bytes), dem Wert (ein Byte mit der Typ-ID, gefolgt von den Daten, bei einer Löschung nicht vorhanden) und einer CRC32 über den Frame. Jeder Schreib- oder Löschvorgang hängt einen neuen Frame an, daher bleiben frühere Werte und gelöschte Keys in der Datei, bis eine Compaction nur die aktuellen Frames neu schreibt (automatisch, sobald mehr als 60 veraltete Frames über 15 % der Einträge ausmachen, oder wenn die App sie anfordert). Bei Verschlüsselung wird nur der Wert verschlüsselt (AES-256-CBC, zufälliger 16-Byte-IV vorangestellt, PKCS7-Padding); Keys bleiben im Klartext, und die CRC wird mit einer Prüfsumme des Keys initialisiert. Integer werden als 64-Bit-Floats gespeichert. Eigene Objekte tragen eine von der App definierte Typ-ID (gespeichert als ID + 32) und speichern ihre Felder über einen numerischen Index, nicht über den Namen. Hive CE ergänzt Werttypen wie Sets, DateTime, BigInt und Duration sowie 16-Bit-Typ-IDs, behält aber das Frame-Layout bei. Beim Öffnen einer Box, deren letzter Frame beschädigt ist, wird die Datei standardmäßig nach dem letzten gültigen Frame abgeschnitten. Die Entwicklungsversionen von Hive 4 speichern Boxen stattdessen als Isar-Datenbanken (siehe Isar Database). Je nach App enthalten Boxen Einstellungen, zwischengespeicherte Inhalte, Sitzungszustand wie Konto-IDs oder Tokens, Verläufe oder die Hauptdatensätze der App. Zu finden in den App-Datenverzeichnissen von Flutter-Apps unter Android, iOS und Desktop-Systemen.</translation>
+        <translation>Append-only-Key-Value-Store der Dart/Flutter-Bibliothek Hive (Hive 2.x und deren Fortführung Hive CE). Jede Box ist eine Datei &lt;name&gt;.hive, der Box-Name in Kleinbuchstaben, neben einer Datei &lt;name&gt;.lock; eine Datei &lt;name&gt;.hivec ist das Zwischenergebnis einer Compaction. Hat keine Magic Bytes: Die Datei ist eine einfache Folge von Frames, jeweils bestehend aus einer Little-Endian-uint32-Frame-Länge, dem Schlüssel (Typ 0: uint32, Typ 1: UTF-8-String mit bis zu 255 Bytes), dem Wert (ein Byte mit der Type-ID, gefolgt von den Daten, bei einer Löschung nicht vorhanden) und einer CRC32 über den Frame. Jeder Schreib- oder Löschvorgang hängt einen neuen Frame an, daher bleiben frühere Werte und gelöschte Schlüssel in der Datei, bis eine Compaction nur die aktuellen Frames neu schreibt (automatisch, sobald mehr als 60 veraltete Frames über 15 % der Einträge ausmachen, oder wenn die App sie anfordert). Bei Verschlüsselung wird nur der Wert verschlüsselt (AES-256-CBC, zufälliger 16-Byte-IV vorangestellt, PKCS7-Padding); Schlüssel bleiben im Klartext, und die CRC wird mit einer Prüfsumme des Verschlüsselungsschlüssels als Seed berechnet (IsolatedHive in Hive CE 2.11 bis 2.17 schrieb verschlüsselte Werte mit einer CRC ohne diesen Seed). Integer werden als 64-Bit-Floats gespeichert, DateTime als Millisekunden seit der Unix-Epoche (ein 64-Bit-Float) plus ein isUtc-Flag. Eigene Objekte tragen eine von der App definierte Type-ID (gespeichert als ID + 32) und speichern ihre Felder über einen numerischen Index, nicht über den Namen. Hive CE ergänzt Sets, Duration und 16-Bit-Type-IDs und speichert ab 2.21 Mikrosekunden in DateTime und Duration, behält aber das Frame-Layout bei. Beim Öffnen einer Box, deren letzter Frame beschädigt ist, wird die Datei standardmäßig nach dem letzten gültigen Frame abgeschnitten. Die Entwicklungsversionen von Hive 4 speichern Boxen stattdessen als Isar-Datenbanken (siehe Isar Database). Je nach App enthalten Boxen Einstellungen, zwischengespeicherte Inhalte, Sitzungszustand wie Konto-IDs oder Tokens, Verläufe oder die Hauptdatensätze der App. Zu finden in den App-Datenverzeichnissen von Flutter-Apps unter Android, iOS und Desktop-Systemen.</translation>
     </message>
     <message>
         <source>Embedded object database of the Dart/Flutter Isar library. Isar 3.x and its community fork store each instance in a single libmdbx file named &lt;name&gt;.isar (default.isar for the default instance) with a &lt;name&gt;.isar-lck lock file next to it. The file is a libmdbx database and carries the libmdbx meta page signature (see LMDB / libmdbx Database); only the name and its sub-databases tell it apart. Each collection is a named sub-database keyed by the 64-bit object ID, accompanied by sub-databases for indexes (_i_&lt;collection&gt;_&lt;index&gt;) and links (_l_ and _b_ prefixes). The _info sub-database holds the collection schemas as JSON, which gives the property names and types needed to decode the binary objects. Collections hold the app&apos;s structured records, for example libraries, histories, download lists or account data, depending on the app. Objects use a compact little-endian layout of a static part followed by dynamic data; DateTime values are stored as UTC microseconds since the Unix epoch. As in any libmdbx file, freed pages can retain deleted or earlier versions of objects until they are reused or the file is compacted (rewritten as &lt;name&gt;.isar.compact and renamed, only when the app enables compaction on open). Isar 3 has no encryption. Isar 4 (development releases and forks) can use this native engine or SQLite; with SQLite the instance is a &lt;name&gt;.sqlite file in WAL mode, optionally encrypted with SQLCipher. Found in the app data directories of Flutter apps on Android, iOS and desktop systems.</source>
@@ -5043,12 +5051,40 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
         <translation>stimmt nicht überein</translation>
     </message>
     <message>
+        <source>Key type</source>
+        <translation>Schlüsseltyp</translation>
+    </message>
+    <message>
+        <source>Value type</source>
+        <translation>Werttyp</translation>
+    </message>
+    <message>
         <source>Live</source>
         <translation>Live</translation>
     </message>
     <message>
+        <source>Overwritten</source>
+        <translation>Überschrieben</translation>
+    </message>
+    <message>
         <source>Deleted</source>
         <translation>Gelöscht</translation>
+    </message>
+    <message>
+        <source>Recovered</source>
+        <translation>Wiederhergestellt</translation>
+    </message>
+    <message>
+        <source>Unverified</source>
+        <translation>Nicht geprüft</translation>
+    </message>
+    <message>
+        <source>int</source>
+        <translation>int</translation>
+    </message>
+    <message>
+        <source>string</source>
+        <translation>string</translation>
     </message>
     <message>
         <source>Unknown</source>
@@ -6954,6 +6990,151 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
     </message>
 </context>
 <context>
+    <name>HiveFramesWidget</name>
+    <message>
+        <source>{preview}… ({total:,} chars total)</source>
+        <translation>{preview}… (insgesamt {total:,} Zeichen)</translation>
+    </message>
+    <message>
+        <source>reading {n}</source>
+        <translation>Lesart {n}</translation>
+    </message>
+    <message>
+        <source>Heuristic: custom type read without its adapter</source>
+        <translation>Heuristik: eigener Typ ohne seinen Adapter gelesen</translation>
+    </message>
+    <message>
+        <source>  Show: </source>
+        <translation>  Anzeigen: </translation>
+    </message>
+    <message>
+        <source>All ({total})</source>
+        <translation>Alle ({total})</translation>
+    </message>
+    <message>
+        <source>Live</source>
+        <translation>Live</translation>
+    </message>
+    <message>
+        <source>Overwritten</source>
+        <translation>Überschrieben</translation>
+    </message>
+    <message>
+        <source>Deleted</source>
+        <translation>Gelöscht</translation>
+    </message>
+    <message>
+        <source>  Search: </source>
+        <translation>  Suche: </translation>
+    </message>
+    <message>
+        <source>Filter frames…</source>
+        <translation>Frames filtern…</translation>
+    </message>
+    <message>
+        <source>Export CSV…</source>
+        <translation>Als CSV exportieren...</translation>
+    </message>
+    <message>
+        <source>Value:</source>
+        <translation>Wert:</translation>
+    </message>
+    <message>
+        <source>Unverified: CRC not checked without the key</source>
+        <translation>Nicht geprüft: CRC ohne den Schlüssel nicht prüfbar</translation>
+    </message>
+    <message>
+        <source>Inspect Value… ({count} B)</source>
+        <translation>Wert prüfen… ({count} B)</translation>
+    </message>
+    <message>
+        <source>Copy Key</source>
+        <translation>Schlüssel kopieren</translation>
+    </message>
+    <message>
+        <source>Copy Value</source>
+        <translation>Wert kopieren</translation>
+    </message>
+    <message>
+        <source>Copy Stored Value Bytes (hex)</source>
+        <translation>Gespeicherte Wert-Bytes kopieren (Hex)</translation>
+    </message>
+    <message>
+        <source>Frame {index} at offset {offset:,} ({state})</source>
+        <translation>Frame {index} bei Offset {offset:,} ({state})</translation>
+    </message>
+    <message>
+        <source>Export CSV</source>
+        <translation>Als CSV exportieren</translation>
+    </message>
+</context>
+<context>
+    <name>HiveKeyDialog</name>
+    <message>
+        <source>Incorrect Key</source>
+        <translation>Falscher Schlüssel</translation>
+    </message>
+    <message>
+        <source>Hive Encryption Key</source>
+        <translation>Hive-Verschlüsselungsschlüssel</translation>
+    </message>
+    <message>
+        <source>Incorrect key. Try again:</source>
+        <translation>Falscher Schlüssel. Erneut versuchen:</translation>
+    </message>
+    <message>
+        <source>32-byte key as 64 hex digits or as base64 (44 characters).</source>
+        <translation>32-Byte-Schlüssel als 64 Hex-Ziffern oder als Base64 (44 Zeichen).</translation>
+    </message>
+    <message>
+        <source>hex or base64</source>
+        <translation>Hex oder Base64</translation>
+    </message>
+    <message>
+        <source>Key:</source>
+        <translation>Schlüssel:</translation>
+    </message>
+</context>
+<context>
+    <name>HiveViewer</name>
+    <message>
+        <source>Overview</source>
+        <translation>Übersicht</translation>
+    </message>
+    <message>
+        <source>Frames ({count:,})</source>
+        <translation>Frames ({count:,})</translation>
+    </message>
+    <message>
+        <source>The file is empty (0 B).</source>
+        <translation>Die Datei ist leer (0 B).</translation>
+    </message>
+    <message>
+        <source>No frames read from offset 0.</source>
+        <translation>Ab Offset 0 wurden keine Frames gelesen.</translation>
+    </message>
+    <message>
+        <source>Frames</source>
+        <translation>Frames</translation>
+    </message>
+    <message>
+        <source>Unverified, no key ({count:,})</source>
+        <translation>Nicht geprüft, ohne Schlüssel ({count:,})</translation>
+    </message>
+    <message>
+        <source>Recovered ({count:,})</source>
+        <translation>Wiederhergestellt ({count:,})</translation>
+    </message>
+    <message>
+        <source>No CRC-valid frames found after the offset where reading stopped.</source>
+        <translation>Nach dem Offset, an dem das Lesen endete, wurden keine Frames mit gültiger CRC gefunden.</translation>
+    </message>
+    <message>
+        <source>Recovered</source>
+        <translation>Wiederhergestellt</translation>
+    </message>
+</context>
+<context>
     <name>ImageViewer</name>
     <message>
         <source>Not decodable as any of: {formats}</source>
@@ -8303,6 +8484,18 @@ Speicherort öffnen?</translation>
         <translation>Realm-Entschlüsselungsfehler</translation>
     </message>
     <message>
+        <source>Hive parse error: {exc}</source>
+        <translation>Hive-Parsing-Fehler: {exc}</translation>
+    </message>
+    <message>
+        <source>Hive parse error</source>
+        <translation>Hive-Parsing-Fehler</translation>
+    </message>
+    <message>
+        <source>Not a 32-byte key in hex or base64.</source>
+        <translation>Kein 32-Byte-Schlüssel in Hex oder Base64.</translation>
+    </message>
+    <message>
         <source>MMKV decrypt error</source>
         <translation>MMKV-Entschlüsselungsfehler</translation>
     </message>
@@ -9119,6 +9312,10 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>Frames</translation>
     </message>
     <message>
+        <source>Frames read</source>
+        <translation>Gelesene Frames</translation>
+    </message>
+    <message>
         <source>Header</source>
         <translation>Header</translation>
     </message>
@@ -9263,6 +9460,10 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>Originalordner</translation>
     </message>
     <message>
+        <source>Overwritten</source>
+        <translation>Überschrieben</translation>
+    </message>
+    <message>
         <source>PDF Version</source>
         <translation>PFD-Version</translation>
     </message>
@@ -9339,6 +9540,10 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>Lesefehler</translation>
     </message>
     <message>
+        <source>Read stopped</source>
+        <translation>Lesen abgebrochen</translation>
+    </message>
+    <message>
         <source>Reader detail</source>
         <translation>Reader-Details</translation>
     </message>
@@ -9353,6 +9558,10 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
     <message>
         <source>Records</source>
         <translation>Datensätze</translation>
+    </message>
+    <message>
+        <source>Recovered (heuristic)</source>
+        <translation>Wiederhergestellt (heuristisch)</translation>
     </message>
     <message>
         <source>Recovered entries</source>
@@ -9541,6 +9750,14 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
     <message>
         <source>Unreferenced bytes</source>
         <translation>Nicht referenzierte Bytes</translation>
+    </message>
+    <message>
+        <source>Unverified (no key)</source>
+        <translation>Nicht geprüft (ohne Schlüssel)</translation>
+    </message>
+    <message>
+        <source>Values of AES-CBC shape</source>
+        <translation>Werte in AES-CBC-Form</translation>
     </message>
     <message>
         <source>Version</source>
@@ -12245,6 +12462,186 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>Byte-Offsets für {found:,} von {total:,} Einträgen gefunden; „In Hex anzeigen“ ist nicht verfügbar</translation>
     </message>
     <message>
+        <source>Value not decoded: the {what} at offset {offset:,} needs {need:,} B, {left:,} B are left in the frame</source>
+        <comment>hive.value_past_end</comment>
+        <translation>Wert nicht dekodiert: {what} bei Offset {offset:,} braucht {need:,} B, im Frame sind noch {left:,} B übrig</translation>
+    </message>
+    <message>
+        <source>Value not decoded: type ID {type_id} at offset {offset:,} is reserved by Hive and not written by Hive 2.2.3 or Hive CE 2.26.5</source>
+        <comment>hive.type_reserved</comment>
+        <translation>Wert nicht dekodiert: Type-ID {type_id} bei Offset {offset:,} ist von Hive reserviert und wird von Hive 2.2.3 und Hive CE 2.26.5 nicht geschrieben</translation>
+    </message>
+    <message>
+        <source>The stored float64 of this {type} is not a finite number; Hive&apos;s reader raises an error for it</source>
+        <comment>hive.int_not_finite</comment>
+        <translation>Der gespeicherte float64 dieses {type} ist keine endliche Zahl; Hives Reader löst dafür einen Fehler aus</translation>
+    </message>
+    <message>
+        <source>Instant outside the years 1-9999; shown as the stored number</source>
+        <comment>hive.time_out_of_range</comment>
+        <translation>Zeitpunkt außerhalb der Jahre 1-9999; als gespeicherte Zahl angezeigt</translation>
+    </message>
+    <message>
+        <source>Value not decoded: the string at offset {offset:,} is not valid UTF-8 ({detail}); Hive&apos;s reader raises an error for it</source>
+        <comment>hive.string_not_utf8</comment>
+        <translation>Wert nicht dekodiert: Der String bei Offset {offset:,} ist kein gültiges UTF-8 ({detail}); Hives Reader löst dafür einen Fehler aus</translation>
+    </message>
+    <message>
+        <source>Value not decoded: the BigInt digits at offset {offset:,} are not a decimal number ({detail})</source>
+        <comment>hive.bigint_invalid</comment>
+        <translation>Wert nicht dekodiert: Die BigInt-Ziffern bei Offset {offset:,} sind keine Dezimalzahl ({detail})</translation>
+    </message>
+    <message>
+        <source>Entries {groups} have keys that are equal in Dart: reading the map, Dart keeps the first key and the last value of each group. All stored entries are shown</source>
+        <comment>hive.map_repeated_keys</comment>
+        <translation>Die Einträge {groups} haben Schlüssel, die in Dart gleich sind: Beim Lesen der Map behält Dart den ersten Schlüssel und den letzten Wert jeder Gruppe. Alle gespeicherten Einträge werden angezeigt</translation>
+    </message>
+    <message>
+        <source>Elements {groups} are equal in Dart: reading the set, Dart keeps the first of each group. All stored elements are shown</source>
+        <comment>hive.set_repeated_elements</comment>
+        <translation>Die Elemente {groups} sind in Dart gleich: Beim Lesen des Sets behält Dart das erste jeder Gruppe. Alle gespeicherten Elemente werden angezeigt</translation>
+    </message>
+    <message>
+        <source>The key at offset {offset:,} runs past the end of its frame</source>
+        <comment>hive.key_past_end</comment>
+        <translation>Der Schlüssel bei Offset {offset:,} reicht über das Ende seines Frames hinaus</translation>
+    </message>
+    <message>
+        <source>The string key at offset {offset:,} is not valid UTF-8 ({detail})</source>
+        <comment>hive.key_not_utf8</comment>
+        <translation>Der String-Schlüssel bei Offset {offset:,} ist kein gültiges UTF-8 ({detail})</translation>
+    </message>
+    <message>
+        <source>Unknown key type {key_type} at offset {offset:,} (Hive knows 0 = integer and 1 = string)</source>
+        <comment>hive.key_type_unknown</comment>
+        <translation>Unbekannter Schlüsseltyp {key_type} bei Offset {offset:,} (Hive kennt 0 = Integer und 1 = String)</translation>
+    </message>
+    <message>
+        <source>Not decrypted: {length:,} B is not a 16-byte IV plus whole 16-byte AES blocks</source>
+        <comment>hive.cipher_length</comment>
+        <translation>Nicht entschlüsselt: {length:,} B sind kein 16-Byte-IV plus ganze 16-Byte-AES-Blöcke</translation>
+    </message>
+    <message>
+        <source>Not decrypted: the PKCS7 padding is invalid with this key</source>
+        <comment>hive.padding_invalid</comment>
+        <translation>Nicht entschlüsselt: Das PKCS7-Padding ist mit diesem Schlüssel ungültig</translation>
+    </message>
+    <message>
+        <source>{count} B left, fewer than a frame length field</source>
+        <comment>hive.stop_trailing</comment>
+        <translation>{count} B übrig, weniger als ein Frame-Längenfeld</translation>
+    </message>
+    <message>
+        <source>frame length {length:,} is below Hive&apos;s minimum of 8 B</source>
+        <comment>hive.stop_length_small</comment>
+        <translation>Frame-Länge {length:,} liegt unter Hives Minimum von 8 B</translation>
+    </message>
+    <message>
+        <source>frame length {length:,} B runs past the end of the file ({left:,} B left)</source>
+        <comment>hive.stop_past_eof</comment>
+        <translation>Frame-Länge {length:,} B reicht über das Dateiende hinaus ({left:,} B übrig)</translation>
+    </message>
+    <message>
+        <source>CRC32 of the frame ({length:,} B) does not match</source>
+        <comment>hive.stop_crc</comment>
+        <translation>CRC32 des Frames ({length:,} B) stimmt nicht überein</translation>
+    </message>
+    <message>
+        <source>{count} readings of the custom-type bytes end at the frame end; the value lists the readings that cover the same bytes</source>
+        <comment>hive.several_readings</comment>
+        <translation>{count} Lesarten der Bytes des eigenen Typs enden am Frame-Ende; der Wert listet die Lesarten, die dieselben Bytes abdecken</translation>
+    </message>
+    <message>
+        <source>{count:,} B after the value (from offset {offset:,}) up to the frame end; Hive&apos;s reader skips them</source>
+        <comment>hive.trailing_value_bytes</comment>
+        <translation>{count:,} B nach dem Wert (ab Offset {offset:,}) bis zum Frame-Ende; Hives Reader überspringt sie</translation>
+    </message>
+    <message>
+        <source>Custom type {type_id}: no hive_generator-style reading accounts for the bytes up to the frame end (the app&apos;s adapter is not in the file); raw bytes shown</source>
+        <comment>hive.custom_no_reading</comment>
+        <translation>Eigener Typ {type_id}: Keine Lesart im Stil von hive_generator deckt die Bytes bis zum Frame-Ende ab (der Adapter der App ist nicht in der Datei); Rohbytes angezeigt</translation>
+    </message>
+    <message>
+        <source>Value not decoded: it contains custom type {type_id} at offset {offset:,}, whose length can&apos;t be determined without the app&apos;s adapter</source>
+        <comment>hive.custom_nested_unresolved</comment>
+        <translation>Wert nicht dekodiert: Er enthält den eigenen Typ {type_id} bei Offset {offset:,}, dessen Länge sich ohne den Adapter der App nicht bestimmen lässt</translation>
+    </message>
+    <message>
+        <source>Value not decoded</source>
+        <comment>hive.value_undecodable</comment>
+        <translation>Wert nicht dekodiert</translation>
+    </message>
+    <message>
+        <source>A Hive encryption key is 32 bytes; {length} bytes were given</source>
+        <comment>hive.key_length</comment>
+        <translation>Ein Hive-Verschlüsselungsschlüssel hat 32 Bytes; angegeben wurden {length} Bytes</translation>
+    </message>
+    <message>
+        <source>Lies within the bytes of recovered frame {index}</source>
+        <comment>hive.recovered_inside</comment>
+        <translation>Liegt innerhalb der Bytes des wiederhergestellten Frames {index}</translation>
+    </message>
+    <message>
+        <source>Later frame for this key: unverified</source>
+        <comment>hive.later_frame_unverified</comment>
+        <translation>Späterer Frame für diesen Schlüssel: nicht geprüft</translation>
+    </message>
+    <message>
+        <source>Hive&apos;s crash recovery (on by default) truncates the file at this offset the next time the app opens the box</source>
+        <comment>hive.behaviour_recovery</comment>
+        <translation>Hives Crash-Recovery (standardmäßig aktiv) schneidet die Datei an diesem Offset ab, wenn die App die Box das nächste Mal öffnet</translation>
+    </message>
+    <message>
+        <source>Hive raises an error here and does not open the box</source>
+        <comment>hive.behaviour_error</comment>
+        <translation>Hive löst hier einen Fehler aus und öffnet die Box nicht</translation>
+    </message>
+    <message>
+        <source>at offset {offset:,}: {reason}. {behaviour}</source>
+        <comment>hive.stopped_at</comment>
+        <translation>bei Offset {offset:,}: {reason}. {behaviour}</translation>
+    </message>
+    <message>
+        <source>no, the frames reach exactly to the end of the file</source>
+        <comment>hive.read_to_end</comment>
+        <translation>nein, die Frames reichen genau bis zum Dateiende</translation>
+    </message>
+    <message>
+        <source>read without a key (frame CRCs checked with seed 0)</source>
+        <comment>hive.encryption_none_read</comment>
+        <translation>ohne Schlüssel gelesen (Frame-CRCs mit Seed 0 geprüft)</translation>
+    </message>
+    <message>
+        <source>{count:,} value(s) don&apos;t read exactly by their type ID and have the length of a 16-byte IV plus AES blocks; they may be encrypted (Hive CE 2.11-2.17 IsolatedHive wrote encrypted values with a seed-0 CRC). Try &quot;Open as -&gt; Hive (Encrypted)...&quot;</source>
+        <comment>hive.aes_shape_summary</comment>
+        <translation>{count:,} Wert(e) lesen sich nicht genau nach ihrer Type-ID und haben die Länge eines 16-Byte-IV plus AES-Blöcke; sie sind möglicherweise verschlüsselt (IsolatedHive in Hive CE 2.11-2.17 schrieb verschlüsselte Werte mit einer CRC mit Seed 0). &quot;Öffnen als -&gt; Hive (verschlüsselt)...&quot; versuchen</translation>
+    </message>
+    <message>
+        <source>{length:,} B = 16-byte IV plus AES blocks: this value may be encrypted</source>
+        <comment>hive.value_aes_shape</comment>
+        <translation>{length:,} B = 16-Byte-IV plus AES-Blöcke: Dieser Wert ist möglicherweise verschlüsselt</translation>
+    </message>
+    <message>
+        <source>decrypted with the given key; frame CRCs seeded with the key: {key_seed:,}, with 0 (IsolatedHive before Hive CE 2.18): {zero_seed:,}</source>
+        <comment>hive.encryption_key</comment>
+        <translation>mit dem angegebenen Schlüssel entschlüsselt; Frame-CRCs mit dem Schlüssel als Seed: {key_seed:,}, mit 0 (IsolatedHive vor Hive CE 2.18): {zero_seed:,}</translation>
+    </message>
+    <message>
+        <source>key not verifiable: no frame CRC is seeded with it and no value decrypts with it</source>
+        <comment>hive.encryption_key_unverified</comment>
+        <translation>Schlüssel nicht überprüfbar: Keine Frame-CRC verwendet ihn als Seed, und kein Wert lässt sich damit entschlüsseln</translation>
+    </message>
+    <message>
+        <source>The first frame&apos;s CRC matches neither with this key nor with seed 0: wrong key, or not a Hive box</source>
+        <comment>hive.wrong_key_crc</comment>
+        <translation>Die CRC des ersten Frames stimmt weder mit diesem Schlüssel noch mit Seed 0: falscher Schlüssel oder keine Hive-Box</translation>
+    </message>
+    <message>
+        <source>No value decrypts with valid padding using this key: wrong key, or the box is not encrypted</source>
+        <comment>hive.wrong_key_padding</comment>
+        <translation>Kein Wert lässt sich mit diesem Schlüssel mit gültigem Padding entschlüsseln: falscher Schlüssel, oder die Box ist nicht verschlüsselt</translation>
+    </message>
+    <message>
         <source>Not an ESE database: no file header signature 0x89ABCDEF at offset 4</source>
         <comment>ese.not_ese</comment>
         <translation>Keine ESE-Datenbank: keine Signatur 0x89ABCDEF im Datei-Header an Offset 4</translation>
@@ -13158,6 +13555,66 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>the store reads as plaintext; the .crc meta file&apos;s AES vector is non-zero, which MMKV also writes when it clears a store</source>
         <comment>mmkv.false_positive_note</comment>
         <translation>der Store lässt sich als Klartext lesen; der AES-Vektor der .crc-Metadatei ist ungleich null, was MMKV auch beim Leeren eines Stores schreibt</translation>
+    </message>
+    <message>
+        <source>An encrypted box seeds its frame CRCs with its key, so they fail this check without it; use &quot;Open as -&gt; Hive (Encrypted)...&quot; if the key is known</source>
+        <comment>hive.stop_crc_hint</comment>
+        <translation>Eine verschlüsselte Box verwendet ihren Schlüssel als Seed der Frame-CRCs, daher scheitern diese ohne ihn an der Prüfung; &quot;Öffnen als -&gt; Hive (verschlüsselt)...&quot; verwenden, wenn der Schlüssel bekannt ist</translation>
+    </message>
+    <message>
+        <source>CRC32 of the frame ({length:,} B) does not match with seed 0: the box is encrypted (its CRCs are seeded with the key) or the frame is damaged</source>
+        <comment>hive.stop_crc_no_key</comment>
+        <translation>CRC32 des Frames ({length:,} B) stimmt mit Seed 0 nicht überein: Die Box ist verschlüsselt (ihre CRCs haben den Schlüssel als Seed) oder der Frame ist beschädigt</translation>
+    </message>
+    <message>
+        <source>If the box isn&apos;t encrypted, Hive&apos;s crash recovery (on by default) truncates the file at this offset the next time the app opens the box; if it is, Hive reads on with the key</source>
+        <comment>hive.behaviour_recovery_if_not_encrypted</comment>
+        <translation>Ist die Box nicht verschlüsselt, schneidet Hives Crash-Recovery (standardmäßig aktiv) die Datei an diesem Offset ab, wenn die App die Box das nächste Mal öffnet; ist sie verschlüsselt, liest Hive mit dem Schlüssel weiter</translation>
+    </message>
+    <message>
+        <source>the frame ({length:,} B) passes the CRC with seed 0, so its CRC isn&apos;t seeded with a key</source>
+        <comment>hive.unverified_seed_zero</comment>
+        <translation>der Frame ({length:,} B) besteht die CRC-Prüfung mit Seed 0, seine CRC hat also keinen Schlüssel als Seed</translation>
+    </message>
+    <message>
+        <source>the value ({length:,} B) isn&apos;t a 16-byte IV plus whole AES blocks</source>
+        <comment>hive.unverified_not_aes</comment>
+        <translation>der Wert ({length:,} B) ist kein 16-Byte-IV plus ganze AES-Blöcke</translation>
+    </message>
+    <message>
+        <source>Unverified: this frame fails the CRC with seed 0, and without the key its CRC can&apos;t be checked; the frame is key-seeded (encrypted box) or damaged. Value not decoded</source>
+        <comment>hive.unverified_frame</comment>
+        <translation>Nicht geprüft: Dieser Frame scheitert an der CRC-Prüfung mit Seed 0, und ohne den Schlüssel lässt sich seine CRC nicht prüfen; der Frame hat den Schlüssel als CRC-Seed (verschlüsselte Box) oder ist beschädigt. Wert nicht dekodiert</translation>
+    </message>
+    <message>
+        <source>If the CRCs of these frames are valid: a later frame exists for this key</source>
+        <comment>hive.unverified_position_earlier</comment>
+        <translation>Wenn die CRCs dieser Frames gültig sind: Für diesen Schlüssel gibt es einen späteren Frame</translation>
+    </message>
+    <message>
+        <source>If the CRCs of these frames are valid: the last frame of this key, a deletion</source>
+        <comment>hive.unverified_position_deleted</comment>
+        <translation>Wenn die CRCs dieser Frames gültig sind: der letzte Frame dieses Schlüssels, eine Löschung</translation>
+    </message>
+    <message>
+        <source>If the CRCs of these frames are valid: the last frame of this key</source>
+        <comment>hive.unverified_position_last</comment>
+        <translation>Wenn die CRCs dieser Frames gültig sind: der letzte Frame dieses Schlüssels</translation>
+    </message>
+    <message>
+        <source>{count:,} frame(s) followed by their lengths without CRC check; the chain reaches the end of the file exactly</source>
+        <comment>hive.unverified_summary_end</comment>
+        <translation>{count:,} Frame(s) über ihre Längen verfolgt, ohne CRC-Prüfung; die Kette reicht genau bis zum Dateiende</translation>
+    </message>
+    <message>
+        <source>{count:,} frame(s) followed by their lengths without CRC check; the chain doesn&apos;t reach the end of the file: at offset {offset:,} {reason}</source>
+        <comment>hive.unverified_summary_stop</comment>
+        <translation>{count:,} Frame(s) über ihre Längen verfolgt, ohne CRC-Prüfung; die Kette reicht nicht bis zum Dateiende: bei Offset {offset:,} {reason}</translation>
+    </message>
+    <message>
+        <source>the file is empty (0 B) and holds no frames</source>
+        <comment>hive.file_empty</comment>
+        <translation>die Datei ist leer (0 B) und enthält keine Frames</translation>
     </message>
     <message>
         <source>Payload column: schema-less rendering (heuristic), valid UTF-8 shown as text and 64/32-bit fields as double/float. The selected record&apos;s payload is shown below the table with every candidate reading of each field</source>

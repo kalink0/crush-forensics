@@ -1,0 +1,51 @@
+{
+  "file": "ce_key_overlong.hive",
+  "writer": "hive_ce 2.26.5 (hive_ce_generator 1.13.1 adapters)",
+  "notes": [
+    "Key 2 is 200 x U+00FC = 400 UTF-8 bytes; the length byte holds 400 & 0xFF = 144."
+  ],
+  "frames": [
+    {
+      "index": 0,
+      "key": {
+        "t": "str",
+        "v": "before",
+        "utf8_len": 6
+      },
+      "deleted": false,
+      "value": {
+        "type": 1,
+        "input": "1"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 1,
+      "key": {
+        "t": "str",
+        "v": "üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü",
+        "utf8_len": 400
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "value after an overlong key"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 2,
+      "key": {
+        "t": "str",
+        "v": "after",
+        "utf8_len": 5
+      },
+      "deleted": false,
+      "value": {
+        "type": 1,
+        "input": "2"
+      },
+      "state": "Live"
+    }
+  ]
+}

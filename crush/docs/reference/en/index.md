@@ -22,6 +22,7 @@
   - [LevelDB Viewer](leveldb-viewer.md)
   - [Chromium Disk Cache Viewer](chromium-cache-viewer.md)
   - [MMKV Viewer](mmkv-viewer.md)
+  - [Hive Viewer](hive-viewer.md)
   - [BLOB Inspector](blob-inspector.md)
   - [ABX Viewer](abx-viewer.md)
   - [SEGB / Biome Viewer](segb-biome-viewer.md)

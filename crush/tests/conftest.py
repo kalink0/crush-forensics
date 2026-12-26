@@ -49,6 +49,42 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def untracked_fixtures(checksum_keys: list[str], tracked: set[str]) -> list[str]:
+    """The checksums.json keys git doesn't track, in checksums.json order.
+
+    A file present on disk but ignored by git passes the checksum check
+    locally and is missing on every other checkout (CI included)."""
+    return [name for name in checksum_keys if name not in tracked]
+
+
+def _tracked_fixture_paths() -> tuple[set[str] | None, str]:
+    """Paths git tracks below crush/tests/fixtures, relative to it, or None
+    and why the tracked-files check can't run."""
+    import subprocess
+
+    try:
+        out = subprocess.run(
+            ["git", "ls-files", "-z", "--", "."],
+            cwd=FIXTURES_DIR, capture_output=True, timeout=60,
+        )
+    except FileNotFoundError:
+        return None, "git is not available"
+    except (OSError, subprocess.SubprocessError) as exc:
+        return None, f"git could not be run ({exc})"
+    if out.returncode != 0:
+        detail = out.stderr.decode("utf-8", "replace").strip().splitlines()
+        return None, f"not a git checkout ({detail[0] if detail else f'exit {out.returncode}'})"
+    tracked = {p for p in out.stdout.decode("utf-8", "surrogateescape").split("\0") if p}
+    if "checksums.json" not in tracked:
+        # A git repository around an unpacked copy, not this repository's checkout.
+        return None, "checksums.json is not tracked here, so this is not a checkout of the repository"
+    return tracked, ""
+
+
+# Why the tracked-files check was skipped; reported in the terminal summary.
+_tracked_check_skipped: str | None = None
+
+
 def pytest_configure(config: pytest.Config) -> None:
     """Register the forensic marker and abort if any fixture file was tampered with."""
     config.addinivalue_line(
@@ -81,6 +117,32 @@ def pytest_configure(config: pytest.Config) -> None:
             "Fixture corpus integrity check FAILED — "
             "committed test evidence has been modified:\n" + "\n".join(failures),
             returncode=3,
+        )
+
+    global _tracked_check_skipped
+    if os.environ.get("CI"):
+        # A CI checkout holds only tracked files; a fixture missing there is
+        # already reported as MISSING above.
+        _tracked_check_skipped = "CI checkout (it holds only tracked files; missing ones fail as MISSING)"
+        return
+    tracked, why_not = _tracked_fixture_paths()
+    if tracked is None:
+        _tracked_check_skipped = why_not
+        return
+    untracked = untracked_fixtures(list(expected), tracked)
+    if untracked:
+        pytest.exit(
+            "Fixture corpus integrity check FAILED — files listed in checksums.json exist "
+            "locally but are not committed (ignored by git? check .gitignore):\n"
+            + "\n".join(f"  UNTRACKED {name}" for name in untracked),
+            returncode=3,
+        )
+
+
+def pytest_terminal_summary(terminalreporter: Any) -> None:
+    if _tracked_check_skipped is not None:
+        terminalreporter.write_line(
+            f"Fixture tracked-files check skipped: {_tracked_check_skipped}"
         )
 
 

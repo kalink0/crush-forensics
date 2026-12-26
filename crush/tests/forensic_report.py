@@ -131,6 +131,7 @@ SUBJECT_GROUPS: dict[str, tuple[str, ...]] = {
         "LevelDB",
         "Chromium Disk Cache",
         "MMKV",
+        "Hive box",
         "Property list (plist)",
         "Core Data optimized model (.omo)",
         "Android Binary XML (ABX)",
