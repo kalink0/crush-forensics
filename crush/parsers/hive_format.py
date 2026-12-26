@@ -775,7 +775,7 @@ class FrameRead:
 
     offset: int
     length: int
-    crc_seed: str                 # "zero" or "key"
+    crc_seed: str                 # "zero", "key", or "unchecked" (unverified_chain)
     key: int | str
     key_text: str
     key_type: int
@@ -853,6 +853,47 @@ def walk(data: bytes, cipher_key: bytes | None = None) -> tuple[list[FrameRead],
         fr = parse_frame(data, pos, length, seed)
         if isinstance(fr, Stop):
             return frames, fr
+        frames.append(fr)
+        pos += length
+    return frames, None
+
+
+def unverified_chain(data: bytes, start: int) -> tuple[list[FrameRead], Stop | None]:
+    """Frames from *start* on that may belong to an encrypted box read
+    without its key: followed by their length fields only, since their CRC
+    (seeded with the key) can't be checked.
+
+    A frame is taken when its length fits the file, its key reads and its
+    value is absent (deletion) or has the shape HiveAesCipher writes (16-byte
+    IV + whole AES blocks), and when it fails the CRC with seed 0 -- a frame
+    that passes it is not key-seeded (the seed-0 frames are what carve()
+    finds). The first frame that doesn't fit ends the chain; Stop says where
+    and why, None when the chain reaches exactly the end of the file."""
+    frames: list[FrameRead] = []
+    size = len(data)
+    pos = start
+    while pos < size:
+        left = size - pos
+        if left < 4:
+            return frames, Stop(pos, ParseIssue("hive.stop_trailing", {"count": left}), "recovery")
+        length = int(struct.unpack_from("<I", data, pos)[0])
+        if length < _MIN_FRAME:
+            return frames, Stop(pos, ParseIssue("hive.stop_length_small", {"length": length}),
+                                "recovery", length)
+        if length > left:
+            return frames, Stop(pos, ParseIssue("hive.stop_past_eof", {"length": length, "left": left}),
+                                "recovery", length)
+        (crc,) = struct.unpack_from("<I", data, pos + length - 4)
+        if zlib.crc32(data[pos:pos + length - 4], 0) == crc:
+            return frames, Stop(pos, ParseIssue("hive.unverified_seed_zero", {"length": length}),
+                                "recovery", length)
+        fr = parse_frame(data, pos, length, "unchecked")
+        if isinstance(fr, Stop):
+            return frames, fr
+        value_len = fr.value_end - fr.value_start
+        if not fr.deleted and not aes_shaped(value_len):
+            return frames, Stop(pos, ParseIssue("hive.unverified_not_aes", {"length": value_len}),
+                                "recovery", length)
         frames.append(fr)
         pos += length
     return frames, None

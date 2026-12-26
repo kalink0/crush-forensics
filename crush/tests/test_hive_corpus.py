@@ -12,8 +12,8 @@ For each box that is present: it must match its SHA-256, read without an
 exception, and every frame's value must be decoded or carry the reason it
 isn't. A box that isn't marked encrypted and isn't empty must be detected by
 content and read to the end of the file, or the stop must name its offset
-and reason. An encrypted one must not be detected and must stop at offset 0
-with the hint to open it with a key.
+and reason. An encrypted one must not be detected, must stop at offset 0
+with the hint to open it with a key, and list its frames as unverified.
 
     CRUSH_HIVE_CORPUS=/path/to/hive python -m pytest crush/tests/test_hive_corpus.py -v
 """
@@ -55,8 +55,13 @@ def test_detection(entry: dict[str, Any]) -> None:
         return
     if expect.get("encrypted"):
         assert not detected, entry["id"]
-        stop = read_box(data, None, len(data)).data["stop"]
+        result = read_box(data, None, len(data))
+        stop = result.data["stop"]
         assert stop is not None and stop["offset"] == 0
-        assert stop["hint"] is not None and stop["hint"].code == "hive.stop_first_frame_crc_hint"
+        assert stop["reason"].code == "hive.stop_crc_no_key"
+        assert stop["hint"] is not None and stop["hint"].code == "hive.stop_crc_hint"
+        # Its frames are listed as unverified, never as live.
+        assert result.data["records"] == []
+        assert result.data["unverified"], entry["id"]
     else:
         assert detected, entry["id"]

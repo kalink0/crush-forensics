@@ -49,7 +49,7 @@ and records the change under `"damage"` in the expected JSON:
 
 | Fixture | Change |
 |---|---|
-| `ce_damaged_tail.hive`, `h223_damaged_tail.hive` | the last 7 bytes cut off (a crash during the last write) |
+| `ce_damaged_tail.hive`, `h223_damaged_tail.hive`, `ce_encrypted_damaged_tail.hive` | the last 7 bytes cut off (a crash during the last write) |
 | `ce_crc_mid.hive` | one bit flipped in the last value byte of frame 2; frames 3-5 stay valid |
 | `ce_compaction_interrupted.hivec` | copy of `ce_compacted.hive`, cut 5 bytes into its last frame (a crash during compaction leaves `<name>.hivec` with the frames copied so far) |
 | `ce_large_frame.hive.gz` | gzip-compressed (1.5 MiB frame) |
@@ -66,6 +66,14 @@ lazy or isolated boxes, except for encryption:
   although the values are encrypted (the value is encrypted in the calling isolate and
   written by the backend isolate without a cipher). hive_ce 2.18 and later still read it.
 - `ce2170_encrypted.hive`: the same values through `Hive.openBox` in 2.17.0 (key-seeded CRCs).
+- `ce_mixed_seed_encrypted.hive`: `ce2170_isolated_encrypted.hive` continued by IsolatedHive
+  2.26.5 (as after an app update): frames 0-3 keep their seed-0 CRCs, frames 4-5 have
+  key-seeded CRCs. hive_ce 2.26.5 reads the old frames and prints "CRC recompute needed".
+  The 2.26.5 generator builds it from `../ce2170_isolated_encrypted.hive`, so run
+  `gen_hive_ce_2_17_0` first.
+
+`ce_empty.hive` is a box Hive opened and closed without a write: Hive creates the file on
+`openBox`, so it is 0 B.
 
 ## Coverage matrix
 
@@ -91,7 +99,11 @@ Tests: `crush/tests/test_hive_parser.py` compares every fixture with its expecte
 | first frame holds a Duration | ce | `ce_first_duration` | `test_detection_of_every_unencrypted_fixture` |
 | encrypted, CRC seeded with key | both | `ce_encrypted`, `h223_encrypted`, `ce_isolated_encrypted`, `ce2170_encrypted` | `test_encrypted_fixture_matches_expected` |
 | encrypted, CRC seed 0 (IsolatedHive) | ce 2.11-2.17 | `ce2170_isolated_encrypted` | `test_seed_zero_encrypted_box`, `test_seed_zero_encrypted_box_without_key` |
+| seed-0 frames followed by key-seeded frames (app update) | ce 2.17 → 2.26.5 | `ce_mixed_seed_encrypted` | `test_mixed_seed_box` |
+| encrypted box read without the key (unverified frames) | both | `ce_encrypted`, `h223_encrypted`, `ce_isolated_encrypted` | `test_encrypted_box_without_key_lists_unverified_frames` |
+| encrypted box with a cut tail | ce (same format in both) | `ce_encrypted_damaged_tail` | `test_encrypted_box_with_cut_tail_ends_the_chain_with_its_reason` |
 | wrong key | both | `ce_encrypted`, `ce2170_isolated_encrypted` | `test_wrong_key_is_rejected` |
+| empty box (opened, never written) | ce (same in both) | `ce_empty` | `test_empty_file_says_so` |
 | lazy box, IsolatedHive (unencrypted) | ce | byte-identical to a normal box (see above) | generator check |
 
 ### Value type IDs
@@ -146,5 +158,6 @@ tests".
 
 Checked on 2026-12-26 against 11 boxes from two device extractions (one Android, one iOS):
 two unencrypted boxes (40 and 7 frames, overwritten frames in both) hold only type 4
-(String) values; five boxes are encrypted with key-seeded CRCs (no key available); four
-are empty files. No other type ID of the matrix occurs in that data.
+(String) values; five boxes are encrypted with key-seeded CRCs (no key available), and
+without the key their frames follow by length exactly to the end of each file; four are
+empty files. No other type ID of the matrix occurs in that data.

@@ -3433,11 +3433,74 @@ MESSAGES: dict[str, str] = {
         "Lies within the bytes of recovered frame {index}",
         "hive.recovered_inside",
     ),
-    "hive.stop_first_frame_crc_hint": QT_TRANSLATE_NOOP(
+    "hive.stop_crc_hint": QT_TRANSLATE_NOOP(
         "ParseIssue",
-        "An encrypted box seeds the frame CRC with its key, so its first frame fails "
-        'this check; use "Open as -> Hive (Encrypted)..." if the key is known',
-        "hive.stop_first_frame_crc_hint",
+        "An encrypted box seeds its frame CRCs with its key, so they fail this check "
+        'without it; use "Open as -> Hive (Encrypted)..." if the key is known',
+        "hive.stop_crc_hint",
+    ),
+    "hive.stop_crc_no_key": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "CRC32 of the frame ({length:,} B) does not match with seed 0: the box is "
+        "encrypted (its CRCs are seeded with the key) or the frame is damaged",
+        "hive.stop_crc_no_key",
+    ),
+    "hive.behaviour_recovery_if_not_encrypted": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "If the box isn't encrypted, Hive's crash recovery (on by default) truncates the "
+        "file at this offset the next time the app opens the box; if it is, Hive reads on "
+        "with the key",
+        "hive.behaviour_recovery_if_not_encrypted",
+    ),
+    "hive.unverified_seed_zero": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "the frame ({length:,} B) passes the CRC with seed 0, so its CRC isn't seeded "
+        "with a key",
+        "hive.unverified_seed_zero",
+    ),
+    "hive.unverified_not_aes": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "the value ({length:,} B) isn't a 16-byte IV plus whole AES blocks",
+        "hive.unverified_not_aes",
+    ),
+    "hive.unverified_frame": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Unverified: this frame fails the CRC with seed 0, and without the key its CRC "
+        "can't be checked; the frame is key-seeded (encrypted box) or damaged. Value not "
+        "decoded",
+        "hive.unverified_frame",
+    ),
+    "hive.unverified_position_earlier": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "If the CRCs of these frames are valid: a later frame exists for this key",
+        "hive.unverified_position_earlier",
+    ),
+    "hive.unverified_position_deleted": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "If the CRCs of these frames are valid: the last frame of this key, a deletion",
+        "hive.unverified_position_deleted",
+    ),
+    "hive.unverified_position_last": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "If the CRCs of these frames are valid: the last frame of this key",
+        "hive.unverified_position_last",
+    ),
+    "hive.unverified_summary_end": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{count:,} frame(s) followed by their lengths without CRC check; the chain "
+        "reaches the end of the file exactly",
+        "hive.unverified_summary_end",
+    ),
+    "hive.unverified_summary_stop": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{count:,} frame(s) followed by their lengths without CRC check; the chain "
+        "doesn't reach the end of the file: at offset {offset:,} {reason}",
+        "hive.unverified_summary_stop",
+    ),
+    "hive.file_empty": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "the file is empty (0 B) and holds no frames",
+        "hive.file_empty",
     ),
     "hive.behaviour_recovery": QT_TRANSLATE_NOOP(
         "ParseIssue",

@@ -160,7 +160,7 @@
   "ese_alltypes_32k.edb.gz": "73a6ab6462d4269f1bc66f392cb7a17c299950f80a10b0f53a47b37fdb309e37",
   "ese_alltypes.expected.json": "55248b8354f57262e9d641a2d5f8d42cdf84b14f6ad8bc6c616e4584eaffc7bc",
   "generate_ese_fixtures.py": "6975c51f8a1b0c84d32b4ea36784f0a922f608820d1e1d9288a048259fbdcec7",
-  "hive/README.md": "dd292c1a9ac93888d4e3392064090288dc30ea5e8b22eb994b63e73d27ed594f",
+  "hive/README.md": "69c2003e77066338d6178071413301171fae24be359e6095badadc4dcf2cdf31",
   "hive/ce2170_encrypted.expected.json": "813ec5b17ae47fe761be596f68e8cb54828010f4c3350fc14a78c530de5d3965",
   "hive/ce2170_encrypted.hive": "0a7b03253e51cc95a9d9deee991a121bcfed61c2dfa026f3abc091eb0314d740",
   "hive/ce2170_isolated_encrypted.expected.json": "ee5046240d934618041c0d5f4f3406b8ff7a4a88645b3d241619bad7c7179c53",
@@ -214,7 +214,7 @@
   "hive/gen_hive_ce_2_20_2/bin/generate.dart": "f3952563f13f348a68c26d0e33e98d104d959070d53289342ad05fb14d9fab19",
   "hive/gen_hive_ce_2_20_2/pubspec.lock": "835c8dd472e172be43e3ead632d09ca1220732f90da986a4abbf95d72da110a8",
   "hive/gen_hive_ce_2_20_2/pubspec.yaml": "2cf2a67d4b0a84720721a1da5eeb1365d96af8738930489ededa208608f0e1a1",
-  "hive/gen_hive_ce_2_26_5/bin/generate.dart": "02eff1de8199fbfebf8ee21b9c0a1534849cde5b0d51459dba437c128abd677b",
+  "hive/gen_hive_ce_2_26_5/bin/generate.dart": "e11439c20a17ea4435e407cc89c3cf94ad35899dda711230e69bcc8cd0ff2c63",
   "hive/gen_hive_ce_2_26_5/lib/hive_registrar.g.dart": "2e1ef442a10dbf466293ae2f0c42f565e3fca7579be5e4e295c461714f9a9366",
   "hive/gen_hive_ce_2_26_5/lib/models.dart": "ccda051b40dfd5869ecd7009174a83a9fdf1d3dab29db300ea1c58d12cef1357",
   "hive/gen_hive_ce_2_26_5/lib/models.g.dart": "fadf58516d1ab0cfb94e207b02da3c88aca56e7cee3e84db3bca7ea99f1abe8c",
@@ -243,5 +243,11 @@
   "hive/h223_overwrite_delete.expected.json": "c541c6573dd3c60f6b805e184a9a2ba37c3f395c1c104fee2bf8c423284b0e18",
   "hive/h223_overwrite_delete.hive": "1125fe1b73ee9e5135d68d85a0bb259f77c59dd037ac17e8cffc0495e5f48323",
   "hive/h223_types.expected.json": "d8ad722ec4ec1f45c9cb7d04025fff206bbf530a17b4ab7b20210130cd416367",
-  "hive/h223_types.hive": "d1a7a9049874ab72cac058a5d54f234fb5324f67c5809637ac6807b63cc9168a"
+  "hive/h223_types.hive": "d1a7a9049874ab72cac058a5d54f234fb5324f67c5809637ac6807b63cc9168a",
+  "hive/ce_empty.expected.json": "5ed4bf6f3632f7915c3ac89085be6e211171710e6df7bb97ede2941dea2d3dec",
+  "hive/ce_empty.hive": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "hive/ce_encrypted_damaged_tail.expected.json": "2a7d6c1cc8ee1603aa913a64f930e878d14f408f424c7d3a1c18b61360f62031",
+  "hive/ce_encrypted_damaged_tail.hive": "6488843b43eb6194460e28c2ea532d03ed5947ed88dc4ff15b7f674aef4a3da4",
+  "hive/ce_mixed_seed_encrypted.expected.json": "8da4c0417d8bd47f43713cc536555833536da1f788b9a99f75bf14cc282ddf8b",
+  "hive/ce_mixed_seed_encrypted.hive": "100864b0a94ee4c10aae13f8a3483f5e9e91d5ca3bcba43d4bfd9db358e575f5"
 }

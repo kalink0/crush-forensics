@@ -5075,6 +5075,10 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Unverified</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>int</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7036,6 +7040,10 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Unverified: CRC not checked without the key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Inspect Value… ({count} B)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7098,11 +7106,19 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The file is empty (0 B).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No frames read from offset 0.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Frames</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unverified, no key ({count:,})</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9734,6 +9750,10 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
     <message>
         <source>Unreferenced bytes</source>
         <translation>Nicht referenzierte Bytes</translation>
+    </message>
+    <message>
+        <source>Unverified (no key)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Values of AES-CBC shape</source>
@@ -12562,11 +12582,6 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>An encrypted box seeds the frame CRC with its key, so its first frame fails this check; use &quot;Open as -&gt; Hive (Encrypted)...&quot; if the key is known</source>
-        <comment>hive.stop_first_frame_crc_hint</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Hive&apos;s crash recovery (on by default) truncates the file at this offset the next time the app opens the box</source>
         <comment>hive.behaviour_recovery</comment>
         <translation type="unfinished"></translation>
@@ -13535,6 +13550,66 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>the store reads as plaintext; the .crc meta file&apos;s AES vector is non-zero, which MMKV also writes when it clears a store</source>
         <comment>mmkv.false_positive_note</comment>
         <translation>der Store lässt sich als Klartext lesen; der AES-Vektor der .crc-Metadatei ist ungleich null, was MMKV auch beim Leeren eines Stores schreibt</translation>
+    </message>
+    <message>
+        <source>An encrypted box seeds its frame CRCs with its key, so they fail this check without it; use &quot;Open as -&gt; Hive (Encrypted)...&quot; if the key is known</source>
+        <comment>hive.stop_crc_hint</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>CRC32 of the frame ({length:,} B) does not match with seed 0: the box is encrypted (its CRCs are seeded with the key) or the frame is damaged</source>
+        <comment>hive.stop_crc_no_key</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>If the box isn&apos;t encrypted, Hive&apos;s crash recovery (on by default) truncates the file at this offset the next time the app opens the box; if it is, Hive reads on with the key</source>
+        <comment>hive.behaviour_recovery_if_not_encrypted</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the frame ({length:,} B) passes the CRC with seed 0, so its CRC isn&apos;t seeded with a key</source>
+        <comment>hive.unverified_seed_zero</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the value ({length:,} B) isn&apos;t a 16-byte IV plus whole AES blocks</source>
+        <comment>hive.unverified_not_aes</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unverified: this frame fails the CRC with seed 0, and without the key its CRC can&apos;t be checked; the frame is key-seeded (encrypted box) or damaged. Value not decoded</source>
+        <comment>hive.unverified_frame</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>If the CRCs of these frames are valid: a later frame exists for this key</source>
+        <comment>hive.unverified_position_earlier</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>If the CRCs of these frames are valid: the last frame of this key, a deletion</source>
+        <comment>hive.unverified_position_deleted</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>If the CRCs of these frames are valid: the last frame of this key</source>
+        <comment>hive.unverified_position_last</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{count:,} frame(s) followed by their lengths without CRC check; the chain reaches the end of the file exactly</source>
+        <comment>hive.unverified_summary_end</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{count:,} frame(s) followed by their lengths without CRC check; the chain doesn&apos;t reach the end of the file: at offset {offset:,} {reason}</source>
+        <comment>hive.unverified_summary_stop</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the file is empty (0 B) and holds no frames</source>
+        <comment>hive.file_empty</comment>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Payload column: schema-less rendering (heuristic), valid UTF-8 shown as text and 64/32-bit fields as double/float. The selected record&apos;s payload is shown below the table with every candidate reading of each field</source>

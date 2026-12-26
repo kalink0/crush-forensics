@@ -198,6 +198,7 @@ METADATA_LABELS = (
     QT_TRANSLATE_NOOP("MetadataLabel", "Uncommitted"),
     QT_TRANSLATE_NOOP("MetadataLabel", "Unreachable objects"),
     QT_TRANSLATE_NOOP("MetadataLabel", "Unreferenced bytes"),
+    QT_TRANSLATE_NOOP("MetadataLabel", "Unverified (no key)"),
     QT_TRANSLATE_NOOP("MetadataLabel", "Values of AES-CBC shape"),
     QT_TRANSLATE_NOOP("MetadataLabel", "Version"),
     QT_TRANSLATE_NOOP("MetadataLabel", "WAL slack"),

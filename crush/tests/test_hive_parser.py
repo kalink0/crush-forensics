@@ -205,8 +205,8 @@ def test_encrypted_fixture_matches_expected(path: Path) -> None:
     result, data = _read(path, _key_for(exp))
     assert result.data["stop"] is None
     _check_frames(exp["frames"], result.data["records"], data)
-    seed = "zero" if exp["crc_seed"] == "zero" else "key"
-    assert {r["crc_seed"] for r in result.data["records"]} == {seed}
+    seeds = exp.get("crc_seeds") or [exp["crc_seed"]] * len(exp["frames"])
+    assert [r["crc_seed"] for r in result.data["records"]] == seeds
     # RAW stays the stored ciphertext; the decrypted bytes are separate.
     for r in result.data["records"]:
         if not r["deleted"]:
@@ -233,8 +233,10 @@ def test_detection_of_every_unencrypted_fixture() -> None:
         exp = _expected(path)
         node = _node(vfs, path.name)
         detected = HiveParser().can_parse_node(node, vfs)
-        key_seeded = exp.get("crc_seed") == "key"
-        assert detected is (not key_seeded), path.name
+        # An empty file holds no frame to recognise; a key-seeded first
+        # frame fails the seed-0 CRC.
+        expected = path.stat().st_size > 0 and exp.get("crc_seed") != "key"
+        assert detected is expected, path.name
         if detected:
             assert isinstance(ParserRegistry.best(node, vfs), HiveParser), path.name
 
@@ -308,7 +310,11 @@ def test_crc_mismatch_stops_and_recovers() -> None:
     dmg = exp["damage"]
     stop = result.data["stop"]
     assert stop["offset"] == dmg["frame_offset"]
-    assert stop["reason"].code == "hive.stop_crc"
+    # Without a key a CRC mismatch is either damage or a key-seeded frame.
+    assert stop["reason"].code == "hive.stop_crc_no_key"
+    assert stop["behaviour"].code == "hive.behaviour_recovery_if_not_encrypted"
+    # The damaged frame's value isn't AES-shaped: no unverified frames.
+    assert result.data["unverified"] == []
     live = result.data["records"]
     assert [r["key_text"] for r in live] == ["k1", "k2"]
     # Before the damage nothing overwrote k2: in the live view it is Live,
@@ -421,8 +427,132 @@ def test_seed_zero_encrypted_box_without_key() -> None:
 def test_key_seeded_box_without_key_stops_at_zero_with_hint() -> None:
     result, _ = _read(HIVE / "ce_encrypted.hive")
     stop = result.data["stop"]
-    assert stop["offset"] == 0 and stop["reason"].code == "hive.stop_crc"
-    assert stop["hint"].code == "hive.stop_first_frame_crc_hint"
+    assert stop["offset"] == 0 and stop["reason"].code == "hive.stop_crc_no_key"
+    assert stop["behaviour"].code == "hive.behaviour_recovery_if_not_encrypted"
+    assert stop["hint"].code == "hive.stop_crc_hint"
+
+
+def test_crc_stop_with_key_keeps_the_plain_texts() -> None:
+    result, _ = _read(HIVE / "ce_encrypted_damaged_tail.hive", KEY)
+    stop = result.data["stop"]
+    assert stop["reason"].code == "hive.stop_past_eof"
+    assert stop["behaviour"].code == "hive.behaviour_recovery"
+    assert stop["hint"] is None
+    assert result.data["unverified"] == [] and result.data["unverified_info"] is None
+
+
+# -- unverified frames (encrypted box read without its key) --------------------
+
+@pytest.mark.parametrize("name", [
+    "ce_encrypted.hive", "h223_encrypted.hive", "ce_isolated_encrypted.hive",
+])
+def test_encrypted_box_without_key_lists_unverified_frames(name: str) -> None:
+    """The keys come from the generator's input; offsets and lengths are
+    those of the frames as read with the key, where every CRC is checked."""
+    exp = _expected(HIVE / name)
+    result, data = _read(HIVE / name)
+    assert result.data["records"] == []
+    assert result.metadata["Live"] == "0"
+    assert result.metadata["Overwritten"] == "0" and result.metadata["Deleted"] == "0"
+    unverified = result.data["unverified"]
+    assert [r["key"] for r in unverified] == [f["key"]["v"] for f in exp["frames"]]
+    assert [r["deleted"] for r in unverified] == [f["deleted"] for f in exp["frames"]]
+    assert all(r["state"] == "Unverified" for r in unverified)
+    assert all(r["value"] is None for r in unverified)
+    assert all(any(i.code == "hive.unverified_frame" for i in r["issues"]) for r in unverified)
+    for r in unverified:
+        assert r["value_raw"] == data[r["value_range"][0]:r["value_range"][1]]
+    verified, _ = _read(HIVE / name, _key_for(exp))
+    assert [(r["offset"], r["length"]) for r in unverified] == [
+        (r["offset"], r["length"]) for r in verified.data["records"]
+    ]
+    info = result.data["unverified_info"]
+    assert info["count"] == len(exp["frames"]) and info["reaches_end"] is True
+    assert result.metadata["Unverified (no key)"].code == "hive.unverified_summary_end"
+
+
+def test_unverified_positions_are_conditional() -> None:
+    result, _ = _read(HIVE / "ce_isolated_encrypted.hive")
+    codes = [[i.code for i in r["issues"] if "position" in i.code][0] for r in result.data["unverified"]]
+    assert codes == [
+        "hive.unverified_position_last",
+        "hive.unverified_position_earlier",
+        "hive.unverified_position_deleted",
+    ]
+
+
+def test_encrypted_box_with_cut_tail_ends_the_chain_with_its_reason() -> None:
+    path = HIVE / "ce_encrypted_damaged_tail.hive"
+    exp = _expected(path)
+    dmg = exp["damage"]
+    result, _ = _read(path)
+    unverified = result.data["unverified"]
+    complete = exp["frames"][: dmg["incomplete_frame_index"]]
+    assert [r["key"] for r in unverified] == [f["key"]["v"] for f in complete]
+    info = result.data["unverified_info"]
+    assert info["reaches_end"] is False
+    assert info["end_offset"] == dmg["incomplete_frame_offset"]
+    assert info["end_reason"].code == "hive.stop_past_eof"
+    assert result.metadata["Unverified (no key)"].code == "hive.unverified_summary_stop"
+
+
+def test_mixed_seed_box() -> None:
+    """IsolatedHive 2.17 frames (seed 0) continued by 2.26.5 (key seed):
+    without the key Hive's reader stops at the first key-seeded frame, the
+    rest is unverified; with the key all frames read."""
+    path = HIVE / "ce_mixed_seed_encrypted.hive"
+    exp = _expected(path)
+    result, _ = _read(path)
+    assert [r["crc_seed"] for r in result.data["records"]] == ["zero"] * 4
+    stop = result.data["stop"]
+    assert stop["offset"] > 0 and stop["reason"].code == "hive.stop_crc_no_key"
+    assert [r["key"] for r in result.data["unverified"]] == [f["key"]["v"] for f in exp["frames"][4:]]
+    assert result.data["unverified_info"]["reaches_end"] is True
+    keyed, _ = _read(path, KEY)
+    assert keyed.data["stop"] is None
+    assert keyed.data["crc_seeds"] == {"zero": 4, "key": 2}
+
+
+def test_empty_file_says_so() -> None:
+    result, _ = _read(HIVE / "ce_empty.hive")
+    assert result.data["empty"] is True
+    assert result.data["records"] == [] and result.data["stop"] is None
+    assert result.metadata["Content status"].code == "hive.file_empty"
+    assert "Read stopped" not in result.metadata
+
+
+# -- choosing the parser ----------------------------------------------------------
+
+class _CountingVFS(DirectoryVFS):
+    """Records the size of every peek, the only read choosing a parser makes."""
+
+    def __init__(self, root: Path) -> None:
+        super().__init__(root)
+        self.peeks: list[int] = []
+
+    def peek(self, node: VFSNode, n: int = 32) -> bytes:
+        self.peeks.append(n)
+        return super().peek(node, n)
+
+
+def test_choosing_a_magic_parser_does_not_read_the_first_hive_frame() -> None:
+    """A file an earlier parser takes by its magic bytes (Realm) is not read
+    further for Hive detection."""
+    import crush.parsers  # noqa: F401 -- registers the parsers
+    from crush.parsers.realm_parser import RealmParser
+
+    vfs = _CountingVFS(FIXTURES)
+    parser = ParserRegistry.best(_node(vfs, "mcdonalds_v9_data.realm"), vfs)
+    assert isinstance(parser, RealmParser)
+    assert max(vfs.peeks) <= 256
+
+
+def test_best_still_finds_hive_without_extension(tmp_path: Path) -> None:
+    import crush.parsers  # noqa: F401 -- registers the parsers
+
+    shutil.copyfile(HIVE / "ce_custom.hive", tmp_path / "box")
+    vfs = _CountingVFS(tmp_path)
+    assert isinstance(ParserRegistry.best(_node(vfs, "box"), vfs), HiveParser)
 
 
 @pytest.mark.parametrize("text", [

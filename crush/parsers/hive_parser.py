@@ -27,6 +27,7 @@ STATE_LIVE = "Live"
 STATE_OVERWRITTEN = "Overwritten"
 STATE_DELETED = "Deleted"
 STATE_RECOVERED = "Recovered"
+STATE_UNVERIFIED = "Unverified"
 
 
 def parse_key_text(text: str) -> bytes | None:
@@ -114,6 +115,7 @@ def _states(frames: list[hf.FrameRead]) -> list[str]:
 
 def _record(
     data: bytes, fr: hf.FrameRead, index: int, state: str, key: bytes | None,
+    *, decode: bool = True,
 ) -> dict[str, Any]:
     value_raw = bytes(data[fr.value_start:fr.value_end])
     rec: dict[str, Any] = {
@@ -142,6 +144,10 @@ def _record(
     }
     if fr.deleted:
         rec["value_type"] = "(deletion frame)"
+        return rec
+    if not decode:
+        rec["value_type"] = "(not decoded)"
+        rec["inspect_bytes"] = value_raw
         return rec
 
     buf, start, end = data, fr.value_start, fr.value_end
@@ -186,18 +192,61 @@ def _record(
     return rec
 
 
+def _unverified_records(
+    data: bytes, frames: list[hf.FrameRead], first_index: int,
+) -> list[dict[str, Any]]:
+    """Rows for frames of the unverified chain: key, stored value bytes and
+    place in the file, the value not decoded. Where each frame would stand
+    among the frames of its key is a fact only if their CRCs are valid,
+    and is worded so."""
+    last: dict[tuple[int, int | str], int] = {}
+    for i, fr in enumerate(frames):
+        last[(fr.key_type, fr.key)] = i
+    out = []
+    for i, fr in enumerate(frames):
+        rec = _record(data, fr, first_index + i, STATE_UNVERIFIED, None, decode=False)
+        rec["issues"].append(ParseIssue("hive.unverified_frame"))
+        if last[(fr.key_type, fr.key)] != i:
+            rec["issues"].append(ParseIssue("hive.unverified_position_earlier"))
+        elif fr.deleted:
+            rec["issues"].append(ParseIssue("hive.unverified_position_deleted"))
+        else:
+            rec["issues"].append(ParseIssue("hive.unverified_position_last"))
+        out.append(rec)
+    return out
+
+
 def read_box(data: bytes, key: bytes | None, size: int) -> ParseResult:
     """Read a whole box into a ParseResult for the Hive viewer."""
     frames, stop = hf.walk(data, key)
     states = _states(frames)
     records = [_record(data, fr, i, st, key) for i, (fr, st) in enumerate(zip(frames, states))]
 
+    # Without a key, a frame failing the seed-0 CRC is either damaged or
+    # written with a key-seeded CRC. That holds at any offset, not only at
+    # 0: IsolatedHive in hive_ce 2.11 - 2.17 wrote encrypted frames with a
+    # seed-0 CRC, and from 2.18 it reads those (BinaryReaderImpl.readFrame
+    # falls back to seed 0) and appends new frames with the key-seeded CRC,
+    # while compaction copies frames byte for byte -- so after an app update
+    # a box holds seed-0 frames followed by key-seeded ones
+    # (fixture ce_mixed_seed_encrypted.hive).
+    crc_stop_without_key = (
+        key is None and stop is not None and stop.reason.code == "hive.stop_crc"
+    )
+
+    unverified: list[dict[str, Any]] = []
+    unverified_end: hf.Stop | None = None
+    if crc_stop_without_key and stop is not None:
+        chain, unverified_end = hf.unverified_chain(data, stop.offset)
+        unverified = _unverified_records(data, chain, len(records))
+
     recovered: list[dict[str, Any]] = []
     if stop is not None:
         carved = hf.carve(data, stop.offset, key)
         spans: list[tuple[int, int, int]] = []
+        first = len(records) + len(unverified)
         for fr in carved:
-            rec = _record(data, fr, len(records) + len(recovered), STATE_RECOVERED, key)
+            rec = _record(data, fr, first + len(recovered), STATE_RECOVERED, key)
             inside = next((idx for s, e, idx in spans if s < fr.offset < e), None)
             if inside is not None:
                 rec["issues"].append(ParseIssue("hive.recovered_inside", {"index": inside}))
@@ -209,19 +258,32 @@ def read_box(data: bytes, key: bytes | None, size: int) -> ParseResult:
 
     stop_info: dict[str, Any] | None = None
     if stop is not None:
+        reason = stop.reason
+        behaviour = ParseIssue(
+            "hive.behaviour_recovery" if stop.hive_behaviour == "recovery"
+            else "hive.behaviour_error"
+        )
         hint = None
-        if stop.offset == 0 and stop.reason.code == "hive.stop_crc" and key is None:
-            hint = ParseIssue("hive.stop_first_frame_crc_hint")
+        if crc_stop_without_key:
+            reason = ParseIssue("hive.stop_crc_no_key", stop.reason.params)
+            behaviour = ParseIssue("hive.behaviour_recovery_if_not_encrypted")
+            hint = ParseIssue("hive.stop_crc_hint")
         stop_info = {
             "offset": stop.offset,
-            "reason": stop.reason,
-            "behaviour": ParseIssue(
-                "hive.behaviour_recovery" if stop.hive_behaviour == "recovery"
-                else "hive.behaviour_error"
-            ),
+            "reason": reason,
+            "behaviour": behaviour,
             "declared_length": stop.declared_length,
             "hint": hint,
             "bytes_after": size - stop.offset,
+        }
+
+    unverified_info: dict[str, Any] | None = None
+    if crc_stop_without_key:
+        unverified_info = {
+            "count": len(unverified),
+            "reaches_end": unverified_end is None,
+            "end_offset": unverified_end.offset if unverified_end is not None else size,
+            "end_reason": unverified_end.reason if unverified_end is not None else None,
         }
 
     counts = {s: sum(1 for r in records if r["state"] == s)
@@ -237,11 +299,24 @@ def read_box(data: bytes, key: bytes | None, size: int) -> ParseResult:
         "Overwritten": f"{counts[STATE_OVERWRITTEN]:,}",
         "Deleted": f"{counts[STATE_DELETED]:,}",
     }
-    if stop_info is not None:
+    if size == 0:
+        # Hive creates the file on openBox, before any write.
+        meta["Content status"] = ParseIssue("hive.file_empty")
+    elif stop_info is not None:
         meta["Read stopped"] = ParseIssue("hive.stopped_at", {
-            "offset": stop.offset if stop else 0, "reason": stop_info["reason"],
+            "offset": stop_info["offset"], "reason": stop_info["reason"],
             "behaviour": stop_info["behaviour"],
         })
+        if unverified_info is not None:
+            meta["Unverified (no key)"] = ParseIssue(
+                "hive.unverified_summary_end" if unverified_info["reaches_end"]
+                else "hive.unverified_summary_stop",
+                {
+                    "count": unverified_info["count"],
+                    "offset": unverified_info["end_offset"],
+                    "reason": unverified_info["end_reason"] or "",
+                },
+            )
         meta["Recovered (heuristic)"] = f"{len(recovered):,}"
     else:
         meta["Read stopped"] = ParseIssue("hive.read_to_end")
@@ -260,8 +335,11 @@ def read_box(data: bytes, key: bytes | None, size: int) -> ParseResult:
         viewer_type="hive",
         data={
             "records": records,
+            "unverified": unverified,
+            "unverified_info": unverified_info,
             "recovered": recovered,
             "stop": stop_info,
+            "empty": size == 0,
             "encrypted": key is not None,
             "crc_seeds": seeds,
             "__hive_file_bytes": data,

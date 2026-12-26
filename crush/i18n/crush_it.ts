@@ -5775,6 +5775,10 @@ Il file potrebbe essere proprietario, cifrato o non ancora catalogato.</translat
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Unverified</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>int</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7036,6 +7040,10 @@ Il file potrebbe essere proprietario, cifrato o non ancora catalogato.</translat
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Unverified: CRC not checked without the key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Inspect Value… ({count} B)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7098,11 +7106,19 @@ Il file potrebbe essere proprietario, cifrato o non ancora catalogato.</translat
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The file is empty (0 B).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No frames read from offset 0.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Frames</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unverified, no key ({count:,})</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9734,6 +9750,10 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
     <message>
         <source>Unreferenced bytes</source>
         <translation>Byte non referenziati</translation>
+    </message>
+    <message>
+        <source>Unverified (no key)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Values of AES-CBC shape</source>
@@ -13092,8 +13112,63 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>An encrypted box seeds the frame CRC with its key, so its first frame fails this check; use &quot;Open as -&gt; Hive (Encrypted)...&quot; if the key is known</source>
-        <comment>hive.stop_first_frame_crc_hint</comment>
+        <source>An encrypted box seeds its frame CRCs with its key, so they fail this check without it; use &quot;Open as -&gt; Hive (Encrypted)...&quot; if the key is known</source>
+        <comment>hive.stop_crc_hint</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>CRC32 of the frame ({length:,} B) does not match with seed 0: the box is encrypted (its CRCs are seeded with the key) or the frame is damaged</source>
+        <comment>hive.stop_crc_no_key</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>If the box isn&apos;t encrypted, Hive&apos;s crash recovery (on by default) truncates the file at this offset the next time the app opens the box; if it is, Hive reads on with the key</source>
+        <comment>hive.behaviour_recovery_if_not_encrypted</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the frame ({length:,} B) passes the CRC with seed 0, so its CRC isn&apos;t seeded with a key</source>
+        <comment>hive.unverified_seed_zero</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the value ({length:,} B) isn&apos;t a 16-byte IV plus whole AES blocks</source>
+        <comment>hive.unverified_not_aes</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unverified: this frame fails the CRC with seed 0, and without the key its CRC can&apos;t be checked; the frame is key-seeded (encrypted box) or damaged. Value not decoded</source>
+        <comment>hive.unverified_frame</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>If the CRCs of these frames are valid: a later frame exists for this key</source>
+        <comment>hive.unverified_position_earlier</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>If the CRCs of these frames are valid: the last frame of this key, a deletion</source>
+        <comment>hive.unverified_position_deleted</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>If the CRCs of these frames are valid: the last frame of this key</source>
+        <comment>hive.unverified_position_last</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{count:,} frame(s) followed by their lengths without CRC check; the chain reaches the end of the file exactly</source>
+        <comment>hive.unverified_summary_end</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{count:,} frame(s) followed by their lengths without CRC check; the chain doesn&apos;t reach the end of the file: at offset {offset:,} {reason}</source>
+        <comment>hive.unverified_summary_stop</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the file is empty (0 B) and holds no frames</source>
+        <comment>hive.file_empty</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>

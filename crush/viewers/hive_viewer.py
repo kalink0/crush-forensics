@@ -70,6 +70,7 @@ _STATES = (
     QT_TRANSLATE_NOOP("GeneratedView", "Overwritten"),
     QT_TRANSLATE_NOOP("GeneratedView", "Deleted"),
     QT_TRANSLATE_NOOP("GeneratedView", "Recovered"),
+    QT_TRANSLATE_NOOP("GeneratedView", "Unverified"),
 )
 _KEY_TYPES = (
     QT_TRANSLATE_NOOP("GeneratedView", "int"),
@@ -80,7 +81,11 @@ _STATE_COLORS: dict[str, QColor] = {
     "Deleted": QColor("#cc3333"),
     "Overwritten": QColor("#b8860b"),
     "Recovered": QColor("#7b4fb0"),
+    "Unverified": QColor("#808080"),
 }
+# Row background of unverified frames, so they read as a class of their own
+# even with the foreground colour of another state nearby.
+_UNVERIFIED_BACKGROUND = QColor(128, 128, 128, 40)
 
 # A cell's display text only (as the MMKV viewer): Qt lays out a cell's whole
 # text on every repaint, and a box can hold multi-megabyte values. The full
@@ -348,6 +353,11 @@ class HiveFramesWidget(QWidget):
         if color is not None:
             for c in cells:
                 c.setForeground(color)
+        if state == "Unverified":
+            tip = translate("HiveFramesWidget", "Unverified: CRC not checked without the key")
+            for c in cells:
+                c.setBackground(_UNVERIFIED_BACKGROUND)
+                c.setToolTip(tip)
         if rec.get("heuristic"):
             tip = translate("HiveFramesWidget", "Heuristic: custom type read without its adapter")
             for c in cells:
@@ -493,6 +503,8 @@ class HiveViewer(QWidget):
         tabs = QTabWidget()
         records: list[dict[str, Any]] = self._data.get("records", [])
         recovered: list[dict[str, Any]] = self._data.get("recovered", [])
+        unverified: list[dict[str, Any]] = self._data.get("unverified", [])
+        unverified_info = self._data.get("unverified_info")
         stop = self._data.get("stop")
         file_bytes: bytes = self._data.get("__hive_file_bytes", b"")
 
@@ -503,7 +515,9 @@ class HiveViewer(QWidget):
             "Deleted": sum(1 for r in records if r["state"] == "Deleted"),
             "Encrypted": "yes (key given)" if self._data.get("encrypted") else "read without a key",
         }
-        if stop is None:
+        if self._data.get("empty"):
+            overview["Content"] = "the file is empty (0 B) and holds no frames"
+        elif stop is None:
             overview["Read stopped"] = "no, the frames reach exactly to the end of the file"
         else:
             stop_view: dict[str, Any] = {
@@ -517,6 +531,16 @@ class HiveViewer(QWidget):
             if stop.get("hint") is not None:
                 stop_view["Hint"] = render_value(stop["hint"], localized=True)
             overview["Read stopped"] = stop_view
+            if unverified_info is not None:
+                chain_view: dict[str, Any] = {
+                    "Frames": unverified_info["count"],
+                    "CRC": "not checked (needs the key)",
+                    "Chain reaches the end of the file": "yes" if unverified_info["reaches_end"] else "no",
+                }
+                if not unverified_info["reaches_end"]:
+                    chain_view["Chain ends at offset"] = f"{unverified_info['end_offset']:,}"
+                    chain_view["Why"] = render_value(unverified_info["end_reason"], localized=True)
+                overview["Unverified frames (no key)"] = chain_view
             overview["Recovered frames (heuristic)"] = len(recovered)
         aes = sum(1 for r in records + recovered if r.get("aes_shaped"))
         if aes:
@@ -529,9 +553,17 @@ class HiveViewer(QWidget):
                 translate("HiveViewer", "Frames ({count:,})").format(count=len(records)),
             )
         else:
-            lbl = QLabel(translate("HiveViewer", "No frames read from offset 0."))
+            lbl = QLabel(
+                translate("HiveViewer", "The file is empty (0 B).") if self._data.get("empty")
+                else translate("HiveViewer", "No frames read from offset 0.")
+            )
             lbl.setWordWrap(True)
             tabs.addTab(lbl, translate("HiveViewer", "Frames"))
+        if unverified:
+            tabs.addTab(
+                HiveFramesWidget(unverified, file_bytes, tabs, state_filter=False),
+                translate("HiveViewer", "Unverified, no key ({count:,})").format(count=len(unverified)),
+            )
         if stop is not None:
             if recovered:
                 tabs.addTab(

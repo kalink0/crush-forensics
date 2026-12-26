@@ -415,6 +415,38 @@ Future<void> main(List<String> args) async {
     log.writeJson(out);
   }
 
+  // 8b. Encrypted box with a damaged tail (crash mid-write).
+  {
+    final log = await writeBox('ce_encrypted_damaged_tail', [
+      Put('token', 'secret one'),
+      Put('count', 3),
+      Put('token', 'secret two'),
+      Del('count'),
+      Put('last', 'the frame that gets cut'),
+    ], cipher: HiveAesCipher(aesKey), notes: [
+      'AES key = bytes 00..1f. IVs are random per frame (Hive draws them).',
+    ]);
+    final bytes = boxFile('ce_encrypted_damaged_tail').readAsBytesSync();
+    final offs = frameOffsets(bytes);
+    final cut = bytes.length - 7;
+    File('${out.path}/ce_encrypted_damaged_tail.hive').writeAsBytesSync(bytes.sublist(0, cut));
+    log.extra['aes_key_hex'] = aesKey.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    log.extra['crc_seed'] = 'key';
+    log.extra['damage'] = {
+      'kind': 'truncated',
+      'file_size': cut,
+      'incomplete_frame_index': offs.length - 1,
+      'incomplete_frame_offset': offs.last,
+    };
+    log.writeJson(out);
+  }
+
+  // 8c. A box Hive opened and closed without writing: Hive creates the file
+  //     on openBox, so it stays empty (0 B).
+  publish('ce_empty', await writeBox('ce_empty', [], notes: [
+    'Opened and closed by Hive without a write: 0 B.',
+  ]));
+
   // 9. CRC mismatch in the middle with valid frames after it.
   {
     final log = await writeBox('ce_crc_mid', [
@@ -599,6 +631,43 @@ Future<void> main(List<String> args) async {
       }
     }
     await isoEnc.close();
+
+    // A box IsolatedHive 2.17.0 wrote (seed-0 CRCs, ../ce2170_isolated_encrypted.hive
+    // from gen_hive_ce_2_17_0, run that generator first), continued by
+    // IsolatedHive 2.26.5 after an app update: the new frames carry key-seeded
+    // CRCs, the old ones keep their seed-0 CRCs.
+    final old = File('${out.path}/ce2170_isolated_encrypted.hive');
+    if (old.existsSync()) {
+      old.copySync('${isoDir.path}/ce_mixed_seed_encrypted.hive');
+      final mixed = await IsolatedHive.openBox<dynamic>('ce_mixed_seed_encrypted',
+          encryptionCipher: HiveAesCipher(aesKey));
+      final mlog = BoxLog('ce_mixed_seed_encrypted.hive', 'hive_ce 2.17.0, then hive_ce 2.26.5', enc,
+          notes: [
+            'Frames 0-3: written by IsolatedHive 2.17.0 (seed-0 CRCs, the ops of gen_hive_ce_2_17_0); '
+                'frames 4-5: appended by IsolatedHive 2.26.5 (key-seeded CRCs). AES key 00..1f.',
+          ]);
+      mlog
+        ..put('string', 'isolated secret')
+        ..put('int', 7)
+        ..put('list', <dynamic>[1, 'x', null])
+        ..delete('int');
+      for (final op in <Op>[Put('after_update', 'written by 2.26.5'), Put('string', 'overwritten after update')]) {
+        final p = op as Put;
+        await mixed.put(p.key, p.value);
+        mlog.put(p.key, p.value);
+      }
+      await mixed.close();
+      mlog.extra['aes_key_hex'] = aesKey.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+      mlog.extra['crc_seed'] = 'mixed';
+      mlog.extra['crc_seeds'] = ['zero', 'zero', 'zero', 'zero', 'key', 'key'];
+      File('${isoDir.path}/ce_mixed_seed_encrypted.hive')
+          .copySync('${out.path}/ce_mixed_seed_encrypted.hive');
+      mlog.writeJson(out);
+    } else {
+      stderr.writeln('ce2170_isolated_encrypted.hive not in the output folder: '
+          'run gen_hive_ce_2_17_0 first; ce_mixed_seed_encrypted.hive not written.');
+      exitCode = 1;
+    }
     await IsolatedHive.close();
     ilog.extra['aes_key_hex'] = aesKey.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
     ilog.extra['crc_seed'] = 'key';

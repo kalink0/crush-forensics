@@ -118,6 +118,26 @@ def test_recovered_rows_are_marked(qapp, widgets) -> None:  # noqa: ANN001
     assert states == {"Recovered"}
 
 
+def test_unverified_frames_have_their_own_marked_tab(qapp, widgets) -> None:  # noqa: ANN001
+    result = _result("ce_encrypted.hive")
+    viewer = widgets(HiveViewer(result.data))
+    titles = _tab_titles(viewer)
+    assert "Unverified, no key (8)" in titles
+    assert titles[1] == "Frames"  # the live view holds no frame
+    w = widgets(HiveFramesWidget(result.data["unverified"], result.data["__hive_file_bytes"], state_filter=False))
+    model = w._model
+    for row in range(model.rowCount(QModelIndex())):
+        assert model.item(row, _COL["State"]).text() == "Unverified"
+        assert model.item(row, _COL["State"]).background().color().alpha() > 0
+        assert "Unverified" in model.item(row, _COL["Note"]).text()
+        assert model.item(row, _COL["Value"]).text() == ""
+
+
+def test_empty_file_view(qapp, widgets) -> None:  # noqa: ANN001
+    viewer = widgets(HiveViewer(_result("ce_empty.hive").data))
+    assert _tab_titles(viewer) == ["Overview", "Frames"]
+
+
 def test_key_dialog_accepts_hex_and_base64(qapp, widgets) -> None:  # noqa: ANN001
     key = bytes(range(32))
     dialog = widgets(HiveKeyDialog())
