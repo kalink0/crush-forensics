@@ -3299,6 +3299,207 @@ MESSAGES: dict[str, str] = {
         "is unavailable",
         "mmkv.offsets_mismatch",
     ),
+    # -- Hive (Dart / Flutter) ------------------------------------------
+    "hive.value_past_end": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Value not decoded: the {what} at offset {offset:,} needs {need:,} B, "
+        "{left:,} B are left in the frame",
+        "hive.value_past_end",
+    ),
+    "hive.type_reserved": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Value not decoded: type ID {type_id} at offset {offset:,} is reserved by Hive "
+        "and not written by Hive 2.2.3 or Hive CE 2.26.5",
+        "hive.type_reserved",
+    ),
+    "hive.int_not_finite": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The stored float64 of this {type} is not a finite number; Hive's reader "
+        "raises an error for it",
+        "hive.int_not_finite",
+    ),
+    "hive.time_out_of_range": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Instant outside the years 1-9999; shown as the stored number",
+        "hive.time_out_of_range",
+    ),
+    "hive.string_not_utf8": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Value not decoded: the string at offset {offset:,} is not valid UTF-8 ({detail}); "
+        "Hive's reader raises an error for it",
+        "hive.string_not_utf8",
+    ),
+    "hive.bigint_invalid": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Value not decoded: the BigInt digits at offset {offset:,} are not a decimal "
+        "number ({detail})",
+        "hive.bigint_invalid",
+    ),
+    "hive.map_repeated_keys": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Entries {groups} have keys that are equal in Dart: reading the map, Dart "
+        "keeps the first key and the last value of each group. All stored entries "
+        "are shown",
+        "hive.map_repeated_keys",
+    ),
+    "hive.set_repeated_elements": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Elements {groups} are equal in Dart: reading the set, Dart keeps the first "
+        "of each group. All stored elements are shown",
+        "hive.set_repeated_elements",
+    ),
+    "hive.key_past_end": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The key at offset {offset:,} runs past the end of its frame",
+        "hive.key_past_end",
+    ),
+    "hive.key_not_utf8": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The string key at offset {offset:,} is not valid UTF-8 ({detail})",
+        "hive.key_not_utf8",
+    ),
+    "hive.key_type_unknown": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Unknown key type {key_type} at offset {offset:,} (Hive knows 0 = integer and "
+        "1 = string)",
+        "hive.key_type_unknown",
+    ),
+    "hive.cipher_length": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Not decrypted: {length:,} B is not a 16-byte IV plus whole 16-byte AES blocks",
+        "hive.cipher_length",
+    ),
+    "hive.padding_invalid": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Not decrypted: the PKCS7 padding is invalid with this key",
+        "hive.padding_invalid",
+    ),
+    "hive.stop_trailing": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{count} B left, fewer than a frame length field",
+        "hive.stop_trailing",
+    ),
+    "hive.stop_length_small": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "frame length {length:,} is below Hive's minimum of 8 B",
+        "hive.stop_length_small",
+    ),
+    "hive.stop_past_eof": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "frame length {length:,} B runs past the end of the file ({left:,} B left)",
+        "hive.stop_past_eof",
+    ),
+    "hive.stop_crc": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "CRC32 of the frame ({length:,} B) does not match",
+        "hive.stop_crc",
+    ),
+    "hive.several_readings": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{count} readings of the custom-type bytes end at the frame end; the value "
+        "lists the readings that cover the same bytes",
+        "hive.several_readings",
+    ),
+    "hive.trailing_value_bytes": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{count:,} B after the value (from offset {offset:,}) up to the frame end; "
+        "Hive's reader skips them",
+        "hive.trailing_value_bytes",
+    ),
+    "hive.custom_no_reading": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Custom type {type_id}: no hive_generator-style reading accounts for the bytes "
+        "up to the frame end (the app's adapter is not in the file); raw bytes shown",
+        "hive.custom_no_reading",
+    ),
+    "hive.custom_nested_unresolved": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Value not decoded: it contains custom type {type_id} at offset {offset:,}, "
+        "whose length can't be determined without the app's adapter",
+        "hive.custom_nested_unresolved",
+    ),
+    "hive.value_undecodable": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Value not decoded",
+        "hive.value_undecodable",
+    ),
+    "hive.key_length": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "A Hive encryption key is 32 bytes; {length} bytes were given",
+        "hive.key_length",
+    ),
+    "hive.recovered_inside": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Lies within the bytes of recovered frame {index}",
+        "hive.recovered_inside",
+    ),
+    "hive.stop_first_frame_crc_hint": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "An encrypted box seeds the frame CRC with its key, so its first frame fails "
+        'this check; use "Open as -> Hive (Encrypted)..." if the key is known',
+        "hive.stop_first_frame_crc_hint",
+    ),
+    "hive.behaviour_recovery": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Hive's crash recovery (on by default) truncates the file at this offset the "
+        "next time the app opens the box",
+        "hive.behaviour_recovery",
+    ),
+    "hive.behaviour_error": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Hive raises an error here and does not open the box",
+        "hive.behaviour_error",
+    ),
+    "hive.stopped_at": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "at offset {offset:,}: {reason}. {behaviour}",
+        "hive.stopped_at",
+    ),
+    "hive.read_to_end": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "no, the frames reach exactly to the end of the file",
+        "hive.read_to_end",
+    ),
+    "hive.encryption_none_read": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "read without a key (frame CRCs checked with seed 0)",
+        "hive.encryption_none_read",
+    ),
+    "hive.aes_shape_summary": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{count:,} value(s) don't read exactly by their type ID and have the length of a "
+        "16-byte IV plus AES blocks; they may be encrypted (Hive CE 2.11-2.17 IsolatedHive "
+        'wrote encrypted values with a seed-0 CRC). Try "Open as -> Hive (Encrypted)..."',
+        "hive.aes_shape_summary",
+    ),
+    "hive.value_aes_shape": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{length:,} B = 16-byte IV plus AES blocks: this value may be encrypted",
+        "hive.value_aes_shape",
+    ),
+    "hive.encryption_key": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "decrypted with the given key; frame CRCs seeded with the key: {key_seed:,}, "
+        "with 0 (IsolatedHive before Hive CE 2.18): {zero_seed:,}",
+        "hive.encryption_key",
+    ),
+    "hive.encryption_key_unverified": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "key not verifiable: no frame CRC is seeded with it and no value decrypts with it",
+        "hive.encryption_key_unverified",
+    ),
+    "hive.wrong_key_crc": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The first frame's CRC matches neither with this key nor with seed 0: wrong key, "
+        "or not a Hive box",
+        "hive.wrong_key_crc",
+    ),
+    "hive.wrong_key_padding": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "No value decrypts with valid padding using this key: wrong key, or the box is "
+        "not encrypted",
+        "hive.wrong_key_padding",
+    ),
     # -- ESE (Extensible Storage Engine) --------------------------------
     "ese.not_ese": QT_TRANSLATE_NOOP(
         "ParseIssue",

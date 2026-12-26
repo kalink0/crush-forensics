@@ -1,0 +1,232 @@
+{
+  "file": "ce_nested.hive",
+  "writer": "hive_ce 2.26.5 (hive_ce_generator 1.13.1 adapters)",
+  "notes": [
+    "map_repeated_keys is an identity map: Hive stores all four entries; Dart reading it back keeps the first key object and the last value for keys that are == (1 == 1.0, the two \"dup\" strings).",
+    "map_with_list_keys: lists compare by identity in Dart, so both entries survive a read."
+  ],
+  "frames": [
+    {
+      "index": 0,
+      "key": {
+        "t": "str",
+        "v": "deep",
+        "utf8_len": 4
+      },
+      "deleted": false,
+      "value": {
+        "type": 11,
+        "entries": [
+          [
+            {
+              "type": 4,
+              "v": "level1"
+            },
+            {
+              "type": 11,
+              "entries": [
+                [
+                  {
+                    "type": 4,
+                    "v": "level2"
+                  },
+                  {
+                    "type": 10,
+                    "items": [
+                      {
+                        "type": 1,
+                        "input": "1"
+                      },
+                      {
+                        "type": 11,
+                        "entries": [
+                          [
+                            {
+                              "type": 4,
+                              "v": "level3"
+                            },
+                            {
+                              "type": 10,
+                              "items": [
+                                {
+                                  "type": 3,
+                                  "v": true
+                                },
+                                {
+                                  "type": 0
+                                },
+                                {
+                                  "type": 6,
+                                  "items": [
+                                    "7",
+                                    "8"
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      },
+      "state": "Live"
+    },
+    {
+      "index": 1,
+      "key": {
+        "t": "str",
+        "v": "list_of_maps",
+        "utf8_len": 12
+      },
+      "deleted": false,
+      "value": {
+        "type": 10,
+        "items": [
+          {
+            "type": 11,
+            "entries": [
+              [
+                {
+                  "type": 4,
+                  "v": "id"
+                },
+                {
+                  "type": 1,
+                  "input": "1"
+                }
+              ]
+            ]
+          },
+          {
+            "type": 11,
+            "entries": [
+              [
+                {
+                  "type": 4,
+                  "v": "id"
+                },
+                {
+                  "type": 1,
+                  "input": "2"
+                }
+              ],
+              [
+                {
+                  "type": 4,
+                  "v": "tags"
+                },
+                {
+                  "type": 9,
+                  "items": [
+                    "a"
+                  ]
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "state": "Live"
+    },
+    {
+      "index": 2,
+      "key": {
+        "t": "str",
+        "v": "map_with_list_keys",
+        "utf8_len": 18
+      },
+      "deleted": false,
+      "value": {
+        "type": 11,
+        "entries": [
+          [
+            {
+              "type": 6,
+              "items": [
+                "1"
+              ]
+            },
+            {
+              "type": 4,
+              "v": "first list"
+            }
+          ],
+          [
+            {
+              "type": 6,
+              "items": [
+                "1"
+              ]
+            },
+            {
+              "type": 4,
+              "v": "second equal list"
+            }
+          ]
+        ]
+      },
+      "state": "Live"
+    },
+    {
+      "index": 3,
+      "key": {
+        "t": "str",
+        "v": "map_repeated_keys",
+        "utf8_len": 17
+      },
+      "deleted": false,
+      "value": {
+        "type": 11,
+        "entries": [
+          [
+            {
+              "type": 1,
+              "input": "1"
+            },
+            {
+              "type": 4,
+              "v": "int key 1"
+            }
+          ],
+          [
+            {
+              "type": 2,
+              "f64": "3ff0000000000000"
+            },
+            {
+              "type": 4,
+              "v": "double key 1.0"
+            }
+          ],
+          [
+            {
+              "type": 4,
+              "v": "dup"
+            },
+            {
+              "type": 4,
+              "v": "first \"dup\""
+            }
+          ],
+          [
+            {
+              "type": 4,
+              "v": "dup"
+            },
+            {
+              "type": 4,
+              "v": "second \"dup\""
+            }
+          ]
+        ]
+      },
+      "state": "Live"
+    }
+  ]
+}

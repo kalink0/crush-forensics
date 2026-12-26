@@ -548,6 +548,9 @@ The parts keep their layout below the folder they have in common. `open` names w
 opens, relative to that folder: a file, or `.` for the folder itself. It defaults to the first
 part.
 
+`crush/tests/test_hive_corpus.py` reads a `hive/` folder; an entry may carry
+`"expect": {"encrypted": true}` for a box whose CRCs are seeded with its key.
+
 Paths are relative to the manifest, and `compressed_as` is optional (`.gz` is dropped from a
 gzip-compressed part's name). The rest of an entry
 is the reference data that the format's checks compare against, ideally produced by another

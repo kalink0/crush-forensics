@@ -1,0 +1,480 @@
+{
+  "file": "h223_types.hive",
+  "writer": "hive 2.2.3 (hive_generator 2.0.1 adapters)",
+  "notes": [
+    "Hive 2.2.3 stores DateTime (type 18) as whole milliseconds; datetime_utc_sub_ms loses its 456 µs."
+  ],
+  "frames": [
+    {
+      "index": 0,
+      "key": {
+        "t": "str",
+        "v": "null",
+        "utf8_len": 4
+      },
+      "deleted": false,
+      "value": {
+        "type": 0
+      },
+      "state": "Live"
+    },
+    {
+      "index": 1,
+      "key": {
+        "t": "str",
+        "v": "int_zero",
+        "utf8_len": 8
+      },
+      "deleted": false,
+      "value": {
+        "type": 1,
+        "input": "0"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 2,
+      "key": {
+        "t": "str",
+        "v": "int_pos",
+        "utf8_len": 7
+      },
+      "deleted": false,
+      "value": {
+        "type": 1,
+        "input": "42"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 3,
+      "key": {
+        "t": "str",
+        "v": "int_neg",
+        "utf8_len": 7
+      },
+      "deleted": false,
+      "value": {
+        "type": 1,
+        "input": "-7"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 4,
+      "key": {
+        "t": "str",
+        "v": "double",
+        "utf8_len": 6
+      },
+      "deleted": false,
+      "value": {
+        "type": 2,
+        "f64": "400c000000000000"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 5,
+      "key": {
+        "t": "str",
+        "v": "bool_true",
+        "utf8_len": 9
+      },
+      "deleted": false,
+      "value": {
+        "type": 3,
+        "v": true
+      },
+      "state": "Live"
+    },
+    {
+      "index": 6,
+      "key": {
+        "t": "str",
+        "v": "bool_false",
+        "utf8_len": 10
+      },
+      "deleted": false,
+      "value": {
+        "type": 3,
+        "v": false
+      },
+      "state": "Live"
+    },
+    {
+      "index": 7,
+      "key": {
+        "t": "str",
+        "v": "string",
+        "utf8_len": 6
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "hello"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 8,
+      "key": {
+        "t": "str",
+        "v": "string_empty",
+        "utf8_len": 12
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": ""
+      },
+      "state": "Live"
+    },
+    {
+      "index": 9,
+      "key": {
+        "t": "str",
+        "v": "string_unicode",
+        "utf8_len": 14
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "Grüße 👋 中文"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 10,
+      "key": {
+        "t": "str",
+        "v": "bytes",
+        "utf8_len": 5
+      },
+      "deleted": false,
+      "value": {
+        "type": 5,
+        "hex": "0001027f80ff"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 11,
+      "key": {
+        "t": "str",
+        "v": "bytes_empty",
+        "utf8_len": 11
+      },
+      "deleted": false,
+      "value": {
+        "type": 5,
+        "hex": ""
+      },
+      "state": "Live"
+    },
+    {
+      "index": 12,
+      "key": {
+        "t": "str",
+        "v": "int_list",
+        "utf8_len": 8
+      },
+      "deleted": false,
+      "value": {
+        "type": 6,
+        "items": [
+          "1",
+          "-2",
+          "3"
+        ]
+      },
+      "state": "Live"
+    },
+    {
+      "index": 13,
+      "key": {
+        "t": "str",
+        "v": "double_list",
+        "utf8_len": 11
+      },
+      "deleted": false,
+      "value": {
+        "type": 7,
+        "items": [
+          "3ff8000000000000",
+          "bfd0000000000000"
+        ]
+      },
+      "state": "Live"
+    },
+    {
+      "index": 14,
+      "key": {
+        "t": "str",
+        "v": "bool_list",
+        "utf8_len": 9
+      },
+      "deleted": false,
+      "value": {
+        "type": 8,
+        "items": [
+          true,
+          false,
+          true
+        ]
+      },
+      "state": "Live"
+    },
+    {
+      "index": 15,
+      "key": {
+        "t": "str",
+        "v": "string_list",
+        "utf8_len": 11
+      },
+      "deleted": false,
+      "value": {
+        "type": 9,
+        "items": [
+          "a",
+          "",
+          "ü"
+        ]
+      },
+      "state": "Live"
+    },
+    {
+      "index": 16,
+      "key": {
+        "t": "str",
+        "v": "dynamic_list",
+        "utf8_len": 12
+      },
+      "deleted": false,
+      "value": {
+        "type": 10,
+        "items": [
+          {
+            "type": 1,
+            "input": "1"
+          },
+          {
+            "type": 4,
+            "v": "two"
+          },
+          {
+            "type": 2,
+            "f64": "4008000000000000"
+          },
+          {
+            "type": 3,
+            "v": true
+          }
+        ]
+      },
+      "state": "Live"
+    },
+    {
+      "index": 17,
+      "key": {
+        "t": "str",
+        "v": "list_containing_null",
+        "utf8_len": 20
+      },
+      "deleted": false,
+      "value": {
+        "type": 10,
+        "items": [
+          {
+            "type": 1,
+            "input": "1"
+          },
+          {
+            "type": 0
+          },
+          {
+            "type": 1,
+            "input": "3"
+          }
+        ]
+      },
+      "state": "Live"
+    },
+    {
+      "index": 18,
+      "key": {
+        "t": "str",
+        "v": "map",
+        "utf8_len": 3
+      },
+      "deleted": false,
+      "value": {
+        "type": 11,
+        "entries": [
+          [
+            {
+              "type": 4,
+              "v": "a"
+            },
+            {
+              "type": 1,
+              "input": "1"
+            }
+          ],
+          [
+            {
+              "type": 4,
+              "v": "b"
+            },
+            {
+              "type": 4,
+              "v": "x"
+            }
+          ]
+        ]
+      },
+      "state": "Live"
+    },
+    {
+      "index": 19,
+      "key": {
+        "t": "str",
+        "v": "map_int_keys",
+        "utf8_len": 12
+      },
+      "deleted": false,
+      "value": {
+        "type": 11,
+        "entries": [
+          [
+            {
+              "type": 1,
+              "input": "1"
+            },
+            {
+              "type": 4,
+              "v": "one"
+            }
+          ],
+          [
+            {
+              "type": 1,
+              "input": "2"
+            },
+            {
+              "type": 4,
+              "v": "two"
+            }
+          ]
+        ]
+      },
+      "state": "Live"
+    },
+    {
+      "index": 20,
+      "key": {
+        "t": "str",
+        "v": "datetime_legacy",
+        "utf8_len": 15
+      },
+      "deleted": false,
+      "value": {
+        "type": 16,
+        "ms": "1700000000123"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 21,
+      "key": {
+        "t": "str",
+        "v": "datetime_utc",
+        "utf8_len": 12
+      },
+      "deleted": false,
+      "value": {
+        "type": 18,
+        "us": "1709214330123000",
+        "is_utc": true,
+        "encoding": "ms"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 22,
+      "key": {
+        "t": "str",
+        "v": "datetime_local",
+        "utf8_len": 14
+      },
+      "deleted": false,
+      "value": {
+        "type": 18,
+        "us": "1700000000123000",
+        "is_utc": false,
+        "encoding": "ms"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 23,
+      "key": {
+        "t": "str",
+        "v": "datetime_utc_sub_ms",
+        "utf8_len": 19
+      },
+      "deleted": false,
+      "value": {
+        "type": 18,
+        "us": "1709214330123456",
+        "is_utc": true,
+        "encoding": "ms"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 24,
+      "key": {
+        "t": "str",
+        "v": "datetime_pre_epoch",
+        "utf8_len": 18
+      },
+      "deleted": false,
+      "value": {
+        "type": 18,
+        "us": "-616865399750000",
+        "is_utc": true,
+        "encoding": "ms"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 25,
+      "key": {
+        "t": "str",
+        "v": "bigint_pos",
+        "utf8_len": 10
+      },
+      "deleted": false,
+      "value": {
+        "type": 17,
+        "v": "123456789012345678901234567890"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 26,
+      "key": {
+        "t": "str",
+        "v": "bigint_neg",
+        "utf8_len": 10
+      },
+      "deleted": false,
+      "value": {
+        "type": 17,
+        "v": "-42"
+      },
+      "state": "Live"
+    }
+  ]
+}

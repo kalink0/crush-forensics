@@ -26,7 +26,17 @@ class ParserRegistry:
                     parsers.append(p)
             return parsers
         peek = vfs.peek(node, 256)
-        return [p for p in cls._parsers if p.can_parse(node.path, peek)]
+        found: list["AbstractParser"] = []
+        for p in cls._parsers:
+            if p.can_parse(node.path, peek):
+                found.append(p)
+                continue
+            # A format recognised by more than the peek (Hive: the whole
+            # first frame) reads it through the VFS itself.
+            can_node = getattr(p, "can_parse_node", None)
+            if callable(can_node) and can_node(node, vfs):
+                found.append(p)
+        return found
 
     @classmethod
     def best(cls, node: "VFSNode", vfs: "VFS") -> "AbstractParser | None":

@@ -1109,10 +1109,14 @@ class FilesystemPanel(QWidget):
         open_proto_action = open_as_menu.addAction(translate("FilesystemPanel", "Protobuf"))
         open_flatbuffers_action = open_as_menu.addAction(translate("FilesystemPanel", "FlatBuffers"))
         open_mmkv_action = open_as_menu.addAction(translate("FilesystemPanel", "MMKV"))
+        open_hive_action = None
+        if not node.is_dir:
+            open_hive_action = open_as_menu.addAction(translate("FilesystemPanel", "Hive"))
         open_realm_encrypted_action = None
         open_sqlcipher_action = None
         open_pdf_encrypted_action = None
         open_mmkv_encrypted_action = None
+        open_hive_encrypted_action = None
         if not node.is_dir:
             open_as_menu.addSeparator()
             open_realm_encrypted_action = open_as_menu.addAction(
@@ -1126,6 +1130,9 @@ class FilesystemPanel(QWidget):
             )
             open_mmkv_encrypted_action = open_as_menu.addAction(
                 translate("FilesystemPanel", "MMKV (Encrypted)…")
+            )
+            open_hive_encrypted_action = open_as_menu.addAction(
+                translate("FilesystemPanel", "Hive (Encrypted)…")
             )
         open_logs_folder_action = None
         open_multi_log_action   = None
@@ -1261,6 +1268,10 @@ class FilesystemPanel(QWidget):
             self.open_requested.emit(node, vfs, "mmkv")
         elif action == open_mmkv_encrypted_action:
             self.open_requested.emit(node, vfs, "mmkv_encrypted")
+        elif open_hive_action is not None and action == open_hive_action:
+            self.open_requested.emit(node, vfs, "hive")
+        elif open_hive_encrypted_action is not None and action == open_hive_encrypted_action:
+            self.open_requested.emit(node, vfs, "hive_encrypted")
         elif action == open_realm_encrypted_action:
             self.open_requested.emit(node, vfs, "realm_encrypted")
         elif action == open_sqlcipher_action:

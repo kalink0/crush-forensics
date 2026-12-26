@@ -24,6 +24,7 @@ ViewerType = Literal[
     "leveldb",
     "pdf",
     "mmkv",
+    "hive",
     "chromium_cache",
 ]
 

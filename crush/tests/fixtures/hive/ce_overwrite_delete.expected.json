@@ -1,0 +1,132 @@
+{
+  "file": "ce_overwrite_delete.hive",
+  "writer": "hive_ce 2.26.5 (hive_ce_generator 1.13.1 adapters)",
+  "frames": [
+    {
+      "index": 0,
+      "key": {
+        "t": "str",
+        "v": "a",
+        "utf8_len": 1
+      },
+      "deleted": false,
+      "value": {
+        "type": 1,
+        "input": "1"
+      },
+      "state": "Overwritten"
+    },
+    {
+      "index": 1,
+      "key": {
+        "t": "str",
+        "v": "b",
+        "utf8_len": 1
+      },
+      "deleted": false,
+      "value": {
+        "type": 1,
+        "input": "2"
+      },
+      "state": "Overwritten"
+    },
+    {
+      "index": 2,
+      "key": {
+        "t": "str",
+        "v": "a",
+        "utf8_len": 1
+      },
+      "deleted": false,
+      "value": {
+        "type": 1,
+        "input": "3"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 3,
+      "key": {
+        "t": "str",
+        "v": "b",
+        "utf8_len": 1
+      },
+      "deleted": true,
+      "state": "Deleted"
+    },
+    {
+      "index": 4,
+      "key": {
+        "t": "str",
+        "v": "c",
+        "utf8_len": 1
+      },
+      "deleted": false,
+      "value": {
+        "type": 1,
+        "input": "4"
+      },
+      "state": "Overwritten"
+    },
+    {
+      "index": 5,
+      "key": {
+        "t": "str",
+        "v": "c",
+        "utf8_len": 1
+      },
+      "deleted": true,
+      "state": "Overwritten"
+    },
+    {
+      "index": 6,
+      "key": {
+        "t": "str",
+        "v": "c",
+        "utf8_len": 1
+      },
+      "deleted": false,
+      "value": {
+        "type": 1,
+        "input": "5"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 7,
+      "key": {
+        "t": "int",
+        "v": 10
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "int key"
+      },
+      "state": "Overwritten"
+    },
+    {
+      "index": 8,
+      "key": {
+        "t": "int",
+        "v": 10
+      },
+      "deleted": true,
+      "state": "Deleted"
+    },
+    {
+      "index": 9,
+      "key": {
+        "t": "str",
+        "v": "d",
+        "utf8_len": 1
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "last"
+      },
+      "state": "Live"
+    }
+  ]
+}
