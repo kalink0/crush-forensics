@@ -8,7 +8,7 @@ import pytest
 from PySide6.QtGui import QGuiApplication, QTextCursor
 from PySide6.QtWidgets import QPushButton
 
-from crush.viewers.hex_viewer import HexViewer
+from crush.viewers.hex_viewer import _HIGHLIGHT_MARGIN_ROWS, HexViewer
 
 
 def _make_viewer(rows: int = 5) -> HexViewer:
@@ -297,6 +297,45 @@ def test_range_group_is_one_color(qapp) -> None:
     backgrounds = _focus_backgrounds(hv)
     assert len(set(backgrounds[: 6 * 3])) == 1
     assert backgrounds[-1] != backgrounds[0]
+
+
+def _highlighted_rows(hv: HexViewer) -> set[int]:
+    return {sel.cursor.blockNumber() for sel in hv._text.extraSelections()}
+
+
+def test_large_range_draws_only_the_rows_around_the_view(qapp, widgets) -> None:
+    """Regression: every highlighted byte is its own selection, and the whole
+    page's worth was drawn -- selecting an 82 KB Hive frame took seconds and
+    the next selection froze the window for minutes. The rows in view are
+    highlighted; the number of selections doesn't grow with the range."""
+    hv = widgets(HexViewer(bytes(200_000)))
+    hv.resize(800, 600)
+    hv.show()
+    qapp.processEvents()
+
+    hv.highlight_byte_ranges([(0, 200_000)], scroll=False)
+
+    first, last = hv._visible_rows()
+    rows = _highlighted_rows(hv)
+    assert set(range(first, last + 1)) <= rows
+    assert max(rows) <= last + _HIGHLIGHT_MARGIN_ROWS
+    per_row = 1 + 16  # the ASCII run plus one selection per hex byte
+    assert len(hv._text.extraSelections()) <= (last - first + 1 + 2 * _HIGHLIGHT_MARGIN_ROWS) * per_row
+
+
+def test_scrolling_past_the_drawn_rows_highlights_the_rows_in_view(qapp, widgets) -> None:
+    hv = widgets(HexViewer(bytes(200_000)))
+    hv.resize(800, 600)
+    hv.show()
+    qapp.processEvents()
+    hv.highlight_byte_ranges([(0, 200_000)], scroll=False)
+
+    hv._text.verticalScrollBar().setValue(5_000)
+    qapp.processEvents()
+
+    first, last = hv._visible_rows()
+    assert first >= 5_000 - _HIGHLIGHT_MARGIN_ROWS
+    assert set(range(first, last + 1)) <= _highlighted_rows(hv)
 
 
 def test_empty_range_group_takes_no_color(qapp) -> None:

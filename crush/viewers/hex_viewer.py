@@ -13,6 +13,8 @@ from PySide6.QtGui import (
     QContextMenuEvent,
     QPalette,
     QRegularExpressionValidator,
+    QResizeEvent,
+    QShowEvent,
     QTextCharFormat,
     QTextCursor,
 )
@@ -43,6 +45,13 @@ from crush.ui.i18n import translate
 
 _BYTES_PER_ROW = 16
 _PAGE_BYTES = 1024 * 256  # 256 KB per page
+
+# Highlights are drawn for the rows in view plus this many rows above and
+# below; scrolling past that margin redraws them. Every highlighted byte is
+# its own text selection, so drawing a whole page's worth (a selected value
+# of tens of KB) froze the window for seconds and, when a large highlight
+# replaced another, for minutes.
+_HIGHLIGHT_MARGIN_ROWS = 64
 
 # Searching more data than this runs behind a wait dialog on a worker thread
 # so the window keeps repainting; a UX cut-off only, nothing is skipped.
@@ -104,6 +113,14 @@ class _HexPlainTextEdit(QPlainTextEdit):
                 action.setEnabled(covers_bytes)
         menu.exec(event.globalPos())
 
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._viewer._on_view_moved()
+
+    def showEvent(self, event: QShowEvent) -> None:
+        super().showEvent(event)
+        self._viewer._on_view_moved()
+
 
 class HexViewer(QWidget):
     """Simple hex + ASCII dump viewer with search, highlights, and result panel."""
@@ -123,6 +140,9 @@ class HexViewer(QWidget):
         # group (e.g. every piece of a value spread over several pages)
         # share one color.
         self._focus_color_idx: list[int] = []
+        # Rows of the current page (first, last) the highlights are drawn
+        # for; None until drawn. See _HIGHLIGHT_MARGIN_ROWS.
+        self._highlight_rows: tuple[int, int] | None = None
         self._suppress_focus_signal = False
         self._offset_mode = "hex"  # "hex" or "dec"
         self._compute_layout()
@@ -287,6 +307,7 @@ class HexViewer(QWidget):
         self._text.setFont(monospace_font(10))
         self._text.cursorPositionChanged.connect(self._emit_cursor_offset_changed)
         self._text.selectionChanged.connect(self._update_copy_buttons)
+        self._text.verticalScrollBar().valueChanged.connect(lambda _v: self._on_view_moved())
 
         self._splitter.addWidget(self._text)
 
@@ -332,6 +353,10 @@ class HexViewer(QWidget):
     def _load_page(self) -> None:
         page_data = self._page_data()
         base_offset = self._page * _PAGE_BYTES
+        # Drop the old page's highlights first: Qt moves every selection's
+        # cursor while it replaces the text.
+        self._text.setExtraSelections([])
+        self._highlight_rows = None
         self._text.setPlainText(
             "\n".join(_dump_lines(page_data, base_offset, self._offset_formatter()))
         )
@@ -677,35 +702,67 @@ class HexViewer(QWidget):
     # Highlights
     # ------------------------------------------------------------------
 
+    def _visible_rows(self) -> tuple[int, int]:
+        """First and last row of the current page in the text view."""
+        first = self._text.cursorForPosition(QPoint(0, 0)).blockNumber()
+        last = self._text.cursorForPosition(
+            QPoint(0, max(0, self._text.viewport().height() - 1))
+        ).blockNumber()
+        first = max(0, first)
+        return first, max(first, last)
+
+    def _on_view_moved(self) -> None:
+        """Redraw the highlights when the rows in view leave the drawn ones."""
+        if not hasattr(self, "_text"):
+            return  # resize/show during construction
+        drawn = self._highlight_rows
+        if drawn is None:
+            return  # nothing drawn yet; _load_page / highlight calls draw
+        first, last = self._visible_rows()
+        if first < drawn[0] or last > drawn[1]:
+            self._update_highlights()
+
     def _update_highlights(self) -> None:
         fmt_hit = QTextCharFormat()
         fmt_hit.setBackground(_COLOR_HIT)
         fmt_current = QTextCharFormat()
         fmt_current.setBackground(_COLOR_CURRENT)
 
-        page_start = self._page * _PAGE_BYTES
-        page_end = page_start + len(self._page_data())
+        # Only the rows in view (plus a margin) get selections -- see
+        # _HIGHLIGHT_MARGIN_ROWS; _on_view_moved redraws on scrolling.
+        page_base = self._page * _PAGE_BYTES
+        page_len = len(self._page_data())
+        first_row, last_row = self._visible_rows()
+        first_row = max(0, first_row - _HIGHLIGHT_MARGIN_ROWS)
+        last_row += _HIGHLIGHT_MARGIN_ROWS
+        self._highlight_rows = (first_row, last_row)
+        # File offsets of the drawn rows; offsets passed on are page-relative.
+        window_start = page_base + first_row * _BYTES_PER_ROW
+        window_end = page_base + min(page_len, (last_row + 1) * _BYTES_PER_ROW)
+        if window_end <= window_start:
+            self._text.setExtraSelections([])
+            return
 
         selections: list[QTextEdit.ExtraSelection] = []
         focus_colors = _focus_range_colors(self.palette())
         for (focus_start, focus_end), color in zip(self._focus_ranges, self._focus_color_idx):
-            if focus_end > page_start and focus_start < page_end:
+            if focus_end > window_start and focus_start < window_end:
                 fmt_range = QTextCharFormat()
                 fmt_range.setBackground(focus_colors[color % len(focus_colors)])
-                clip_start = max(focus_start, page_start) - page_start
-                clip_end = min(focus_end, page_end) - page_start
+                clip_start = max(focus_start, window_start) - page_base
+                clip_end = min(focus_end, window_end) - page_base
                 self._append_match_selections(selections, fmt_range, clip_start, clip_end)
 
-        # _search_hits is ascending, so only the hits overlapping this page
-        # are visited -- not all of them, which is millions for a common pattern.
-        first = bisect_left(self._search_hits, page_start - self._match_len + 1)
-        last = bisect_left(self._search_hits, page_end)
+        # _search_hits is ascending, so only the hits overlapping the drawn
+        # rows are visited -- not all of them, which is millions for a common pattern.
+        first = bisect_left(self._search_hits, window_start - self._match_len + 1)
+        last = bisect_left(self._search_hits, window_end)
         for i in range(first, last):
             hit_offset = self._search_hits[i]
             hit_end = hit_offset + self._match_len
             fmt = fmt_current if i == self._current_hit else fmt_hit
-            clip_start = max(hit_offset, page_start) - page_start
-            clip_end = min(hit_end, page_end) - page_start
+            clip_start = max(hit_offset, window_start) - page_base
+            clip_end = min(hit_end, window_end) - page_base
             self._append_match_selections(selections, fmt, clip_start, clip_end)
 
         self._text.setExtraSelections(selections)

@@ -59,6 +59,11 @@ class HiveKeyDialog(QDialog):
         form = QFormLayout()
         self._key_edit = QLineEdit()
         self._key_edit.setPlaceholderText(translate("HiveKeyDialog", "hex or base64"))
+        # Wide enough for a whole 64-digit hex key; it also keeps the dialog
+        # from opening so narrow that the wrapped text above can't be read.
+        self._key_edit.setMinimumWidth(
+            self._key_edit.fontMetrics().horizontalAdvance("0" * 70)
+        )
         form.addRow(translate("HiveKeyDialog", "Key:"), self._key_edit)
         root.addLayout(form)
 
