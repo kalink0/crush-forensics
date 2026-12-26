@@ -239,6 +239,13 @@ def read_box(data: bytes, key: bytes | None, size: int) -> ParseResult:
     if crc_stop_without_key and stop is not None:
         chain, unverified_end = hf.unverified_chain(data, stop.offset)
         unverified = _unverified_records(data, chain, len(records))
+        # The chain starts where the verified frames end, so a key in it has
+        # a later frame than any verified one: with the key, Hive would read
+        # that one. The verified frame's state stays what Hive reads now.
+        later = {(fr.key_type, fr.key) for fr in chain}
+        for rec in records:
+            if (rec["key_type"], rec["key"]) in later:
+                rec["issues"].append(ParseIssue("hive.later_frame_unverified"))
 
     recovered: list[dict[str, Any]] = []
     if stop is not None:

@@ -12582,6 +12582,11 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Later frame for this key: unverified</source>
+        <comment>hive.later_frame_unverified</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Hive&apos;s crash recovery (on by default) truncates the file at this offset the next time the app opens the box</source>
         <comment>hive.behaviour_recovery</comment>
         <translation type="unfinished"></translation>

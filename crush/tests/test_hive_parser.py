@@ -513,6 +513,24 @@ def test_mixed_seed_box() -> None:
     assert keyed.data["crc_seeds"] == {"zero": 4, "key": 2}
 
 
+def test_verified_frame_with_a_later_unverified_frame_gets_a_note() -> None:
+    """Without the key, the verified "string" frame is Live, but the
+    unverified chain holds a later frame for "string": noted, state kept."""
+    path = HIVE / "ce_mixed_seed_encrypted.hive"
+    result, _ = _read(path)
+    later = {r["key"] for r in result.data["unverified"]}
+    for rec in result.data["records"]:
+        noted = any(i.code == "hive.later_frame_unverified" for i in rec["issues"])
+        assert noted is (rec["key"] in later), rec["key"]
+    string = next(r for r in result.data["records"] if r["key"] == "string")
+    assert string["state"] == "Live"
+    assert result.metadata["Live"] == "2"
+    keyed, _ = _read(path, KEY)
+    assert not any(
+        i.code == "hive.later_frame_unverified" for r in keyed.data["records"] for i in r["issues"]
+    )
+
+
 def test_empty_file_says_so() -> None:
     result, _ = _read(HIVE / "ce_empty.hive")
     assert result.data["empty"] is True

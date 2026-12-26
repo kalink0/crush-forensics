@@ -3470,6 +3470,11 @@ MESSAGES: dict[str, str] = {
         "decoded",
         "hive.unverified_frame",
     ),
+    "hive.later_frame_unverified": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Later frame for this key: unverified",
+        "hive.later_frame_unverified",
+    ),
     "hive.unverified_position_earlier": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "If the CRCs of these frames are valid: a later frame exists for this key",
