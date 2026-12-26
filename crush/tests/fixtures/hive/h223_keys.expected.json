@@ -1,0 +1,129 @@
+{
+  "file": "h223_keys.hive",
+  "writer": "hive 2.2.3 (hive_generator 2.0.1 adapters)",
+  "frames": [
+    {
+      "index": 0,
+      "key": {
+        "t": "int",
+        "v": 0
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "auto 0"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 1,
+      "key": {
+        "t": "int",
+        "v": 7
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "int key 7"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 2,
+      "key": {
+        "t": "str",
+        "v": "7",
+        "utf8_len": 1
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "string key \"7\""
+      },
+      "state": "Live"
+    },
+    {
+      "index": 3,
+      "key": {
+        "t": "int",
+        "v": 4294967295
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "largest int key"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 4,
+      "key": {
+        "t": "str",
+        "v": "",
+        "utf8_len": 0
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "empty key"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 5,
+      "key": {
+        "t": "str",
+        "v": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "utf8_len": 255
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "255 ASCII bytes"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 6,
+      "key": {
+        "t": "str",
+        "v": "€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€€",
+        "utf8_len": 255
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "255 UTF-8 bytes from 85 x U+20AC"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 7,
+      "key": {
+        "t": "str",
+        "v": "🔑",
+        "utf8_len": 4
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "emoji key"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 8,
+      "key": {
+        "t": "str",
+        "v": "empty_value",
+        "utf8_len": 11
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": ""
+      },
+      "state": "Live"
+    }
+  ]
+}

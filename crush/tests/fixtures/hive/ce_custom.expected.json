@@ -1,0 +1,416 @@
+{
+  "file": "ce_custom.hive",
+  "writer": "hive_ce 2.26.5 (hive_ce_generator 1.13.1 adapters)",
+  "frames": [
+    {
+      "index": 0,
+      "key": {
+        "t": "str",
+        "v": "contact",
+        "utf8_len": 7
+      },
+      "deleted": false,
+      "value": {
+        "type": 32,
+        "declared": 0,
+        "adapter": "ContactAdapter (generated)",
+        "fields": [
+          [
+            0,
+            {
+              "type": 4,
+              "v": "Alice"
+            }
+          ],
+          [
+            1,
+            {
+              "type": 4,
+              "v": "+49 30 123456"
+            }
+          ],
+          [
+            2,
+            {
+              "type": 1,
+              "input": "34"
+            }
+          ],
+          [
+            3,
+            {
+              "type": 18,
+              "us": "1709294400000000",
+              "is_utc": true,
+              "encoding": "ms_fraction"
+            }
+          ],
+          [
+            4,
+            {
+              "type": 9,
+              "items": [
+                "friend",
+                "work"
+              ]
+            }
+          ],
+          [
+            5,
+            {
+              "type": 11,
+              "entries": [
+                [
+                  {
+                    "type": 4,
+                    "v": "trust"
+                  },
+                  {
+                    "type": 2,
+                    "f64": "3feccccccccccccd"
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            7,
+            {
+              "type": 4,
+              "v": "Al"
+            }
+          ]
+        ]
+      },
+      "state": "Live"
+    },
+    {
+      "index": 1,
+      "key": {
+        "t": "str",
+        "v": "contact_nulls",
+        "utf8_len": 13
+      },
+      "deleted": false,
+      "value": {
+        "type": 32,
+        "declared": 0,
+        "adapter": "ContactAdapter (generated)",
+        "fields": [
+          [
+            0,
+            {
+              "type": 4,
+              "v": "Bob"
+            }
+          ],
+          [
+            1,
+            {
+              "type": 0
+            }
+          ],
+          [
+            2,
+            {
+              "type": 1,
+              "input": "0"
+            }
+          ],
+          [
+            3,
+            {
+              "type": 18,
+              "us": "915148800000000",
+              "is_utc": true,
+              "encoding": "ms_fraction"
+            }
+          ],
+          [
+            4,
+            {
+              "type": 9,
+              "items": []
+            }
+          ],
+          [
+            5,
+            {
+              "type": 11,
+              "entries": []
+            }
+          ],
+          [
+            7,
+            {
+              "type": 0
+            }
+          ]
+        ]
+      },
+      "state": "Live"
+    },
+    {
+      "index": 2,
+      "key": {
+        "t": "str",
+        "v": "mood_happy",
+        "utf8_len": 10
+      },
+      "deleted": false,
+      "value": {
+        "type": 33,
+        "declared": 1,
+        "adapter": "MoodAdapter (generated enum)",
+        "enum_byte": 0
+      },
+      "state": "Live"
+    },
+    {
+      "index": 3,
+      "key": {
+        "t": "str",
+        "v": "mood_angry",
+        "utf8_len": 10
+      },
+      "deleted": false,
+      "value": {
+        "type": 33,
+        "declared": 1,
+        "adapter": "MoodAdapter (generated enum)",
+        "enum_byte": 5
+      },
+      "state": "Live"
+    },
+    {
+      "index": 4,
+      "key": {
+        "t": "str",
+        "v": "edge_low",
+        "utf8_len": 8
+      },
+      "deleted": false,
+      "value": {
+        "type": 255,
+        "declared": 223,
+        "adapter": "EdgeLowAdapter (generated)",
+        "fields": [
+          [
+            0,
+            {
+              "type": 1,
+              "input": "-1"
+            }
+          ]
+        ]
+      },
+      "state": "Live"
+    },
+    {
+      "index": 5,
+      "key": {
+        "t": "str",
+        "v": "edge_ext",
+        "utf8_len": 8
+      },
+      "deleted": false,
+      "value": {
+        "type": 320,
+        "declared": 224,
+        "adapter": "EdgeExtAdapter (generated)",
+        "fields": [
+          [
+            0,
+            {
+              "type": 4,
+              "v": "extended id"
+            }
+          ],
+          [
+            1,
+            {
+              "type": 3,
+              "v": true
+            }
+          ]
+        ]
+      },
+      "state": "Live"
+    },
+    {
+      "index": 6,
+      "key": {
+        "t": "str",
+        "v": "note",
+        "utf8_len": 4
+      },
+      "deleted": false,
+      "value": {
+        "type": 1096,
+        "declared": 1000,
+        "adapter": "NoteAdapter (generated)",
+        "fields": [
+          [
+            0,
+            {
+              "type": 4,
+              "v": "nested custom objects"
+            }
+          ],
+          [
+            1,
+            {
+              "type": 32,
+              "declared": 0,
+              "adapter": "ContactAdapter (generated)",
+              "fields": [
+                [
+                  0,
+                  {
+                    "type": 4,
+                    "v": "Alice"
+                  }
+                ],
+                [
+                  1,
+                  {
+                    "type": 4,
+                    "v": "+49 30 123456"
+                  }
+                ],
+                [
+                  2,
+                  {
+                    "type": 1,
+                    "input": "34"
+                  }
+                ],
+                [
+                  3,
+                  {
+                    "type": 18,
+                    "us": "1709294400000000",
+                    "is_utc": true,
+                    "encoding": "ms_fraction"
+                  }
+                ],
+                [
+                  4,
+                  {
+                    "type": 9,
+                    "items": [
+                      "friend",
+                      "work"
+                    ]
+                  }
+                ],
+                [
+                  5,
+                  {
+                    "type": 11,
+                    "entries": [
+                      [
+                        {
+                          "type": 4,
+                          "v": "trust"
+                        },
+                        {
+                          "type": 2,
+                          "f64": "3feccccccccccccd"
+                        }
+                      ]
+                    ]
+                  }
+                ],
+                [
+                  7,
+                  {
+                    "type": 4,
+                    "v": "Al"
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            2,
+            {
+              "type": 10,
+              "items": [
+                {
+                  "type": 33,
+                  "declared": 1,
+                  "adapter": "MoodAdapter (generated enum)",
+                  "enum_byte": 1
+                },
+                {
+                  "type": 33,
+                  "declared": 1,
+                  "adapter": "MoodAdapter (generated enum)",
+                  "enum_byte": 5
+                }
+              ]
+            }
+          ],
+          [
+            3,
+            {
+              "type": 320,
+              "declared": 224,
+              "adapter": "EdgeExtAdapter (generated)",
+              "fields": [
+                [
+                  0,
+                  {
+                    "type": 4,
+                    "v": "inner"
+                  }
+                ],
+                [
+                  1,
+                  {
+                    "type": 3,
+                    "v": false
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      },
+      "state": "Live"
+    },
+    {
+      "index": 7,
+      "key": {
+        "t": "str",
+        "v": "raw_blob",
+        "utf8_len": 8
+      },
+      "deleted": false,
+      "value": {
+        "type": 72,
+        "declared": 40,
+        "adapter": "RawBlobAdapter (hand-written: uint32 LE counter + UTF-8 text without length)",
+        "counter": 7,
+        "text": "payload without length"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 8,
+      "key": {
+        "t": "str",
+        "v": "legacy",
+        "utf8_len": 6
+      },
+      "deleted": false,
+      "value": {
+        "type": 82,
+        "declared": 50,
+        "adapter": "IgnoredTypeAdapter (Hive.ignoreTypeId): type ID only, no payload"
+      },
+      "state": "Live"
+    }
+  ]
+}

@@ -11038,10 +11038,13 @@ FORMATS: list[dict[str, Any]] = [
             "the live frames (automatically once more than 60 obsolete frames make up over 15 % "
             "of the entries, or when the app requests it). With encryption only the value is "
             "encrypted (AES-256-CBC, random 16-byte IV in front, PKCS7 padding); keys stay in "
-            "plain text and the CRC is seeded with a checksum of the key. Integers are stored as "
-            "64-bit floats. Custom objects carry an app-defined type ID (stored as ID + 32) and "
-            "store their fields by numeric index, not by name. Hive CE adds value types such as "
-            "sets, DateTime, BigInt and Duration plus 16-bit type IDs, but keeps the frame layout. "
+            "plain text and the CRC is seeded with a checksum of the key (Hive CE 2.11 to 2.17 "
+            "IsolatedHive wrote encrypted values with an unseeded CRC). Integers are stored as "
+            "64-bit floats; DateTime as milliseconds since the Unix epoch (a 64-bit float) plus an "
+            "isUtc flag. Custom objects carry an app-defined type ID (stored as ID + 32) and "
+            "store their fields by numeric index, not by name. Hive CE adds sets, Duration and "
+            "16-bit type IDs, and from 2.21 keeps microseconds in DateTime and Duration, but keeps "
+            "the frame layout. "
             "Opening a box whose last frame is damaged truncates the file at the last valid frame "
             "by default. The Hive 4 development versions store boxes as Isar databases instead "
             "(see Isar Database). Depending on the app, boxes hold settings, cached content, "
@@ -11051,7 +11054,7 @@ FORMATS: list[dict[str, Any]] = [
             "Hive Database (Dart / Flutter)",
         ),
         "platforms": ["Windows", "macOS", "Linux", "iOS", "Android"],
-        "parser_class": None,
+        "parser_class": "HiveParser",
         "magic": [],
         "extensions": [".hive", ".hivec"],
         "links": [
@@ -11069,7 +11072,7 @@ FORMATS: list[dict[str, Any]] = [
             ),
         ],
         "status": "reviewed",
-        "last_reviewed": "2026-10-06",
+        "last_reviewed": "2026-12-26",
     },
     {
         "name": "Isar Database (Dart / Flutter)",

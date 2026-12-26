@@ -1,0 +1,118 @@
+{
+  "file": "ce2202_datetime_duration.hive",
+  "writer": "hive_ce 2.20.2",
+  "notes": [
+    "hive_ce <= 2.20 stores type 18 and type 20 as whole milliseconds; sub-millisecond parts of the input are not stored."
+  ],
+  "frames": [
+    {
+      "index": 0,
+      "key": {
+        "t": "str",
+        "v": "datetime_utc",
+        "utf8_len": 12
+      },
+      "deleted": false,
+      "value": {
+        "type": 18,
+        "us": "1709214330123000",
+        "is_utc": true,
+        "encoding": "ms"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 1,
+      "key": {
+        "t": "str",
+        "v": "datetime_local",
+        "utf8_len": 14
+      },
+      "deleted": false,
+      "value": {
+        "type": 18,
+        "us": "1700000000123000",
+        "is_utc": false,
+        "encoding": "ms"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 2,
+      "key": {
+        "t": "str",
+        "v": "datetime_utc_sub_ms",
+        "utf8_len": 19
+      },
+      "deleted": false,
+      "value": {
+        "type": 18,
+        "us": "1709214330123456",
+        "is_utc": true,
+        "encoding": "ms"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 3,
+      "key": {
+        "t": "str",
+        "v": "datetime_pre_epoch",
+        "utf8_len": 18
+      },
+      "deleted": false,
+      "value": {
+        "type": 18,
+        "us": "-616865399750000",
+        "is_utc": true,
+        "encoding": "ms"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 4,
+      "key": {
+        "t": "str",
+        "v": "duration",
+        "utf8_len": 8
+      },
+      "deleted": false,
+      "value": {
+        "type": 20,
+        "us": "3600005000",
+        "encoding": "ms"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 5,
+      "key": {
+        "t": "str",
+        "v": "duration_sub_ms",
+        "utf8_len": 15
+      },
+      "deleted": false,
+      "value": {
+        "type": 20,
+        "us": "5999",
+        "encoding": "ms"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 6,
+      "key": {
+        "t": "str",
+        "v": "duration_neg",
+        "utf8_len": 12
+      },
+      "deleted": false,
+      "value": {
+        "type": 20,
+        "us": "-1500000",
+        "encoding": "ms"
+      },
+      "state": "Live"
+    }
+  ]
+}

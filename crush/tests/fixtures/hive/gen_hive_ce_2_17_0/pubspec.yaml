@@ -1,0 +1,12 @@
+name: gen_hive_ce_2_17_0
+description: Writes an encrypted IsolatedHive box with hive_ce 2.17.0, whose frames carry a CRC with seed 0.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  hive_ce: 2.17.0
+  hive_fixture_common:
+    path: ../common

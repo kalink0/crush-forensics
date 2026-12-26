@@ -26,9 +26,32 @@ class ParserRegistry:
                     parsers.append(p)
             return parsers
         peek = vfs.peek(node, 256)
-        return [p for p in cls._parsers if p.can_parse(node.path, peek)]
+        found: list["AbstractParser"] = []
+        for p in cls._parsers:
+            if p.can_parse(node.path, peek):
+                found.append(p)
+                continue
+            # A format recognised by more than the peek (Hive: the whole
+            # first frame) reads it through the VFS itself.
+            can_node = getattr(p, "can_parse_node", None)
+            if callable(can_node) and can_node(node, vfs):
+                found.append(p)
+        return found
 
     @classmethod
     def best(cls, node: "VFSNode", vfs: "VFS") -> "AbstractParser | None":
-        candidates = cls.candidates(node, vfs)
-        return candidates[0] if candidates else None
+        """The first parser, in registration order, that takes *node*: the
+        same choice as candidates()[0], but a parser registered later -- and
+        its can_parse_node, which may read more than the peek -- is only
+        asked when no earlier parser took the file."""
+        if node.is_dir:
+            candidates = cls.candidates(node, vfs)
+            return candidates[0] if candidates else None
+        peek = vfs.peek(node, 256)
+        for p in cls._parsers:
+            if p.can_parse(node.path, peek):
+                return p
+            can_node = getattr(p, "can_parse_node", None)
+            if callable(can_node) and can_node(node, vfs):
+                return p
+        return None

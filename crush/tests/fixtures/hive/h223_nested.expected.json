@@ -1,0 +1,104 @@
+{
+  "file": "h223_nested.hive",
+  "writer": "hive 2.2.3 (hive_generator 2.0.1 adapters)",
+  "notes": [
+    "map_repeated_keys is an identity map: Hive stores both entries; reading it back keeps key 1 with value \"double key 1.0\"."
+  ],
+  "frames": [
+    {
+      "index": 0,
+      "key": {
+        "t": "str",
+        "v": "deep",
+        "utf8_len": 4
+      },
+      "deleted": false,
+      "value": {
+        "type": 11,
+        "entries": [
+          [
+            {
+              "type": 4,
+              "v": "level1"
+            },
+            {
+              "type": 10,
+              "items": [
+                {
+                  "type": 1,
+                  "input": "1"
+                },
+                {
+                  "type": 11,
+                  "entries": [
+                    [
+                      {
+                        "type": 4,
+                        "v": "level2"
+                      },
+                      {
+                        "type": 10,
+                        "items": [
+                          {
+                            "type": 3,
+                            "v": true
+                          },
+                          {
+                            "type": 0
+                          },
+                          {
+                            "type": 6,
+                            "items": [
+                              "7",
+                              "8"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  ]
+                }
+              ]
+            }
+          ]
+        ]
+      },
+      "state": "Live"
+    },
+    {
+      "index": 1,
+      "key": {
+        "t": "str",
+        "v": "map_repeated_keys",
+        "utf8_len": 17
+      },
+      "deleted": false,
+      "value": {
+        "type": 11,
+        "entries": [
+          [
+            {
+              "type": 1,
+              "input": "1"
+            },
+            {
+              "type": 4,
+              "v": "int key 1"
+            }
+          ],
+          [
+            {
+              "type": 2,
+              "f64": "3ff0000000000000"
+            },
+            {
+              "type": 4,
+              "v": "double key 1.0"
+            }
+          ]
+        ]
+      },
+      "state": "Live"
+    }
+  ]
+}

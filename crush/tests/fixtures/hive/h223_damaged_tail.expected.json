@@ -1,0 +1,54 @@
+{
+  "file": "h223_damaged_tail.hive",
+  "writer": "hive 2.2.3 (hive_generator 2.0.1 adapters)",
+  "damage": {
+    "kind": "truncated",
+    "file_size": 80,
+    "incomplete_frame_index": 2,
+    "incomplete_frame_offset": 44
+  },
+  "frames": [
+    {
+      "index": 0,
+      "key": {
+        "t": "str",
+        "v": "one",
+        "utf8_len": 3
+      },
+      "deleted": false,
+      "value": {
+        "type": 1,
+        "input": "1"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 1,
+      "key": {
+        "t": "str",
+        "v": "two",
+        "utf8_len": 3
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "zwei"
+      },
+      "state": "Live"
+    },
+    {
+      "index": 2,
+      "key": {
+        "t": "str",
+        "v": "three",
+        "utf8_len": 5
+      },
+      "deleted": false,
+      "value": {
+        "type": 4,
+        "v": "the frame that gets cut"
+      },
+      "state": "Live"
+    }
+  ]
+}

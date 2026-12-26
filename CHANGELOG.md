@@ -11,6 +11,7 @@ All notable changes to Crush will be documented in this file.
 - Added to the context menu -> Support for sending selected files and folders to programs the analyst sets up (**Tools → External Tools…**, **Send to**), with tool setups to import and export; entries from archives and images are copied first, a tool can collect only files of given names from a selected folder, and each run's exit code is logged.
 - Added to text views and the **Value:** bar of tree views -> Support for word wrap, switched on with **Wrap lines** in the text view's toolbar or **Wrap** next to the Value field. ([@charpy4n6](https://github.com/charpy4n6), [#254](https://github.com/kalink0/crush-forensics/pull/254))
 - Added to the Properties panel -> Support for narrow docks: long values such as paths and hashes wrap, a value that doesn't fit beside its label goes under it and the **Open Format Info…** / **Compute Hash…** buttons stack; copying gives the value as stored. ([@charpy4n6](https://github.com/charpy4n6), [#255](https://github.com/kalink0/crush-forensics/pull/255))
+- Added to parsers and viewers -> Support for Hive boxes (Dart/Flutter): every frame with its state, values by their declared type, encrypted boxes with the key, and frames after a damaged spot listed as recovered.
 
 ### Changed
 

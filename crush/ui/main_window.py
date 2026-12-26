@@ -3944,7 +3944,7 @@ class MainWindow(QMainWindow):
     # purpose: it ends in _open_node(), which asks itself.
     _RAM_LOADING_MODES = frozenset(
         {"hex", "text", "protobuf", "flatbuffers", "mmkv", "mmkv_encrypted",
-         "realm_encrypted", "sqlcipher", "pdf_encrypted"}
+         "hive", "hive_encrypted", "realm_encrypted", "sqlcipher", "pdf_encrypted"}
     )
     # Modes that read one file's content on the UI thread: its source is
     # read ahead behind a "please wait" dialog first (_prepare_entry).
@@ -4189,6 +4189,14 @@ class MainWindow(QMainWindow):
             self._hash_node_if_integrity(node, vfs)
             self._open_encrypted_mmkv(node, vfs)
             return
+        if mode == "hive":
+            self._hash_node_if_integrity(node, vfs)
+            self._open_hive(node, vfs, None)
+            return
+        if mode == "hive_encrypted":
+            self._hash_node_if_integrity(node, vfs)
+            self._open_encrypted_hive(node, vfs)
+            return
         if mode == "realm_encrypted":
             self._hash_node_if_integrity(node, vfs)
             self._open_encrypted_realm(node, vfs)
@@ -4207,7 +4215,7 @@ class MainWindow(QMainWindow):
     # any other viewer is reopened the way a double-click opens the file.
     _REOPEN_MODES = {
         "hex": "hex", "text": "text", "protobuf": "protobuf", "flatbuffers": "flatbuffers",
-        "mmkv": "mmkv",
+        "mmkv": "mmkv", "hive": "hive",
     }
 
     def _unlock_volume(self, node: VFSNode, vfs: VFS) -> None:
@@ -4499,6 +4507,75 @@ class MainWindow(QMainWindow):
                 path=node.path, DISPLAY_NAME=parser.DISPLAY_NAME
             )
         )
+
+    def _open_hive(self, node: VFSNode, vfs: VFS, key: bytes | None) -> None:
+        """Read *node* as a Hive box (with *key* for an encrypted one) and
+        show it. A rejected key raises WrongPasswordError to the caller,
+        which prompts again."""
+        from crush.core.passwords import WrongPasswordError
+        from crush.parsers.hive_parser import HiveParser
+
+        parser = HiveParser()
+
+        def run():
+            # busy_call turns exceptions into RuntimeError: hand a rejected
+            # key back as a value so the retry prompt still gets it.
+            try:
+                return parser.parse(node, vfs, password=key)
+            except WrongPasswordError as exc:
+                return exc
+
+        try:
+            if node.size > _BUSY_BYTES:
+                result = busy_call(
+                    self, translate("MainWindow", "Loading {name}…").format(name=node.name), run,
+                )
+            else:
+                result = run()
+        except Exception as exc:
+            self._status.showMessage(
+                translate("MainWindow", "Hive parse error: {exc}").format(exc=exc)
+            )
+            PlainMessageBox.warning(self, translate("MainWindow", "Hive parse error"), i18n.exception_text(exc))
+            return
+        if isinstance(result, WrongPasswordError):
+            raise result
+        result = self._enrich_with_format_info(parser, node, vfs, result)
+        self._show_result(node, result, vfs)
+        self._props_panel.update_properties(node, result.metadata, vfs)
+        if key is None:
+            self._status.showMessage(f"{node.path}  [{parser.DISPLAY_NAME}]")  # i18n: keep -- markup/layout only
+        else:
+            self._status.showMessage(
+                translate("MainWindow", "{path}  [{DISPLAY_NAME} — decrypted]").format(
+                    path=node.path, DISPLAY_NAME=parser.DISPLAY_NAME
+                )
+            )
+
+    def _open_encrypted_hive(
+        self, node: VFSNode, vfs: VFS, wrong_reason: str | None = None,
+    ) -> None:
+        """*wrong_reason* is None on the first prompt, else why the previous
+        key was rejected (shown in the retry prompt)."""
+        from crush.core.passwords import WrongPasswordError
+        from crush.ui.hive_key_dialog import HiveKeyDialog
+
+        dialog = HiveKeyDialog(self, wrong_reason=wrong_reason)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            self._status.showMessage(
+                translate("MainWindow", "Load cancelled: encryption key required")
+            )
+            return
+        key_bytes = dialog.key_bytes()
+        if key_bytes is None:
+            self._open_encrypted_hive(node, vfs, wrong_reason=translate(
+                "MainWindow", "Not a 32-byte key in hex or base64."
+            ))
+            return
+        try:
+            self._open_hive(node, vfs, key_bytes)
+        except WrongPasswordError as exc:
+            self._open_encrypted_hive(node, vfs, wrong_reason=i18n.exception_text(exc))
 
     def _open_encrypted_mmkv(
         self, node: VFSNode, vfs: VFS, wrong_reason: str | None = None,
