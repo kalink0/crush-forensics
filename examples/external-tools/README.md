@@ -20,6 +20,7 @@ Crush doesn't ship these programs. After importing, fill these in for each tool 
   - Replace `SECONDS` with the largest time difference, in seconds, at which timestamps still count as agreeing. Corrobora has no validated default; until it is replaced, the command stops with an error.
   - `--output` overwrites an existing file. Change the file name for each case, and select one folder at a time: each start writes to the same file.
   - `--relative-paths` shows paths relative to the copied folder, because the copy is deleted when the Crush window closes.
+  - `*.zip` in the consistency findings tool is for Corrobora 0.7.0 or later: a file extracted from a ZIP can have an older creation time that looks like timestomping, and Corrobora says so if a ZIP holds a file with the same name and time. Every ZIP under the selected folder is copied, which can take time and disk space; remove the pattern in **Files to collect** if you don't need it.
 - A tool can list file name patterns in `"collect"` (**Files to collect**), so a selected folder goes as a copy of only the matching files; the Corrobora example uses it.
 
 To add an example: set the tool up in Crush, select it, **Export Selected…**, and leave **Program** empty and machine-specific paths as placeholders.

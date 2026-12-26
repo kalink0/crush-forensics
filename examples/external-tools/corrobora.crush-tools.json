@@ -31,7 +31,8 @@
         "SECURITY",
         "DEFAULT",
         "NTUSER.DAT",
-        "UsrClass.dat"
+        "UsrClass.dat",
+        "*.zip"
       ]
     },
     {
