@@ -3530,9 +3530,11 @@ FORMATS: list[dict[str, Any]] = [
             "FormatKnowledge",
             "Google's zero-copy binary serialization format. Values are read in place "
             "through offsets instead of being parsed first. Uses include the object "
-            "store of the ObjectBox database (object values are FlatBuffers), "
+            "store of the ObjectBox database (object values are FlatBuffers; the "
+            "database file is data.mdb, on Android in the app's files/objectbox/objectbox/), "
             "TensorFlow Lite models, and the storage format Facebook moved most of its "
             "Android app to (Meta engineering blog, 2015). "
+            "All values are little-endian. "
             "No reliable magic bytes: a buffer starts with a 32-bit offset to its root "
             "table; an optional 4-character file_identifier at bytes 4-7 names the "
             "schema, and a size-prefixed buffer puts a 32-bit length in front. "
@@ -3569,9 +3571,13 @@ FORMATS: list[dict[str, Any]] = [
                 "ObjectBox Java: bundled FlatBuffers runtime (ObjectBox)",
                 "https://github.com/objectbox/objectbox-java/tree/main/objectbox-java/src/main/java/io/objectbox/flatbuffers",
             ),
+            (
+                "ObjectBox FAQ: database file data.mdb and its location (ObjectBox)",
+                "https://docs.objectbox.io/faq",
+            ),
         ],
         "status": "reviewed",
-        "last_reviewed": "2026-10-28",
+        "last_reviewed": "2026-12-27",
     },
     {
         "name": "TensorFlow Lite Model",
@@ -3980,7 +3986,11 @@ FORMATS: list[dict[str, Any]] = [
             "entity (Z_ENT, Z_NAME, Z_SUPER, Z_MAX) and Z_METADATA holds the store's UUID and a "
             "metadata plist (Z_PLIST, also with keys the app sets). An entity's rows are in "
             "the table Z + uppercase name of its root entity, shared with its subentities; "
-            "Z_ENT in a row names its entity. Core Data's own entities -- the persistent "
+            "Z_ENT in a row names its entity, Z_PK is its primary key and Z_OPT its version, "
+            "raised by one with each saved change. Z_MAX is the highest Z_PK assigned so far: "
+            "a Z_MAX above the highest Z_PK in the table, or missing keys below it, show that "
+            "more objects existed than the table holds now, not what removed them. Core "
+            "Data's own entities -- the persistent "
             "history (CHANGE, TRANSACTION, TRANSACTIONSTRING) and CloudKit mirroring (NSCK*) "
             "-- are in A + name tables. Z_MODELCACHE holds the managed object model (property "
             "names and types). Apple does not document this layout: which column holds a "
@@ -4015,7 +4025,7 @@ FORMATS: list[dict[str, Any]] = [
                 ),
             }
         ],
-        "extensions": [".sqlite", ".db", ".store", ".sqlitedb"],
+        "extensions": [".sqlite", ".db", ".store", ".sqlitedb", ".storedata"],
         "links": [
             (
                 "How Core Data Saves Data in SQLite (fatbobman; its history table names "
@@ -4046,7 +4056,7 @@ FORMATS: list[dict[str, Any]] = [
             ),
         ],
         "status": "reviewed",
-        "last_reviewed": "2026-11-05",
+        "last_reviewed": "2026-12-27",
     },
     {
         "name": "Core Data Model",
