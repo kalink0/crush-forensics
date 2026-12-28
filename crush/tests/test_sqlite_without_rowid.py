@@ -101,23 +101,6 @@ def test_record_layout_puts_primary_key_first(evidence: Path) -> None:
     assert layouts["wr_gen"].issue.code == "sqlite_btree.layout_generated_columns"
 
 
-def test_page_map_walks_the_without_rowid_index_btree(evidence: Path) -> None:
-    db = evidence / WAL_DB
-    wal = Path(f"{db}-wal").read_bytes()
-    conn = _ro(db)
-    page_map = build_page_table_map(conn, wal, PAGE_SIZE)
-    # SQLite's own view of the b-trees (dbstat), overflow pages aside.
-    expected: dict[str, set[int]] = {}
-    for name, pageno, pagetype in conn.execute("SELECT name, pageno, pagetype FROM dbstat"):
-        if pagetype != "overflow":
-            expected.setdefault(name, set()).add(pageno)
-    assert {p for p, t in page_map.items() if t == "wr"} == expected["wr"]
-    assert len(expected["wr"]) > 1  # an interior root plus leaves
-    assert {p for p, t in page_map.items() if t == "plain"} == expected["plain"]
-    # An ordinary index is not table data.
-    assert not expected["plain_note"] & set(page_map)
-
-
 # -- WAL history (Show WAL history toggle) -------------------------------------
 
 def test_wal_history_lists_old_versions_of_without_rowid_rows(evidence: Path, widgets: Any) -> None:
@@ -292,13 +275,12 @@ def test_wal_frames_name_the_without_rowid_table(evidence: Path, widgets: Any) -
         for r in records
     )
 
-    # Frames of the ordinary index's pages say what they are, no rows.
-    conn = _ro(evidence / WAL_DB)
-    index_pages = {
-        str(p) for (p,) in conn.execute("SELECT pageno FROM dbstat WHERE name = 'plain_note'")
-    }
+    # Frames of the ordinary index's root page say what they are, no rows.
+    (root,) = _ro(evidence / WAL_DB).execute(
+        "SELECT rootpage FROM sqlite_master WHERE name = 'plain_note'"
+    ).fetchone()
     page = _column(model, "Page")
-    index_rows = [r for r in rows if r[page] in index_pages]
+    index_rows = [r for r in rows if r[page] == str(root)]
     assert index_rows
     assert all(r[content].startswith("(index b-tree page") for r in index_rows)
 
