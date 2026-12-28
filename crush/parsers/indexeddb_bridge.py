@@ -56,6 +56,12 @@ BACKEND_LABELS = {
     "webkit": "WebKit",
 }
 
+def format_short_name(source: IndexedDBSource) -> str:
+    """The formats.db short name of a decoded source's backend (the parsers'
+    ParseResult.format_short_name), e.g. "IndexedDB (Chromium, LevelDB)"."""
+    return f"IndexedDB ({BACKEND_LABELS[source.backend]})"
+
+
 # Status params that are a code word, shown as a sentence of their own.
 _REASON_PARAMS = {"reason"}
 
@@ -134,25 +140,54 @@ class AbsentBlobStore:
         return None
 
 
+def _host_folder(node: VFSNode, vfs: VFS) -> Path | None:
+    """The opened item's own path on the examiner's disk -- only when the
+    source is that item itself: a single file (FileVFS) or a folder opened on
+    its own (the root of a DirectoryVFS). For every other node, node.path is
+    a path inside the source, and the same path on this machine is not
+    evidence (same rule as the SQLite parser's -wal and Core Data lookups)."""
+    if isinstance(vfs, FileVFS):
+        return Path(node.path)
+    if isinstance(vfs, DirectoryVFS) and node is vfs.root():
+        return Path(node.path)
+    return None
+
+
+def _sibling_folder(
+    node: VFSNode, vfs: VFS, folder_name: str,
+) -> tuple[VfsBlobStore | AbsentBlobStore | None, str, str]:
+    """The folder *folder_name* next to *node*: in the source first; for an
+    item opened on its own, next to it on disk. Returns (store, status code,
+    path looked for)."""
+    node_path = node.path.replace("\\", "/").rstrip("/")
+    parent_path = (node_path.rsplit("/", 1)[0] or "/") if "/" in node_path else ""
+    target = f"{parent_path.rstrip('/')}/{folder_name}"
+    host = _host_folder(node, vfs)
+    if host is None:
+        folder = find_node(vfs, target)
+        if folder is not None and folder.is_dir:
+            return VfsBlobStore(vfs, folder), "blob_folder_found", target
+        parent = find_node(vfs, parent_path) if parent_path else None
+        if parent is not None and parent.is_dir:
+            return AbsentBlobStore(), "blob_folder_not_found", target
+        return None, "blob_folder_not_available", target
+    disk = host.parent / folder_name
+    if disk.is_dir():
+        dvfs = DirectoryVFS(disk)
+        return VfsBlobStore(dvfs, dvfs.root()), "blob_folder_found_on_disk", str(disk)
+    return AbsentBlobStore(), "blob_folder_not_on_disk", str(disk)
+
+
 def chromium_blob_folder(node: VFSNode, vfs: VFS) -> tuple[VfsBlobStore | AbsentBlobStore | None, str, str]:
     """Chromium's blob folder for the LevelDB folder *node*: the folder next
     to it whose name ends in ".blob" instead of ".leveldb"
     (content/browser/indexed_db/file_path_util.cc, kBlobExtension) -- in the
-    source only. Returns (store, status code, path looked for)."""
+    source, or next to the folder on disk when it was opened on its own.
+    Returns (store, status code, path looked for)."""
     name = node.name
     if not name.endswith(".leveldb"):
         return None, "blob_folder_name_unknown", ""
-    folder_name = name[: -len(".leveldb")] + ".blob"
-    node_path = node.path.replace("\\", "/").rstrip("/")
-    parent_path = (node_path.rsplit("/", 1)[0] or "/") if "/" in node_path else ""
-    target = f"{parent_path.rstrip('/')}/{folder_name}"
-    folder = find_node(vfs, target)
-    if folder is not None and folder.is_dir:
-        return VfsBlobStore(vfs, folder), "blob_folder_found", target
-    parent = find_node(vfs, parent_path) if parent_path else None
-    if parent is not None and parent.is_dir:
-        return AbsentBlobStore(), "blob_folder_not_found", target
-    return None, "blob_folder_not_available", target
+    return _sibling_folder(node, vfs, name[: -len(".leveldb")] + ".blob")
 
 
 def _table_columns(conn: Any) -> dict[str, list[str]]:
@@ -218,23 +253,7 @@ def chromium_sqlite_legacy_folder(
     source (and, for a single file opened on its own, next to it on disk --
     the places the SQLite parser looks for the -wal and Core Data for its
     support folder). Returns (store, status code, path looked for)."""
-    folder_name = _legacy_folder_name(node.name)
-    node_path = node.path.replace("\\", "/")
-    parent_path = (node_path.rsplit("/", 1)[0] or "/") if "/" in node_path else ""
-    target = f"{parent_path.rstrip('/')}/{folder_name}"
-    folder = find_node(vfs, target)
-    if folder is not None and folder.is_dir:
-        return VfsBlobStore(vfs, folder), "blob_folder_found", target
-    if isinstance(vfs, FileVFS):
-        disk = Path(node.path).parent / folder_name
-        if disk.is_dir():
-            dvfs = DirectoryVFS(disk)
-            return VfsBlobStore(dvfs, dvfs.root()), "blob_folder_found", str(disk)
-        return AbsentBlobStore(), "blob_folder_not_found", str(disk)
-    parent = find_node(vfs, parent_path) if parent_path else None
-    if parent is not None and parent.is_dir:
-        return AbsentBlobStore(), "blob_folder_not_found", target
-    return None, "blob_folder_not_available", target
+    return _sibling_folder(node, vfs, _legacy_folder_name(node.name))
 
 
 _WAL_STATE = {"Superseded": "wal_superseded", "Uncommitted": "wal_uncommitted",

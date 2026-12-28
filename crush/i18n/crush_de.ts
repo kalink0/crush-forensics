@@ -2758,6 +2758,30 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
         <translation>SQLite-Magic-String am Offset 0, den jede SQLite-Datenbank hat; ein Store wird an seinen Tabellen Z_PRIMARYKEY und Z_METADATA erkannt</translation>
     </message>
     <message>
+        <source>IndexedDB is the browser database web pages, PWAs and Electron apps keep their data in: databases of object stores holding JavaScript values under keys, with indexes. Chromium&apos;s classic backend stores an origin&apos;s databases in one LevelDB folder (&lt;origin&gt;.indexeddb.leveldb), recognised by the comparator idb_cmp1 its MANIFEST names, not by the folder name. Every key starts with a prefix of database, object store and index id; metadata keys name databases, stores and indexes, data keys hold records, index entries and blob entries. Values are Blink-serialized V8 values (Snappy-compressed when large), with a record version in front. Large values and Blob/File objects are files in the &lt;origin&gt;.indexeddb.blob folder next to it, named by database id and blob number. As in any LevelDB, older versions of a record and deletion markers stay in .log and .ldb files until compaction removes them, and an index entry stays behind when its record changes; a deleted database or object store can still be named by older metadata records. A LevelDB folder, so everything about LevelDB applies too.</source>
+        <comment>IndexedDB (Chromium, LevelDB)</comment>
+        <extracomment>Format knowledge: optional, doesn&apos;t count towards the 90 % for View → Language</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>LevelDB table file footer magic, shared with every LevelDB; IndexedDB is recognised by the comparator idb_cmp1 in the MANIFEST</source>
+        <comment>IndexedDB (Chromium, LevelDB)</comment>
+        <extracomment>Format knowledge: optional, doesn&apos;t count towards the 90 % for View → Language</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Chromium&apos;s newer IndexedDB backend keeps each database in its own SQLite file (named by a hash, without extension, in a folder per origin), recognised by its tables: object_stores, indexes, records, index_references, blobs, overflow_blob_chunks, blob_references and meta. Schema 1 holds the database name and version in indexed_db_metadata, schema 2 in meta. Names are UTF-16 code units; keys are in an order-preserving encoding (type byte 0x10 number, 0x20 date, 0x30 string, 0x40 binary, 0x50 array); values are Blink-serialized V8 values, compressed with zstd or Snappy when large (records.compression_type). Blob and File contents are in the blobs table (larger ones continued in overflow_blob_chunks); a blob migrated from the LevelDB backend can be a file in the folder named like the database file with &apos;_&apos; added. A changed record is a new row (the old one is deleted), and deleting a record deletes its index and blob references, so older versions are found in the WAL, freelist pages and freeblocks, as in any SQLite file; Chromium&apos;s SQLite build overwrites freed space with zeros. An SQLite database, so everything about SQLite applies too.</source>
+        <comment>IndexedDB (Chromium, SQLite)</comment>
+        <extracomment>Format knowledge: optional, doesn&apos;t count towards the 90 % for View → Language</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>SQLite magic string at offset 0, shared with every SQLite database; the backend is recognised by its tables</source>
+        <comment>IndexedDB (Chromium, SQLite)</comment>
+        <extracomment>Format knowledge: optional, doesn&apos;t count towards the 90 % for View → Language</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>A compiled Core Data managed object model (.mom, often inside a .momd folder in an app bundle or framework): a binary NSKeyedArchiver archive whose root object is an NSManagedObjectModel, recognised by that root class rather than its name. It lists every entity with its attributes and their types (NSAttributeType), relationships with destination, inverse and delete rule, fetch indexes and version hashes. A Core Data store keeps a copy in its Z_MODELCACHE table, so the model that names a store&apos;s columns can be read from either. The archive&apos;s object graph is cyclic (entities and properties refer to each other). An optimized model (.omo) next to it is a different, undocumented format.</source>
         <comment>Core Data Model</comment>
         <extracomment>Format knowledge: optional, doesn&apos;t count towards the 90 % for View → Language</extracomment>
@@ -5528,6 +5552,14 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
     </message>
     <message>
         <source>Blob folder {path}: found in the source.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Blob folder {path}: found next to the opened item on disk; it is not part of the opened source.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Blob folder {path}: not next to the opened item on disk.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

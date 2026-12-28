@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
 from crush.core.issues import render_value
 from crush.ui.exact_copy import cell_copy_text, install_cell_copy
 from crush.ui.i18n import translate
+from crush.ui.tab_titles import show_full_titles
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.viewers.blob_inspector import BlobInspector
 from crush.viewers.byte_mapped_tree_hex import ByteMappedTreeHex
@@ -500,7 +501,7 @@ class HiveViewer(QWidget):
     def _build_ui(self) -> None:
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        tabs = QTabWidget()
+        tabs = show_full_titles(QTabWidget())
         records: list[dict[str, Any]] = self._data.get("records", [])
         recovered: list[dict[str, Any]] = self._data.get("recovered", [])
         unverified: list[dict[str, Any]] = self._data.get("unverified", [])

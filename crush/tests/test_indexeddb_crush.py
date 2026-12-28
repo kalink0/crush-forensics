@@ -115,6 +115,88 @@ def test_missing_blob_folder_is_said_per_value(leveldb_root: Path, tmp_path: Pat
         ("external.unavailable", "not_found")]
 
 
+def test_leveldb_folder_opened_on_its_own_finds_the_blob_folder_on_disk(leveldb_root: Path) -> None:
+    """The LevelDB folder as the whole source: its blob folder isn't part of
+    it, so it is looked for next to it on disk, and the status says so."""
+    vfs = DirectoryVFS(leveldb_root / LEVELDB_NAME)
+    result = LeveldbParser().parse(vfs.root(), vfs)
+    source = result.data["__indexeddb"]
+    folder = source.facts["blob_folder"]
+    assert folder == {"status": "blob_folder_found_on_disk", "path": str(leveldb_root / BLOB_NAME)}
+    blobs = [e for e in source.external_objects if e.blob_number is not None and e.state == "current"]
+    assert blobs and {e.file_status for e in blobs} == {"found"}
+    assert result.data["__indexeddb_blob_store"].read(blobs[0].path) == (
+        leveldb_root / BLOB_NAME / blobs[0].path).read_bytes()
+
+
+def test_leveldb_folder_inside_an_archive_never_looks_on_disk() -> None:
+    """Inside an archive the blob folder is looked for in the archive only;
+    a path inside the source names nothing on the examiner's disk."""
+    from crush.core.vfs import TarVFS, find_node
+    from crush.parsers.indexeddb_bridge import _host_folder
+
+    vfs = TarVFS(str(FIX / "chromium156_leveldb.tar.gz"))
+    node = find_node(vfs, f"/{IDB_DIR}/{LEVELDB_NAME}")
+    assert node is not None and _host_folder(node, vfs) is None
+    folder = LeveldbParser().parse(node, vfs).data["__indexeddb"].facts["blob_folder"]
+    assert folder == {"status": "blob_folder_found", "path": f"/{IDB_DIR}/{BLOB_NAME}"}
+
+
+def test_format_names_the_indexeddb_backend(leveldb_result: Any, types_result: Any, plain_leveldb: Path) -> None:
+    """A decoded IndexedDB store reports its backend as the specific format
+    (LevelDB / SQLite stays the base format); one that isn't decoded doesn't."""
+    from crush.core.format_db import FormatDatabase
+
+    assert leveldb_result.format_short_name == "IndexedDB (Chromium, LevelDB)"
+    assert types_result.format_short_name == "IndexedDB (Chromium, SQLite)"
+    for name in (leveldb_result.format_short_name, types_result.format_short_name):
+        assert FormatDatabase.get().by_short_name(name) is not None
+    assert _parse_leveldb(plain_leveldb.parent, plain_leveldb.name).format_short_name is None
+
+
+@pytest.mark.parametrize(("kind", "fmt", "base"), [
+    ("leveldb", "IndexedDB (Chromium, LevelDB)", "LevelDB Database"),
+    ("sqlite", "IndexedDB (Chromium, SQLite)", "SQLite Database"),
+])
+def test_properties_format_row_names_the_backend(qapp, leveldb_root: Path, sqlite_root: Path,  # noqa: ANN001
+                                                 kind: str, fmt: str, base: str) -> None:
+    import crush.parsers  # noqa: F401
+    import crush.ui.main_window as main_window
+    from crush.core.registry import ParserRegistry
+
+    if kind == "leveldb":
+        vfs = DirectoryVFS(leveldb_root)
+        node = _child(vfs, LEVELDB_NAME)
+    else:
+        vfs = DirectoryVFS(sqlite_root)
+        node = _child(vfs, SQLITE_FILES["crush_types"])
+    parser = ParserRegistry.best(node, vfs)
+    win = main_window.MainWindow()
+    try:
+        meta = win._enrich_with_format_info(parser, node, vfs, parser.parse(node, vfs)).metadata
+    finally:
+        win.close()
+        win.deleteLater()
+    assert meta["Format"] == fmt
+    assert meta["Base format"] == base
+
+
+def test_detected_but_undecoded_backend_keeps_the_base_format(tmp_path: Path) -> None:
+    """Firefox (detected, not decoded yet) and a partial schema match keep
+    the SQLite format."""
+    from crush.formats.indexeddb import detect
+
+    root = _extract("firefox153esr.tar.gz", tmp_path)
+    vfs = DirectoryVFS(root)
+    path = next(p for p in root.rglob("*.sqlite") if _is_sqlite(p))
+    result = SQLiteParser().parse(_child(vfs, path.relative_to(root).as_posix()), vfs)
+    assert result.metadata["IndexedDB"].code == "indexeddb.backend.decoding_not_supported_yet"
+    assert result.format_short_name is None and "__indexeddb" not in result.data
+    # A partial match is never a detection, so no IndexedDB source is built.
+    partial = detect.detect_sqlite({"records": ["row_id"], "index_references": ["key"]})
+    assert not partial.detected and partial.status() is not None
+
+
 @pytest.mark.forensic(
     category="Source Immutability",
     subject="IndexedDB",

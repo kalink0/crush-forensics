@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 
 from crush.core.issues import render_value
 from crush.viewers.hex_viewer import HexViewer
+from crush.ui.tab_titles import show_full_titles
 from crush.viewers.indexeddb_views import add_indexeddb_tabs
 from crush.viewers.table_viewer import BlobInspector
 from crush.viewers.tree_viewer import TreeViewer
@@ -637,7 +638,7 @@ class LevelDbViewer(QWidget):
     def _build_ui(self) -> None:
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        tabs = QTabWidget()
+        tabs = show_full_titles(QTabWidget())
 
         records: list[dict[str, Any]] = self._data.get("records", [])
         files: list[dict[str, Any]] = self._data.get("files", [])

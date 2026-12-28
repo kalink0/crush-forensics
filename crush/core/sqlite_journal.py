@@ -43,9 +43,12 @@ samples):
         N bytes  page's pre-transaction content (N = page size)
         4 bytes  checksum, big-endian (see _pager_checksum)
 
-A single journal file can hold multiple such header+records segments back
-to back (SQLite starts a new header whenever it syncs mid-transaction), each
-independently magic-tagged and independently checksummed.
+A single journal file can hold multiple such header+records segments
+(SQLite starts a new header whenever it syncs mid-transaction, e.g. before
+dirty pages spill to the database file), each independently magic-tagged and
+independently checksummed. A segment's header starts at the first multiple
+of the sector size at or after the end of the previous segment's records
+(pager.c journalHdrOffset()).
 """
 from __future__ import annotations
 
@@ -197,7 +200,11 @@ def parse_rollback_journal(data: bytes) -> JournalParseResult:
         segments.append(JournalSegment(
             index=seg_index, header=header, records=records, fully_valid=fully_valid,
         ))
-        offset = pos
+        # The next header starts at the next multiple of the header size (the
+        # writer's sector size) from the start of the file, not right after
+        # the last record (pager.c journalHdrOffset()).
+        header_size = header.records_start - header.offset
+        offset = ((pos - 1) // header_size + 1) * header_size if pos else 0
         seg_index += 1
 
     trailing = data[offset:] if offset < len(data) else None

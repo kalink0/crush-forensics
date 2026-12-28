@@ -119,6 +119,11 @@ FILE_STATUS_TEXT = {
 }
 FOLDER_STATUS_TEXT = {
     "blob_folder_found": QT_TRANSLATE_NOOP("GeneratedView", "Blob folder {path}: found in the source."),
+    "blob_folder_found_on_disk": QT_TRANSLATE_NOOP(
+        "GeneratedView",
+        "Blob folder {path}: found next to the opened item on disk; it is not part of the opened source."),
+    "blob_folder_not_on_disk": QT_TRANSLATE_NOOP(
+        "GeneratedView", "Blob folder {path}: not next to the opened item on disk."),
     "blob_folder_not_found": QT_TRANSLATE_NOOP(
         "GeneratedView", "Blob folder {path}: not in the source (its parent folder is listed)."),
     "blob_folder_not_available": QT_TRANSLATE_NOOP(
@@ -978,7 +983,8 @@ class ExternalBlobsView(_Grid):
                          (f"{f['size']:,}", f["size"]), "", ""])
             states.append("")
         folder = source.facts.get("blob_folder") or {}
-        self.blob_folder: str = folder.get("path", "") if folder.get("status") == "blob_folder_found" else ""
+        self.blob_folder: str = folder.get("path", "") if folder.get("status") in (
+            "blob_folder_found", "blob_folder_found_on_disk") else ""
         note = gen_text(FOLDER_STATUS_TEXT.get(folder.get("status", ""), "")).format(
             path=folder.get("path", "")) if folder.get("status") else ""
         self.STATES = _states_present([s for s in states if s]) or self.STATES

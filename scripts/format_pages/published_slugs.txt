@@ -68,6 +68,8 @@ hiberfil
 hive
 i
 ical
+indexeddb-chromium-leveldb
+indexeddb-chromium-sqlite
 intrusion-log
 ios-backup
 ips-crash

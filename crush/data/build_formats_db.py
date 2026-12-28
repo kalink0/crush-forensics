@@ -4059,6 +4059,136 @@ FORMATS: list[dict[str, Any]] = [
         "last_reviewed": "2026-12-27",
     },
     {
+        "name": "IndexedDB (Chromium, LevelDB)",
+        "short_name": "IndexedDB (Chromium, LevelDB)",
+        "category": "database",
+        #: Format knowledge: optional, doesn't count towards the 90 % for View → Language
+        "forensic_relevance": QT_TRANSLATE_NOOP(
+            "FormatKnowledge",
+            "IndexedDB is the browser database web pages, PWAs and Electron apps keep their "
+            "data in: databases of object stores holding JavaScript values under keys, with "
+            "indexes. Chromium's classic backend stores an origin's databases in one LevelDB "
+            "folder (<origin>.indexeddb.leveldb), recognised by the comparator idb_cmp1 its "
+            "MANIFEST names, not by the folder name. Every key starts with a prefix of "
+            "database, object store and index id; metadata keys name databases, stores and "
+            "indexes, data keys hold records, index entries and blob entries. Values are "
+            "Blink-serialized V8 values (Snappy-compressed when large), with a record version "
+            "in front. Large values and Blob/File objects are files in the "
+            "<origin>.indexeddb.blob folder next to it, named by database id and blob number. "
+            "As in any LevelDB, older versions of a record and deletion markers stay in .log "
+            "and .ldb files until compaction removes them, and an index entry stays behind "
+            "when its record changes; a deleted database or object store can still be named "
+            "by older metadata records. A LevelDB folder, so everything about LevelDB applies "
+            "too.",
+            "IndexedDB (Chromium, LevelDB)",
+        ),
+        "platforms": ALL_PLATFORMS,
+        # Read by the LevelDB parser, which reports this format when the
+        # MANIFEST names comparator idb_cmp1.
+        "parser_class": "LeveldbParser",
+        "magic": [
+            {
+                "offset": None,
+                "value": b"\x57\xfb\x80\x8b\x24\x75\x47\xdb",
+                #: Format knowledge: optional, doesn't count towards the 90 % for View → Language
+                "description": QT_TRANSLATE_NOOP(
+                    "FormatKnowledge",
+                    "LevelDB table file footer magic, shared with every LevelDB; IndexedDB is "
+                    "recognised by the comparator idb_cmp1 in the MANIFEST",
+                    "IndexedDB (Chromium, LevelDB)",
+                ),
+            }
+        ],
+        "extensions": [".ldb", ".log"],
+        "links": [
+            ("Indexed Database API 3.0 (W3C)", "https://www.w3.org/TR/IndexedDB/"),
+            (
+                "indexed_db_leveldb_coding.cc: key and value encoding (Chromium source)",
+                "https://chromium.googlesource.com/chromium/src/+/233df1df13641b359455682a695d477d97c282ee/"
+                "content/browser/indexed_db/indexed_db_leveldb_coding.cc",
+            ),
+            (
+                "serialization_tag.h: Blink value tags (Chromium source)",
+                "https://chromium.googlesource.com/chromium/src/+/233df1df13641b359455682a695d477d97c282ee/"
+                "third_party/blink/renderer/bindings/core/v8/serialization/serialization_tag.h",
+            ),
+            (
+                "value-serializer.cc: V8 value serialization (V8 source)",
+                "https://chromium.googlesource.com/v8/v8/+/3ec9e3af0049a23692ba72afd37751478dc95de5/"
+                "src/objects/value-serializer.cc",
+            ),
+            (
+                "IndexedDB on Chromium (CCL, Alex Caithness, 2020)",
+                "https://www.cclsolutionsgroup.com/post/indexeddb-on-chromium",
+            ),
+        ],
+        "status": "reviewed",
+        "last_reviewed": "2026-12-28",
+    },
+    {
+        "name": "IndexedDB (Chromium, SQLite)",
+        "short_name": "IndexedDB (Chromium, SQLite)",
+        "category": "database",
+        #: Format knowledge: optional, doesn't count towards the 90 % for View → Language
+        "forensic_relevance": QT_TRANSLATE_NOOP(
+            "FormatKnowledge",
+            "Chromium's newer IndexedDB backend keeps each database in its own SQLite file "
+            "(named by a hash, without extension, in a folder per origin), recognised by its "
+            "tables: object_stores, indexes, records, index_references, blobs, "
+            "overflow_blob_chunks, blob_references and meta. Schema 1 holds the database name "
+            "and version in indexed_db_metadata, schema 2 in meta. Names are UTF-16 code "
+            "units; keys are in an order-preserving encoding (type byte 0x10 number, 0x20 "
+            "date, 0x30 string, 0x40 binary, 0x50 array); values are Blink-serialized V8 "
+            "values, compressed with zstd or Snappy when large (records.compression_type). "
+            "Blob and File contents are in the blobs table (larger ones continued in "
+            "overflow_blob_chunks); a blob migrated from the LevelDB backend can be a file in "
+            "the folder named like the database file with '_' added. A changed record is a "
+            "new row (the old one is deleted), and deleting a record deletes its index and "
+            "blob references, so older versions are found in the WAL, freelist pages and "
+            "freeblocks, as in any SQLite file; Chromium's SQLite build overwrites freed "
+            "space with zeros. An SQLite database, so everything about SQLite applies too.",
+            "IndexedDB (Chromium, SQLite)",
+        ),
+        "platforms": ALL_PLATFORMS,
+        # Read by the SQLite parser, which reports this format when the
+        # tables match. No offset: the bytes alone never single it out.
+        "parser_class": "SQLiteParser",
+        "magic": [
+            {
+                "offset": None,
+                "value": b"\x53\x51\x4c\x69\x74\x65\x20\x66\x6f\x72\x6d\x61\x74\x20\x33\x00",
+                #: Format knowledge: optional, doesn't count towards the 90 % for View → Language
+                "description": QT_TRANSLATE_NOOP(
+                    "FormatKnowledge",
+                    "SQLite magic string at offset 0, shared with every SQLite database; the "
+                    "backend is recognised by its tables",
+                    "IndexedDB (Chromium, SQLite)",
+                ),
+            }
+        ],
+        "extensions": [],
+        "links": [
+            ("Indexed Database API 3.0 (W3C)", "https://www.w3.org/TR/IndexedDB/"),
+            (
+                "database_connection.cc: schema, compression, blobs (Chromium source)",
+                "https://chromium.googlesource.com/chromium/src/+/233df1df13641b359455682a695d477d97c282ee/"
+                "content/browser/indexed_db/instance/sqlite/database_connection.cc",
+            ),
+            (
+                "indexed_db_leveldb_coding.cc: EncodeSortableIDBKey (Chromium source)",
+                "https://chromium.googlesource.com/chromium/src/+/233df1df13641b359455682a695d477d97c282ee/"
+                "content/browser/indexed_db/indexed_db_leveldb_coding.cc",
+            ),
+            (
+                "value-serializer.cc: V8 value serialization (V8 source)",
+                "https://chromium.googlesource.com/v8/v8/+/3ec9e3af0049a23692ba72afd37751478dc95de5/"
+                "src/objects/value-serializer.cc",
+            ),
+        ],
+        "status": "reviewed",
+        "last_reviewed": "2026-12-28",
+    },
+    {
         "name": "Core Data Model",
         "short_name": "Core Data Model",
         "category": "database",

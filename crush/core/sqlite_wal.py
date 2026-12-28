@@ -836,13 +836,15 @@ def _is_table_interior(page_num: int, page: bytes) -> bool:
 
 def _snapshot_tables(
     read: Callable[[int], bytes | None], page_size: int,
+    page_type: Callable[[int], int | None] | None = None,
 ) -> tuple[dict[int, str], set[int]]:
     """The page -> table map of one database state, read through *read*
     alone (no sqlite3): sqlite_master's b-tree from page 1 gives every
     table's root page, each table b-tree is walked from its root. Returns
     (map, structure pages): the structure pages are every page whose change
     can change the map -- sqlite_master's own pages and every interior page
-    of a table b-tree."""
+    of a table b-tree. *page_type* (the b-tree page type byte alone) spares
+    reading every leaf page in full; only interior pages are read."""
     structure: set[int] = set()
     roots: list[tuple[str, int]] = []
     pending = [1]
@@ -876,6 +878,8 @@ def _snapshot_tables(
             if num in visited:
                 continue
             visited.add(num)
+            if page_type is not None and page_type(num) != PAGE_TYPE_TABLE_INTERIOR:
+                continue
             page = read(num)
             offset = 100 if num == 1 else 0
             if page is None or len(page) < offset + 12 or page[offset] != PAGE_TYPE_TABLE_INTERIOR:
@@ -900,6 +904,28 @@ def _child_pages(page: bytes, offset: int) -> list[int]:
         if cell + 4 <= len(page):
             out.append(struct.unpack_from(">I", page, cell)[0])
     return [c for c in out if c]
+
+
+def page_tables_of_state(db_path: Path, page_size: int, overlay: dict[int, bytes]) -> dict[int, str]:
+    """The page -> table map of the database state the base file gives
+    with *overlay* (page number -> bytes) laid over it -- e.g. the state a
+    rollback journal restores. Read without sqlite3 (see _snapshot_tables)."""
+    if not page_size:
+        return {}
+    try:
+        db_file: Any = open(db_path, "rb")
+        page_count = db_path.stat().st_size // page_size
+    except OSError:
+        db_file, page_count = None, 0
+
+    def read(num: int) -> bytes | None:
+        return _read_page(num, overlay, page_size, db_file, page_count)
+
+    try:
+        return _snapshot_tables(read, page_size)[0]
+    finally:
+        if db_file is not None:
+            db_file.close()
 
 
 def wal_frame_tables(
@@ -935,8 +961,22 @@ def wal_frame_tables(
     def read(num: int) -> bytes | None:
         return _read_page(num, overlay, page_size, db_file, page_count)
 
+    def page_type(num: int) -> int | None:
+        offset = 100 if num == 1 else 0
+        page = overlay.get(num)
+        if page is not None:
+            return page[offset] if len(page) > offset else None
+        if db_file is None or not (1 <= num <= page_count):
+            return None
+        db_file.seek((num - 1) * page_size + offset)
+        byte = db_file.read(1)
+        return byte[0] if byte else None
+
+    def rebuild() -> tuple[dict[int, str], set[int]]:
+        return _snapshot_tables(read, page_size, page_type)
+
     try:
-        snapshot, structure = _snapshot_tables(read, page_size)
+        snapshot, structure = rebuild()
         log = [f for f in frames if f["tx"] is not None]
         pending: list[dict[str, Any]] = []
         for f in log:
@@ -947,7 +987,7 @@ def wal_frame_tables(
             if not (f["is_commit"] or f is log[-1]):
                 continue
             if any(p["page"] in structure or _is_table_interior(p["page"], overlay[p["page"]]) for p in pending):
-                snapshot, structure = _snapshot_tables(read, page_size)
+                snapshot, structure = rebuild()
             for p in pending:
                 if p["status"] in ("Superseded", "Uncommitted") and p["page"] in snapshot:
                     out[p["frame"]] = snapshot[p["page"]]

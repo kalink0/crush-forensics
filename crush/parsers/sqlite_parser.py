@@ -759,5 +759,10 @@ class SQLiteParser(AbstractParser):
             text_index=" ".join(text_parts[:2000]),
             # A detected Core Data store: its own format knowledge applies
             # (an SQLite file too -- the SQLite entry stays the base format).
-            format_short_name=CORE_DATA_STORE_FORMAT if "__coredata" in data else None,
+            format_short_name=(
+                CORE_DATA_STORE_FORMAT if "__coredata" in data
+                # a decoded IndexedDB backend (not a partial or unsupported one)
+                else indexeddb_bridge.format_short_name(data["__indexeddb"]) if "__indexeddb" in data
+                else None
+            ),
         )

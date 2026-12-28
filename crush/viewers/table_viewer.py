@@ -97,6 +97,7 @@ from crush.core.sqlite_wal import (
     column_ranges_from_layout,
     page_accessors,
     parse_table_leaf_page,
+    page_tables_of_state,
     row_ranges_from_layout,
     wal_frame_tables,
     wal_log_end,
@@ -2928,6 +2929,18 @@ class TableViewer(QWidget):
             return
 
         self._ensure_page_table_map()  # cached after first call; works with or without a -wal file
+        # A journal record holds a page as it was before the interrupted
+        # transaction: its table is the one of the state the rollback
+        # restores (base file + every journaled page). A journal that doesn't
+        # validate restores no state that can be trusted; then the current
+        # map, as for WAL frames outside the log.
+        journal_tables = self._page_table_map
+        overlay = build_journal_page_overlay(result)
+        if overlay and self._db_path is not None:
+            try:
+                journal_tables = page_tables_of_state(Path(self._db_path), result.page_size, overlay)
+            except Exception:  # noqa: BLE001 -- same fallback as an unvalidated journal
+                journal_tables = self._page_table_map
 
         _kind_color: dict[str, object] = {
             "Live cell":              None,
@@ -2941,7 +2954,7 @@ class TableViewer(QWidget):
         with self._dynamic_sort_suspended():
             for row in rows:
                 color = _kind_color.get(row.kind)
-                table_name = self._page_table_map.get(row.page_num, "—")
+                table_name = journal_tables.get(row.page_num, "—")
 
                 value_text: str | _Gen
                 if row.kind == "Live cell":
