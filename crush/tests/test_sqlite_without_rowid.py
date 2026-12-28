@@ -20,7 +20,12 @@ from typing import Any
 import pytest
 
 from crush.core.sqlite_freeblocks import scan_database_freeblocks
-from crush.core.sqlite_freelist import candidate_tiers, carve_freelist_rows, carve_targets
+from crush.core.sqlite_freelist import (
+    candidate_tiers,
+    carve_freelist_rows,
+    carve_targets,
+    unmatched_targets,
+)
 from crush.core.sqlite_journal import extract_journal_rows, parse_rollback_journal
 from crush.core.sqlite_structure import build_page_detail_nodes
 from crush.core.sqlite_wal import (
@@ -188,6 +193,83 @@ def test_generated_column_table_listed_in_record_order_with_status(evidence: Pat
     assert [(c.values, c.names) for c in cells] == [(["gen-key", 21, 42], None)]
     assert [p.code for p in problems] == ["sqlite_btree.rows_not_mapped"]
     assert problems[0].params["reason"].code == "sqlite_btree.layout_generated_columns"
+
+
+# -- Records that don't fit the attributed table's columns ---------------------------
+# reuse(id, x) took pages plain freed; the current b-trees attribute those
+# pages' older WAL frames (plain's 3-field records) to reuse. gen_rowid has
+# a STORED and a VIRTUAL generated column: its records hold id, v, s only.
+
+def test_rowid_table_with_generated_columns_is_not_placed(evidence: Path) -> None:
+    layouts = read_table_layouts(_ro(evidence / WAL_DB))
+    gen = layouts["gen_rowid"]
+    assert not gen.without_rowid
+    assert gen.record_columns is None
+    assert gen.issue is not None and gen.issue.code == "sqlite_btree.layout_generated_columns"
+
+
+def test_wal_frames_list_unplaceable_records_as_stored(evidence: Path, widgets: Any) -> None:
+    tv = widgets(TableViewer(_parse(evidence, WAL_DB), source_name=WAL_DB))
+    tv._load_wal_frames()
+    model = tv._source_model
+    table, status, content = (_column(model, n) for n in ("Table", "Status", "Content"))
+    reused = [
+        r for r in range(model.rowCount())
+        if model.item(r, table).text() == "reuse" and model.item(r, status).text() == "Superseded"
+    ]
+    texts = [model.item(r, content).text() for r in reused]
+    # plain's records, numbered as stored, not placed into reuse's columns.
+    assert any(t.startswith("1=None, 2=plain-0") and ", 3=" in t for t in texts)
+    tips = [model.item(r, content).toolTip() for r in reused if model.item(r, content).text().startswith("1=")]
+    assert tips and all("3 field(s)" in t for t in tips)  # why: record_field_count
+    gen = [
+        model.item(r, content).text() for r in range(model.rowCount())
+        if model.item(r, table).text() == "gen_rowid"
+    ]
+    assert "1=None, 2=10, 3=30" in gen  # id alias, v, STORED s; VIRTUAL w not stored
+
+
+def test_wal_history_keeps_unplaceable_records(evidence: Path, widgets: Any) -> None:
+    tv = widgets(TableViewer(_parse(evidence, WAL_DB), source_name=WAL_DB))
+    tv._table_combo.setCurrentText("reuse")
+    tv._load_table("reuse")
+    tv._wal_toggle.setChecked(True)
+    model = tv._source_model
+    x, source, stored = (_column(model, n) for n in ("x", "WAL Source", "Stored record (not placed)"))
+    kept = [r for r in range(model.rowCount()) if model.item(r, stored).text()]
+    assert kept
+    for r in kept:
+        assert model.item(r, stored).text().startswith("1=None, 2=plain-")
+        assert model.item(r, x).text() == ""  # nothing placed into reuse's columns
+        assert model.item(r, source).text().startswith("WAL Superseded")
+        assert model.item(r, stored).toolTip()
+
+    tv._table_combo.setCurrentText("gen_rowid")
+    tv._load_table("gen_rowid")
+    tv._wal_toggle.setChecked(True)
+    model = tv._source_model
+    stored = _column(model, "Stored record (not placed)")
+    texts = {model.item(r, stored).text() for r in range(model.rowCount())}
+    assert "1=None, 2=10, 3=30" in texts
+    assert "sqlite_btree.rows_not_mapped" in {p.code for p in tv._injection_problems}
+
+
+def test_journal_tab_lists_unplaceable_records_as_stored(evidence: Path, widgets: Any) -> None:
+    tv = widgets(TableViewer(_parse(evidence, JOURNAL_DB), source_name=JOURNAL_DB))
+    tv._load_journal_records()
+    model = tv._source_model
+    table, value = _column(model, "Table"), _column(model, "Value")
+    gen = [r for r in range(model.rowCount()) if model.item(r, table) is not None and model.item(r, table).text() == "wr_gen"]
+    assert gen
+    # Pre-transaction image: v = 21, g = 42 as stored.
+    assert any(model.item(r, value).text() == "1=gen-key, 2=21, 3=42" for r in gen)
+    assert all(model.item(r, value).toolTip() for r in gen)
+
+
+def test_freelist_names_tables_it_cannot_match(evidence: Path) -> None:
+    issue = unmatched_targets(carve_targets(_ro(evidence / WAL_DB)))
+    assert issue is not None
+    assert issue.params["tables"] == "gen_rowid, wr_gen"
 
 
 # -- WAL Frames tab ---------------------------------------------------------------

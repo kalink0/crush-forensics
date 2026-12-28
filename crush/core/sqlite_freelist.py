@@ -339,6 +339,9 @@ class CarveTarget:
     fields: tuple[str, ...]
     affinities: tuple[str, ...]
     table: TableRecordLayout | None = None
+    # Set when the table's record layout isn't defined (see
+    # read_table_layouts()): it can't be matched by field count at all.
+    issue: ParseIssue | None = None
 
     @property
     def btree(self) -> str:
@@ -348,19 +351,23 @@ class CarveTarget:
 def carve_targets(conn: sqlite3.Connection) -> dict[str, CarveTarget]:
     """Every table and ordinary index a carved freelist cell could match.
 
-    A WITHOUT ROWID table whose record order isn't defined (see
-    read_table_layouts()) is left out: its column count says nothing about
-    a record's fields. Index fields that are an expression are named
-    "<expression>", the stored rowid "rowid"; both match any storage class.
+    A table whose record order isn't defined (see read_table_layouts():
+    generated columns, an unsettled WITHOUT ROWID layout) is listed with
+    its issue and no fields: its column count says nothing about a record's
+    fields, so candidate_tiers() never matches it -- see unmatched_targets().
+    Index fields that are an expression are named "<expression>", the
+    stored rowid "rowid"; both match any storage class.
     """
     targets: dict[str, CarveTarget] = {}
     layouts = read_table_layouts(conn)
     for name, layout in layouts.items():
+        kind: Literal["table", "without_rowid"] = "without_rowid" if layout.without_rowid else "table"
         if layout.record_columns is None:
+            targets[name] = CarveTarget(name, kind, (), (), layout, layout.issue)
             continue
         targets[name] = CarveTarget(
             name,
-            "without_rowid" if layout.without_rowid else "table",
+            kind,
             tuple(layout.columns[c] for c in layout.record_columns),
             tuple(column_affinity(layout.declared_types[c]) for c in layout.record_columns),
             layout,
@@ -408,13 +415,22 @@ def candidate_tiers(
     full: list[str] = []
     count_only: list[str] = []
     for name, target in targets.items():
-        if target.btree != btree or len(target.fields) != len(values):
+        if target.issue is not None or target.btree != btree or len(target.fields) != len(values):
             continue
         if all(value_matches_affinity(v, aff) for v, aff in zip(values, target.affinities)):
             full.append(name)
         else:
             count_only.append(name)
     return sorted(full), sorted(count_only)
+
+
+def unmatched_targets(targets: dict[str, CarveTarget]) -> ParseIssue | None:
+    """One freelist.tables_not_matched issue naming the tables
+    candidate_tiers() can never match (record layout not defined), or None."""
+    names = sorted(name for name, target in targets.items() if target.issue is not None)
+    if not names:
+        return None
+    return ParseIssue("freelist.tables_not_matched", {"tables": ", ".join(names)})
 
 
 def target_columns(target: CarveTarget) -> tuple[str, ...]:

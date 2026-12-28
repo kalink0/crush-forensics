@@ -1027,8 +1027,9 @@ def read_table_layouts(
     index (PRAGMA index_xinfo), which SQLite builds from the same CREATE
     TABLE. Not mapped, with an issue, when the two differ (e.g. a column in
     the PRIMARY KEY twice with different collations, which table_xinfo can't
-    express) or when the table has generated columns: the file format
-    document doesn't say where those are stored in a WITHOUT ROWID record.
+    express). A table of either kind with generated columns is not mapped
+    either: the file format document doesn't say whether or where those are
+    stored in a record.
     """
     layouts: dict[str, TableRecordLayout] = {}
     try:
@@ -1049,16 +1050,20 @@ def read_table_layouts(
             continue
         columns = tuple(str(r[1]) for r in xinfo)
         types = tuple(str(r[2] or "") for r in xinfo)
+        generated = any(r[6] in (2, 3) for r in xinfo)
+        generated_issue = ParseIssue("sqlite_btree.layout_generated_columns", {"table": name})
         if name not in without_rowid:
-            layouts[name] = TableRecordLayout(
-                name, columns, types, False, tuple(range(len(columns))),
+            layouts[name] = (
+                TableRecordLayout(name, columns, types, False, None, issue=generated_issue)
+                if generated
+                else TableRecordLayout(name, columns, types, False, tuple(range(len(columns))))
             )
             continue
         pk = tuple(cid for _pos, cid in sorted((int(r[5]), int(r[0])) for r in xinfo if r[5]))
         issue: ParseIssue | None = None
         order: tuple[int, ...] | None = pk + tuple(i for i in range(len(columns)) if i not in pk)
-        if any(r[6] in (2, 3) for r in xinfo):
-            issue = ParseIssue("sqlite_btree.layout_generated_columns", {"table": name})
+        if generated:
+            issue = generated_issue
             order = None
         elif _pk_index_order(conn, name) != order:
             issue = ParseIssue("sqlite_btree.layout_unsettled", {"table": name})
@@ -1114,12 +1119,13 @@ def record_field_names(table: TableRecordLayout) -> list[str]:
 class ListedCell:
     """One cell of a page, for listings (WAL Frames): *values* in the
     table's declared column order with *names*, or -- *names* None -- as
-    stored in the record (no table, or a table whose record order isn't
-    defined)."""
+    stored in the record, fields only numbered (no table, or a record that
+    can't be placed into the table's columns; *issue* then says why)."""
     rowid: int | None
     values: list[Any]
     names: tuple[str, ...] | None
     layout: RowByteLayout
+    issue: ParseIssue | None = None
 
 
 # list_page_cells() states besides "rows"
@@ -1142,35 +1148,29 @@ def list_page_cells(
     "rows", PAGE_NO_RECORDS, PAGE_EMPTY or PAGE_INDEX_NOT_TABLE.
 
     *table* is the table the page belongs to (None: not part of any
-    table's b-tree). Its rows are decoded with decode_table_page(). A
-    WITHOUT ROWID table whose record order isn't defined has its cells
-    listed in record order, with one sqlite_btree.rows_not_mapped issue.
-    A table-leaf page outside every table's b-tree is listed in record
-    order. An index b-tree page outside every table's b-tree is an ordinary
-    index's page or no longer in use; its cells are not listed as rows.
+    table's b-tree). Its rows are decoded with decode_table_page(); a
+    record that doesn't fit its columns is listed as stored, with its issue.
+    A table-leaf page outside every table's b-tree is listed as stored. An
+    index b-tree page outside every table's b-tree is an ordinary index's
+    page or no longer in use; its cells are not listed as rows.
     """
     if len(page) <= btree_offset:
         return [], PAGE_NO_RECORDS
     page_type = page[btree_offset]
     cells: list[ListedCell] = []
-    if table is not None and table.record_columns is not None:
+    if table is not None:
         rows = decode_table_page(
             page, table, page_size=page_size, overflow_reader=overflow_reader,
             btree_offset=btree_offset, problems=problems, page_num=page_num,
         )
         if rows is None:
             return [], PAGE_NO_RECORDS
-        cells = [ListedCell(r.rowid, r.values, table.columns, r.layout) for r in rows]
-    elif table is not None and table.without_rowid:
-        parsed = parse_index_page(
-            page, page_size=page_size, overflow_reader=overflow_reader,
-            btree_offset=btree_offset, problems=problems, page_num=page_num,
-        )
-        if parsed is None:
-            return [], PAGE_NO_RECORDS
-        cells = [ListedCell(None, values, None, layout) for values, layout in parsed]
-        if cells and problems is not None:
-            problems.append(rows_not_mapped_issue(table, page_num, [c.values for c in cells]))
+        cells = [
+            ListedCell(
+                r.rowid, r.values, table.columns if r.issue is None else None, r.layout, r.issue,
+            )
+            for r in rows
+        ]
     elif page_type in (PAGE_TYPE_INDEX_LEAF, PAGE_TYPE_INDEX_INTERIOR):
         return [], PAGE_INDEX_NOT_TABLE
     else:
@@ -1190,12 +1190,17 @@ class DecodedRow:
     WITHOUT ROWID table, whose rows the PRIMARY KEY columns identify),
     *values* in the table's declared column order, *column_fields[i]* the
     record field index behind declared column i (None: not in the record),
-    *record_values* the record's fields as stored, and the cell's layout."""
+    *record_values* the record's fields as stored, and the cell's layout.
+
+    A record that can't be placed into the table's columns has *issue*
+    set (why, see placement_issue()); its *values* are then the record's
+    fields as stored and *column_fields* is empty."""
     rowid: int | None
     values: list[Any]
     column_fields: list[int | None]
     record_values: list[Any]
     layout: RowByteLayout
+    issue: ParseIssue | None = None
 
 
 def decode_table_page(
@@ -1213,9 +1218,10 @@ def decode_table_page(
     A rowid table's rows are on table-leaf pages (parse_table_leaf_page());
     a WITHOUT ROWID table's on index pages, leaf and interior
     (parse_index_page()). Returns None if *page* isn't a page of that kind
-    that holds rows. A row whose record can't be placed into the table's
-    columns (see record_to_columns()) is left out, counted in one
-    sqlite_btree.rows_not_mapped issue that says why.
+    that holds rows. Every decoded record is returned: one that can't be
+    placed into the table's columns (see record_to_columns()) as stored,
+    with its issue, and counted in one sqlite_btree.rows_not_mapped issue
+    for the page.
     """
     cells: list[tuple[int | None, list[Any], RowByteLayout]]
     if table.without_rowid:
@@ -1241,6 +1247,9 @@ def decode_table_page(
         placed = record_to_columns(table, values)
         if placed is None:
             not_placed.append(values)
+            rows.append(DecodedRow(
+                rowid, list(values), [], values, layout, placement_issue(table, values),
+            ))
             continue
         rows.append(DecodedRow(rowid, placed[0], placed[1], values, layout))
     if not_placed and problems is not None:
@@ -1248,18 +1257,23 @@ def decode_table_page(
     return rows
 
 
+def placement_issue(table: TableRecordLayout, values: list[Any]) -> ParseIssue:
+    """Why record_to_columns() can't place *values* into *table*'s
+    columns: the table's own layout issue, or the record's field count."""
+    return table.issue or ParseIssue("sqlite_btree.record_field_count", {
+        "fields": len(values),
+        "stored": len(table.record_columns or ()),
+        "pk": len(table.pk_columns),
+    })
+
+
 def rows_not_mapped_issue(
     table: TableRecordLayout, page_num: int | str | None, records: list[list[Any]]
 ) -> ParseIssue:
     """sqlite_btree.rows_not_mapped for *records* (record order) of one
     page that record_to_columns() couldn't place into *table*'s columns,
-    with the reason: the table's own layout issue, or the first record's
-    field count."""
-    reason = table.issue or ParseIssue("sqlite_btree.record_field_count", {
-        "fields": len(records[0]) if records else 0,
-        "stored": len(table.record_columns or ()),
-        "pk": len(table.pk_columns),
-    })
+    with the first record's reason (placement_issue())."""
+    reason = placement_issue(table, records[0] if records else [])
     return ParseIssue("sqlite_btree.rows_not_mapped", {
         "page": "?" if page_num is None else page_num, "count": len(records),
         "table": table.name, "reason": reason,
@@ -1474,7 +1488,7 @@ def _locate_without_rowid_cell(
             btree_offset=100 if page_num == 1 else 0,
         )
         for row in rows or ():
-            if tuple(row.values[i] for i in table.pk_columns) != key:
+            if row.issue is not None or tuple(row.values[i] for i in table.pk_columns) != key:
                 continue
             field = (
                 row.column_fields[column_index]
@@ -1640,7 +1654,7 @@ def locate_offset(
             btree_offset=100 if page_num == 1 else 0,
         )
         for row in rows or ():
-            if not any(
+            if row.issue is not None or not any(
                 start <= offset < end
                 for start, end in row_ranges_from_layout(row.layout, page_file_offset, file_kind, page_locator)
             ):

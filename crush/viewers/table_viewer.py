@@ -75,6 +75,7 @@ from crush.core.sqlite_freelist import (
     cell_as_target,
     read_raw_page as _read_freelist_page,
     target_columns,
+    unmatched_targets,
     walk_freelist_pages,
 )
 from crush.core.sqlite_journal import (
@@ -108,6 +109,7 @@ from crush.core.sqlite_wal import (
     page_accessors,
     read_table_layouts,
     record_field_names,
+    placement_issue,
     record_to_columns,
     row_ranges_from_layout,
     rows_not_mapped_issue,
@@ -843,11 +845,29 @@ def _page_origin(
 def _format_wal_row_content(values: list[Any], col_names: list[str]) -> str:
     """Render one decoded record from a WAL frame's page as one compact
     string for the WAL Frames Content column — real column names when the
-    frame's page maps to a known table with a matching column count,
-    positional otherwise. The rowid has its own column."""
+    record is placed into a known table's columns, otherwise its fields as
+    stored, numbered from 1. The rowid has its own column."""
     if col_names and len(col_names) == len(values):
         return ", ".join(f"{c}={v}" for c, v in zip(col_names, values))
-    return ", ".join(str(v) for v in values)
+    return ", ".join(f"{i}={v}" for i, v in enumerate(values, 1))
+
+
+def _stored_row(
+    values: list[Any], issue: ParseIssue, n_cols: int, label: _Gen, color: object,
+    reason_tip: str | None, **ranges: Any,
+) -> dict[str, Any]:
+    """_append_row() keywords for a WAL / pre-rollback record that doesn't
+    fit the table's columns: the table's cells empty (not NULL -- nothing
+    is placed there), the record's fields as stored, numbered, in the
+    "Stored record" column, and why in the tooltip."""
+    why = render_value(issue, localized=True)
+    return {
+        "row_data": [""] * n_cols, "source_label": label, "row_color": color,
+        "wal_column_ranges": None,
+        "source_tooltip": f"{reason_tip}\n{why}" if reason_tip else why,
+        "stored": _format_wal_row_content(values, []),
+        **ranges,
+    }
 
 
 class _SqlHighlighter(QSyntaxHighlighter):
@@ -1995,6 +2015,14 @@ class TableViewer(QWidget):
         show_prev_ref = has_prev_ref and self._prev_ref_toggle.isChecked()
         show_journal = has_journal and self._journal_toggle.isChecked()
         show_source_col = show_wal or show_prev_ref or show_journal
+        # WAL / pre-rollback rows, decoded before the headers are set: a
+        # record that doesn't fit the table's columns needs its own column.
+        # Cells those pages held but that couldn't be decoded, and records
+        # shown as stored, end up in _injection_problems.
+        self._injection_problems = []
+        wal_rows = self._wal_history_rows(table_name, columns) if show_wal else []
+        journal_rows = self._pre_rollback_rows(table_name, columns) if show_journal else []
+        show_stored = any(r.get("stored") for r in wal_rows + journal_rows)
         source_col_name = _Gen(
             QT_TRANSLATE_NOOP("GeneratedView", "WAL Source")
             if show_wal
@@ -2016,6 +2044,8 @@ class TableViewer(QWidget):
         ]
         if show_source_col:
             headers.append(source_col_name)
+        if show_stored:
+            headers.append(_Gen(QT_TRANSLATE_NOOP("GeneratedView", "Stored record (not placed)")))
         _set_headers(self._source_model, headers)
         header_tips = {0: _row_header_tooltip()}
         header_tips.update(
@@ -2034,6 +2064,7 @@ class TableViewer(QWidget):
                         wal_column_ranges: list[list[tuple[int, int]] | None] | None = None,
                         injected_file_kind: str = "wal",
                         source_tooltip: str | None = None,
+                        stored: str | None = None,
                         ) -> None:
             row_index = self._source_model.rowCount() + 1
             row_item = QStandardItem(str(row_index))
@@ -2138,6 +2169,16 @@ class TableViewer(QWidget):
                 if row_color:
                     src.setForeground(row_color)
                 items.append(src)
+            if show_stored:
+                # A record that doesn't fit the table's columns: its fields
+                # as stored, numbered, the reason in the tooltip.
+                stored_item = QStandardItem(stored or "")
+                stored_item.setEditable(False)
+                if stored and source_tooltip:
+                    stored_item.setToolTip(plain_tooltip(source_tooltip))
+                if row_color:
+                    stored_item.setForeground(row_color)
+                items.append(stored_item)
             self._source_model.appendRow(items)
 
         if show_prev_ref:
@@ -2164,20 +2205,17 @@ class TableViewer(QWidget):
                 _append_row(row_data, rowid=rowids[r] if rowids is not None else None)
         self._cd_tooltip_z_ent(columns)
 
-        # Cells the injected WAL / pre-rollback pages held but that couldn't
-        # be decoded (see parse_table_leaf_page's problems).
-        self._injection_problems = []
-        wal_row_count = 0
-        if show_wal:
-            wal_row_count = self._inject_wal_rows(table_name, columns, _append_row)
+        for injected in wal_rows:
+            _append_row(**injected)
+        wal_row_count = len(wal_rows)
 
         prev_ref_count = 0
         if show_prev_ref:
             prev_ref_count = self._inject_prev_ref_rows(table_name, columns, _append_row)
 
-        journal_row_count = 0
-        if show_journal:
-            journal_row_count = self._inject_journal_rows(table_name, columns, _append_row)
+        for injected in journal_rows:
+            _append_row(**injected)
+        journal_row_count = len(journal_rows)
         if show_wal or show_journal:
             self._set_source_status(
                 (self._wal_problems + self._page_table_problems if show_wal else [])
@@ -2212,19 +2250,14 @@ class TableViewer(QWidget):
             )
         self._row_count_label.setText(label)
 
-    def _inject_wal_rows(
-        self,
-        table_name: str,
-        columns: list[str],
-        append_row: object,
-    ) -> int:
-        """Parse non-Active WAL frames for *table_name* and inject their rows.
-
-        Returns the number of rows injected.
-        """
+    def _wal_history_rows(self, table_name: str, columns: list[str]) -> list[dict[str, Any]]:
+        """Decode non-Active WAL frames for *table_name*: one _append_row()
+        keyword set per decoded record. A record that doesn't fit the
+        table's columns keeps every record: its cells stay empty and its
+        fields go, numbered and as stored, to "stored" (see _stored_row())."""
         frames = self._get_wal_frames()
         if not frames or self._db_path is None or self._wal_page_size == 0:
-            return 0
+            return []
 
         _status_color: dict[str, object] = {
             "Superseded":  QColor("#cc8800"),
@@ -2236,15 +2269,15 @@ class TableViewer(QWidget):
         try:
             wal_data = Path(str(self._db_path) + "-wal").read_bytes()
         except OSError:
-            return 0
+            return []
 
         wal_index = build_wal_page_index(wal_data, self._wal_page_size)
         page_locator, read_page = page_accessors(self._db_path, self._wal_page_size, wal_index)
         table = self._get_table_layouts().get(table_name)
         if table is None:
-            return 0
+            return []
 
-        injected = 0
+        injected: list[dict[str, Any]] = []
         for f in frames:
             if f["status"] == "Active":
                 continue
@@ -2278,22 +2311,27 @@ class TableViewer(QWidget):
             n_cols = len(columns)
             byte_range = (f["offset"], f["offset"] + 24 + self._wal_page_size)
             for row in parsed:
-                padded: list[Any] = (row.values + [None] * n_cols)[:n_cols]
                 row_ranges = row_ranges_from_layout(row.layout, page_start, "wal", page_locator)
+                if row.issue is not None:
+                    injected.append(_stored_row(
+                        row.values, row.issue, n_cols, label, color, reason_tip,
+                        wal_byte_range=byte_range, wal_row_ranges=row_ranges,
+                    ))
+                    continue
+                padded: list[Any] = (row.values + [None] * n_cols)[:n_cols]
                 fields = row.column_fields + [None] * n_cols
                 col_ranges: list[list[tuple[int, int]] | None] = [
                     column_ranges_from_layout(row.layout, field, page_start, "wal", page_locator)
                     if field is not None else None
                     for field in fields[:n_cols]
                 ]
-                append_row(  # type: ignore[operator]
-                    padded, label, color,
-                    wal_byte_range=byte_range,
-                    wal_row_ranges=row_ranges,
-                    wal_column_ranges=col_ranges,
-                    source_tooltip=reason_tip,
-                )
-                injected += 1
+                injected.append({
+                    "row_data": padded, "source_label": label, "row_color": color,
+                    "wal_byte_range": byte_range,
+                    "wal_row_ranges": row_ranges,
+                    "wal_column_ranges": col_ranges,
+                    "source_tooltip": reason_tip,
+                })
 
         return injected
 
@@ -2317,12 +2355,7 @@ class TableViewer(QWidget):
         result = self._get_journal_result()
         return build_journal_page_overlay(result) if result is not None else {}
 
-    def _inject_journal_rows(
-        self,
-        table_name: str,
-        columns: list[str],
-        append_row: object,
-    ) -> int:
+    def _pre_rollback_rows(self, table_name: str, columns: list[str]) -> list[dict[str, Any]]:
         """Decode the as-found, pre-rollback version of every page a valid
         journal overrode for *table_name* -- straight from the *base* file's
         own raw bytes, not the journal.
@@ -2338,23 +2371,26 @@ class TableViewer(QWidget):
         as-found bytes for that same page. Overflow values show as
         "<OVERFLOW>" rather than being chased -- a page number a valid
         journal overrode says nothing about whether ITS overflow chain was
-        also part of the interrupted write. Returns the number of rows
-        injected.
+        also part of the interrupted write. Returns one _append_row()
+        keyword set per decoded record; a record that doesn't fit the
+        table's columns as in _wal_history_rows().
         """
         result = self._get_journal_result()
         if result is None or not result.mergeable or self._db_path is None:
-            return 0
+            return []
 
         overlay_pages = build_journal_page_overlay(result)  # only page numbers are used here
         if not overlay_pages:
-            return 0
+            return []
         page_size = result.page_size
         table = self._get_table_layouts().get(table_name)
         if table is None:
-            return 0
+            return []
 
-        injected = 0
+        injected: list[dict[str, Any]] = []
         n_cols = len(columns)
+        label = _Gen(QT_TRANSLATE_NOOP("GeneratedView", "As found (pre-rollback)"))
+        color = QColor("#cc8800")
         try:
             with open(self._db_path, "rb") as fh:
                 for page_num in overlay_pages:
@@ -2375,21 +2411,25 @@ class TableViewer(QWidget):
                     page_file_offset = (page_num - 1) * page_size
                     byte_range = (page_file_offset, page_file_offset + page_size)
                     for row in parsed:
-                        padded: list[Any] = (row.values + [None] * n_cols)[:n_cols]
                         cell_start, cell_end = row.layout.page_local_range
                         row_ranges = [(page_file_offset + cell_start, page_file_offset + cell_end)]
-                        append_row(  # type: ignore[operator]
-                            padded,
-                            _Gen(QT_TRANSLATE_NOOP("GeneratedView", "As found (pre-rollback)")),
-                            QColor("#cc8800"),
-                            wal_byte_range=byte_range,
-                            wal_row_ranges=row_ranges,
-                            wal_column_ranges=None,
-                            injected_file_kind="base",
-                        )
-                        injected += 1
+                        if row.issue is not None:
+                            injected.append(_stored_row(
+                                row.values, row.issue, n_cols, label, color, None,
+                                wal_byte_range=byte_range, wal_row_ranges=row_ranges,
+                                injected_file_kind="base",
+                            ))
+                            continue
+                        padded: list[Any] = (row.values + [None] * n_cols)[:n_cols]
+                        injected.append({
+                            "row_data": padded, "source_label": label, "row_color": color,
+                            "wal_byte_range": byte_range,
+                            "wal_row_ranges": row_ranges,
+                            "wal_column_ranges": None,
+                            "injected_file_kind": "base",
+                        })
         except OSError:
-            return 0
+            return []
 
         return injected
 
@@ -2796,6 +2836,7 @@ class TableViewer(QWidget):
                 rowid: int | None, content: str | _Gen,
                 row_ranges: list[tuple[int, int]] | None,
                 is_record: bool = True,
+                issue: Any = None,
             ) -> None:
                 frame_item = _item(str(f["frame"]), f["frame"])
                 if self._wal_page_size:
@@ -2810,6 +2851,10 @@ class TableViewer(QWidget):
                 status_item = _item(_Gen(f["status"]))
                 if f["reason"] is not None:
                     status_item.setToolTip(plain_tooltip(render_value(f["reason"], localized=True)))
+                content_item = _item(content)
+                if issue is not None:
+                    # Shown as stored: why it isn't placed into the columns.
+                    content_item.setToolTip(plain_tooltip(render_value(issue, localized=True)))
 
                 self._source_model.appendRow([
                     frame_item,
@@ -2824,7 +2869,7 @@ class TableViewer(QWidget):
                         rowid,
                     ),
                     _item(str(f["offset"]),                  f["offset"]),
-                    _item(content),
+                    content_item,
                 ])
 
             if not records:
@@ -2838,6 +2883,7 @@ class TableViewer(QWidget):
                     cell.rowid,
                     _format_wal_row_content(cell.values, list(cell.names or ())),
                     row_ranges,
+                    issue=cell.issue,
                 )
 
         self._resize_and_cap()
@@ -2937,6 +2983,7 @@ class TableViewer(QWidget):
                 rowid_text: str | _Gen = str(row.rowid) if row.rowid is not None else "—"
                 values = row.values
                 table = layouts.get(table_name)
+                issue: ParseIssue | None = None
                 if kind == "Index cell" and table is not None and table.without_rowid:
                     # A WITHOUT ROWID table's row: its PRIMARY KEY columns,
                     # not a rowid, identify it.
@@ -2946,11 +2993,15 @@ class TableViewer(QWidget):
                     if placed is not None:
                         values = placed[0]
                     else:
+                        issue = placement_issue(table, row.values or [])
                         unplaced.setdefault((row.page_num, table_name), []).append(row.values or [])
                 color = _kind_color.get(kind)
 
                 value_text: str | _Gen
-                if row.values is not None:
+                if issue is not None:
+                    # Doesn't fit the table's columns: fields as stored, numbered.
+                    value_text = _format_wal_row_content(row.values or [], [])
+                elif row.values is not None:
                     value_text = str(values)
                 elif row.raw is not None and not any(row.raw):
                     value_text = _Gen(
@@ -2983,6 +3034,9 @@ class TableViewer(QWidget):
                 if color is not None:
                     seg_item.setForeground(color)
                 seg_item.setEditable(False)
+                value_item = _item(value_text)
+                if issue is not None:
+                    value_item.setToolTip(plain_tooltip(render_value(issue, localized=True)))
 
                 self._source_model.appendRow([
                     seg_item,
@@ -2991,7 +3045,7 @@ class TableViewer(QWidget):
                     _item(table_name),
                     _item(_Gen(kind)),
                     _item(rowid_text, row.rowid if row.rowid is not None else 0),
-                    _item(value_text),
+                    value_item,
                     _item(
                         _Gen(QT_TRANSLATE_NOOP("GeneratedView", "valid"))
                         if row.checksum_valid
@@ -3287,8 +3341,9 @@ class TableViewer(QWidget):
         selected_table: str | None = None,
     ) -> None:
         problems = self._freelist_problems
+        not_matched = unmatched_targets(schema_cols)
         self._reset_source_model()
-        self._set_source_status(problems)
+        self._set_source_status(problems + ([not_matched] if not_matched is not None else []))
         if not entries:
             _set_headers(
                 self._source_model,

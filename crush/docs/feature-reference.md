@@ -461,7 +461,11 @@ A `WITHOUT ROWID` table is stored as an index b-tree, not a table b-tree: each r
 
 - There is no rowid: the PRIMARY KEY columns identify a row. In WAL Frames and the Rollback Journal tab the **RowID** cell reads `no rowid (WITHOUT ROWID)`; WAL history and pre-rollback rows show their values in the table's own columns; Show Hex finds a live row by its PRIMARY KEY values.
 - Pages of an ordinary index (`CREATE INDEX`) are not table rows: WAL Frames says `index b-tree page outside every table's b-tree`, Freeblocks and Unallocated Space name them `Index b-tree (not a table)`, the Rollback Journal tab lists their cells as `Index cell`.
-- A WITHOUT ROWID table with generated columns, or whose record column order the schema doesn't settle, has its records listed in stored order and not placed into columns; the status line says so.
+- A table with generated columns (rowid or WITHOUT ROWID), or a WITHOUT ROWID table whose record column order the schema doesn't settle, has its records shown as stored, not placed into columns: the SQLite file format doesn't define where those columns are stored.
+
+#### Records that don't fit their table's columns
+
+A decoded record is never dropped. When it can't be placed into the columns of the table its page is attributed to — the table has generated columns, the record holds more fields than the table stores (often a page that belonged to another table when the frame was written: WAL frames are attributed by the current b-trees), or a WITHOUT ROWID record is shorter than its PRIMARY KEY — it is shown as stored, its fields numbered from 1 (`1=…, 2=…`), with the reason in its tooltip and a count in the status line. WAL Frames and the Rollback Journal tab show it in the content column; WAL history and the pre-rollback state leave the table's cells empty and add a **Stored record (not placed)** column. Freelist Recovery names the tables it can't consider as candidates for that reason in its status line.
 
 #### Strings
 

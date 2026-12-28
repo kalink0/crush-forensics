@@ -6316,6 +6316,10 @@ The file may be proprietary, encrypted, or not yet catalogued.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Stored record (not placed)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>added</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13580,6 +13584,11 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Not considered as candidate tables (their record layout isn&apos;t defined, e.g. generated columns): {tables}</source>
+        <comment>freelist.tables_not_matched</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Page {page:,}: the freeblock chain points to offset {offset:,}, outside the page; stopped there</source>
         <comment>freeblock.ptr_outside</comment>
         <translation type="unfinished"></translation>
@@ -13620,23 +13629,23 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>WITHOUT ROWID table {table} has generated columns; the SQLite file format doesn&apos;t define where they are stored in a record, so its decoded records are not placed into columns</source>
+        <source>Table {table} has generated columns; the SQLite file format doesn&apos;t define whether or where they are stored in a record, so its decoded records are shown as stored, not placed into columns</source>
         <comment>sqlite_btree.layout_generated_columns</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>WITHOUT ROWID table {table}: the column order of its records can&apos;t be derived from the schema (the column list and the PRIMARY KEY index differ), so its decoded records are not placed into columns</source>
+        <source>WITHOUT ROWID table {table}: the column order of its records can&apos;t be derived from the schema (the column list and the PRIMARY KEY index differ), so its decoded records are shown as stored, not placed into columns</source>
         <comment>sqlite_btree.layout_unsettled</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Page {page}: {count:,} record(s) attributed to table {table} don&apos;t fit its columns and are shown as stored: {reason}</source>
+        <comment>sqlite_btree.rows_not_mapped</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>a record has {fields} field(s), the table stores {stored} column(s) ({pk} of them PRIMARY KEY)</source>
         <comment>sqlite_btree.record_field_count</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Page {page}: {count:,} record(s) of table {table} are not shown in its columns: {reason}</source>
-        <comment>sqlite_btree.rows_not_mapped</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>

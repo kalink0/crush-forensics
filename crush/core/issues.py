@@ -4006,6 +4006,12 @@ MESSAGES: dict[str, str] = {
         "page (zeroed or reused), {unreadable:,} could not be read",
         "freelist.summary",
     ),
+    "freelist.tables_not_matched": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Not considered as candidate tables (their record layout isn't defined, e.g. "
+        "generated columns): {tables}",
+        "freelist.tables_not_matched",
+    ),
     "freeblock.ptr_outside": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "Page {page:,}: the freeblock chain points to offset {offset:,}, outside the page; "
@@ -4056,16 +4062,16 @@ MESSAGES: dict[str, str] = {
     ),
     "sqlite_btree.layout_generated_columns": QT_TRANSLATE_NOOP(
         "ParseIssue",
-        "WITHOUT ROWID table {table} has generated columns; the SQLite file format "
-        "doesn't define where they are stored in a record, so its decoded records are "
-        "not placed into columns",
+        "Table {table} has generated columns; the SQLite file format doesn't define "
+        "whether or where they are stored in a record, so its decoded records are shown "
+        "as stored, not placed into columns",
         "sqlite_btree.layout_generated_columns",
     ),
     "sqlite_btree.layout_unsettled": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "WITHOUT ROWID table {table}: the column order of its records can't be derived "
         "from the schema (the column list and the PRIMARY KEY index differ), so its "
-        "decoded records are not placed into columns",
+        "decoded records are shown as stored, not placed into columns",
         "sqlite_btree.layout_unsettled",
     ),
     "sqlite_btree.record_field_count": QT_TRANSLATE_NOOP(
@@ -4076,8 +4082,8 @@ MESSAGES: dict[str, str] = {
     ),
     "sqlite_btree.rows_not_mapped": QT_TRANSLATE_NOOP(
         "ParseIssue",
-        "Page {page}: {count:,} record(s) of table {table} are not shown in its "
-        "columns: {reason}",
+        "Page {page}: {count:,} record(s) attributed to table {table} don't fit its "
+        "columns and are shown as stored: {reason}",
         "sqlite_btree.rows_not_mapped",
     ),
     # -- SQLite Strings tab (sqlite_strings.py) ------------------------------

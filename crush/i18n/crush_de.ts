@@ -6315,6 +6315,10 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Stored record (not placed)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>(index b-tree page outside every table&apos;s b-tree: an ordinary index or no longer in use — not table rows)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12908,6 +12912,11 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Not considered as candidate tables (their record layout isn&apos;t defined, e.g. generated columns): {tables}</source>
+        <comment>freelist.tables_not_matched</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Page {page:,} of table {table} has page type {type}, not a {kind} b-tree page as the schema declares; pages below it were not attributed</source>
         <comment>sqlite_btree.page_type_unexpected</comment>
         <translation type="unfinished"></translation>
@@ -12918,23 +12927,8 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>WITHOUT ROWID table {table} has generated columns; the SQLite file format doesn&apos;t define where they are stored in a record, so its decoded records are not placed into columns</source>
-        <comment>sqlite_btree.layout_generated_columns</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>WITHOUT ROWID table {table}: the column order of its records can&apos;t be derived from the schema (the column list and the PRIMARY KEY index differ), so its decoded records are not placed into columns</source>
-        <comment>sqlite_btree.layout_unsettled</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>a record has {fields} field(s), the table stores {stored} column(s) ({pk} of them PRIMARY KEY)</source>
         <comment>sqlite_btree.record_field_count</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Page {page}: {count:,} record(s) of table {table} are not shown in its columns: {reason}</source>
-        <comment>sqlite_btree.rows_not_mapped</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -13866,6 +13860,21 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>Table attribution incomplete: the database file could not be read ({detail}); only pages in the -wal file were attributed</source>
         <comment>sqlite_wal.table_map_no_file</comment>
         <translation>Tabellenzuordnung unvollständig: Die Datenbankdatei konnte nicht gelesen werden ({detail}); nur Pages in der -wal-Datei wurden zugeordnet</translation>
+    </message>
+    <message>
+        <source>Table {table} has generated columns; the SQLite file format doesn&apos;t define whether or where they are stored in a record, so its decoded records are shown as stored, not placed into columns</source>
+        <comment>sqlite_btree.layout_generated_columns</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WITHOUT ROWID table {table}: the column order of its records can&apos;t be derived from the schema (the column list and the PRIMARY KEY index differ), so its decoded records are shown as stored, not placed into columns</source>
+        <comment>sqlite_btree.layout_unsettled</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Page {page}: {count:,} record(s) attributed to table {table} don&apos;t fit its columns and are shown as stored: {reason}</source>
+        <comment>sqlite_btree.rows_not_mapped</comment>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The {file} could not be read; its strings are not listed: {detail}</source>

@@ -11,18 +11,21 @@ committed fixture).
 Both databases have the same schema: a WITHOUT ROWID table ``wr`` (composite
 primary key declared after the data columns, so the record order differs
 from the declared order), a rowid table ``plain`` with an ordinary index
-``plain_note``, and a WITHOUT ROWID table ``wr_gen`` with a STORED generated
-column. Every 25th row of ``wr`` and ``plain`` has a payload large enough
-for overflow pages. secure_delete is OFF, so freed space keeps its bytes.
+``plain_note``, a WITHOUT ROWID table ``wr_gen`` with a STORED generated
+column and a rowid table ``gen_rowid`` with a STORED and a VIRTUAL one.
+Every 25th row of ``wr`` and ``plain`` has a payload large enough for
+overflow pages. secure_delete is OFF, so freed space keeps its bytes.
 
     sqlite_without_rowid_wal.db (+ -wal)   WAL mode, every statement its own
-        transaction, no checkpoint: fill, update (v1 -> v2), delete single
-        rows (freeblocks), delete a range (freed pages); then a transaction
-        that updates ``beta`` rows (v1 -> v9) with a tiny page cache, the
-        sqlite3 process killed before COMMIT: an uncommitted tail.
+        transaction, no checkpoint: fill, update (v1 -> v2, gen_rowid.v),
+        delete single rows (freeblocks), delete a range (freed pages), a
+        new 2-column table ``reuse`` that takes freed ``plain`` pages; then
+        a transaction that updates ``beta`` rows (v1 -> v9) with a tiny page
+        cache, the sqlite3 process killed before COMMIT: an uncommitted tail.
     sqlite_without_rowid_journal.db (+ -journal)   rollback journal; filled
-        and committed, then delete + update in one transaction with a tiny
-        page cache, the sqlite3 process killed before COMMIT: a hot journal.
+        and committed, then update + delete + update in one transaction with
+        a small page cache, the sqlite3 process killed before COMMIT: a hot
+        journal.
 """
 from __future__ import annotations
 
@@ -43,6 +46,17 @@ CREATE TABLE plain(id INTEGER PRIMARY KEY, note TEXT, payload BLOB);
 CREATE INDEX plain_note ON plain(note);
 CREATE TABLE wr_gen(k TEXT PRIMARY KEY, v INTEGER, g INTEGER GENERATED ALWAYS AS (v * 2) STORED) WITHOUT ROWID;
 INSERT INTO wr_gen(k, v) VALUES ('gen-key', 21);
+CREATE TABLE gen_rowid(id INTEGER PRIMARY KEY, v INTEGER, s INTEGER GENERATED ALWAYS AS (v * 3) STORED, w INTEGER GENERATED ALWAYS AS (v + 1) VIRTUAL);
+INSERT INTO gen_rowid(id, v) VALUES (1, 10), (2, 20), (3, 30);
+"""
+UPDATE_GEN = "UPDATE gen_rowid SET v = v + 100;"
+# After DELETE_RANGE: a table with fewer columns than plain takes freed
+# pages, so older WAL frames of those pages hold plain's 3-field records
+# while the current b-trees attribute the page to reuse (2 columns).
+REUSE = """
+CREATE TABLE reuse(id INTEGER PRIMARY KEY, x TEXT);
+WITH RECURSIVE s(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM s WHERE i < 60)
+INSERT INTO reuse SELECT i, printf('reuse-%04d-', i) || replace(hex(zeroblob(75)), '00', 'rr') FROM s;
 """
 
 
@@ -114,7 +128,7 @@ def wal(out: Path) -> None:
         "PRAGMA secure_delete = OFF;",
         "PRAGMA journal_mode = WAL;",
         "PRAGMA wal_autocheckpoint = 0;",
-        SCHEMA, _fill(150), UPDATE, DELETE_SINGLE, DELETE_RANGE,
+        SCHEMA, _fill(150), UPDATE, UPDATE_GEN, DELETE_SINGLE, DELETE_RANGE, REUSE,
     ]))
     _run_killed(db, [
         ".dbconfig no_ckpt_on_close on",
@@ -139,8 +153,9 @@ def journal(out: Path) -> None:
     # synced first), so the database file holds what the transaction wrote.
     _run_killed(db, [
         "PRAGMA secure_delete = OFF;",
-        "PRAGMA cache_size = 1;",
+        "PRAGMA cache_size = 8;",
         "BEGIN;",
+        "UPDATE wr_gen SET v = v + 1;",
         "DELETE FROM wr WHERE grp = 'beta' AND seq > 100;",
         "UPDATE wr SET note = replace(note, '-v1-', '-v5-') WHERE grp = 'alpha';",
         "UPDATE plain SET note = replace(note, '-v1-', '-v5-');",
