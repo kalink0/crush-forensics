@@ -4001,9 +4001,9 @@ MESSAGES: dict[str, str] = {
     "freelist.summary": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "{pages:,} freelist page(s) walked ({trunks:,} trunk, {leaves:,} leaf): "
-        "{carved:,} still hold table rows, {empty:,} are table-leaf pages without cells, "
-        "{not_leaf:,} no longer hold a table-leaf page (zeroed or reused), "
-        "{unreadable:,} could not be read",
+        "{carved:,} still hold cells (table-leaf or index b-tree), {empty:,} are such "
+        "pages without cells, {not_leaf:,} no longer hold a table-leaf or index b-tree "
+        "page (zeroed or reused), {unreadable:,} could not be read",
         "freelist.summary",
     ),
     "freeblock.ptr_outside": QT_TRANSLATE_NOOP(
@@ -4040,6 +4040,45 @@ MESSAGES: dict[str, str] = {
         "Table attribution incomplete: the database file could not be read ({detail}); "
         "only pages in the -wal file were attributed",
         "sqlite_wal.table_map_no_file",
+    ),
+    "sqlite_btree.page_type_unexpected": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Page {page:,} of table {table} has page type {type}, not a {kind} b-tree page "
+        "as the schema declares; pages below it were not attributed",
+        "sqlite_btree.page_type_unexpected",
+    ),
+    "sqlite_btree.without_rowid_unknown": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "WITHOUT ROWID tables could not be identified (PRAGMA table_list needs SQLite "
+        "3.37 or later: {detail}); their pages are not attributed and their rows not "
+        "decoded",
+        "sqlite_btree.without_rowid_unknown",
+    ),
+    "sqlite_btree.layout_generated_columns": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "WITHOUT ROWID table {table} has generated columns; the SQLite file format "
+        "doesn't define where they are stored in a record, so its decoded records are "
+        "not placed into columns",
+        "sqlite_btree.layout_generated_columns",
+    ),
+    "sqlite_btree.layout_unsettled": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "WITHOUT ROWID table {table}: the column order of its records can't be derived "
+        "from the schema (the column list and the PRIMARY KEY index differ), so its "
+        "decoded records are not placed into columns",
+        "sqlite_btree.layout_unsettled",
+    ),
+    "sqlite_btree.record_field_count": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "a record has {fields} field(s), the table stores {stored} column(s) "
+        "({pk} of them PRIMARY KEY)",
+        "sqlite_btree.record_field_count",
+    ),
+    "sqlite_btree.rows_not_mapped": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Page {page}: {count:,} record(s) of table {table} are not shown in its "
+        "columns: {reason}",
+        "sqlite_btree.rows_not_mapped",
     ),
     # -- SQLite Strings tab (sqlite_strings.py) ------------------------------
     "strings.file_unreadable": QT_TRANSLATE_NOOP(

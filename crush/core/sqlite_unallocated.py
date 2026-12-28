@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """SQLite intra-page unallocated-space carving.
 
-Every table-leaf page has a gap between where its cell-pointer array ends
+Every page that holds records -- table-leaf pages, and index b-tree pages,
+where WITHOUT ROWID tables keep their rows -- has a gap between where its
+cell-pointer array ends
 and where its cell-content area begins. That gap shrinks as more cells are
 added and can grow again — immediately when a cell is deleted (its pointer
 slot is dropped, shrinking the array) and, less often, when the page is
@@ -24,26 +26,30 @@ from pathlib import Path
 from typing import Any
 
 from crush.core.issues import ParseIssue
-from crush.core.sqlite_freeblocks import iter_database_pages
-from crush.core.sqlite_wal import PAGE_TYPE_TABLE_LEAF
+from crush.core.sqlite_freeblocks import RECORD_PAGE_TYPES, iter_database_pages
+from crush.core.sqlite_wal import PAGE_TYPE_INDEX_INTERIOR
 
 
 def extract_unallocated_space(
     page: bytes, problems: list[ParseIssue] | None = None, page_num: int = 0,
 ) -> dict[str, Any] | None:
-    """Return the gap between a table-leaf page's pointer array and its
-    cell-content area as ``{"offset", "size", "data"}``, or None if the page
-    isn't a table-leaf page, has no such gap, or the gap is all-zero. A
-    header whose content-area start lies beyond the page is reported in
-    *problems* rather than taken as "no gap".
+    """Return the gap between a page's pointer array and its cell-content
+    area as ``{"offset", "size", "data", "page_type"}``, or None if the
+    page holds no records (see RECORD_PAGE_TYPES: table-leaf and index
+    b-tree pages), has no such gap, or the gap is all-zero. A header whose
+    content-area start lies beyond the page is reported in *problems*
+    rather than taken as "no gap".
     """
-    if len(page) < 8 or page[0] != PAGE_TYPE_TABLE_LEAF:
+    if len(page) < 8 or page[0] not in RECORD_PAGE_TYPES:
+        return None
+    header_size = 12 if page[0] == PAGE_TYPE_INDEX_INTERIOR else 8
+    if len(page) < header_size:
         return None
 
     cell_count = struct.unpack_from(">H", page, 3)[0]
     content_start_raw = struct.unpack_from(">H", page, 5)[0]
     content_start = content_start_raw if content_start_raw != 0 else 65536
-    pointer_array_end = 8 + cell_count * 2
+    pointer_array_end = header_size + cell_count * 2
 
     if content_start > len(page):
         if problems is not None:
@@ -58,7 +64,7 @@ def extract_unallocated_space(
     if not any(data):
         return None
 
-    return {"offset": pointer_array_end, "size": len(data), "data": data}
+    return {"offset": pointer_array_end, "size": len(data), "data": data, "page_type": page[0]}
 
 
 def scan_database_unallocated(
@@ -67,11 +73,12 @@ def scan_database_unallocated(
     wal_pages: dict[int, bytes] | None = None,
     problems: list[ParseIssue] | None = None,
 ) -> list[dict[str, Any]]:
-    """Scan every table-leaf page in *db_path* for non-empty unallocated gaps.
+    """Scan every page that holds records (table-leaf and index b-tree
+    pages) in *db_path* for non-empty unallocated gaps.
 
     Returns one entry per page with a non-zero gap: ``{"page", "offset",
-    "size", "data"}``. Applies to live-allocated and freelist leaf pages
-    alike, same as `sqlite_freeblocks.scan_database_freeblocks`.
+    "size", "data", "page_type"}``. Applies to live-allocated and freelist
+    pages alike, same as `sqlite_freeblocks.scan_database_freeblocks`.
 
     *wal_pages* (see sqlite_wal.build_wal_page_overlay()) is checked before
     the base file for each page number, same reasoning as in

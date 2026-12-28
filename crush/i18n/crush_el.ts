@@ -6168,6 +6168,10 @@ The file may be proprietary, encrypted, or not yet catalogued.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Index b-tree (not a table)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Application ID</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6372,6 +6376,10 @@ The file may be proprietary, encrypted, or not yet catalogued.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>(index b-tree page outside every table&apos;s b-tree: an ordinary index or no longer in use — not table rows)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>(not a leaf page)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6445,6 +6453,14 @@ The file may be proprietary, encrypted, or not yet catalogued.</source>
     </message>
     <message>
         <source>Freelist</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Index cell</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>no rowid (WITHOUT ROWID)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -13559,7 +13575,7 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>{pages:,} freelist page(s) walked ({trunks:,} trunk, {leaves:,} leaf): {carved:,} still hold table rows, {empty:,} are table-leaf pages without cells, {not_leaf:,} no longer hold a table-leaf page (zeroed or reused), {unreadable:,} could not be read</source>
+        <source>{pages:,} freelist page(s) walked ({trunks:,} trunk, {leaves:,} leaf): {carved:,} still hold cells (table-leaf or index b-tree), {empty:,} are such pages without cells, {not_leaf:,} no longer hold a table-leaf or index b-tree page (zeroed or reused), {unreadable:,} could not be read</source>
         <comment>freelist.summary</comment>
         <translation type="unfinished"></translation>
     </message>
@@ -13591,6 +13607,36 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
     <message>
         <source>Table attribution incomplete: the database file could not be read ({detail}); only pages in the -wal file were attributed</source>
         <comment>sqlite_wal.table_map_no_file</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Page {page:,} of table {table} has page type {type}, not a {kind} b-tree page as the schema declares; pages below it were not attributed</source>
+        <comment>sqlite_btree.page_type_unexpected</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WITHOUT ROWID tables could not be identified (PRAGMA table_list needs SQLite 3.37 or later: {detail}); their pages are not attributed and their rows not decoded</source>
+        <comment>sqlite_btree.without_rowid_unknown</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WITHOUT ROWID table {table} has generated columns; the SQLite file format doesn&apos;t define where they are stored in a record, so its decoded records are not placed into columns</source>
+        <comment>sqlite_btree.layout_generated_columns</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WITHOUT ROWID table {table}: the column order of its records can&apos;t be derived from the schema (the column list and the PRIMARY KEY index differ), so its decoded records are not placed into columns</source>
+        <comment>sqlite_btree.layout_unsettled</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>a record has {fields} field(s), the table stores {stored} column(s) ({pk} of them PRIMARY KEY)</source>
+        <comment>sqlite_btree.record_field_count</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Page {page}: {count:,} record(s) of table {table} are not shown in its columns: {reason}</source>
+        <comment>sqlite_btree.rows_not_mapped</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -15630,7 +15676,15 @@ passphrase-stretching KDF is pointless overhead for them.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>{name} (index)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>✓ = column count and value types both match (higher confidence). Others match column count only — value types don&apos;t rule them out, but don&apos;t confirm them either.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{kind}, index b-tree</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -15650,7 +15704,7 @@ passphrase-stretching KDF is pointless overhead for them.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Candidate tables are a heuristic match — the source table cannot be determined with certainty from a freed page. ✓-marked candidates match on both column count and value types (higher confidence); unmarked candidates match column count only. Values spilling onto overflow pages are reconstructed when those pages are still on the freelist unmodified; otherwise shown as &apos;&lt;OVERFLOW&gt;&apos;. Double-click a row to open the raw page in the hex viewer.</source>
+        <source>Candidate tables are a heuristic match — the source table cannot be determined with certainty from a freed page. ✓-marked candidates match on both column count and value types (higher confidence); unmarked candidates match column count only. Cells from index b-tree pages are rows of a WITHOUT ROWID table or entries of an ordinary index (marked &apos;(index)&apos;; an index entry is not table data); their values are in stored order, PRIMARY KEY first. Values spilling onto overflow pages are reconstructed when those pages are still on the freelist unmodified; otherwise shown as &apos;&lt;OVERFLOW&gt;&apos;. Double-click a row to open the raw page in the hex viewer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

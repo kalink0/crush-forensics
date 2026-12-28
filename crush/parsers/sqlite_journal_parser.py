@@ -7,8 +7,9 @@ Magic-detected (see crush.core.sqlite_journal.JOURNAL_MAGIC), unlike the
 -wal/-shm companions SQLiteParser copies alongside a database. A standalone
 journal is never merged into anything here either -- there's no companion
 database to reconstruct a "current" view against in the first place, so this
-just shows the full raw record inventory (live cells, deleted-but-
-recoverable freeblocks, non-zero unallocated-space slack) that
+just shows the full raw record inventory (live table-leaf cells, index
+b-tree cells, deleted-but-recoverable freeblocks, non-zero
+unallocated-space slack) that
 table_viewer.py's "Rollback Journal" tab also builds for a companion
 journal opened alongside its database -- reused here as the entire parse
 result, since a standalone journal has no schema/tables of its own to
@@ -51,7 +52,10 @@ class SQLiteJournalParser(AbstractParser):
         row_ranges: dict[int, tuple[int, int]] = {}
         decode_problems: list[ParseIssue] = []
         for jr in extract_journal_rows(result, decode_problems):
-            if jr.kind == "Live cell":
+            if jr.values is not None:
+                # "Live cell" (table-leaf) or "Index cell": with no schema at
+                # hand an index b-tree cell -- a WITHOUT ROWID table's row or
+                # an ordinary index's entry -- is shown in record order.
                 value = str(jr.values)
                 for v in jr.values or []:
                     if isinstance(v, str) and v.strip():

@@ -2,11 +2,12 @@
 """SQLite freelist walker and leftover-cell carving.
 
 SQLite does not zero a page's contents when it is moved onto the freelist —
-a freed page can still carry its old table-leaf B-tree structure and cells
-until the space is reused by a later allocation. This module walks the
-freelist trunk chain recorded in the database header to enumerate every
-freed page, then reuses ``parse_table_leaf_page`` to carve any leftover rows
-still present.
+a freed page can still carry its old B-tree structure and cells until the
+space is reused by a later allocation. This module walks the freelist trunk
+chain recorded in the database header to enumerate every freed page, then
+reuses ``parse_table_leaf_page`` (rowid tables) and ``parse_index_page``
+(WITHOUT ROWID tables and indexes, leaf and interior) to carve any leftover
+cells still present.
 
 This only recovers data when ``secure_delete`` was OFF at write time (the
 official SQLite default, and what iOS/Android apps bundling their own SQLite
@@ -15,17 +16,26 @@ which zeroes freed pages immediately and leaves nothing to carve.
 
 A freed page is, by definition, no longer referenced by any table's B-tree,
 so which table a carved row originally belonged to cannot be recovered from
-the page itself — callers that want a candidate-table hint must match on
-other signals (e.g. column count) themselves.
+the page itself. carve_targets()/candidate_tiers() give a heuristic hint by
+column count and storage class; every match is returned, never one guess.
 """
 from __future__ import annotations
 
+import sqlite3
 import struct
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from crush.core.issues import ParseIssue
-from crush.core.sqlite_wal import parse_table_leaf_page
+from crush.core.sql_ident import quote_ident
+from crush.core.sqlite_wal import (
+    TableRecordLayout,
+    parse_index_page,
+    parse_table_leaf_page,
+    read_table_layouts,
+    record_to_columns,
+)
 
 _HEADER_FIRST_TRUNK_OFFSET = 32
 _HEADER_FREELIST_COUNT_OFFSET = 36
@@ -180,12 +190,15 @@ def carve_freelist_rows(
     wal_pages: dict[int, bytes] | None = None,
     problems: list[ParseIssue] | None = None,
 ) -> list[dict[str, Any]]:
-    """Carve leftover table-leaf rows out of freed pages.
+    """Carve leftover cells out of freed pages.
 
-    For each freed page whose raw bytes still form a valid table-leaf B-tree
-    page (type 0x0D), returns ``{"page": int, "kind": str, "rows": [(rowid,
-    values), ...]}``.  Pages that are zeroed, reused for something else, or
-    no longer resemble a table-leaf page are omitted.
+    For each freed page whose raw bytes still form a table-leaf page (type
+    0x0D) or an index b-tree page (leaf 0x0A or interior 0x02), returns
+    ``{"page": int, "kind": str, "btree": "table" | "index", "rows":
+    [(rowid, values), ...]}`` -- rowid None and values in record order for
+    index b-tree cells, which hold a WITHOUT ROWID table's rows or an
+    ordinary index's entries (the page doesn't say which). Pages that are
+    zeroed, reused for something else, or hold no such page are omitted.
 
     Values whose payload spills onto overflow pages are reconstructed by
     following the overflow chain — but *only* through freelist *leaf*
@@ -230,17 +243,26 @@ def carve_freelist_rows(
             if page is None:
                 counts["unreadable"] += 1
                 continue
-            rows = parse_table_leaf_page(
+            btree = "table"
+            rows: list[tuple[int | None, list[Any]]] | None = parse_table_leaf_page(  # type: ignore[assignment]
                 page, page_size=page_size, overflow_reader=_overflow_reader,
                 problems=problems, page_num=entry["page"],
             )
+            if rows is None:
+                index_cells = parse_index_page(
+                    page, page_size=page_size, overflow_reader=_overflow_reader,
+                    problems=problems, page_num=entry["page"],
+                )
+                if index_cells is not None:
+                    btree = "index"
+                    rows = [(None, values) for values, _layout in index_cells]
             if rows is None:
                 counts["not_leaf"] += 1
                 continue
             if not rows:
                 counts["empty"] += 1
                 continue
-            carved.append({"page": entry["page"], "kind": entry["kind"], "rows": rows})
+            carved.append({"page": entry["page"], "kind": entry["kind"], "btree": btree, "rows": rows})
 
         if problems is not None and entries:
             problems.append(ParseIssue("freelist.summary", {
@@ -297,3 +319,116 @@ def value_matches_affinity(value: Any, affinity: str) -> bool:
     if value is None or affinity != _AFFINITY_TEXT:
         return True
     return isinstance(value, (str, bytes))
+
+
+@dataclass(frozen=True)
+class CarveTarget:
+    """A schema object a carved cell may have come from.
+
+    *kind*: "table" (rowid table, table-leaf cells), "without_rowid" or
+    "index" (both index b-tree cells). *fields*/*affinities* are in record
+    order: a WITHOUT ROWID table's PRIMARY KEY columns first (see
+    TableRecordLayout); an index's key columns then the row key it stores
+    (PRAGMA index_xinfo -- SQLite file format, sections 2.5 and 2.5.1: the
+    rowid, or the PRIMARY KEY columns not already in the index). *table* is
+    the table's record layout (tables only), used to place a cell's values
+    into its declared columns.
+    """
+    name: str
+    kind: Literal["table", "without_rowid", "index"]
+    fields: tuple[str, ...]
+    affinities: tuple[str, ...]
+    table: TableRecordLayout | None = None
+
+    @property
+    def btree(self) -> str:
+        return "table" if self.kind == "table" else "index"
+
+
+def carve_targets(conn: sqlite3.Connection) -> dict[str, CarveTarget]:
+    """Every table and ordinary index a carved freelist cell could match.
+
+    A WITHOUT ROWID table whose record order isn't defined (see
+    read_table_layouts()) is left out: its column count says nothing about
+    a record's fields. Index fields that are an expression are named
+    "<expression>", the stored rowid "rowid"; both match any storage class.
+    """
+    targets: dict[str, CarveTarget] = {}
+    layouts = read_table_layouts(conn)
+    for name, layout in layouts.items():
+        if layout.record_columns is None:
+            continue
+        targets[name] = CarveTarget(
+            name,
+            "without_rowid" if layout.without_rowid else "table",
+            tuple(layout.columns[c] for c in layout.record_columns),
+            tuple(column_affinity(layout.declared_types[c]) for c in layout.record_columns),
+            layout,
+        )
+    try:
+        indexes = conn.execute(
+            "SELECT name, tbl_name FROM sqlite_master WHERE type='index'"
+        ).fetchall()
+    except Exception:
+        return targets
+    for index_name, table_name in indexes:
+        owner = layouts.get(str(table_name))
+        try:
+            info = conn.execute(f"PRAGMA main.index_xinfo({quote_ident(str(index_name))})").fetchall()
+        except Exception:
+            continue
+        if not info:
+            continue
+        fields: list[str] = []
+        affinities: list[str] = []
+        for row in info:
+            cid = int(row[1])
+            if cid == -1:
+                fields.append("rowid")
+                affinities.append(_AFFINITY_INTEGER)
+            elif cid == -2 or owner is None or cid >= len(owner.columns):
+                fields.append("<expression>")
+                affinities.append(_AFFINITY_BLOB)
+            else:
+                fields.append(owner.columns[cid])
+                affinities.append(column_affinity(owner.declared_types[cid]))
+        targets[str(index_name)] = CarveTarget(
+            str(index_name), "index", tuple(fields), tuple(affinities),
+        )
+    return targets
+
+
+def candidate_tiers(
+    values: list[Any], btree: str, targets: dict[str, CarveTarget]
+) -> tuple[list[str], list[str]]:
+    """Heuristic origin of one carved cell: (field count and storage
+    classes match, field count only) target names, both sorted. A
+    table-leaf cell can only come from a rowid table, an index b-tree cell
+    only from a WITHOUT ROWID table or an index."""
+    full: list[str] = []
+    count_only: list[str] = []
+    for name, target in targets.items():
+        if target.btree != btree or len(target.fields) != len(values):
+            continue
+        if all(value_matches_affinity(v, aff) for v, aff in zip(values, target.affinities)):
+            full.append(name)
+        else:
+            count_only.append(name)
+    return sorted(full), sorted(count_only)
+
+
+def target_columns(target: CarveTarget) -> tuple[str, ...]:
+    """Column headers for showing cells as *target*: a table's declared
+    columns, an index's fields."""
+    return target.table.columns if target.table is not None else target.fields
+
+
+def cell_as_target(target: CarveTarget, values: list[Any]) -> list[Any]:
+    """A carved cell's values in target_columns() order: placed into the
+    table's declared columns (record_to_columns()), as stored for an index
+    or when they don't fit."""
+    if target.table is not None:
+        placed = record_to_columns(target.table, values)
+        if placed is not None:
+            return placed[0]
+    return list(values)

@@ -54,9 +54,14 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from crush.core.issues import ParseIssue
-from crush.core.sqlite_freeblocks import extract_freeblocks
+from crush.core.sqlite_freeblocks import RECORD_PAGE_TYPES, extract_freeblocks
 from crush.core.sqlite_unallocated import extract_unallocated_space
-from crush.core.sqlite_wal import PAGE_TYPE_TABLE_LEAF, parse_table_leaf_page
+from crush.core.sqlite_wal import (
+    PAGE_TYPE_TABLE_LEAF,
+    RowByteLayout,
+    parse_index_page,
+    parse_table_leaf_page,
+)
 
 JOURNAL_MAGIC = bytes((0xD9, 0xD5, 0x05, 0xF9, 0x20, 0xA1, 0x63, 0xD7))
 
@@ -365,8 +370,9 @@ def reconstruct_post_rollback_image(
 @dataclass
 class JournalRow:
     """One recovered entity from a journal page image -- a live table-leaf
-    cell, a deleted row still sitting in a freeblock, or non-zero
-    unallocated-space slack. *file_offset*/*byte_length* are this row's own
+    cell, an index b-tree cell (a WITHOUT ROWID table's row or an ordinary
+    index's entry; *values* in record order), a deleted row still sitting
+    in a freeblock, or non-zero unallocated-space slack. *file_offset*/*byte_length* are this row's own
     exact bytes' location within the journal file itself (not the database),
     giving every entry direct hex provenance regardless of whether the
     journal turned out to be mergeable into a reconstructed "current" view.
@@ -374,7 +380,7 @@ class JournalRow:
     segment_index: int
     record_index: int
     page_num: int
-    kind: str  # "Live cell" | "Freeblock (deleted)" | "Unallocated slack"
+    kind: str  # "Live cell" | "Index cell" | "Freeblock (deleted)" | "Unallocated slack"
     rowid: int | None
     values: list[Any] | None
     raw: bytes | None
@@ -402,24 +408,35 @@ def extract_journal_rows(
         for rec in segment.records:
             page = rec.data
             btree_offset = 100 if rec.page_num == 1 else 0
-            if len(page) <= btree_offset or page[btree_offset] != PAGE_TYPE_TABLE_LEAF:
+            if len(page) <= btree_offset or page[btree_offset] not in RECORD_PAGE_TYPES:
                 continue
 
-            parsed = parse_table_leaf_page(
-                page, page_size=rec.page_size, btree_offset=btree_offset, want_ranges=True,
-                problems=problems, page_num=rec.page_num,
-            )
-            if parsed:
-                for rowid, values, layout in parsed:
-                    cell_start, cell_end = layout.page_local_range
-                    rows.append(JournalRow(
-                        segment_index=rec.segment_index, record_index=rec.record_index,
-                        page_num=rec.page_num, kind="Live cell", rowid=rowid, values=values,
-                        raw=None,
-                        file_offset=rec.page_offset + cell_start,
-                        byte_length=cell_end - cell_start,
-                        checksum_valid=rec.checksum_valid,
-                    ))
+            cells: list[tuple[str, int | None, list[Any], RowByteLayout]]
+            if page[btree_offset] == PAGE_TYPE_TABLE_LEAF:
+                parsed = parse_table_leaf_page(
+                    page, page_size=rec.page_size, btree_offset=btree_offset, want_ranges=True,
+                    problems=problems, page_num=rec.page_num,
+                )
+                cells = [("Live cell", rowid, values, layout) for rowid, values, layout in parsed or ()]
+            else:
+                # An index b-tree page: a WITHOUT ROWID table's rows or an
+                # ordinary index's entries -- the page alone doesn't say
+                # which; values in record order.
+                index_cells = parse_index_page(
+                    page, page_size=rec.page_size, btree_offset=btree_offset,
+                    problems=problems, page_num=rec.page_num,
+                )
+                cells = [("Index cell", None, values, layout) for values, layout in index_cells or ()]
+            for kind, rowid, values, layout in cells:
+                cell_start, cell_end = layout.page_local_range
+                rows.append(JournalRow(
+                    segment_index=rec.segment_index, record_index=rec.record_index,
+                    page_num=rec.page_num, kind=kind, rowid=rowid, values=values,
+                    raw=None,
+                    file_offset=rec.page_offset + cell_start,
+                    byte_length=cell_end - cell_start,
+                    checksum_valid=rec.checksum_valid,
+                ))
 
             # Freeblocks/unallocated-space carving assumes offset-0 page
             # headers (see sqlite_freeblocks.py/sqlite_unallocated.py); page

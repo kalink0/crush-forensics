@@ -421,7 +421,7 @@ The table dropdown at the top switches between database tables, views, and seven
 | **Uncommitted** | Blue | Frames beyond the last commit marker, written during an incomplete transaction |
 | **WAL slack** | Grey | Salt-mismatch frames from a previous WAL generation cycle (Sanderson's term); these pages predate the current WAL cycle and are not read by SQLite |
 
-The **Table** column shows which database table owns each page, resolved by tracing the B-tree structure from `sqlite_master`. Double-click any frame row to open its raw page bytes in the hex viewer, labelled `WAL frame N — page M`.
+The **Table** column shows which database table owns each page, resolved by tracing the B-tree structure from `sqlite_master` (rowid and [WITHOUT ROWID](#without-rowid-tables) tables). Double-click any frame row to open its raw page bytes in the hex viewer, labelled `WAL frame N — page M`.
 
 #### WAL forensic analysis
 
@@ -441,9 +441,9 @@ This lets you answer questions such as: *what rows existed in this table before 
 
 #### Freelist Recovery
 
-Appears when `PRAGMA freelist_count` is greater than zero. SQLite doesn't zero a page's content when it's freed by `DELETE`/`DROP` — only when a later allocation actually reuses it — so a freed page can still hold its original table-leaf cells intact. This tab walks the freelist trunk chain and carves any leftover rows it finds.
+Appears when `PRAGMA freelist_count` is greater than zero. SQLite doesn't zero a page's content when it's freed by `DELETE`/`DROP` — only when a later allocation actually reuses it — so a freed page can still hold its original cells intact. This tab walks the freelist trunk chain and carves any leftover cells it finds on table-leaf pages and on index b-tree pages (leaf and interior).
 
-Recovered rows show generic column headers (`col0`, `col1`, …) rather than the original column names — a freed page is no longer referenced by any table's B-tree, so the source table can't be determined with certainty. A **Candidate Tables** column lists every table whose column count matches, as a heuristic hint, not a definitive attribution. Values whose payload spilled onto overflow pages are reconstructed by following the overflow chain, but only through pages still confirmed unmodified on the freelist — a chain that steps onto a reused or trunk page (trunk pages are overwritten with the freelist's own bookkeeping the moment they become a trunk) is left as `<OVERFLOW>` rather than risk splicing in unrelated data. Double-click a row to open its raw page in the Hex Viewer.
+Recovered rows show generic column headers (`col0`, `col1`, …) rather than the original column names — a freed page is no longer referenced by any table's B-tree, so the source table can't be determined with certainty. A **Candidate Tables** column lists every candidate whose column count matches, as a heuristic hint, not a definitive attribution: for a table-leaf cell the rowid tables, for an index b-tree cell the WITHOUT ROWID tables and the ordinary indexes (marked `(index)`; an index entry is not table data). Index b-tree cells have no rowid (**Kind** says `index b-tree`) and their values are in stored order, PRIMARY KEY first; **View as** a WITHOUT ROWID table puts them into its declared columns. Values whose payload spilled onto overflow pages are reconstructed by following the overflow chain, but only through pages still confirmed unmodified on the freelist — a chain that steps onto a reused or trunk page (trunk pages are overwritten with the freelist's own bookkeeping the moment they become a trunk) is left as `<OVERFLOW>` rather than risk splicing in unrelated data. Double-click a row to open its raw page in the Hex Viewer.
 
 #### Freeblocks
 
@@ -454,6 +454,14 @@ Always shown. Catches the far more common case Freelist Recovery can't: an ordin
 Always shown. Displays the raw bytes sitting in the gap between a page's cell-pointer array and its cell-content area, for manual review. Unlike Freeblocks, SQLite makes no guarantee anything meaningful survives here — it's often all-zero, or stale 2-byte pointer values left over from a shrunk pointer array, rather than recoverable row text. All-zero gaps aren't shown at all; only non-empty ones are, so you can judge each entry yourself.
 
 Freeblocks and Unallocated Space rows can also be double-clicked to open that row's whole containing page as an isolated tab in the Hex Viewer, same as Freelist Recovery above.
+
+#### WITHOUT ROWID tables
+
+A `WITHOUT ROWID` table is stored as an index b-tree, not a table b-tree: each row is one record with the PRIMARY KEY columns first, then the other columns in declared order, and rows sit in interior pages as well as in leaves (SQLite file format, sections 1.6 and 2.4). Which tables are WITHOUT ROWID is taken from the declared schema. WAL history, WAL Frames, Freelist Recovery, Freeblocks, Unallocated Space, the Rollback Journal tab, the pre-rollback state, File Structure and Show Hex cover these tables the same way as rowid tables:
+
+- There is no rowid: the PRIMARY KEY columns identify a row. In WAL Frames and the Rollback Journal tab the **RowID** cell reads `no rowid (WITHOUT ROWID)`; WAL history and pre-rollback rows show their values in the table's own columns; Show Hex finds a live row by its PRIMARY KEY values.
+- Pages of an ordinary index (`CREATE INDEX`) are not table rows: WAL Frames says `index b-tree page outside every table's b-tree`, Freeblocks and Unallocated Space name them `Index b-tree (not a table)`, the Rollback Journal tab lists their cells as `Index cell`.
+- A WITHOUT ROWID table with generated columns, or whose record column order the schema doesn't settle, has its records listed in stored order and not placed into columns; the status line says so.
 
 #### Strings
 

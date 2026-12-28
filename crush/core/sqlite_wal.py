@@ -4,8 +4,12 @@
 Implements:
   - SQLite varint decoder
   - Record-format row extractor (serial-type decoder, optional overflow chasing)
-  - Table-leaf page parser (page type 0x0D)
-  - Page→table attribution map built by walking B-tree interior pages
+  - Table-leaf page parser (page type 0x0D) and index b-tree page parser
+    (0x0A leaf, 0x02 interior -- where WITHOUT ROWID tables keep their rows)
+  - Page→table attribution map built by walking each table's b-tree
+    (table b-tree for rowid tables, index b-tree for WITHOUT ROWID tables)
+  - Record layout from the declared schema: which record field is which
+    column (a WITHOUT ROWID table stores its PRIMARY KEY columns first)
 """
 from __future__ import annotations
 
@@ -18,6 +22,7 @@ from typing import Any, Callable, Literal, overload
 
 from crush.core.cell_locator import CellLocation
 from crush.core.issues import ParseIssue
+from crush.core.sql_ident import quote_ident
 
 
 # ---------------------------------------------------------------------------
@@ -299,11 +304,12 @@ class RowByteLayout:
     page_local_range: tuple[int, int]        # (cell_offset, end-of-inline-payload) within `page`
     payload_size: int
     payload_size_range: tuple[int, int]      # varint bytes for payload size, page-relative
-    rowid_range: tuple[int, int]             # varint bytes for rowid, page-relative
+    rowid_range: tuple[int, int] | None      # varint bytes for rowid, page-relative; None: index b-tree cell
     payload_start_in_page: int               # where the inline payload itself begins, within `page`
     inline_payload_size: int
     overflow_segments: list[tuple[int, int]]  # (overflow_page_num, bytes_taken), in chain order
-    column_logical_ranges: list[tuple[int, int]]  # per column, within the logical (inline+overflow) payload
+    column_logical_ranges: list[tuple[int, int]]  # per record field, within the logical (inline+overflow) payload
+    child_page_range: tuple[int, int] | None = None  # index interior cell: its 4-byte left-child pointer
 
 
 @overload
@@ -446,6 +452,123 @@ def parse_table_leaf_page(
             for (row_rowid, row_values), layout in zip(rows, row_layouts)
         ]
     return rows
+
+
+def _index_payload_inline_size(payload_size: int, usable_size: int) -> int:
+    """How many payload bytes an index b-tree cell (leaf or interior) keeps
+    on its own page. Per the SQLite file format, section 1.6 ("Index B-Tree
+    Leaf Or Interior Cell"): X = ((U-12)*64/255)-23 -- larger than the
+    table-leaf X of U-35 -- with M and K as for table-leaf cells."""
+    U = usable_size
+    P = payload_size
+    X = ((U - 12) * 64) // 255 - 23
+    if P <= X:
+        return P
+    M = ((U - 12) * 32) // 255 - 23
+    K = M + (P - M) % (U - 4)
+    return K if K <= X else M
+
+
+def parse_index_page(
+    page: bytes,
+    *,
+    page_size: int = 0,
+    overflow_reader: Callable[[int], bytes | None] | None = None,
+    btree_offset: int = 0,
+    problems: list[ParseIssue] | None = None,
+    page_num: int | str | None = None,
+) -> list[tuple[list[Any], RowByteLayout]] | None:
+    """Parse an index b-tree page, leaf (type 0x0A) or interior (0x02).
+
+    Returns one (values, RowByteLayout) per cell, the values in the order
+    the record stores them, or None if the page is not an index b-tree page.
+    Cell layouts per the SQLite file format, section 1.6: "Index B-Tree Leaf
+    Cell" = payload-size varint, inline payload, 4-byte first overflow page
+    (only if the payload spills); "Index B-Tree Interior Cell" = the same
+    after a 4-byte left-child page number.
+
+    Interior cells are decoded too: an index b-tree keeps each key exactly
+    once, in an interior or a leaf cell (section 1.6, "Index b-trees use
+    arbitrary keys"; interior pages hold K keys), so for a WITHOUT ROWID
+    table (section 2.4: its rows are the keys) an interior cell is a row.
+
+    Overflow chains are followed when *page_size* and *overflow_reader* are
+    given, as in parse_table_leaf_page(). Cells that can't be decoded are
+    left out and counted in one sqlite_page.cells_skipped issue.
+    """
+    if btree_offset < 0 or len(page) < btree_offset + 8:
+        return None
+    page_type = page[btree_offset]
+    if page_type == PAGE_TYPE_INDEX_LEAF:
+        header_size, has_child = 8, False
+    elif page_type == PAGE_TYPE_INDEX_INTERIOR:
+        header_size, has_child = 12, True
+    else:
+        return None
+    if len(page) < btree_offset + header_size:
+        return None
+
+    cell_count = struct.unpack_from(">H", page, btree_offset + 3)[0]
+    ptr_area_start = btree_offset + header_size
+    usable_size = page_size or len(page)
+    cells: list[tuple[list[Any], RowByteLayout]] = []
+    skipped = 0
+
+    for i in range(cell_count):
+        ptr_off = ptr_area_start + i * 2
+        if ptr_off + 2 > len(page):
+            skipped += cell_count - i
+            break
+        cell_offset = struct.unpack_from(">H", page, ptr_off)[0]
+        if cell_offset == 0 or cell_offset >= len(page):
+            skipped += 1
+            continue
+        try:
+            pos = cell_offset
+            child_range: tuple[int, int] | None = None
+            if has_child:
+                if pos + 4 > len(page):
+                    skipped += 1
+                    continue
+                child_range = (pos, pos + 4)
+                pos += 4
+            payload_size_start = pos
+            payload_size, n = _read_varint(page, pos)
+            pos += n
+            inline_size = min(_index_payload_inline_size(payload_size, usable_size), len(page) - pos)
+            payload = bytearray(page[pos:pos + inline_size])
+            remaining = payload_size - inline_size
+            overflow_segments: list[tuple[int, int]] = []
+            if remaining > 0 and overflow_reader is not None:
+                overflow_ptr_off = pos + inline_size
+                if overflow_ptr_off + 4 <= len(page):
+                    next_page = struct.unpack_from(">I", page, overflow_ptr_off)[0]
+                    overflow_bytes, overflow_segments = _follow_overflow_chain_ex(
+                        next_page, remaining, usable_size, overflow_reader
+                    )
+                    payload.extend(overflow_bytes)
+            values = _decode_record(bytes(payload))
+            cells.append((values, RowByteLayout(
+                page_local_range=(cell_offset, pos + inline_size),
+                payload_size=payload_size,
+                payload_size_range=(payload_size_start, pos),
+                rowid_range=None,
+                payload_start_in_page=pos,
+                inline_payload_size=inline_size,
+                overflow_segments=overflow_segments,
+                column_logical_ranges=_record_field_ranges(bytes(payload)),
+                child_page_range=child_range,
+            )))
+        except Exception:
+            skipped += 1
+            continue
+
+    if skipped and problems is not None:
+        problems.append(ParseIssue("sqlite_page.cells_skipped", {
+            "page": "?" if page_num is None else page_num,
+            "count": skipped, "total": cell_count,
+        }))
+    return cells
 
 
 def get_page_type(page: bytes) -> int | None:
@@ -722,8 +845,12 @@ def build_page_table_map(
 
     Works by reading sqlite_master root pages, then walking interior pages
     (from the DB connection or from WAL frames) to collect all child page
-    numbers.  Index pages and non-table objects are excluded. Pass
-    *problems* to learn why the mapping is empty or incomplete.
+    numbers. A rowid table's b-tree is a table b-tree; a WITHOUT ROWID
+    table's is an index b-tree (SQLite file format, section 2.4) -- which
+    one is taken from the declared schema (see without_rowid_tables()), not
+    from the page type. Ordinary indexes and non-table objects are
+    excluded. Pass *problems* to learn why the mapping is empty or
+    incomplete.
     """
     mapping: dict[int, str] = {}
     wal_pages = build_wal_page_overlay(wal_data, page_size)
@@ -737,6 +864,7 @@ def build_page_table_map(
         if problems is not None:
             problems.append(ParseIssue("sqlite_wal.table_map_failed", detail=str(exc)))
         return mapping
+    without_rowid = without_rowid_tables(conn, problems)
 
     # Resolve the DB file path and page count once up front, and keep a single
     # file handle open for the whole walk — _read_page used to run a
@@ -761,15 +889,16 @@ def build_page_table_map(
         if problems is not None:
             problems.append(ParseIssue("sqlite_wal.table_map_no_file", detail=str(exc)))
 
+    def read_page(page_num: int) -> bytes | None:
+        return _read_page(page_num, wal_pages, page_size, db_file, page_count)
+
     try:
-        # For each root page, BFS-walk interior pages to collect all child pages
         for name, rootpage in rows:
             if rootpage is None:
                 continue
-            mapping[rootpage] = name
-            _walk_interior(
-                rootpage, name, mapping, wal_pages, page_size, set(), db_file, page_count
-            )
+            kind: Literal["table", "index"] = "index" if name in without_rowid else "table"
+            for page_num in walk_btree(rootpage, read_page, kind, problems, owner=name):
+                mapping.setdefault(page_num, name)
     finally:
         if db_file is not None:
             db_file.close()
@@ -777,56 +906,364 @@ def build_page_table_map(
     return mapping
 
 
-def _walk_interior(
-    page_num: int,
-    table_name: str,
-    mapping: dict[int, str],
-    wal_pages: dict[int, bytes],
-    page_size: int,
-    visited: set[int],
-    db_file: Any,
-    page_count: int,
-) -> None:
-    """Recursively collect all child pages of *page_num* into *mapping*."""
-    if page_num in visited:
-        return
-    visited.add(page_num)
+def walk_btree(
+    root: int,
+    read_page: Callable[[int], bytes | None],
+    kind: Literal["table", "index"],
+    problems: list[ParseIssue] | None = None,
+    owner: str = "",
+) -> list[int]:
+    """Every page of the one b-tree rooted at *root*: the root and each
+    page an interior page points to (left-child pointers of every cell plus
+    the right-most pointer), in walk order.
 
-    page = _read_page(page_num, wal_pages, page_size, db_file, page_count)
-    btree_offset = 100 if page_num == 1 else 0
-    if page is None or len(page) <= btree_offset:
-        return
-    page_type = page[btree_offset]
-    if page_type not in (PAGE_TYPE_TABLE_INTERIOR, PAGE_TYPE_TABLE_LEAF):
-        return
-    if page_type != PAGE_TYPE_TABLE_INTERIOR:
-        return  # leaf — no children to walk
-
-    # Interior page header: type(1) + freeblock(2) + cell_count(2) +
-    #                       content_start(2) + fragmented(1) + rightmost(4) = 12
-    if len(page) < btree_offset + 12:
-        return
-    cell_count = struct.unpack_from(">H", page, btree_offset + 3)[0]
-    rightmost  = struct.unpack_from(">I", page, btree_offset + 8)[0]
-    mapping[rightmost] = table_name
-    _walk_interior(
-        rightmost, table_name, mapping, wal_pages, page_size, visited, db_file, page_count
+    *kind* is the b-tree type the schema declares: "table" (interior 0x05,
+    leaf 0x0D) or "index" (interior 0x02, leaf 0x0A). Both interior cell
+    formats start with the 4-byte left-child page number (SQLite file
+    format, section 1.6). A page is listed because its parent points to it;
+    only interior pages of *kind* are descended into. A page whose type
+    doesn't belong to *kind* is listed but not followed, with one
+    sqlite_btree.page_type_unexpected issue naming *owner*. Overflow pages
+    are not listed. A page reached twice (corrupt tree) is followed once.
+    """
+    interior, leaf = (
+        (PAGE_TYPE_TABLE_INTERIOR, PAGE_TYPE_TABLE_LEAF)
+        if kind == "table"
+        else (PAGE_TYPE_INDEX_INTERIOR, PAGE_TYPE_INDEX_LEAF)
     )
-
-    ptr_area_start = btree_offset + 12
-    for i in range(cell_count):
-        ptr_off = ptr_area_start + i * 2
-        if ptr_off + 2 > len(page):
-            break
-        cell_offset = struct.unpack_from(">H", page, ptr_off)[0]
-        if cell_offset + 4 > len(page):
+    pages: list[int] = []
+    seen: set[int] = set()
+    stack = [root]
+    while stack:
+        page_num = stack.pop()
+        if page_num < 1 or page_num in seen:
             continue
-        child_page = struct.unpack_from(">I", page, cell_offset)[0]
-        if child_page and child_page not in mapping:
-            mapping[child_page] = table_name
-            _walk_interior(
-                child_page, table_name, mapping, wal_pages, page_size, visited, db_file, page_count
+        seen.add(page_num)
+        pages.append(page_num)
+        page = read_page(page_num)
+        btree_offset = 100 if page_num == 1 else 0
+        if page is None or len(page) <= btree_offset:
+            continue
+        page_type = page[btree_offset]
+        if page_type == leaf:
+            continue
+        if page_type != interior:
+            if problems is not None:
+                problems.append(ParseIssue("sqlite_btree.page_type_unexpected", {
+                    "page": page_num, "type": f"0x{page_type:02X}", "table": owner,
+                    "kind": kind,
+                }))
+            continue
+        # Interior page header: type(1) + freeblock(2) + cell_count(2) +
+        # content_start(2) + fragmented(1) + rightmost(4) = 12
+        if len(page) < btree_offset + 12:
+            continue
+        cell_count = struct.unpack_from(">H", page, btree_offset + 3)[0]
+        children = [struct.unpack_from(">I", page, btree_offset + 8)[0]]
+        ptr_area_start = btree_offset + 12
+        for i in range(cell_count):
+            ptr_off = ptr_area_start + i * 2
+            if ptr_off + 2 > len(page):
+                break
+            cell_offset = struct.unpack_from(">H", page, ptr_off)[0]
+            if cell_offset + 4 > len(page):
+                continue
+            children.append(struct.unpack_from(">I", page, cell_offset)[0])
+        stack.extend(reversed(children))
+    return pages
+
+
+# ---------------------------------------------------------------------------
+# Declared schema → record layout (rowid and WITHOUT ROWID tables)
+# ---------------------------------------------------------------------------
+
+def without_rowid_tables(
+    conn: sqlite3.Connection, problems: list[ParseIssue] | None = None
+) -> set[str]:
+    """Names of the WITHOUT ROWID tables the schema declares (PRAGMA
+    table_list, column "wr" -- SQLite's own parse of each CREATE TABLE).
+    The PRAGMA exists from SQLite 3.37; with an older library the set is
+    empty and one sqlite_btree.without_rowid_unknown issue says so."""
+    try:
+        rows = conn.execute("PRAGMA main.table_list").fetchall()
+    except Exception as exc:
+        if problems is not None:
+            problems.append(ParseIssue("sqlite_btree.without_rowid_unknown", detail=str(exc)))
+        return set()
+    return {str(r[1]) for r in rows if r[2] == "table" and r[4]}
+
+
+@dataclass(frozen=True)
+class TableRecordLayout:
+    """How one table's rows are stored, from its declared schema.
+
+    *columns*/*declared_types* are in CREATE TABLE order (PRAGMA
+    table_xinfo). *record_columns[i]* is the declared column index of
+    record field i, or None if the order isn't defined (*issue* says why).
+    A rowid table's record holds the columns in declared order. A WITHOUT
+    ROWID table's record holds the PRIMARY KEY columns in PRIMARY KEY
+    order, then the remaining columns in declared order, a column repeated
+    in the PRIMARY KEY with the same collation stored once (SQLite file
+    format, sections 2.4 and 2.4.1). *pk_columns* are the declared indexes
+    of the PRIMARY KEY columns in that order (WITHOUT ROWID only).
+    """
+    name: str
+    columns: tuple[str, ...]
+    declared_types: tuple[str, ...]
+    without_rowid: bool
+    record_columns: tuple[int, ...] | None
+    pk_columns: tuple[int, ...] = ()
+    issue: ParseIssue | None = None
+
+
+def read_table_layouts(
+    conn: sqlite3.Connection, problems: list[ParseIssue] | None = None
+) -> dict[str, TableRecordLayout]:
+    """TableRecordLayout of every table in sqlite_master.
+
+    For a WITHOUT ROWID table the order is derived from the column list
+    and PRIMARY KEY positions (PRAGMA table_xinfo) by the file-format rule
+    above and checked against the column list of the table's PRIMARY KEY
+    index (PRAGMA index_xinfo), which SQLite builds from the same CREATE
+    TABLE. Not mapped, with an issue, when the two differ (e.g. a column in
+    the PRIMARY KEY twice with different collations, which table_xinfo can't
+    express) or when the table has generated columns: the file format
+    document doesn't say where those are stored in a WITHOUT ROWID record.
+    """
+    layouts: dict[str, TableRecordLayout] = {}
+    try:
+        names = [
+            str(r[0]) for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()
+        ]
+    except Exception as exc:
+        if problems is not None:
+            problems.append(ParseIssue("sqlite_wal.table_map_failed", detail=str(exc)))
+        return layouts
+    without_rowid = without_rowid_tables(conn, problems)
+    for name in names:
+        try:
+            xinfo = conn.execute(f"PRAGMA main.table_xinfo({quote_ident(name)})").fetchall()
+        except Exception:
+            continue
+        columns = tuple(str(r[1]) for r in xinfo)
+        types = tuple(str(r[2] or "") for r in xinfo)
+        if name not in without_rowid:
+            layouts[name] = TableRecordLayout(
+                name, columns, types, False, tuple(range(len(columns))),
             )
+            continue
+        pk = tuple(cid for _pos, cid in sorted((int(r[5]), int(r[0])) for r in xinfo if r[5]))
+        issue: ParseIssue | None = None
+        order: tuple[int, ...] | None = pk + tuple(i for i in range(len(columns)) if i not in pk)
+        if any(r[6] in (2, 3) for r in xinfo):
+            issue = ParseIssue("sqlite_btree.layout_generated_columns", {"table": name})
+            order = None
+        elif _pk_index_order(conn, name) != order:
+            issue = ParseIssue("sqlite_btree.layout_unsettled", {"table": name})
+            order = None
+        layouts[name] = TableRecordLayout(name, columns, types, True, order, pk, issue)
+    return layouts
+
+
+def _pk_index_order(conn: sqlite3.Connection, table: str) -> tuple[int, ...] | None:
+    """Column indexes of a WITHOUT ROWID table's PRIMARY KEY index, in
+    index order (PRAGMA index_xinfo), or None if it can't be read."""
+    try:
+        for row in conn.execute(f"PRAGMA main.index_list({quote_ident(table)})").fetchall():
+            if row[3] == "pk":
+                info = conn.execute(f"PRAGMA main.index_xinfo({quote_ident(str(row[1]))})").fetchall()
+                return tuple(int(r[1]) for r in info)
+    except Exception:
+        return None
+    return None
+
+
+def record_to_columns(
+    table: TableRecordLayout, values: list[Any]
+) -> tuple[list[Any], list[int | None]] | None:
+    """Place a decoded record's *values* (record order) into *table*'s
+    declared columns. Returns (values in declared order, record field index
+    per declared column), or None if they can't be placed: the order isn't
+    defined, the record has more fields than the table stores, or (WITHOUT
+    ROWID) fewer fields than its PRIMARY KEY. Columns past the end of a
+    shorter record are None, as for a row written before ALTER TABLE ADD
+    COLUMN (SQLite file format, section 2.1: missing trailing fields take
+    the column default)."""
+    order = table.record_columns
+    if order is None or len(values) > len(order) or len(values) < len(table.pk_columns):
+        return None
+    out: list[Any] = [None] * len(table.columns)
+    fields: list[int | None] = [None] * len(table.columns)
+    for i, value in enumerate(values):
+        out[order[i]] = value
+        fields[order[i]] = i
+    return out, fields
+
+
+def record_field_names(table: TableRecordLayout) -> list[str]:
+    """*table*'s column names in record order ([] if that order isn't
+    defined -- fields are then only numbered)."""
+    if table.record_columns is None:
+        return []
+    return [table.columns[c] for c in table.record_columns]
+
+
+@dataclass
+class ListedCell:
+    """One cell of a page, for listings (WAL Frames): *values* in the
+    table's declared column order with *names*, or -- *names* None -- as
+    stored in the record (no table, or a table whose record order isn't
+    defined)."""
+    rowid: int | None
+    values: list[Any]
+    names: tuple[str, ...] | None
+    layout: RowByteLayout
+
+
+# list_page_cells() states besides "rows"
+PAGE_NO_RECORDS = "no_records"        # page type holds no records (interior table page, overflow, ...)
+PAGE_EMPTY = "empty"                  # a record page without cells
+PAGE_INDEX_NOT_TABLE = "index_not_table"  # index b-tree page outside every table's b-tree
+
+
+def list_page_cells(
+    page: bytes,
+    table: TableRecordLayout | None,
+    *,
+    page_size: int = 0,
+    overflow_reader: Callable[[int], bytes | None] | None = None,
+    btree_offset: int = 0,
+    problems: list[ParseIssue] | None = None,
+    page_num: int | str | None = None,
+) -> tuple[list[ListedCell], str]:
+    """Every cell of one page as a listing shows it, and the page state:
+    "rows", PAGE_NO_RECORDS, PAGE_EMPTY or PAGE_INDEX_NOT_TABLE.
+
+    *table* is the table the page belongs to (None: not part of any
+    table's b-tree). Its rows are decoded with decode_table_page(). A
+    WITHOUT ROWID table whose record order isn't defined has its cells
+    listed in record order, with one sqlite_btree.rows_not_mapped issue.
+    A table-leaf page outside every table's b-tree is listed in record
+    order. An index b-tree page outside every table's b-tree is an ordinary
+    index's page or no longer in use; its cells are not listed as rows.
+    """
+    if len(page) <= btree_offset:
+        return [], PAGE_NO_RECORDS
+    page_type = page[btree_offset]
+    cells: list[ListedCell] = []
+    if table is not None and table.record_columns is not None:
+        rows = decode_table_page(
+            page, table, page_size=page_size, overflow_reader=overflow_reader,
+            btree_offset=btree_offset, problems=problems, page_num=page_num,
+        )
+        if rows is None:
+            return [], PAGE_NO_RECORDS
+        cells = [ListedCell(r.rowid, r.values, table.columns, r.layout) for r in rows]
+    elif table is not None and table.without_rowid:
+        parsed = parse_index_page(
+            page, page_size=page_size, overflow_reader=overflow_reader,
+            btree_offset=btree_offset, problems=problems, page_num=page_num,
+        )
+        if parsed is None:
+            return [], PAGE_NO_RECORDS
+        cells = [ListedCell(None, values, None, layout) for values, layout in parsed]
+        if cells and problems is not None:
+            problems.append(rows_not_mapped_issue(table, page_num, [c.values for c in cells]))
+    elif page_type in (PAGE_TYPE_INDEX_LEAF, PAGE_TYPE_INDEX_INTERIOR):
+        return [], PAGE_INDEX_NOT_TABLE
+    else:
+        parsed_table = parse_table_leaf_page(
+            page, page_size=page_size, overflow_reader=overflow_reader,
+            btree_offset=btree_offset, want_ranges=True, problems=problems, page_num=page_num,
+        )
+        if parsed_table is None:
+            return [], PAGE_NO_RECORDS
+        cells = [ListedCell(rowid, values, None, layout) for rowid, values, layout in parsed_table]
+    return cells, ("rows" if cells else PAGE_EMPTY)
+
+
+@dataclass
+class DecodedRow:
+    """One row of a table, decoded from a b-tree page: *rowid* (None for a
+    WITHOUT ROWID table, whose rows the PRIMARY KEY columns identify),
+    *values* in the table's declared column order, *column_fields[i]* the
+    record field index behind declared column i (None: not in the record),
+    *record_values* the record's fields as stored, and the cell's layout."""
+    rowid: int | None
+    values: list[Any]
+    column_fields: list[int | None]
+    record_values: list[Any]
+    layout: RowByteLayout
+
+
+def decode_table_page(
+    page: bytes,
+    table: TableRecordLayout,
+    *,
+    page_size: int = 0,
+    overflow_reader: Callable[[int], bytes | None] | None = None,
+    btree_offset: int = 0,
+    problems: list[ParseIssue] | None = None,
+    page_num: int | str | None = None,
+) -> list[DecodedRow] | None:
+    """Decode the rows *table* keeps on one page of its b-tree.
+
+    A rowid table's rows are on table-leaf pages (parse_table_leaf_page());
+    a WITHOUT ROWID table's on index pages, leaf and interior
+    (parse_index_page()). Returns None if *page* isn't a page of that kind
+    that holds rows. A row whose record can't be placed into the table's
+    columns (see record_to_columns()) is left out, counted in one
+    sqlite_btree.rows_not_mapped issue that says why.
+    """
+    cells: list[tuple[int | None, list[Any], RowByteLayout]]
+    if table.without_rowid:
+        parsed_index = parse_index_page(
+            page, page_size=page_size, overflow_reader=overflow_reader,
+            btree_offset=btree_offset, problems=problems, page_num=page_num,
+        )
+        if parsed_index is None:
+            return None
+        cells = [(None, values, layout) for values, layout in parsed_index]
+    else:
+        parsed_table = parse_table_leaf_page(
+            page, page_size=page_size, overflow_reader=overflow_reader,
+            btree_offset=btree_offset, want_ranges=True, problems=problems, page_num=page_num,
+        )
+        if parsed_table is None:
+            return None
+        cells = list(parsed_table)
+
+    rows: list[DecodedRow] = []
+    not_placed: list[list[Any]] = []
+    for rowid, values, layout in cells:
+        placed = record_to_columns(table, values)
+        if placed is None:
+            not_placed.append(values)
+            continue
+        rows.append(DecodedRow(rowid, placed[0], placed[1], values, layout))
+    if not_placed and problems is not None:
+        problems.append(rows_not_mapped_issue(table, page_num, not_placed))
+    return rows
+
+
+def rows_not_mapped_issue(
+    table: TableRecordLayout, page_num: int | str | None, records: list[list[Any]]
+) -> ParseIssue:
+    """sqlite_btree.rows_not_mapped for *records* (record order) of one
+    page that record_to_columns() couldn't place into *table*'s columns,
+    with the reason: the table's own layout issue, or the first record's
+    field count."""
+    reason = table.issue or ParseIssue("sqlite_btree.record_field_count", {
+        "fields": len(records[0]) if records else 0,
+        "stored": len(table.record_columns or ()),
+        "pk": len(table.pk_columns),
+    })
+    return ParseIssue("sqlite_btree.rows_not_mapped", {
+        "page": "?" if page_num is None else page_num, "count": len(records),
+        "table": table.name, "reason": reason,
+    })
 
 
 def _read_page(
@@ -1014,14 +1451,60 @@ def column_ranges_from_layout(
     )
 
 
+def _locate_without_rowid_cell(
+    table: TableRecordLayout,
+    key: tuple[Any, ...],
+    column_index: int | None,
+    table_pages: list[int],
+    page_size: int,
+    page_locator: Callable[[int], tuple[str, int] | None],
+    read_page: Callable[[int], bytes | None],
+) -> CellLocation | None:
+    """locate_cell() for a WITHOUT ROWID table: the row whose PRIMARY KEY
+    values equal *key*, on the index b-tree pages (leaf or interior) of
+    *table_pages*; *column_index* is a declared column."""
+    for page_num in table_pages:
+        page = read_page(page_num)
+        located = page_locator(page_num)
+        if page is None or located is None:
+            continue
+        home_file_kind, page_file_offset = located
+        rows = decode_table_page(
+            page, table, page_size=page_size, overflow_reader=read_page,
+            btree_offset=100 if page_num == 1 else 0,
+        )
+        for row in rows or ():
+            if tuple(row.values[i] for i in table.pk_columns) != key:
+                continue
+            field = (
+                row.column_fields[column_index]
+                if column_index is not None and 0 <= column_index < len(row.column_fields)
+                else None
+            )
+            return CellLocation(
+                file_kind=home_file_kind,
+                row_ranges=row_ranges_from_layout(
+                    row.layout, page_file_offset, home_file_kind, page_locator
+                ),
+                column_ranges=(
+                    column_ranges_from_layout(
+                        row.layout, field, page_file_offset, home_file_kind, page_locator
+                    )
+                    if field is not None else None
+                ),
+            )
+    return None
+
+
 def locate_cell(
     db_path: Path,
     table_name: str,
-    rowid: int,
+    rowid: Any,
     column_index: int | None,
     page_size: int,
     page_table_map: dict[int, str],
     wal_data: bytes | None,
+    table: TableRecordLayout | None = None,
 ) -> CellLocation | None:
     """Find a live row's (and optionally one column's) exact on-disk byte
     range(s).
@@ -1031,7 +1514,11 @@ def locate_cell(
     are returned against *that* file (CellLocation.file_kind), never
     guessed against the other one. Returns None if the row can't be found
     on any page *page_table_map* attributes to *table_name* (e.g. the map
-    is stale, or the table has no rowid).
+    is stale).
+
+    *rowid* is the row's rowid; for a WITHOUT ROWID table (*table*, its
+    record layout) it is the tuple of the row's PRIMARY KEY values in
+    PRIMARY KEY order, and *column_index* a declared column.
     """
     if db_path is None or page_size <= 0:
         return None
@@ -1040,6 +1527,13 @@ def locate_cell(
     page_locator, read_page = page_accessors(db_path, page_size, wal_index)
 
     table_pages = [pn for pn, name in page_table_map.items() if name == table_name]
+
+    if table is not None and table.without_rowid:
+        if not isinstance(rowid, tuple):
+            return None
+        return _locate_without_rowid_cell(
+            table, rowid, column_index, table_pages, page_size, page_locator, read_page
+        )
 
     for page_num in table_pages:
         page = read_page(page_num)
@@ -1088,7 +1582,8 @@ def locate_offset(
     page_size: int,
     page_table_map: dict[int, str],
     wal_data: bytes | None,
-) -> tuple[int, int | None] | None:
+    table: TableRecordLayout | None = None,
+) -> tuple[Any, int | None] | None:
     """Reverse of locate_cell(): given a byte *offset* the caller knows is
     relative to *file_kind* ("base" or "wal" -- whichever file a Hex pane
     is currently displaying raw, unmerged bytes of), find which row -- and,
@@ -1110,6 +1605,10 @@ def locate_offset(
     otherwise reads like locate_cell() (preferring -wal versions of any
     overflow pages visited too), since a WAL frame's payload can legitimately
     reference not-yet-superseded overflow pages either way.
+
+    For a WITHOUT ROWID table (*table*, its record layout) the row key
+    returned is the tuple of its PRIMARY KEY values and the column a
+    declared column, as locate_cell() takes them.
     """
     if db_path is None or page_size <= 0:
         return None
@@ -1135,6 +1634,29 @@ def locate_offset(
         return None
 
     page = read_page(page_num)
+    if page is not None and table is not None and table.without_rowid:
+        rows = decode_table_page(
+            page, table, page_size=page_size, overflow_reader=read_page,
+            btree_offset=100 if page_num == 1 else 0,
+        )
+        for row in rows or ():
+            if not any(
+                start <= offset < end
+                for start, end in row_ranges_from_layout(row.layout, page_file_offset, file_kind, page_locator)
+            ):
+                continue
+            hit: int | None = None
+            for col, field in enumerate(row.column_fields):
+                if field is None:
+                    continue
+                col_ranges = column_ranges_from_layout(
+                    row.layout, field, page_file_offset, file_kind, page_locator
+                )
+                if col_ranges and any(s <= offset < e for s, e in col_ranges):
+                    hit = col
+                    break
+            return tuple(row.values[i] for i in table.pk_columns), hit
+        return None
     if page is None or get_btree_page_type(page, page_num) != PAGE_TYPE_TABLE_LEAF:
         return None
 
@@ -1185,6 +1707,14 @@ class SqliteCellLocator:
     page_size_provider: Callable[[], int]
     page_table_map_provider: Callable[[], dict[int, str]]
     wal_data_provider: Callable[[], bytes | None]
+    # Record layouts (read_table_layouts()): a WITHOUT ROWID table's rows
+    # are keyed by their PRIMARY KEY tuple instead of a rowid.
+    table_layouts_provider: Callable[[], dict[str, TableRecordLayout]] | None = None
+
+    def _layout(self, table_name: str) -> TableRecordLayout | None:
+        if self.table_layouts_provider is None:
+            return None
+        return self.table_layouts_provider().get(table_name)
 
     def default_file_kind(self) -> str:
         return "base"
@@ -1205,9 +1735,11 @@ class SqliteCellLocator:
         page_size = self.page_size_provider()
         if page_size == 0:
             return None
+        layout = self._layout(table_name)
+        key = row_key if layout is not None and layout.without_rowid else int(row_key)
         return locate_cell(
-            self.db_path, table_name, int(row_key), col_idx, page_size,
-            self.page_table_map_provider(), self.wal_data_provider(),
+            self.db_path, table_name, key, col_idx, page_size,
+            self.page_table_map_provider(), self.wal_data_provider(), layout,
         )
 
     def locate_offset(
@@ -1219,4 +1751,5 @@ class SqliteCellLocator:
         return locate_offset(
             self.db_path, table_name, offset, file_kind, page_size,
             self.page_table_map_provider(), self.wal_data_provider(),
+            self._layout(table_name),
         )
