@@ -6191,6 +6191,10 @@ Il file potrebbe essere proprietario, cifrato o non ancora catalogato.</translat
         <translation>WAL ok (dimensione={size} B, magic=0x{magic:08x}) — elenco dei frame vuoto</translation>
     </message>
     <message>
+        <source>Index b-tree (not a table)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Application ID</source>
         <translation>Application ID</translation>
     </message>
@@ -6335,6 +6339,10 @@ Il file potrebbe essere proprietario, cifrato o non ancora catalogato.</translat
         <translation>Sorgente journal</translation>
     </message>
     <message>
+        <source>Stored record (not placed)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>added</source>
         <translation>aggiunto</translation>
     </message>
@@ -6393,6 +6401,10 @@ Il file potrebbe essere proprietario, cifrato o non ancora catalogato.</translat
     <message>
         <source>No WAL file found or format not recognised — {diag}</source>
         <translation>Nessun file WAL trovato o formato non riconosciuto — {diag}</translation>
+    </message>
+    <message>
+        <source>(index b-tree page outside every table&apos;s b-tree: an ordinary index or no longer in use — not table rows)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>(not a leaf page)</source>
@@ -6469,6 +6481,14 @@ Il file potrebbe essere proprietario, cifrato o non ancora catalogato.</translat
     <message>
         <source>Freelist</source>
         <translation>Freelist</translation>
+    </message>
+    <message>
+        <source>Index cell</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>no rowid (WITHOUT ROWID)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>No non-empty unallocated space found</source>
@@ -13647,9 +13667,14 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation>La pagina trunk {page:,} dichiara {declared:,} pagine leaf, ma in una pagina ne entrano solo {fits:,}; ne sono state lette {fits:,}</translation>
     </message>
     <message>
-        <source>{pages:,} freelist page(s) walked ({trunks:,} trunk, {leaves:,} leaf): {carved:,} still hold table rows, {empty:,} are table-leaf pages without cells, {not_leaf:,} no longer hold a table-leaf page (zeroed or reused), {unreadable:,} could not be read</source>
+        <source>{pages:,} freelist page(s) walked ({trunks:,} trunk, {leaves:,} leaf): {carved:,} still hold cells (table-leaf or index b-tree), {empty:,} are such pages without cells, {not_leaf:,} no longer hold a table-leaf or index b-tree page (zeroed or reused), {unreadable:,} could not be read</source>
         <comment>freelist.summary</comment>
-        <translation>{pages:,} pagina/e della freelist percorse ({trunks:,} trunk, {leaves:,} leaf): {carved:,} contengono ancora righe di tabella, {empty:,} sono pagine table-leaf senza celle, {not_leaf:,} non contengono più una pagina table-leaf (azzerate o riutilizzate), {unreadable:,} non è stato possibile leggerle</translation>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not considered as candidate tables (their record layout isn&apos;t defined, e.g. generated columns): {tables}</source>
+        <comment>freelist.tables_not_matched</comment>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Page {page:,}: the freeblock chain points to offset {offset:,}, outside the page; stopped there</source>
@@ -13680,6 +13705,36 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <source>Table attribution incomplete: the database file could not be read ({detail}); only pages in the -wal file were attributed</source>
         <comment>sqlite_wal.table_map_no_file</comment>
         <translation>Attribuzione alle tabelle incompleta: impossibile leggere il file del database ({detail}); sono state attribuite solo le pagine nel file -wal</translation>
+    </message>
+    <message>
+        <source>Page {page:,} of table {table} has page type {type}, not a {kind} b-tree page as the schema declares; pages below it were not attributed</source>
+        <comment>sqlite_btree.page_type_unexpected</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WITHOUT ROWID tables could not be identified (PRAGMA table_list needs SQLite 3.37 or later: {detail}); their pages are not attributed and their rows not decoded</source>
+        <comment>sqlite_btree.without_rowid_unknown</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Table {table} has generated columns; the SQLite file format doesn&apos;t define whether or where they are stored in a record, so its decoded records are shown as stored, not placed into columns</source>
+        <comment>sqlite_btree.layout_generated_columns</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WITHOUT ROWID table {table}: the column order of its records can&apos;t be derived from the schema (the column list and the PRIMARY KEY index differ), so its decoded records are shown as stored, not placed into columns</source>
+        <comment>sqlite_btree.layout_unsettled</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Page {page}: {count:,} record(s) attributed to table {table} don&apos;t fit its columns and are shown as stored: {reason}</source>
+        <comment>sqlite_btree.rows_not_mapped</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>a record has {fields} field(s), the table stores {stored} column(s) ({pk} of them PRIMARY KEY)</source>
+        <comment>sqlite_btree.record_field_count</comment>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The {file} could not be read; its strings are not listed: {detail}</source>
@@ -15722,8 +15777,16 @@ KDF di rafforzamento della passphrase è per loro un sovraccarico inutile.</tran
         <translation>(tutte le tabelle)</translation>
     </message>
     <message>
+        <source>{name} (index)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>✓ = column count and value types both match (higher confidence). Others match column count only — value types don&apos;t rule them out, but don&apos;t confirm them either.</source>
         <translation>✓ = numero di colonne e tipi di valore corrispondono entrambi (affidabilità maggiore). Gli altri corrispondono solo per numero di colonne — i tipi di valore non li escludono, ma nemmeno li confermano.</translation>
+    </message>
+    <message>
+        <source>{kind}, index b-tree</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>({total_rows} rows carved matching &apos;{pivot_table}&apos;)</source>
@@ -15742,8 +15805,8 @@ KDF di rafforzamento della passphrase è per loro un sovraccarico inutile.</tran
         <translation>Trovate {entries_count} pagine liberate, ma nessuna contiene ancora dati residui di celle — non è un errore di parsing. O un&apos;allocazione successiva le ha già sovrascritte, oppure secure_delete era attivo al momento della scrittura.</translation>
     </message>
     <message>
-        <source>Candidate tables are a heuristic match — the source table cannot be determined with certainty from a freed page. ✓-marked candidates match on both column count and value types (higher confidence); unmarked candidates match column count only. Values spilling onto overflow pages are reconstructed when those pages are still on the freelist unmodified; otherwise shown as &apos;&lt;OVERFLOW&gt;&apos;. Double-click a row to open the raw page in the hex viewer.</source>
-        <translation>Le tabelle candidate sono una corrispondenza euristica — la tabella di origine non può essere determinata con certezza da una pagina liberata. I candidati contrassegnati con ✓ corrispondono sia per numero di colonne sia per tipi di valore (affidabilità maggiore); i candidati non contrassegnati corrispondono solo per numero di colonne. I valori che proseguono su pagine di overflow vengono ricostruiti quando tali pagine sono ancora nella freelist non modificate; altrimenti sono mostrati come &apos;&lt;OVERFLOW&gt;&apos;. Fai doppio clic su una riga per aprire la pagina grezza nel visualizzatore hex.</translation>
+        <source>Candidate tables are a heuristic match — the source table cannot be determined with certainty from a freed page. ✓-marked candidates match on both column count and value types (higher confidence); unmarked candidates match column count only. Cells from index b-tree pages are rows of a WITHOUT ROWID table or entries of an ordinary index (marked &apos;(index)&apos;; an index entry is not table data); their values are in stored order, PRIMARY KEY first. Values spilling onto overflow pages are reconstructed when those pages are still on the freelist unmodified; otherwise shown as &apos;&lt;OVERFLOW&gt;&apos;. Double-click a row to open the raw page in the hex viewer.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Error scanning freeblocks: {message}</source>

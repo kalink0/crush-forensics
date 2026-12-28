@@ -249,5 +249,6 @@
   "hive/ce_encrypted_damaged_tail.expected.json": "2a7d6c1cc8ee1603aa913a64f930e878d14f408f424c7d3a1c18b61360f62031",
   "hive/ce_encrypted_damaged_tail.hive": "6488843b43eb6194460e28c2ea532d03ed5947ed88dc4ff15b7f674aef4a3da4",
   "hive/ce_mixed_seed_encrypted.expected.json": "8da4c0417d8bd47f43713cc536555833536da1f788b9a99f75bf14cc282ddf8b",
-  "hive/ce_mixed_seed_encrypted.hive": "100864b0a94ee4c10aae13f8a3483f5e9e91d5ca3bcba43d4bfd9db358e575f5"
+  "hive/ce_mixed_seed_encrypted.hive": "100864b0a94ee4c10aae13f8a3483f5e9e91d5ca3bcba43d4bfd9db358e575f5",
+  "sqlite_without_rowid.tar.gz": "ef671a1c442ae7b0a5f4c1f022dc503d1693bce13f0c26ebdd051aebf7be74db"
 }

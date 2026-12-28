@@ -69,17 +69,19 @@ def test_regions_from_the_file_format(tmp_path: Path) -> None:
     assert ("table leaf", "cell content area", "walk") in kinds
     assert ("index leaf", "cell content area", "walk") in kinds
 
-    # Freeblock areas are exactly the ranges the Freeblocks view carves.
+    # Freeblock areas on pages that hold records (table-leaf and index
+    # b-tree pages) are exactly the ranges the Freeblocks view carves.
     page_size = 1024
     expected = {
         ((fb["page"] - 1) * page_size + fb["offset"],
          (fb["page"] - 1) * page_size + fb["offset"] + fb["size"])
         for fb in scan_database_freeblocks(db, page_size)
     }
-    table_freeblocks = {
-        (r.start, r.end) for r in base.regions if r.kind == "table leaf" and r.area == "freeblock"
+    record_page_freeblocks = {
+        (r.start, r.end) for r in base.regions
+        if r.kind in ("table leaf", "index leaf", "index interior") and r.area == "freeblock"
     }
-    assert expected and table_freeblocks == expected
+    assert expected and record_page_freeblocks == expected
 
     overflow = [r for rs in _regions_of(base, "yyyy") for r in rs if r.kind == "overflow"]
     assert overflow and all(r.attribution == "walk" for r in overflow)

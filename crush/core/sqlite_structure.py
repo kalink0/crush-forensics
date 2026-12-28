@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from crush.core.issues import ParseIssue
+from crush.core.sqlite_freeblocks import RECORD_PAGE_TYPES
 from crush.core.sqlite_wal import (
     PAGE_TYPE_INDEX_INTERIOR,
     PAGE_TYPE_INDEX_LEAF,
@@ -21,6 +22,7 @@ from crush.core.sqlite_wal import (
     RowByteLayout,
     build_wal_page_index,
     column_ranges_from_layout,
+    parse_index_page,
     parse_table_leaf_page,
 )
 
@@ -225,7 +227,14 @@ def _cell_nodes(
     page_locator: Any,
     column_names: list[str],
 ) -> StructureNode | None:
-    if len(page) <= btree_offset or page[btree_offset] != PAGE_TYPE_TABLE_LEAF:
+    if len(page) <= btree_offset:
+        return None
+    if page[btree_offset] in (PAGE_TYPE_INDEX_LEAF, PAGE_TYPE_INDEX_INTERIOR):
+        return _index_cell_nodes(
+            page, page_size, page_num, btree_offset, file_kind, file_offset,
+            read_page, page_locator, column_names,
+        )
+    if page[btree_offset] != PAGE_TYPE_TABLE_LEAF:
         return None
     skipped: list[ParseIssue] = []
     parsed = parse_table_leaf_page(
@@ -265,32 +274,107 @@ def _cell_nodes(
                  file_offset + layout.payload_size_range[1]),
             ),
         )
-        item.children.insert(
-            2,
+        if layout.rowid_range is not None:
+            item.children.insert(
+                2,
+                StructureNode(
+                    "RowID",
+                    str(rowid),
+                    "varint table b-tree key",
+                    file_kind,
+                    (file_offset + layout.rowid_range[0], file_offset + layout.rowid_range[1]),
+                ),
+            )
+        item.children.extend(_field_nodes(values, layout, file_kind, file_offset, page_locator, column_names))
+        children.append(item)
+    if skipped:
+        children.append(StructureNode(
+            "Cells not shown",
+            ParseIssue("sqlite_structure.cells_not_shown", {"problems": skipped}),
+            "", file_kind,
+        ))
+    return StructureNode("Cells", f"{len(children)} cells", "", file_kind, None, children=children)
+
+
+def _field_nodes(
+    values: list[Any],
+    layout: RowByteLayout,
+    file_kind: str,
+    file_offset: int,
+    page_locator: Any,
+    column_names: list[str],
+) -> list[StructureNode]:
+    """One node per record field, labelled with *column_names* (record order)."""
+    nodes = []
+    for col, value in enumerate(values):
+        physical = column_ranges_from_layout(
+            layout, col, file_offset, file_kind, page_locator
+        ) or []
+        nodes.append(
             StructureNode(
-                "RowID",
-                str(rowid),
-                "varint table b-tree key",
+                _column_label(col, column_names),
+                _display_cell_value(value),
+                type(value).__name__,
                 file_kind,
-                (file_offset + layout.rowid_range[0], file_offset + layout.rowid_range[1]),
+                physical[0] if physical else None,
+                highlight_ranges=physical,
+            )
+        )
+    return nodes
+
+
+def _index_cell_nodes(
+    page: bytes,
+    page_size: int,
+    page_num: int,
+    btree_offset: int,
+    file_kind: str,
+    file_offset: int,
+    read_page: Any,
+    page_locator: Any,
+    column_names: list[str],
+) -> StructureNode | None:
+    """Cells of an index b-tree page (leaf or interior): each cell's
+    record fields -- a WITHOUT ROWID table's row (*column_names* then name
+    its fields in record order) or an ordinary index's entry."""
+    skipped: list[ParseIssue] = []
+    parsed = parse_index_page(
+        page, page_size=page_size, overflow_reader=read_page, btree_offset=btree_offset,
+        problems=skipped, page_num=page_num,
+    )
+    if parsed is None:
+        return None
+    interior = page[btree_offset] == PAGE_TYPE_INDEX_INTERIOR
+    children = []
+    for i, (values, layout) in enumerate(parsed):
+        page_range = (
+            file_offset + layout.page_local_range[0],
+            file_offset + layout.page_local_range[1],
+        )
+        item = StructureNode(
+            f"Cell {i}",
+            f"{len(values)} values",
+            "index interior cell" if interior else "index leaf cell",
+            file_kind,
+            page_range,
+            highlight_ranges=[page_range],
+        )
+        item.children.extend(_cell_layout_nodes(layout, file_kind, file_offset))
+        if layout.child_page_range is not None:
+            start, end = layout.child_page_range
+            item.children.insert(1, StructureNode(
+                "Left child page", str(_u32(page, start)), "4 bytes",
+                file_kind, (file_offset + start, file_offset + end),
+            ))
+        item.children.insert(
+            2 if layout.child_page_range is not None else 1,
+            StructureNode(
+                "Payload size", f"{layout.payload_size} B", "varint", file_kind,
+                (file_offset + layout.payload_size_range[0],
+                 file_offset + layout.payload_size_range[1]),
             ),
         )
-        for col, value in enumerate(values):
-            value_text = _display_cell_value(value)
-            physical = column_ranges_from_layout(
-                layout, col, file_offset, file_kind, page_locator
-            ) or []
-            column_label = _column_label(col, column_names)
-            item.children.append(
-                StructureNode(
-                    column_label,
-                    value_text,
-                    type(value).__name__,
-                    file_kind,
-                    physical[0] if physical else None,
-                    highlight_ranges=physical,
-                )
-            )
+        item.children.extend(_field_nodes(values, layout, file_kind, file_offset, page_locator, column_names))
         children.append(item)
     if skipped:
         children.append(StructureNode(
@@ -385,7 +469,7 @@ def _unallocated_node(page: bytes, btree_offset: int, file_kind: str, file_offse
 
 
 def _extract_page_freeblocks(page: bytes, btree_offset: int) -> list[dict[str, Any]]:
-    if len(page) < btree_offset + 8 or page[btree_offset] != PAGE_TYPE_TABLE_LEAF:
+    if len(page) < btree_offset + 8 or page[btree_offset] not in RECORD_PAGE_TYPES:
         return []
 
     freeblocks: list[dict[str, Any]] = []
@@ -412,13 +496,16 @@ def _extract_page_freeblocks(page: bytes, btree_offset: int) -> list[dict[str, A
 
 
 def _extract_page_unallocated_space(page: bytes, btree_offset: int) -> dict[str, Any] | None:
-    if len(page) < btree_offset + 8 or page[btree_offset] != PAGE_TYPE_TABLE_LEAF:
+    if len(page) < btree_offset + 8 or page[btree_offset] not in RECORD_PAGE_TYPES:
+        return None
+    header_size = _page_header_size(page[btree_offset])
+    if len(page) < btree_offset + header_size:
         return None
 
     cell_count = _u16(page, btree_offset + 3)
     content_start_raw = _u16(page, btree_offset + 5)
     content_start = content_start_raw if content_start_raw != 0 else 65536
-    pointer_array_end = btree_offset + 8 + cell_count * 2
+    pointer_array_end = btree_offset + header_size + cell_count * 2
 
     if pointer_array_end >= content_start or content_start > len(page):
         return None

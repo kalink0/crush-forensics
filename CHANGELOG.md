@@ -32,6 +32,8 @@ All notable changes to Crush will be documented in this file.
 - Fixed copying from text views, the **Value:** field and other text panes changing Windows line endings, lone CRs, non-breaking spaces and line separators; the copy is now the shown text, character for character. ([#257](https://github.com/kalink0/crush-forensics/issues/257))
 - Fixed **Ctrl+C** in lists, tables and trees copying a shortened preview instead of the value. In the SQLite viewer's Core Data pane it copied the grid's selected rows. ([#257](https://github.com/kalink0/crush-forensics/issues/257))
 - Fixed **Copy Hex**, **Copy ASCII** and **Copy All** in the hex viewer copying only the shown page of a larger file; **Copy Hex** and **Copy ASCII** now copy the selection, and **Copy All** is removed. ([#256](https://github.com/kalink0/crush-forensics/issues/256))
+- Fixed the SQLite viewer's WAL history, WAL Frames, Freelist Recovery, Freeblocks, journal rows and Show Hex leaving out WITHOUT ROWID tables; they now cover them like rowid tables.
+- Fixed the SQLite viewer's WAL history, WAL Frames and pre-rollback state showing values of tables with generated columns under the wrong columns; such records, and any record that doesn't fit its table's columns, are now shown as stored.
 
 ## v0.27.1 - 2026-12-23
 

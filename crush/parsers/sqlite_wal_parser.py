@@ -22,9 +22,12 @@ from typing import Any
 from crush.core.cell_locator import RawBytesCellLocator
 from crush.core.issues import ParseIssue
 from crush.core.sqlite_wal import (
+    PAGE_TYPE_INDEX_INTERIOR,
+    PAGE_TYPE_INDEX_LEAF,
     PAGE_TYPE_TABLE_LEAF,
     classify_wal_frames,
     get_btree_page_type,
+    parse_index_page,
     parse_table_leaf_page,
     wal_log_end,
 )
@@ -67,20 +70,23 @@ class SQLiteWALParser(AbstractParser):
                 page_start = f["offset"] + 24
                 page_bytes = raw[page_start: page_start + page_size]
                 btree_offset = 100 if f["page"] == 1 else 0
-                is_leaf = (
-                    f["salt_ok"]
-                    and get_btree_page_type(page_bytes, f["page"]) == PAGE_TYPE_TABLE_LEAF
-                )
-                parsed = (
-                    parse_table_leaf_page(
+                page_type = get_btree_page_type(page_bytes, f["page"]) if f["salt_ok"] else None
+                # Table-leaf cells keep their rowid; index b-tree cells (a
+                # WITHOUT ROWID table's rows or an ordinary index's entries
+                # -- no schema here to tell) have none, values in record order.
+                parsed: list[tuple[Any, list[Any]]] | None = None
+                if page_type == PAGE_TYPE_TABLE_LEAF:
+                    parsed = parse_table_leaf_page(
                         page_bytes, page_size=page_size, btree_offset=btree_offset,
                     )
-                    if is_leaf else None
-                )
+                elif page_type in (PAGE_TYPE_INDEX_LEAF, PAGE_TYPE_INDEX_INTERIOR):
+                    cells = parse_index_page(page_bytes, page_size=page_size, btree_offset=btree_offset)
+                    parsed = [("(index b-tree cell)", values) for values, _layout in cells or ()]
                 if not parsed:
                     _append_row([
                         f["frame"], f["page"], f["tx"] or "—", f["status"],
-                        "—", "(not a decodable table-leaf page)" if f["salt_ok"] else "(WAL slack)",
+                        "—",
+                        "(not a decodable table-leaf or index b-tree page)" if f["salt_ok"] else "(WAL slack)",
                         f["offset"],
                     ], f["offset"])
                     continue

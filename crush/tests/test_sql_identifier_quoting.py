@@ -16,6 +16,7 @@ import pytest
 from PySide6.QtGui import QStandardItemModel
 
 from crush.core.sql_ident import quote_ident
+from crush.core.sqlite_freelist import carve_targets
 from crush.core.vfs import FileVFS
 from crush.parsers.sqlite_parser import SQLiteParser
 from crush.viewers.table_viewer import TableViewer
@@ -138,12 +139,12 @@ def test_freelist_and_structure_column_maps_use_each_tables_own_columns(
     tv = widgets(TableViewer(_parse(db_path), source_name=db_path.name))
     conn = sqlite3.connect(db_path)
     try:
-        schema_cols = tv._table_schema_columns(conn)
-        record_cols = tv._table_record_columns(conn)
+        targets = carve_targets(conn)
     finally:
         conn.close()
+    record_cols = tv._table_record_columns()
     for table, cols in COLUMNS.items():
-        assert [c for c, _ in schema_cols[table]] == cols, table
+        assert list(targets[table].fields) == cols, table
         assert record_cols[table] == cols, table
 
 
