@@ -5800,7 +5800,211 @@ The file may be proprietary, encrypted, or not yet catalogued.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>IndexedDB Databases (generated)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>IndexedDB Records (generated)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>IndexedDB Index Entries (generated)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>IndexedDB External Blobs (generated)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>current</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>superseded</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>deletion marker</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>present (same version)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>stale (the record has another version)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>absent from the current state</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>not found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>not available in this source</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>no blob file (a token for the browser&apos;s file system handle store)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>no reference in the current state</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>referenced only by an older entry</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Blob folder {path}: found in the source.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Blob folder {path}: not in the source (its parent folder is listed).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Blob folder {path}: not available in this source; that says nothing about whether the files exist.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The blob folder&apos;s name follows from the LevelDB folder&apos;s name, which doesn&apos;t end in .leveldb here; no blob folder was looked for.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Key path</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Auto increment</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Key generator (current number)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unique</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Multi-entry</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Id</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Origin (as stored)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Former names</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stored facts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>database</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>object store</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>index</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A deletion marker holds no value</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Database</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Object store</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Raw key (hex)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Raw value (hex)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>(deletion marker)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Index</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Index key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Primary key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Record key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Position</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>MIME type</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Last modified (UTC)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Last modified (stored)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Blob number</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Handle token (hex)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File size (B)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7134,6 +7338,137 @@ The file may be proprietary, encrypted, or not yet catalogued.</source>
     <message>
         <source>Unable to decode image.
 {reason}</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>IndexedDbViews</name>
+    <message>
+        <source>&lt;not decoded&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Wire tag</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Offset</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>(no value)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>value</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>length {n:,}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>, {n:,} holes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{n:,} bytes: {hex}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>elements</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>(decoding stopped here)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>  Show: </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All ({n:,})</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>  Search: </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Filter rows…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export CSV…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export CSV</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Backend: {backend}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>(name not stored)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{n} copies</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Raw value</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Decompressed value (derived)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Raw key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Facts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Derived: the stored value after decompression ({n:,} B), not bytes of the file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The stored value was not compressed; see “Raw value”.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>status: {s}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Inspect Raw Key… ({n:,} B)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Inspect Raw Value… ({n:,} B)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Inspect Decompressed Value… ({n:,} B)</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -9164,6 +9499,10 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>External object</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>External value reference</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9256,6 +9595,14 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>IndexedDB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>IndexedDB blob file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Inspected bytes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9301,6 +9648,10 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
     </message>
     <message>
         <source>Live</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Location</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9461,6 +9812,10 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
     </message>
     <message>
         <source>Recorded MD5</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Record key</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9665,6 +10020,10 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
     </message>
     <message>
         <source>Unverified (no key)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Value path</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10136,6 +10495,171 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
     <message>
         <source>Before frame 1: the WAL header is not valid, so SQLite reads no frame</source>
         <comment>sqlite_wal.log_end_header</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>IndexedDB ({backend}): {databases:,} databases, {records:,} current records</source>
+        <comment>indexeddb.detected</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>IndexedDB views not available: {detail}</source>
+        <comment>indexeddb.failed</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>IndexedDB ({backend}, {layout}) detected; its records are not decoded in this version of Crush</source>
+        <comment>indexeddb.backend.decoding_not_supported_yet</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only part of an IndexedDB schema ({backend}) is present (missing: {missing}; not in that schema: {extra}); shown as plain SQLite</source>
+        <comment>indexeddb.detect.partial</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>IndexedDB ({backend}) schema version {version} is not one Crush decodes; shown as plain SQLite</source>
+        <comment>indexeddb.detect.version_unsupported</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>IndexedDB ({backend}): the schema version can&apos;t be read ({value}); shown as plain SQLite</source>
+        <comment>indexeddb.detect.version_unreadable</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The bytes end inside a field at offset {offset} ({need:,} more bytes needed); decoding of this value stops here</source>
+        <comment>indexeddb.decode.truncated</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{format}: tag {tag} at offset {offset} is not defined by the format&apos;s source; decoding of this value stops here</source>
+        <comment>indexeddb.decode.unknown_tag</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{format}: {name} ({tag}) at offset {offset} is not decoded ({reason}); decoding of this value stops here</source>
+        <comment>indexeddb.decode.unsupported_tag</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{format} version {version} is not supported (supported: {supported}); the value is not decoded</source>
+        <comment>indexeddb.decode.version_unsupported</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{format}: the bytes at offset {offset} break the format&apos;s rules ({what}); decoding of this value stops here</source>
+        <comment>indexeddb.decode.invalid</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{format}: reference to object {id} at offset {offset}, which wasn&apos;t read before it; decoding of this value stops here</source>
+        <comment>indexeddb.decode.invalid_reference</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Decoding stopped inside this value; what follows the stop point is not shown</source>
+        <comment>indexeddb.decode.stopped_inside</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{count:,} bytes after the end of the value (offset {offset})</source>
+        <comment>indexeddb.decode.trailing_bytes</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Decoder error at offset {offset}: {detail}</source>
+        <comment>indexeddb.decode.exception</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Compressed with {method}; no decompressor is available, so the value is not decoded</source>
+        <comment>indexeddb.compression.unavailable</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{method} decompression failed: {detail}</source>
+        <comment>indexeddb.compression.failed</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The value is stored outside the database (external object {index}); its file is {reason}</source>
+        <comment>indexeddb.external.unavailable</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Refers to external object {index}, which the record&apos;s external-object list doesn&apos;t hold</source>
+        <comment>indexeddb.external.missing_entry</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Refers to external object {index}; the external-object list of this older record version can&apos;t be told apart from later ones</source>
+        <comment>indexeddb.external.not_paired</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invalid Date (the stored time value is NaN)</source>
+        <comment>indexeddb.value.invalid_date</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No calendar date can be shown for this time value</source>
+        <comment>indexeddb.value.date_out_of_range</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The key doesn&apos;t decode as a Chromium IndexedDB key: {detail}</source>
+        <comment>indexeddb.leveldb.key_undecodable</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Metadata key type {type_byte} is not defined by Chromium&apos;s source</source>
+        <comment>indexeddb.leveldb.unknown_key_type</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{count:,} LevelDB scopes records (Chromium&apos;s cleanup and undo journal) are kept raw, not decoded</source>
+        <comment>indexeddb.leveldb.scopes_not_decoded</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only a deletion record names database {name}; the record holding its id isn&apos;t in the files</source>
+        <comment>indexeddb.leveldb.database_id_unknown</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{copies} records carry sequence number {seq} for this key but hold different bytes</source>
+        <comment>indexeddb.leveldb.copies_differ</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the browser writes it only for postMessage, never for storage</source>
+        <comment>indexeddb.reason.transfer_only</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>a host object outside a browser value</source>
+        <comment>indexeddb.reason.no_host</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>not in the blob folder</source>
+        <comment>indexeddb.reason.not_found</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>not available in this source (no blob folder)</source>
+        <comment>indexeddb.reason.not_available</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>not readable</source>
+        <comment>indexeddb.reason.unreadable</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>a file system handle, which has no blob file</source>
+        <comment>indexeddb.reason.no_blob_file</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>

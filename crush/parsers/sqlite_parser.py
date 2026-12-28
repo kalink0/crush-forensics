@@ -13,6 +13,7 @@ from crush.core.issues import ParseIssue
 from crush.core.sql_ident import quote_ident
 from crush.core.vfs import VFS, DirectoryVFS, FileVFS, VFSNode, find_node, find_sibling
 from crush.parsers.base import AbstractParser, ParseResult
+from crush.parsers import indexeddb_bridge
 from crush.parsers.coredata_store import (
     CORE_DATA_STORE_FORMAT,
     SupportFile,
@@ -660,6 +661,15 @@ class SQLiteParser(AbstractParser):
                     "model": store.model_status or ParseIssue("coredata.model_cache_missing"),
                 })
 
+            # IndexedDB (Chromium SQLite, Firefox, WebKit): detected by the
+            # schema, never the file name. Never stops the SQLite view.
+            idb_status: Any = None
+            try:
+                idb_status = indexeddb_bridge.detect_sqlite(conn)
+            except Exception as exc:  # noqa: BLE001
+                _logger.warning("IndexedDB detection failed for %s: %s", node.path, exc)
+                idb_status = ParseIssue("indexeddb.failed", detail=str(exc))
+
             pragma_issue: ParseIssue | None = None
             try:
                 pragma_rows = cursor.execute("PRAGMA page_size").fetchone()
@@ -681,6 +691,8 @@ class SQLiteParser(AbstractParser):
                 meta["Header values"] = pragma_issue
             if coredata_status is not None:
                 meta["Core Data"] = coredata_status
+            if idb_status is not None:
+                meta["IndexedDB"] = idb_status
             if companions:
                 meta["Companion files"] = ", ".join(companions)
             if companion_failures:

@@ -1,0 +1,371 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 - now Marco Neumann (kalink0)
+"""IndexedDB inside Crush: detection in the LevelDB and SQLite parsers, the
+blob folder lookup, and the four IndexedDB views. Behaviour only -- no
+layout assertions. The decoders themselves: test_indexeddb_formats.py."""
+from __future__ import annotations
+
+import hashlib
+import os
+import shutil
+import tarfile
+from pathlib import Path
+from typing import Any
+
+import pytest
+from PySide6.QtWidgets import QTabWidget
+
+from crush.core.vfs import DirectoryVFS, VFSNode
+from crush.parsers.indexeddb_bridge import BACKEND_LABELS
+from crush.parsers.leveldb_parser import LeveldbParser
+from crush.parsers.sqlite_parser import SQLiteParser
+from crush.tests.test_leveldb_hex_provenance import _TABLE_ENTRIES, _table
+from crush.viewers import indexeddb_views as views
+from crush.viewers.generated_text import COPY_TEXT_ROLE
+from crush.viewers.leveldb_viewer import LevelDbViewer
+
+FIX = Path(__file__).parent / "fixtures" / "indexeddb"
+IDB_DIR = "Default/IndexedDB"
+LEVELDB_NAME = "http_127.0.0.1_8765.indexeddb.leveldb"
+BLOB_NAME = "http_127.0.0.1_8765.indexeddb.blob"
+
+
+def _extract(name: str, dest: Path) -> Path:
+    with tarfile.open(FIX / name) as tar:
+        tar.extractall(dest, filter="data")
+    return dest
+
+
+def _child(vfs: DirectoryVFS, path: str) -> VFSNode:
+    node = vfs.root()
+    for part in path.split("/"):
+        node = next(c for c in node.children if c.name == part)
+    return node
+
+
+def _parse_leveldb(root: Path, folder: str) -> Any:
+    vfs = DirectoryVFS(root)
+    return LeveldbParser().parse(_child(vfs, folder), vfs)
+
+
+@pytest.fixture(scope="module")
+def leveldb_root(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return _extract("chromium156_leveldb.tar.gz", tmp_path_factory.mktemp("idb_leveldb")) / IDB_DIR
+
+
+@pytest.fixture(scope="module")
+def leveldb_result(leveldb_root: Path) -> Any:
+    return _parse_leveldb(leveldb_root, LEVELDB_NAME)
+
+
+# -- LevelDB parser ---------------------------------------------------------------------
+
+
+def test_leveldb_parser_reports_indexeddb(leveldb_result: Any) -> None:
+    status = leveldb_result.metadata["IndexedDB"]
+    assert status.code == "indexeddb.detected"
+    assert status.params == {"backend": BACKEND_LABELS["chromium_leveldb"], "databases": 3, "records": 348}
+    source = leveldb_result.data["__indexeddb"]
+    assert source.backend == "chromium_leveldb"
+    assert leveldb_result.data["__indexeddb_blob_store"] is not None
+    # The LevelDB view is unchanged: every LevelDB record stays listed.
+    assert len(leveldb_result.data["records"]) == 5550
+
+
+def test_detected_by_comparator_not_by_folder_name(leveldb_root: Path, tmp_path: Path) -> None:
+    """A renamed copy is still IndexedDB; with the name gone the blob folder
+    can't be named, and that is said instead of looking elsewhere."""
+    shutil.copytree(leveldb_root / LEVELDB_NAME, tmp_path / "exported_folder")
+    shutil.copytree(leveldb_root / BLOB_NAME, tmp_path / "exported_folder.blob")
+    result = _parse_leveldb(tmp_path, "exported_folder")
+    assert result.metadata["IndexedDB"].code == "indexeddb.detected"
+    source = result.data["__indexeddb"]
+    assert source.facts["blob_folder"]["status"] == "blob_folder_name_unknown"
+    blobs = [e for e in source.external_objects if e.blob_number is not None]
+    assert blobs and {e.file_status for e in blobs} == {"not_available"}
+
+
+def test_folder_name_alone_is_not_indexeddb(tmp_path: Path) -> None:
+    db = tmp_path / LEVELDB_NAME
+    db.mkdir()
+    (db / "000005.ldb").write_bytes(_table(_TABLE_ENTRIES, compressed=False)[0])
+    result = _parse_leveldb(tmp_path, LEVELDB_NAME)
+    assert "IndexedDB" not in result.metadata
+    assert "__indexeddb" not in result.data
+
+
+def test_missing_blob_folder_is_said_per_value(leveldb_root: Path, tmp_path: Path) -> None:
+    shutil.copytree(leveldb_root / LEVELDB_NAME, tmp_path / LEVELDB_NAME)
+    source = _parse_leveldb(tmp_path, LEVELDB_NAME).data["__indexeddb"]
+    assert source.facts["blob_folder"]["status"] == "blob_folder_not_found"
+    blobs = [e for e in source.external_objects if e.blob_number is not None and e.state == "current"]
+    assert {e.file_status for e in blobs} == {"not_found"}
+    wrapped = next(r for r in source.records
+                   if r.store == "large" and r.state == "current" and r.key.value == "incompressible_buffer")
+    assert wrapped.value.root is None
+    assert [(s.code, s.params.get("reason")) for s in wrapped.value.statuses] == [
+        ("external.unavailable", "not_found")]
+
+
+@pytest.mark.forensic(
+    category="Source Immutability",
+    subject="IndexedDB",
+    desc="Reading an IndexedDB LevelDB and its blob folder must leave every file's bytes and mtime unchanged",
+)
+def test_indexeddb_read_leaves_source_unchanged(leveldb_root: Path, tmp_path: Path) -> None:
+    for name in (LEVELDB_NAME, BLOB_NAME):
+        shutil.copytree(leveldb_root / name, tmp_path / name)
+    before = _snapshot(tmp_path)
+    result = _parse_leveldb(tmp_path, LEVELDB_NAME)
+    for e in result.data["__indexeddb"].external_objects:
+        if e.file_status == "found":
+            result.data["__indexeddb_blob_store"].read(e.path)
+    assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.forensic(
+    category="No Side Effects",
+    subject="IndexedDB",
+    desc="Reading an IndexedDB LevelDB must create no file in, next to or below its folder and blob folder",
+)
+def test_indexeddb_read_creates_no_files(leveldb_root: Path, tmp_path: Path) -> None:
+    for name in (LEVELDB_NAME, BLOB_NAME):
+        shutil.copytree(leveldb_root / name, tmp_path / name)
+    before = sorted(str(p.relative_to(tmp_path)) for p in tmp_path.rglob("*"))
+    result = _parse_leveldb(tmp_path, LEVELDB_NAME)
+    store = result.data["__indexeddb_blob_store"]
+    for e in result.data["__indexeddb"].external_objects:
+        if e.file_status == "found":
+            store.read(e.path)
+    assert sorted(str(p.relative_to(tmp_path)) for p in tmp_path.rglob("*")) == before
+
+
+@pytest.mark.forensic(
+    category="Read-only Media",
+    subject="IndexedDB",
+    desc="An IndexedDB LevelDB and blob folder on read-only files and folders must decode the same",
+)
+def test_indexeddb_on_readonly_media(leveldb_root: Path, leveldb_result: Any, tmp_path: Path) -> None:
+    for name in (LEVELDB_NAME, BLOB_NAME):
+        shutil.copytree(leveldb_root / name, tmp_path / name)
+    paths = sorted(tmp_path.rglob("*"), key=lambda p: len(p.parts), reverse=True)
+    for p in paths:
+        p.chmod(0o555 if p.is_dir() else 0o444)
+    try:
+        source = _parse_leveldb(tmp_path, LEVELDB_NAME).data["__indexeddb"]
+        expected = leveldb_result.data["__indexeddb"]
+        assert len(source.records) == len(expected.records)
+        assert {e.file_status for e in source.external_objects} == {e.file_status for e in expected.external_objects}
+    finally:
+        for p in sorted(tmp_path.rglob("*"), key=lambda p: len(p.parts)):
+            p.chmod(0o755 if p.is_dir() else 0o644)
+
+
+@pytest.mark.forensic(
+    category="Completeness",
+    subject="IndexedDB",
+    desc="Every object-store record version in the LevelDB, superseded ones and deletion markers included, "
+         "must be listed as an IndexedDB record",
+)
+def test_indexeddb_lists_every_record_version(leveldb_result: Any) -> None:
+    from crush.formats.indexeddb.chromium_leveldb import parse_key
+
+    in_leveldb = {
+        (r["user_key_bytes"], r["seq"]) for r in leveldb_result.data["records"]
+        if parse_key(r["user_key_bytes"]).kind == "object_store_data"
+    }
+    listed = {(r.raw_key, r.source.get("seq")) for r in leveldb_result.data["__indexeddb"].records}
+    assert in_leveldb and in_leveldb == listed
+
+
+def _snapshot(root: Path) -> dict[str, tuple[str, int]]:
+    return {
+        str(p.relative_to(root)): (hashlib.sha256(p.read_bytes()).hexdigest(), os.stat(p).st_mtime_ns)
+        for p in sorted(root.rglob("*")) if p.is_file()
+    }
+
+
+def test_every_decoder_status_has_a_message() -> None:
+    """Every status code the decoders can produce (and every reason word)
+    renders as a Crush message, never as a bare code."""
+    import ast
+    import re
+
+    from crush.core.issues import MESSAGES
+    from crush.parsers import indexeddb_bridge
+
+    shape = re.compile(r"(decode|compression|external|value|detect|leveldb)\.[a-z_]+")
+    package = Path(indexeddb_bridge.__file__).resolve().parents[1] / "formats" / "indexeddb"
+    codes: set[str] = set()
+    for path in package.glob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and shape.fullmatch(node.value):
+                codes.add(node.value)
+    assert "decode.truncated" in codes and "external.not_paired" in codes
+    mapped = {"decode.nesting_too_deep"}  # -> common.nesting_limit (indexeddb_bridge.to_issue)
+    assert sorted(c for c in codes - mapped if f"indexeddb.{c}" not in MESSAGES) == []
+    reasons = {"transfer_only", "no_host", "unreadable", "found", "not_found", "not_available", "no_blob_file"}
+    assert sorted(r for r in reasons - {"found"} if f"indexeddb.reason.{r}" not in MESSAGES) == []
+
+
+# -- SQLite parser (stage 1: detected, decoding follows) -------------------------------
+
+
+SQLITE_FIXTURES = [
+    ("chromium156_sqlite.tar.gz", BACKEND_LABELS["chromium_sqlite"], 3),
+    ("firefox153esr.tar.gz", BACKEND_LABELS["firefox"], 3),
+    ("webkitgtk254.tar.gz", BACKEND_LABELS["webkit"], 3),
+]
+
+
+@pytest.mark.parametrize(("archive", "backend", "count"), SQLITE_FIXTURES)
+def test_sqlite_backends_detected_with_interim_status(archive: str, backend: str, count: int,
+                                                      tmp_path: Path) -> None:
+    root = _extract(archive, tmp_path)
+    vfs = DirectoryVFS(root)
+    main_files = [p for p in root.rglob("*") if p.is_file() and _is_sqlite(p)]
+    statuses = []
+    for path in main_files:
+        result = SQLiteParser().parse(_child(vfs, path.relative_to(root).as_posix()), vfs)
+        status = result.metadata.get("IndexedDB")
+        if status is not None:
+            statuses.append(status)
+    assert len(statuses) == count
+    for status in statuses:
+        assert status.code == "indexeddb.backend.decoding_not_supported_yet"
+        assert status.params["backend"] == backend
+
+
+def _is_sqlite(path: Path) -> bool:
+    with path.open("rb") as fh:
+        return fh.read(16) == b"SQLite format 3\x00"
+
+
+def test_plain_sqlite_has_no_indexeddb_status() -> None:
+    fixtures = Path(__file__).parent / "fixtures"
+    vfs = DirectoryVFS(fixtures)
+    result = SQLiteParser().parse(_child(vfs, "minimal.sqlite"), vfs)
+    assert "IndexedDB" not in result.metadata
+
+
+# -- views ---------------------------------------------------------------------------------
+
+
+def _viewer(result: Any, widgets: Any) -> LevelDbViewer:
+    return widgets(LevelDbViewer(result.data))
+
+
+def test_indexeddb_tabs_follow_the_records_tab(qapp, widgets, leveldb_result: Any) -> None:  # noqa: ANN001
+    tabs = _viewer(leveldb_result, widgets).findChild(QTabWidget)
+    titles = [tabs.tabText(i) for i in range(tabs.count())]
+    start = titles.index("IndexedDB Databases (generated)")
+    assert titles[start - 1].startswith("Records")
+    assert titles[start:start + 4] == [
+        "IndexedDB Databases (generated)", "IndexedDB Records (generated)",
+        "IndexedDB Index Entries (generated)", "IndexedDB External Blobs (generated)",
+    ]
+
+
+def test_plain_leveldb_has_no_indexeddb_tabs(qapp, widgets, tmp_path: Path) -> None:  # noqa: ANN001
+    db = tmp_path / "db"
+    db.mkdir()
+    (db / "000005.ldb").write_bytes(_table(_TABLE_ENTRIES, compressed=False)[0])
+    tabs = _viewer(_parse_leveldb(tmp_path, "db"), widgets).findChild(QTabWidget)
+    assert not [i for i in range(tabs.count()) if tabs.tabText(i).startswith("IndexedDB")]
+
+
+def test_records_view_lists_every_version_and_filters_by_state(qapp, widgets, leveldb_result: Any) -> None:  # noqa: ANN001
+    source = leveldb_result.data["__indexeddb"]
+    view = widgets(views.RecordsView(source))
+    assert view.proxy.rowCount() == len(source.records) == 433
+    counts = {}
+    for code in view.STATES:
+        view._filter_state(code)
+        counts[code] = view.proxy.rowCount()
+    assert counts == {"current": 420, "superseded": 8, "deletion_marker": 5}
+    view._filter_state(None)
+    view.search.setText("after clear")
+    assert view.proxy.rowCount() == 1
+    # Search reaches past the cell's short reading: the ImageBitmap cell
+    # reads "ImageBitmap", its pixels are only in the whole value.
+    view.search.setText("9d9d9dc8")
+    assert view.proxy.rowCount() == 1
+
+
+def test_record_detail_shows_raw_and_derived_bytes_apart(qapp, widgets, leveldb_result: Any) -> None:  # noqa: ANN001
+    source = leveldb_result.data["__indexeddb"]
+    view = widgets(views.RecordsView(source))
+    row = next(i for i, r in enumerate(source.records)
+               if r.store == "large" and r.state == "current" and r.key.value == "compressible_string")
+    rec = source.records[row]
+    view.detail.show_record(rec)
+    assert view.detail.raw._data == rec.raw_value
+    assert view.detail.decompressed._data == rec.value.decompressed != rec.raw_value
+    assert view.detail.tree.topLevelItem(0).text(1) == "string"
+
+
+def test_record_cells_copy_the_whole_value(qapp, widgets, leveldb_result: Any) -> None:  # noqa: ANN001
+    source = leveldb_result.data["__indexeddb"]
+    view = widgets(views.RecordsView(source))
+    row = next(i for i, r in enumerate(source.records)
+               if r.store == "large" and r.state == "current" and r.key.value == "compressible_string")
+    value_cell = view.model.item(row, view.HEADERS.index("Value"))
+    assert value_cell.text().endswith("…")
+    assert len(value_cell.data(COPY_TEXT_ROLE)) > 300_000
+    raw_cell = view.model.item(row, view.HEADERS.index("Raw value (hex)"))
+    assert raw_cell.data(COPY_TEXT_ROLE).replace(" ", "") == source.records[row].raw_value.hex()
+
+
+def test_value_tree_shows_cycles_as_references(qapp, widgets, leveldb_result: Any) -> None:  # noqa: ANN001
+    source = leveldb_result.data["__indexeddb"]
+    rec = next(r for r in source.records
+               if r.store == "values" and r.state == "current" and r.key.value == "object_cycle")
+    tree = widgets(views.ValueTree())
+    tree.show_value(rec.value.root)
+    top = tree.topLevelItem(0)
+    me = next(top.child(i) for i in range(top.childCount()) if top.child(i).text(0) == "me")
+    assert me.text(1) == "ref" and me.text(2).startswith("→ #0")
+
+
+def test_lone_surrogate_is_escaped_for_display_only(qapp) -> None:  # noqa: ANN001
+    assert views.safe("a\ud800b") == "a\\ud800b"
+    assert views.safe("ü") == "ü"
+
+
+def test_index_entries_view_marks_stale_entries(qapp, widgets, leveldb_result: Any) -> None:  # noqa: ANN001
+    source = leveldb_result.data["__indexeddb"]
+    view = widgets(views.IndexEntriesView(source))
+    assert view.model.rowCount() == len(source.index_entries)
+    col = view.HEADERS.index("Record")
+    texts = {view.model.item(r, col).text() for r in range(view.model.rowCount())}
+    assert "stale (the record has another version)" in texts
+
+
+def test_external_blobs_view_opens_the_file(qapp, widgets, leveldb_result: Any, leveldb_root: Path) -> None:  # noqa: ANN001
+    viewer = _viewer(leveldb_result, widgets)
+    opened = []
+    viewer.open_bytes_with_format_requested.connect(lambda d, p, f, m: opened.append((d, p)))
+    view = viewer.findChild(views.ExternalBlobsView)
+    source = leveldb_result.data["__indexeddb"]
+    row = next(i for i, e in enumerate(source.external_objects) if e.record_key.value == "file")
+    view._open(view.proxy.mapFromSource(view.model.index(row, 0)))
+    assert len(opened) == 1
+    data, path = opened[0]
+    assert data == (leveldb_root / BLOB_NAME / "3" / "00" / "4").read_bytes()
+    assert path.endswith(f"{BLOB_NAME}/3/00/4")
+    status_col = view.HEADERS.index("File")
+    texts = {view.model.item(r, status_col).text() for r in range(view.model.rowCount())}
+    assert "no blob file (a token for the browser's file system handle store)" in texts
+
+
+def test_databases_view_shows_deleted_and_renamed(qapp, widgets, leveldb_result: Any) -> None:  # noqa: ANN001
+    view = widgets(views.DatabasesView(leveldb_result.data["__indexeddb"]))
+    rows = {}
+    for r in range(view.model.rowCount()):
+        db = view.model.item(r, 0)
+        rows[db.text()] = view.model.item(r, 2).text()
+        for s in range(db.rowCount()):
+            rows[f"{db.text()}/{db.child(s, 0).text()}"] = (db.child(s, 2).text(), db.child(s, 11).text())
+    assert rows["crush_deleted"] == "deleted"
+    assert rows["crush_states/doomed"] == ("deleted", "")
+    assert rows["crush_states/renamed_after"] == ("current", "renamed_before")

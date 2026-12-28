@@ -54,6 +54,7 @@ CONVERTED: list[str] = [
     "viewers/hex_viewer.py",
     "viewers/hive_viewer.py",
     "viewers/image_viewer.py",
+    "viewers/indexeddb_views.py",
     "viewers/leveldb_viewer.py",
     "viewers/media_viewer.py",
     "viewers/mmkv_viewer.py",

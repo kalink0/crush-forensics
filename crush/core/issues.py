@@ -471,6 +471,171 @@ MESSAGES: dict[str, str] = {
         "Before frame 1: the WAL header is not valid, so SQLite reads no frame",
         "sqlite_wal.log_end_header",
     ),
+    # -- IndexedDB (crush/formats/indexeddb; codes "indexeddb." + status) --
+    "indexeddb.detected": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "IndexedDB ({backend}): {databases:,} databases, {records:,} current records",
+        "indexeddb.detected",
+    ),
+    "indexeddb.failed": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "IndexedDB views not available: {detail}",
+        "indexeddb.failed",
+    ),
+    "indexeddb.backend.decoding_not_supported_yet": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "IndexedDB ({backend}, {layout}) detected; its records are not decoded in this version of Crush",
+        "indexeddb.backend.decoding_not_supported_yet",
+    ),
+    "indexeddb.detect.partial": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Only part of an IndexedDB schema ({backend}) is present (missing: {missing}; not in that schema: "
+        "{extra}); shown as plain SQLite",
+        "indexeddb.detect.partial",
+    ),
+    "indexeddb.detect.version_unsupported": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "IndexedDB ({backend}) schema version {version} is not one Crush decodes; shown as plain SQLite",
+        "indexeddb.detect.version_unsupported",
+    ),
+    "indexeddb.detect.version_unreadable": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "IndexedDB ({backend}): the schema version can't be read ({value}); shown as plain SQLite",
+        "indexeddb.detect.version_unreadable",
+    ),
+    "indexeddb.decode.truncated": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The bytes end inside a field at offset {offset} ({need:,} more bytes needed); decoding of this "
+        "value stops here",
+        "indexeddb.decode.truncated",
+    ),
+    "indexeddb.decode.unknown_tag": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{format}: tag {tag} at offset {offset} is not defined by the format's source; decoding of this "
+        "value stops here",
+        "indexeddb.decode.unknown_tag",
+    ),
+    "indexeddb.decode.unsupported_tag": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{format}: {name} ({tag}) at offset {offset} is not decoded ({reason}); decoding of this value "
+        "stops here",
+        "indexeddb.decode.unsupported_tag",
+    ),
+    "indexeddb.decode.version_unsupported": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{format} version {version} is not supported (supported: {supported}); the value is not decoded",
+        "indexeddb.decode.version_unsupported",
+    ),
+    "indexeddb.decode.invalid": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{format}: the bytes at offset {offset} break the format's rules ({what}); decoding of this value "
+        "stops here",
+        "indexeddb.decode.invalid",
+    ),
+    "indexeddb.decode.invalid_reference": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{format}: reference to object {id} at offset {offset}, which wasn't read before it; decoding of "
+        "this value stops here",
+        "indexeddb.decode.invalid_reference",
+    ),
+    "indexeddb.decode.stopped_inside": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Decoding stopped inside this value; what follows the stop point is not shown",
+        "indexeddb.decode.stopped_inside",
+    ),
+    "indexeddb.decode.trailing_bytes": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{count:,} bytes after the end of the value (offset {offset})",
+        "indexeddb.decode.trailing_bytes",
+    ),
+    "indexeddb.decode.exception": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Decoder error at offset {offset}: {detail}",
+        "indexeddb.decode.exception",
+    ),
+    "indexeddb.compression.unavailable": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Compressed with {method}; no decompressor is available, so the value is not decoded",
+        "indexeddb.compression.unavailable",
+    ),
+    "indexeddb.compression.failed": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{method} decompression failed: {detail}",
+        "indexeddb.compression.failed",
+    ),
+    "indexeddb.external.unavailable": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The value is stored outside the database (external object {index}); its file is {reason}",
+        "indexeddb.external.unavailable",
+    ),
+    "indexeddb.external.missing_entry": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Refers to external object {index}, which the record's external-object list doesn't hold",
+        "indexeddb.external.missing_entry",
+    ),
+    "indexeddb.external.not_paired": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Refers to external object {index}; the external-object list of this older record version can't "
+        "be told apart from later ones",
+        "indexeddb.external.not_paired",
+    ),
+    "indexeddb.value.invalid_date": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Invalid Date (the stored time value is NaN)",
+        "indexeddb.value.invalid_date",
+    ),
+    "indexeddb.value.date_out_of_range": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "No calendar date can be shown for this time value",
+        "indexeddb.value.date_out_of_range",
+    ),
+    "indexeddb.leveldb.key_undecodable": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The key doesn't decode as a Chromium IndexedDB key: {detail}",
+        "indexeddb.leveldb.key_undecodable",
+    ),
+    "indexeddb.leveldb.unknown_key_type": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Metadata key type {type_byte} is not defined by Chromium's source",
+        "indexeddb.leveldb.unknown_key_type",
+    ),
+    "indexeddb.leveldb.scopes_not_decoded": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{count:,} LevelDB scopes records (Chromium's cleanup and undo journal) are kept raw, not decoded",
+        "indexeddb.leveldb.scopes_not_decoded",
+    ),
+    "indexeddb.leveldb.database_id_unknown": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Only a deletion record names database {name}; the record holding its id isn't in the files",
+        "indexeddb.leveldb.database_id_unknown",
+    ),
+    "indexeddb.leveldb.copies_differ": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{copies} records carry sequence number {seq} for this key but hold different bytes",
+        "indexeddb.leveldb.copies_differ",
+    ),
+    "indexeddb.reason.transfer_only": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "the browser writes it only for postMessage, never for storage",
+        "indexeddb.reason.transfer_only",
+    ),
+    "indexeddb.reason.no_host": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "a host object outside a browser value",
+        "indexeddb.reason.no_host",
+    ),
+    "indexeddb.reason.not_found": QT_TRANSLATE_NOOP(
+        "ParseIssue", "not in the blob folder", "indexeddb.reason.not_found",
+    ),
+    "indexeddb.reason.not_available": QT_TRANSLATE_NOOP(
+        "ParseIssue", "not available in this source (no blob folder)", "indexeddb.reason.not_available",
+    ),
+    "indexeddb.reason.unreadable": QT_TRANSLATE_NOOP(
+        "ParseIssue", "not readable", "indexeddb.reason.unreadable",
+    ),
+    "indexeddb.reason.no_blob_file": QT_TRANSLATE_NOOP(
+        "ParseIssue", "a file system handle, which has no blob file", "indexeddb.reason.no_blob_file",
+    ),
     # -- Core Data store (on SQLite) and model ------------------------------
     "coredata.detected": QT_TRANSLATE_NOOP(
         "ParseIssue",
