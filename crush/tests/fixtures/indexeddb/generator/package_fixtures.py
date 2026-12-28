@@ -42,11 +42,21 @@ def _webkit(rel: str) -> bool:
     return len(parts) >= 4 and parts[0] == "storage" and (parts[3] == "IndexedDB" or parts[-1] == "origin")
 
 
+def _chromium_local_storage(rel: str) -> bool:
+    # A LevelDB of the same profile that isn't IndexedDB (comparator
+    # leveldb.BytewiseComparator): the negative case for detection.
+    return rel.startswith("Default/Local Storage/leveldb/")
+
+
 FIXTURES = {
     "chromium156_leveldb": ("chromium156_kill", _chromium_leveldb),
     "chromium156_sqlite": ("chromium156_sqlite", _chromium_sqlite),
     "firefox153esr": ("firefox153", _firefox),
     "webkitgtk254": ("webkitgtk", _webkit),
+}
+# Fixtures without an expected file (nothing the page wrote is in them).
+EXTRA_FIXTURES = {
+    "chromium156_local_storage": ("chromium156_kill", _chromium_local_storage),
 }
 
 
@@ -81,14 +91,15 @@ def pack(run: Path, select, out: Path) -> int:
 
 def main() -> int:
     runs, dest = Path(sys.argv[1]), Path(sys.argv[2])
-    for name, (folder, select) in FIXTURES.items():
+    for name, (folder, select) in {**FIXTURES, **EXTRA_FIXTURES}.items():
         run = runs / folder
         if not (run / "result.json").is_file():
             print("missing run:", run)
             continue
         out = dest / f"{name}.tar.gz"
         n = pack(run, select, out)
-        shutil.copyfile(run / "result.json", dest / f"{name}.expected.json")
+        if name in FIXTURES:
+            shutil.copyfile(run / "result.json", dest / f"{name}.expected.json")
         print(f"{name}: {n} files, {os.path.getsize(out):,} B")
     return 0
 

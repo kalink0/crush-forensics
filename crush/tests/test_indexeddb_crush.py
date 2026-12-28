@@ -19,7 +19,6 @@ from crush.core.vfs import DirectoryVFS, VFSNode
 from crush.parsers.indexeddb_bridge import BACKEND_LABELS
 from crush.parsers.leveldb_parser import LeveldbParser
 from crush.parsers.sqlite_parser import SQLiteParser
-from crush.tests.test_leveldb_hex_provenance import _TABLE_ENTRIES, _table
 from crush.viewers import indexeddb_views as views
 from crush.viewers.generated_text import COPY_TEXT_ROLE
 from crush.viewers.leveldb_viewer import LevelDbViewer
@@ -58,6 +57,13 @@ def leveldb_result(leveldb_root: Path) -> Any:
     return _parse_leveldb(leveldb_root, LEVELDB_NAME)
 
 
+@pytest.fixture(scope="module")
+def plain_leveldb(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A LevelDB that isn't IndexedDB, from the same Chromium profile."""
+    root = _extract("chromium156_local_storage.tar.gz", tmp_path_factory.mktemp("plain_leveldb"))
+    return root / "Default" / "Local Storage" / "leveldb"
+
+
 # -- LevelDB parser ---------------------------------------------------------------------
 
 
@@ -85,11 +91,12 @@ def test_detected_by_comparator_not_by_folder_name(leveldb_root: Path, tmp_path:
     assert blobs and {e.file_status for e in blobs} == {"not_available"}
 
 
-def test_folder_name_alone_is_not_indexeddb(tmp_path: Path) -> None:
-    db = tmp_path / LEVELDB_NAME
-    db.mkdir()
-    (db / "000005.ldb").write_bytes(_table(_TABLE_ENTRIES, compressed=False)[0])
+def test_folder_name_alone_is_not_indexeddb(plain_leveldb: Path, tmp_path: Path) -> None:
+    """Chromium's Local Storage LevelDB (comparator leveldb.BytewiseComparator)
+    in a folder named like an IndexedDB one stays a plain LevelDB."""
+    shutil.copytree(plain_leveldb, tmp_path / LEVELDB_NAME)
     result = _parse_leveldb(tmp_path, LEVELDB_NAME)
+    assert result.data["records"]
     assert "IndexedDB" not in result.metadata
     assert "__indexeddb" not in result.data
 
@@ -266,11 +273,8 @@ def test_indexeddb_tabs_follow_the_records_tab(qapp, widgets, leveldb_result: An
     ]
 
 
-def test_plain_leveldb_has_no_indexeddb_tabs(qapp, widgets, tmp_path: Path) -> None:  # noqa: ANN001
-    db = tmp_path / "db"
-    db.mkdir()
-    (db / "000005.ldb").write_bytes(_table(_TABLE_ENTRIES, compressed=False)[0])
-    tabs = _viewer(_parse_leveldb(tmp_path, "db"), widgets).findChild(QTabWidget)
+def test_plain_leveldb_has_no_indexeddb_tabs(qapp, widgets, plain_leveldb: Path) -> None:  # noqa: ANN001
+    tabs = _viewer(_parse_leveldb(plain_leveldb.parent, plain_leveldb.name), widgets).findChild(QTabWidget)
     assert not [i for i in range(tabs.count()) if tabs.tabText(i).startswith("IndexedDB")]
 
 
@@ -356,6 +360,24 @@ def test_external_blobs_view_opens_the_file(qapp, widgets, leveldb_result: Any, 
     status_col = view.HEADERS.index("File")
     texts = {view.model.item(r, status_col).text() for r in range(view.model.rowCount())}
     assert "no blob file (a token for the browser's file system handle store)" in texts
+
+
+def test_unreadable_blob_file_is_reported(qapp, widgets, leveldb_result: Any, monkeypatch) -> None:  # noqa: ANN001
+    """A file listed as found that can't be read gets a message with the
+    path and the reason, never just nothing."""
+    store = leveldb_result.data["__indexeddb_blob_store"]
+
+    def failing_read(path: str) -> None:
+        store.last_error = "I/O error"
+
+    monkeypatch.setattr(store, "read", failing_read)
+    shown: list[str] = []
+    monkeypatch.setattr(views.PlainMessageBox, "warning", lambda parent, title, text, *a, **k: shown.append(text))
+    view = widgets(views.ExternalBlobsView(leveldb_result.data["__indexeddb"], store))
+    source = leveldb_result.data["__indexeddb"]
+    row = next(i for i, e in enumerate(source.external_objects) if e.record_key.value == "file")
+    view._open(view.proxy.mapFromSource(view.model.index(row, 0)))
+    assert len(shown) == 1 and "3/00/4" in shown[0] and "I/O error" in shown[0]
 
 
 def test_databases_view_shows_deleted_and_renamed(qapp, widgets, leveldb_result: Any) -> None:  # noqa: ANN001

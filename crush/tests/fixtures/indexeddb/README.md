@@ -10,6 +10,7 @@ no Qt) and `crush/tests/test_indexeddb_crush.py` (parsers and views).
 | `chromium156_sqlite.tar.gz` | Chromium 156.0.8078.159, `--enable-features=IdbSqliteBackingStore` | Chromium SQLite | `Default/IndexedDB/http_127.0.0.1_8765/` |
 | `firefox153esr.tar.gz` | Firefox 153.9.0esr (headless) | Firefox SQLite | `storage/default/http+++127.0.0.1+8765/idb/`, `.metadata-v2` |
 | `webkitgtk254.tar.gz` | WebKitGTK 2.54 (Epiphany 48.5 under Xvfb) | WebKit SQLite | `storage/<salt>/<origin>/IndexedDB/`, `origin` files |
+| `chromium156_local_storage.tar.gz` | Chromium 156.0.8078.159, same run as `chromium156_leveldb` | none: a LevelDB that isn't IndexedDB (comparator `leveldb.BytewiseComparator`) | `Default/Local Storage/leveldb/` |
 
 `<name>.expected.json` is what the page reported about what it wrote, before writing it:
 the user agent, every operation in order (database, store, key, value, operation), the

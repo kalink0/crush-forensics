@@ -7471,6 +7471,14 @@ The file may be proprietary, encrypted, or not yet catalogued.</source>
         <source>Inspect Decompressed Value… ({n:,} B)</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Open blob file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{path} is listed in the blob folder but couldn&apos;t be read: {error}</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>KnowledgeText</name>

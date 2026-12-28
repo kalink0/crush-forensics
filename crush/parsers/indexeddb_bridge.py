@@ -70,6 +70,7 @@ class VfsBlobStore:
     def __init__(self, vfs: VFS, folder: VFSNode) -> None:
         self._vfs = vfs
         self._nodes: dict[str, VFSNode] = {}
+        self.last_error: str | None = None  # why the last read() returned None
         pending = [(folder, "")]
         while pending:
             node, prefix = pending.pop()
@@ -84,13 +85,17 @@ class VfsBlobStore:
         return sorted((rel, int(n.size or 0)) for rel, n in self._nodes.items())
 
     def read(self, relpath: str) -> bytes | None:
+        """The file's bytes, or None; then last_error says why."""
+        self.last_error = None
         node = self._nodes.get(relpath)
         if node is None:
+            self.last_error = "not in the blob folder"
             return None
         try:
             return self._vfs.read(node)
         except Exception as exc:  # noqa: BLE001 -- the caller reports it as unreadable
             _logger.debug("Could not read blob file %s: %s", relpath, exc)
+            self.last_error = str(exc) or type(exc).__name__
             return None
 
 
@@ -101,6 +106,8 @@ class AbsentBlobStore:
 
     def files(self) -> list[tuple[str, int]]:
         return []
+
+    last_error: str | None = "the blob folder isn't in the source"
 
     def read(self, relpath: str) -> bytes | None:  # noqa: ARG002
         return None

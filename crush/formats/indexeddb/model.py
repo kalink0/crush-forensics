@@ -279,7 +279,9 @@ class IndexEntry:
     index: str | None
     key: IDBKey | None
     primary_key: IDBKey | None
-    record_state: str  # "present", "absent", "stale" (record has another version)
+    # "present", "absent", "stale" (the record has another version); None for
+    # a deletion marker or an undecodable version (nothing to compare)
+    record_state: str | None
     state: str
     raw_key: bytes
     raw_value: bytes | None

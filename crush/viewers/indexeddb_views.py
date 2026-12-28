@@ -59,6 +59,7 @@ from crush.formats.indexeddb.status import Status
 from crush.parsers.indexeddb_bridge import BACKEND_LABELS, to_issue
 from crush.ui.exact_copy import COPY_TEXT_ROLE, ExactPlainTextEdit, cell_copy_text, install_cell_copy
 from crush.ui.i18n import translate
+from crush.ui.plain_text import PlainMessageBox
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.viewers.generated_text import EXPORT_TEXT_ROLE, Gen, gen_text, gens, mark_generated, set_headers
 from crush.viewers.hex_viewer import HexViewer
@@ -866,7 +867,8 @@ class IndexEntriesView(_Grid):
             safe(str(e.store)) if e.store is not None else f"#{e.store_id}",
             safe(str(e.index)) if e.index is not None else f"#{e.index_id}",
             key_text(e.key), key_text(e.primary_key),
-            Gen(RECORD_STATE_TEXT.get(e.record_state, e.record_state)),
+            # no record state: a deletion marker or an undecodable version
+            Gen(RECORD_STATE_TEXT.get(e.record_state, e.record_state)) if e.record_state is not None else "–",
             Gen(STATE_TEXT.get(e.state, e.state)),
             _source_text(e.source),
             (_hex_preview(e.raw_key), e.raw_key.hex(), e.raw_key.hex(" ")),
@@ -947,6 +949,11 @@ class ExternalBlobsView(_Grid):
             return
         data = self.blob_store.read(path)
         if data is None:
+            PlainMessageBox.warning(
+                self, translate("IndexedDbViews", "Open blob file"),
+                translate("IndexedDbViews", "{path} is listed in the blob folder but couldn't be read: {error}")
+                .format(path=path, error=getattr(self.blob_store, "last_error", None) or "?"),
+            )
             return
         meta = {"IndexedDB blob file": path}
         if isinstance(item, ExternalObject):

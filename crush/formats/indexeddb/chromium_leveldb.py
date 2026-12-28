@@ -678,21 +678,25 @@ class _Builder:
             for v in versions:
                 pk = v.key
                 db_name, store_name = self._names(pk.database_id, pk.store_id)
-                record_state = "absent"
+                # A deletion marker, or an entry whose version doesn't
+                # decode, holds no version to compare: no record state.
+                record_state: str | None = None
+                version_status: Status | None = None
                 if v.rec.value is not None:
-                    r = Reader(v.rec.value)
                     try:
-                        version = r.varint()
-                    except DecodeError:
-                        version = None
-                    ex = exists.get((pk.database_id, pk.store_id, pk.primary_key_bytes), [])
-                    cur = _current(ex)
-                    if cur is not None:
-                        try:
-                            cur_version = Reader(cur.rec.value or b"").varint()
-                        except DecodeError:
-                            cur_version = None
-                        record_state = "present" if cur_version == version else "stale"
+                        version: int | None = Reader(v.rec.value).varint()
+                    except DecodeError as exc:
+                        version, version_status = None, exc.status
+                    if version is not None:
+                        record_state = "absent"
+                        cur = _current(exists.get((pk.database_id, pk.store_id, pk.primary_key_bytes), []))
+                        if cur is not None:
+                            try:
+                                cur_version = Reader(cur.rec.value or b"").varint()
+                            except DecodeError as exc:
+                                cur_version, version_status, record_state = None, exc.status, None
+                            if cur_version is not None:
+                                record_state = "present" if cur_version == version else "stale"
                 entry = IndexEntry(pk.database_id, pk.store_id, pk.index_id, db_name, store_name,
                                    index_names.get((pk.database_id, pk.store_id, pk.index_id)),
                                    pk.index_key, pk.primary_key, record_state, v.state, v.rec.user_key,
@@ -703,6 +707,8 @@ class _Builder:
                     entry.source["indexSequence"] = pk.index_seq
                 if pk.status is not None:
                     entry.statuses.append(pk.status)
+                if version_status is not None:
+                    entry.statuses.append(version_status)
                 self.src.index_entries.append(entry)
 
     def _other_files(self) -> None:
