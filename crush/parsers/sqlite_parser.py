@@ -663,11 +663,19 @@ class SQLiteParser(AbstractParser):
 
             # IndexedDB (Chromium SQLite, Firefox, WebKit): detected by the
             # schema, never the file name. Never stops the SQLite view.
+            # Chromium SQLite: decoded from the grid's state, its -wal history,
+            # freelist and freeblocks (the working copy's raw pages).
             idb_status: Any = None
             try:
-                idb_status = indexeddb_bridge.detect_sqlite(conn)
+                idb_status, detection = indexeddb_bridge.detect_sqlite(conn)
+                if detection is not None:
+                    idb_source, idb_status, idb_store = indexeddb_bridge.from_sqlite(
+                        conn, tmp_path, detection, node, vfs,
+                    )
+                    data["__indexeddb"] = idb_source
+                    data["__indexeddb_blob_store"] = idb_store
             except Exception as exc:  # noqa: BLE001
-                _logger.warning("IndexedDB detection failed for %s: %s", node.path, exc)
+                _logger.warning("IndexedDB read failed for %s: %s", node.path, exc)
                 idb_status = ParseIssue("indexeddb.failed", detail=str(exc))
 
             pragma_issue: ParseIssue | None = None

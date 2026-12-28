@@ -5816,6 +5816,14 @@ The file may be proprietary, encrypted, or not yet catalogued.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>IndexedDB Freelist Candidates (generated)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>IndexedDB Freeblocks (generated)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>current</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5825,6 +5833,42 @@ The file may be proprietary, encrypted, or not yet catalogued.</source>
     </message>
     <message>
         <source>deletion marker</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WAL history (superseded frame)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WAL history (uncommitted frame)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WAL history (invalid frame)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WAL history (WAL slack)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>active reference (no record)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>records</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>index entries</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>metadata</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>external objects</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5861,6 +5905,14 @@ The file may be proprietary, encrypted, or not yet catalogued.</source>
     </message>
     <message>
         <source>referenced only by an older entry</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>in the database</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>held without its bytes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6005,6 +6057,34 @@ The file may be proprietary, encrypted, or not yet catalogued.</source>
     </message>
     <message>
         <source>File size (B)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Carved row</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Read as table (heuristic)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>IndexedDB role</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Decoded fields</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Offset in page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Raw (hex)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Page from</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7432,6 +7512,10 @@ The file may be proprietary, encrypted, or not yet catalogued.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>WAL frames {frames}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Raw value</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7477,6 +7561,26 @@ The file may be proprietary, encrypted, or not yet catalogued.</source>
     </message>
     <message>
         <source>{path} is listed in the blob folder but couldn&apos;t be read: {error}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fields</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Heuristic: a freed page doesn&apos;t say which table it belonged to; this is the row read as a row of {table}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Freelist: {pages:,} pages ({leaves:,} leaf, {trunks:,} trunk); {carved:,} still hold table rows, {zeroed:,} no longer hold a table page (zeroed or reused). Each carved row is read as every IndexedDB table its column count fits; none of the readings is chosen.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Freeblocks in table pages of IndexedDB tables, raw. The SQLite Freeblocks view lists every freeblock of the file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{n:,} freeblocks lie in pages of no IndexedDB table.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -10668,6 +10772,51 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
     <message>
         <source>a file system handle, which has no blob file</source>
         <comment>indexeddb.reason.no_blob_file</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>held by the database without its bytes</source>
+        <comment>indexeddb.reason.no_bytes</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Compression type {type} is not defined by the browser&apos;s source; the value is not decoded</source>
+        <comment>indexeddb.compression.unknown_type</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Column {column}: its bytes continue on overflow pages that can&apos;t be read for this row; not decoded</source>
+        <comment>indexeddb.sqlite.value_unrecoverable</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Blob {blob}: overflow chunk {chunk} is not in the database; the Blob&apos;s bytes are incomplete</source>
+        <comment>indexeddb.sqlite.chunk_missing</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Blob references to blobs rows the database doesn&apos;t hold: {blobs}</source>
+        <comment>indexeddb.sqlite.blob_rows_missing</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Blob {blob} is in the blobs table without a reference to it</source>
+        <comment>indexeddb.sqlite.blob_unreferenced</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{frames:,} older WAL frames of {tables} (tables SQLite stores without row ids) are not read for older rows; see the WAL Frames view</source>
+        <comment>indexeddb.sqlite.history_without_rowid</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No IndexedDB table has {columns} columns; the carved row is shown with its raw values only</source>
+        <comment>indexeddb.sqlite.no_candidate_table</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The carved values can&apos;t be a row of {table} (a column holds another storage class)</source>
+        <comment>indexeddb.sqlite.candidate_types</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>

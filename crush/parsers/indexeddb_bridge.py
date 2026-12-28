@@ -12,14 +12,35 @@ from __future__ import annotations
 
 import io
 import logging
+from pathlib import Path
 from typing import Any
 
 from crush.core.issues import ParseIssue
 from crush.core.sql_ident import quote_ident
-from crush.core.vfs import VFS, VFSNode, find_node
+from crush.core.sqlite_freeblocks import scan_database_freeblocks
+from crush.core.sqlite_freelist import carve_freelist_rows, walk_freelist_pages
+from crush.core.sqlite_wal import (
+    build_page_table_map,
+    build_wal_page_index,
+    build_wal_page_overlay,
+    classify_wal_frames,
+    page_accessors,
+    parse_table_leaf_page,
+    wal_frame_tables,
+)
+from crush.core.vfs import VFS, DirectoryVFS, FileVFS, VFSNode, find_node
 from crush.formats.indexeddb import detect
 from crush.formats.indexeddb.chromium_leveldb import LevelDBRecord, build_source
-from crush.formats.indexeddb.model import IndexedDBSource
+from crush.formats.indexeddb.chromium_sqlite import (
+    ROWID_ALIAS,
+    WITHOUT_ROWID,
+    CarvedRow,
+    SQLiteRow,
+    carved_candidates,
+)
+from crush.formats.indexeddb.chromium_sqlite import build_source as build_chromium_sqlite
+from crush.formats.indexeddb.chromium_sqlite import freeblock as chromium_freeblock
+from crush.formats.indexeddb.model import Freeblock, IndexedDBSource
 from crush.formats.indexeddb.status import Status
 from crush.third_party.ccl_simplesnappy import ccl_simplesnappy
 
@@ -134,32 +155,240 @@ def chromium_blob_folder(node: VFSNode, vfs: VFS) -> tuple[VfsBlobStore | Absent
     return None, "blob_folder_not_available", target
 
 
-def detect_sqlite(conn: Any) -> ParseIssue | None:
-    """The IndexedDB status of an SQLite database by its schema (never its
-    file name): None when it has nothing of an IndexedDB backend."""
+def _table_columns(conn: Any) -> dict[str, list[str]]:
     tables: dict[str, list[str]] = {}
     for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall():
         rows = conn.execute(f"PRAGMA table_info({quote_ident(str(name))})").fetchall()
         tables[str(name)] = [str(r[1]) for r in rows]
-    detection = detect.detect_sqlite(tables)
+    return tables
+
+
+def detect_sqlite(conn: Any) -> tuple[ParseIssue | None, detect.Detection | None]:
+    """The IndexedDB status of an SQLite database by its schema (never its
+    file name), and the detection when a backend's layout and schema version
+    match: (None, None) when it has nothing of an IndexedDB backend."""
+    detection = detect.detect_sqlite(_table_columns(conn))
     if not detection.detected:
         partial = detection.status()
         if partial is None:
-            return None
+            return None, None
         return to_issue(Status(partial.code, {
-            **partial.params, "backend": BACKEND_LABELS[str(partial.params["backend"])]}))
+            **partial.params, "backend": BACKEND_LABELS[str(partial.params["backend"])]})), None
     backend = str(detection.backend)
     label = BACKEND_LABELS[backend]
     try:
         row = conn.execute(detect.VERSION_QUERIES[backend]).fetchone()
         version: Any = row[0] if row else None
     except Exception as exc:  # noqa: BLE001 -- reported, the view stays
-        return ParseIssue("indexeddb.detect.version_unreadable", {"backend": label, "value": str(exc)})
+        return ParseIssue("indexeddb.detect.version_unreadable", {"backend": label, "value": str(exc)}), None
     vstatus = detect.version_status(backend, version)
     if vstatus is not None:
-        return to_issue(Status(vstatus.code, {**vstatus.params, "backend": label}))
-    # Stage 1: detected; the values of the SQLite backends aren't decoded yet.
-    return ParseIssue("indexeddb.backend.decoding_not_supported_yet", {"backend": label, "layout": detection.layout})
+        return to_issue(Status(vstatus.code, {**vstatus.params, "backend": label})), None
+    if backend != "chromium_sqlite":
+        # Firefox and WebKit: detected; their values aren't decoded yet.
+        return ParseIssue("indexeddb.backend.decoding_not_supported_yet", {
+            "backend": label, "layout": detection.layout}), None
+    return None, detection
+
+
+def zstd_decompress(data: bytes) -> bytes:
+    """A standalone zstd frame (Python 3.14 compression.zstd, else the
+    backports.zstd package Crush depends on)."""
+    try:
+        from compression import zstd  # type: ignore[import-not-found]
+    except ImportError:
+        from backports import zstd
+    return bytes(zstd.decompress(data))
+
+
+def _legacy_folder_name(name: str) -> str:
+    """Chromium's legacy blob folder for an SQLite IndexedDB file:
+    FilePath::InsertBeforeExtensionASCII("_") (instance/sqlite/
+    database_connection.cc GetLegacyBlobDirectory) -- "_" before the
+    file name's extension, at its end when it has none (the browser's own
+    file names have none)."""
+    stem, dot, ext = name.rpartition(".")
+    return f"{stem}_.{ext}" if dot and stem else f"{name}_"
+
+
+def chromium_sqlite_legacy_folder(
+    node: VFSNode, vfs: VFS,
+) -> tuple[VfsBlobStore | AbsentBlobStore | None, str, str]:
+    """The legacy blob folder of an SQLite IndexedDB file, looked for in the
+    source (and, for a single file opened on its own, next to it on disk --
+    the places the SQLite parser looks for the -wal and Core Data for its
+    support folder). Returns (store, status code, path looked for)."""
+    folder_name = _legacy_folder_name(node.name)
+    node_path = node.path.replace("\\", "/")
+    parent_path = (node_path.rsplit("/", 1)[0] or "/") if "/" in node_path else ""
+    target = f"{parent_path.rstrip('/')}/{folder_name}"
+    folder = find_node(vfs, target)
+    if folder is not None and folder.is_dir:
+        return VfsBlobStore(vfs, folder), "blob_folder_found", target
+    if isinstance(vfs, FileVFS):
+        disk = Path(node.path).parent / folder_name
+        if disk.is_dir():
+            dvfs = DirectoryVFS(disk)
+            return VfsBlobStore(dvfs, dvfs.root()), "blob_folder_found", str(disk)
+        return AbsentBlobStore(), "blob_folder_not_found", str(disk)
+    parent = find_node(vfs, parent_path) if parent_path else None
+    if parent is not None and parent.is_dir:
+        return AbsentBlobStore(), "blob_folder_not_found", target
+    return None, "blob_folder_not_available", target
+
+
+_WAL_STATE = {"Superseded": "wal_superseded", "Uncommitted": "wal_uncommitted",
+              "Invalid": "wal_invalid", "WAL slack": "wal_slack"}
+
+
+def _sqlite_rows(conn: Any, tables: dict[str, list[str]], layout_tables: set[str]) -> list[SQLiteRow]:
+    """Every row of the IndexedDB tables in the state the grid shows."""
+    out: list[SQLiteRow] = []
+    for table in sorted(layout_tables):
+        cols = tables[table]
+        alias = ROWID_ALIAS.get(table)
+        if table in WITHOUT_ROWID:
+            query = f"SELECT NULL, * FROM {quote_ident(table)}"  # noqa: S608
+        elif table == "meta":
+            # meta values as their stored bytes too: //sql's MetaTable writes
+            # the database name (schema 2) as the UTF-16 code units' bytes.
+            query = 'SELECT rowid, *, CAST("value" AS BLOB) FROM meta'
+        else:
+            query = f"SELECT rowid, * FROM {quote_ident(table)}"  # noqa: S608
+        for raw in conn.execute(query).fetchall():
+            row = list(raw)
+            values = dict(zip(cols, row[1:1 + len(cols)]))
+            if table == "meta":
+                values["raw"] = row[1 + len(cols)]
+            rowid = row[0]
+            if alias is not None and values.get(alias) is None:
+                values[alias] = rowid
+            out.append(SQLiteRow(table, values, rowid))
+    return out
+
+
+def _wal_history(
+    conn: Any, db_path: str, tables: dict[str, list[str]], layout_tables: set[str],
+) -> tuple[list[SQLiteRow], dict[str, Any], list[Status]]:
+    """The rows of every non-active WAL frame of an IndexedDB rowid table
+    (the frames the SQLite viewer's WAL history shows), with the WAL status
+    as state. Returns (rows, facts, statuses)."""
+    wal_path = Path(db_path + "-wal")
+    if not wal_path.is_file():
+        return [], {}, []
+    wal = wal_path.read_bytes()
+    classified = classify_wal_frames(wal)
+    if classified is None:
+        return [], {}, []
+    page_size, frames = classified
+    frame_tables = wal_frame_tables(Path(db_path), wal, frames, page_size,
+                                    build_page_table_map(conn, wal, page_size))
+    _locator, read_page = page_accessors(Path(db_path), page_size, build_wal_page_index(wal, page_size))
+    rows: list[SQLiteRow] = []
+    without_rowid: dict[str, int] = {}
+    other_layout = 0
+    for f in frames:
+        state = _WAL_STATE.get(f["status"])
+        table = frame_tables.get(f["frame"])
+        if state is None or table not in layout_tables:
+            continue
+        if table in WITHOUT_ROWID:
+            without_rowid[table] = without_rowid.get(table, 0) + 1
+            continue
+        start = f["offset"] + 24
+        page = wal[start:start + page_size]
+        parsed = parse_table_leaf_page(
+            page, page_size=page_size, btree_offset=100 if f["page"] == 1 else 0, overflow_reader=read_page,
+        )
+        cols = tables[table]
+        alias = ROWID_ALIAS.get(table)
+        for rowid, values in parsed or []:
+            if len(values) != len(cols):
+                # not a row of the table the page belongs to now
+                other_layout += 1
+                continue
+            mapped = dict(zip(cols, values))
+            if alias is not None and mapped.get(alias) is None:
+                mapped[alias] = rowid
+            rows.append(SQLiteRow(table, mapped, rowid, state, {
+                "wal_frames": [f["frame"]], "wal_status": f["status"]}))
+    statuses: list[Status] = []
+    if without_rowid:
+        statuses.append(Status("sqlite.history_without_rowid", {
+            "tables": ", ".join(sorted(without_rowid)), "frames": sum(without_rowid.values())}))
+    facts: dict[str, Any] = {"wal_frames": len(frames)}
+    if other_layout:
+        facts["walRowsOtherLayout"] = other_layout
+    return rows, facts, statuses
+
+
+def _recovery(
+    conn: Any, db_path: str, tables: dict[str, list[str]], layout_tables: set[str],
+) -> tuple[list[CarvedRow], list[Freeblock], dict[str, Any]]:
+    """Freelist rows and freeblocks (the SQLite viewer's Freelist Recovery
+    and Freeblocks scanners), the freeblocks of IndexedDB tables only."""
+    wal_path = Path(db_path + "-wal")
+    wal = wal_path.read_bytes() if wal_path.is_file() else None
+    page_size_row = conn.execute("PRAGMA page_size").fetchone()
+    page_size = int(page_size_row[0]) if page_size_row else 0
+    if not page_size:
+        return [], [], {}
+    overlay = build_wal_page_overlay(wal, page_size)
+    problems: list[ParseIssue] = []
+    entries = walk_freelist_pages(Path(db_path), page_size, overlay, problems)
+    carved_pages = carve_freelist_rows(Path(db_path), page_size, entries, overlay, problems)
+    carved: list[CarvedRow] = []
+    for page in carved_pages:
+        for rowid, values in page["rows"]:
+            carved.append(CarvedRow(len(carved) + 1, rowid, list(values),
+                                    {"page": page["page"], "freelist_page": page["kind"]}))
+    facts: dict[str, Any] = {}
+    summary = next((p for p in problems if p.code == "freelist.summary"), None)
+    facts["freelist"] = dict(summary.params) if summary is not None else {"pages": len(entries), "carved": 0}
+    page_map = build_page_table_map(conn, wal, page_size)
+    freeblocks: list[Freeblock] = []
+    outside = 0
+    for fb in scan_database_freeblocks(Path(db_path), page_size, overlay, []):
+        table = page_map.get(fb["page"])
+        if table not in layout_tables:
+            outside += 1
+            continue
+        freeblocks.append(chromium_freeblock(str(table), fb["page"], fb["offset"], fb["size"], fb["data"],
+                                             {"in": "wal" if fb["page"] in overlay else "database"}))
+    if outside:
+        facts["freeblocksOutsideIndexedDBTables"] = outside
+    return carved, freeblocks, facts
+
+
+def from_sqlite(
+    conn: Any, db_path: str, detection: detect.Detection, node: VFSNode, vfs: VFS,
+) -> tuple[IndexedDBSource, ParseIssue, VfsBlobStore | AbsentBlobStore | None]:
+    """The IndexedDB model of a Chromium SQLite IndexedDB file: *conn* reads
+    the state the grid shows; *db_path* is the working copy (with its -wal)
+    the WAL, freelist and freeblock scanners read."""
+    tables = _table_columns(conn)
+    layout = dict(next(t for label, t in detect.LAYOUTS["chromium_sqlite"] if label == detection.layout))
+    layout_tables = {t for t in tables if t.lower() in {n.lower() for n in layout}}
+    rows = _sqlite_rows(conn, tables, layout_tables)
+    history, wal_facts, wal_statuses = _wal_history(conn, db_path, tables, layout_tables)
+    store, folder_status, folder_path = chromium_sqlite_legacy_folder(node, vfs)
+    source = build_chromium_sqlite(
+        [*rows, *history], str(detection.layout), store, {"status": folder_status, "path": folder_path},
+        zstd=zstd_decompress, snappy=snappy_decompress,
+    )
+    source.facts.update(wal_facts)
+    source.statuses.extend(wal_statuses)
+    carved, freeblocks, recovery_facts = _recovery(conn, db_path, tables, layout_tables)
+    source.facts.update(recovery_facts)
+    source.carved = carved_candidates(carved, {t: tables[t] for t in layout_tables},
+                                      zstd=zstd_decompress, snappy=snappy_decompress)
+    source.freeblocks = freeblocks
+    status = ParseIssue("indexeddb.detected", {
+        "backend": BACKEND_LABELS["chromium_sqlite"],
+        "databases": len(source.databases),
+        "records": sum(1 for r in source.records if r.state == "current"),
+    })
+    return source, status, store
 
 
 def from_leveldb(

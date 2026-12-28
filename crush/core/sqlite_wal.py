@@ -829,6 +829,140 @@ def _walk_interior(
             )
 
 
+def _is_table_interior(page_num: int, page: bytes) -> bool:
+    offset = 100 if page_num == 1 else 0
+    return len(page) > offset and page[offset] == PAGE_TYPE_TABLE_INTERIOR
+
+
+def _snapshot_tables(
+    read: Callable[[int], bytes | None], page_size: int,
+) -> tuple[dict[int, str], set[int]]:
+    """The page -> table map of one database state, read through *read*
+    alone (no sqlite3): sqlite_master's b-tree from page 1 gives every
+    table's root page, each table b-tree is walked from its root. Returns
+    (map, structure pages): the structure pages are every page whose change
+    can change the map -- sqlite_master's own pages and every interior page
+    of a table b-tree."""
+    structure: set[int] = set()
+    roots: list[tuple[str, int]] = []
+    pending = [1]
+    seen: set[int] = set()
+    while pending:
+        num = pending.pop()
+        if num in seen:
+            continue
+        seen.add(num)
+        structure.add(num)
+        page = read(num)
+        offset = 100 if num == 1 else 0
+        if page is None or len(page) < offset + 8:
+            continue
+        kind = page[offset]
+        if kind == PAGE_TYPE_TABLE_LEAF:
+            for _rowid, values in parse_table_leaf_page(
+                page, page_size=page_size, btree_offset=offset, overflow_reader=read,
+            ) or []:
+                if len(values) >= 4 and values[0] == "table" and isinstance(values[3], int) and values[3] > 0:
+                    roots.append((str(values[1]), values[3]))
+        elif kind == PAGE_TYPE_TABLE_INTERIOR and len(page) >= offset + 12:
+            pending.extend(_child_pages(page, offset))
+    mapping: dict[int, str] = {}
+    for name, root in roots:
+        mapping[root] = name
+        stack = [root]
+        visited: set[int] = set()
+        while stack:
+            num = stack.pop()
+            if num in visited:
+                continue
+            visited.add(num)
+            page = read(num)
+            offset = 100 if num == 1 else 0
+            if page is None or len(page) < offset + 12 or page[offset] != PAGE_TYPE_TABLE_INTERIOR:
+                continue
+            structure.add(num)
+            for child in _child_pages(page, offset):
+                if child not in mapping:
+                    mapping[child] = name
+                    stack.append(child)
+    return mapping, structure
+
+
+def _child_pages(page: bytes, offset: int) -> list[int]:
+    """The child page numbers of a table-interior page (cells + rightmost)."""
+    cell_count = struct.unpack_from(">H", page, offset + 3)[0]
+    out = [struct.unpack_from(">I", page, offset + 8)[0]]
+    for i in range(cell_count):
+        ptr = offset + 12 + i * 2
+        if ptr + 2 > len(page):
+            break
+        cell = struct.unpack_from(">H", page, ptr)[0]
+        if cell + 4 <= len(page):
+            out.append(struct.unpack_from(">I", page, cell)[0])
+    return [c for c in out if c]
+
+
+def wal_frame_tables(
+    db_path: Path,
+    wal_data: bytes,
+    frames: list[dict[str, Any]],
+    page_size: int,
+    current_map: dict[int, str],
+) -> dict[int, str]:
+    """The table each WAL frame's page belonged to when the frame was
+    written: {frame number: table name}, for frames of a table b-tree page.
+
+    A committed frame belongs to the database state its transaction
+    committed (the base file plus every log frame up to that commit); an
+    uncommitted frame to the state of the whole log SQLite reads. The table
+    is the one whose b-tree reaches the page in that state -- a page freed or
+    reused later keeps the table it had. Frames outside the log (Invalid,
+    WAL slack: no state they belong to can be rebuilt from the files) and
+    Active frames (the current state) get *current_map*. The map is rebuilt
+    only for a transaction that writes a structure page (see
+    _snapshot_tables); any other write leaves every table's pages as they
+    were."""
+    out: dict[int, str] = {}
+    if not frames or not page_size:
+        return out
+    try:
+        db_file: Any = open(db_path, "rb")
+        page_count = db_path.stat().st_size // page_size
+    except OSError:
+        db_file, page_count = None, 0
+    overlay: dict[int, bytes] = {}
+
+    def read(num: int) -> bytes | None:
+        return _read_page(num, overlay, page_size, db_file, page_count)
+
+    try:
+        snapshot, structure = _snapshot_tables(read, page_size)
+        log = [f for f in frames if f["tx"] is not None]
+        pending: list[dict[str, Any]] = []
+        for f in log:
+            start = f["offset"] + _WAL_FRAME_HEADER_SIZE
+            data = wal_data[start:start + page_size]
+            overlay[f["page"]] = data
+            pending.append(f)
+            if not (f["is_commit"] or f is log[-1]):
+                continue
+            if any(p["page"] in structure or _is_table_interior(p["page"], overlay[p["page"]]) for p in pending):
+                snapshot, structure = _snapshot_tables(read, page_size)
+            for p in pending:
+                if p["status"] in ("Superseded", "Uncommitted") and p["page"] in snapshot:
+                    out[p["frame"]] = snapshot[p["page"]]
+            pending = []
+    finally:
+        if db_file is not None:
+            db_file.close()
+    for f in frames:
+        if f["frame"] not in out and f["status"] not in ("Superseded", "Uncommitted"):
+            table = current_map.get(f["page"])
+            if table is not None:
+                out[f["frame"]] = table
+    return out
+
+
 def _read_page(
     page_num: int,
     wal_pages: dict[int, bytes],

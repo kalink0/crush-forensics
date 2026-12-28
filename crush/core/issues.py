@@ -636,6 +636,50 @@ MESSAGES: dict[str, str] = {
     "indexeddb.reason.no_blob_file": QT_TRANSLATE_NOOP(
         "ParseIssue", "a file system handle, which has no blob file", "indexeddb.reason.no_blob_file",
     ),
+    "indexeddb.reason.no_bytes": QT_TRANSLATE_NOOP(
+        "ParseIssue", "held by the database without its bytes", "indexeddb.reason.no_bytes",
+    ),
+    "indexeddb.compression.unknown_type": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Compression type {type} is not defined by the browser's source; the value is not decoded",
+        "indexeddb.compression.unknown_type",
+    ),
+    "indexeddb.sqlite.value_unrecoverable": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Column {column}: its bytes continue on overflow pages that can't be read for this row; not decoded",
+        "indexeddb.sqlite.value_unrecoverable",
+    ),
+    "indexeddb.sqlite.chunk_missing": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Blob {blob}: overflow chunk {chunk} is not in the database; the Blob's bytes are incomplete",
+        "indexeddb.sqlite.chunk_missing",
+    ),
+    "indexeddb.sqlite.blob_rows_missing": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Blob references to blobs rows the database doesn't hold: {blobs}",
+        "indexeddb.sqlite.blob_rows_missing",
+    ),
+    "indexeddb.sqlite.blob_unreferenced": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Blob {blob} is in the blobs table without a reference to it",
+        "indexeddb.sqlite.blob_unreferenced",
+    ),
+    "indexeddb.sqlite.history_without_rowid": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{frames:,} older WAL frames of {tables} (tables SQLite stores without row ids) are not read for "
+        "older rows; see the WAL Frames view",
+        "indexeddb.sqlite.history_without_rowid",
+    ),
+    "indexeddb.sqlite.no_candidate_table": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "No IndexedDB table has {columns} columns; the carved row is shown with its raw values only",
+        "indexeddb.sqlite.no_candidate_table",
+    ),
+    "indexeddb.sqlite.candidate_types": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The carved values can't be a row of {table} (a column holds another storage class)",
+        "indexeddb.sqlite.candidate_types",
+    ),
     # -- Core Data store (on SQLite) and model ------------------------------
     "coredata.detected": QT_TRANSLATE_NOOP(
         "ParseIssue",

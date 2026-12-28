@@ -44,7 +44,15 @@ UTF-16LE code units).
 - **States** (`crush_states`): an overwrite history, deletes, a cleared store, a store
   deleted and one renamed in a version upgrade (v1 → v3), an index entry left stale by an
   overwrite; and `crush_deleted`, a whole database deleted (run first). `crush_bulk` writes
-  enough records that Chromium flushes `.ldb` tables.
+  enough records that Chromium flushes `.ldb` tables. `crush_freed` writes 600 small
+  incompressible records and deletes 400 of them in one transaction, so an SQLite backend
+  puts pages on its freelist (connection kept open: no close-time vacuum).
+
+`crush_freed` was added after the first run: only `chromium156_sqlite` was regenerated with it;
+the other three fixtures were made before and don't contain it (their expected files say so).
+Chromium builds SQLite with secure delete: the freed pages and freeblocks in
+`chromium156_sqlite` are zeroed, so no row can be carved from them; the deleted records are in
+the WAL frames that still hold the pages' older versions.
 
 Each browser leaves out what it can't store; `skipped` in the expected file says which and
 why: Firefox 153 refuses ImageBitmap (DataCloneError); WebKitGTK 2.54 has no
@@ -62,7 +70,7 @@ Dev-only, not run by the tests. Needs `chromium`, `firefox-esr`, `epiphany-brows
 
 ```
 python generator/run_generator.py chromium RUNS/chromium156_kill --kill
-python generator/run_generator.py chromium-sqlite RUNS/chromium156_sqlite --kill
+python generator/run_generator.py chromium-sqlite RUNS/chromium156_sqlite --kill  # with crush_freed
 python generator/run_generator.py firefox RUNS/firefox153
 python generator/run_generator.py webkitgtk RUNS/webkitgtk
 python generator/package_fixtures.py RUNS .
@@ -158,11 +166,33 @@ decode alike, 24 raise in dfindexeddb and 8 differ, all in rows marked F or U.
 | 50 | scopes (the backend's own cleanup log) | status (not decoded) | D | |
 | index ids 1, 2, 3, ≥ 30 | data, exists, blob entry, index entries | D (index entries present/stale/absent) | D | `indexed_*` |
 
-### Chromium SQLite backend — stage 2
+### Chromium SQLite backend (`chromium_keys.py`, `chromium_sqlite.py`)
 
-Detected by its tables (schema 1 and 2). Values use the V8/Blink decoders above; keys use
-the sortable encoding (`0x10` number, `0x20` Date, `0x30` string, `0x40` binary, `0x50`
-array; dfindexeddb: string F for non-BMP characters, key paths and indexes not decoded).
+Values use the V8/Blink decoders above (same tags, same coverage); `records.compression_type`
+is undone first. Checked on `chromium156_sqlite` with `scripts/compare_indexeddb_decoders.py`
+(current records only; dfindexeddb reads no WAL history): 518 decode alike, 22 raise in
+dfindexeddb and 8 differ, all in V8/Blink rows marked F or U above, plus the lone-surrogate
+string key.
+
+| Type / column | Name | Crush | dfindexeddb | Case |
+|---|---|---|---|---|
+| `0x10` | Number key (sortable double) | D (decoded -0 and NaN as status) | D | `key_number_*` |
+| `0x20` | Date key | D | D* | `key_date*` |
+| `0x30` | String key (1/2/3-byte code units) | D (lone surrogates kept) | F (non-BMP) / U (lone surrogate) | `key_string_*` |
+| `0x40` | Binary key (8-byte chunks) | D | D | `key_binary*` |
+| `0x50` | Array key | D | D | `key_array*` |
+| `compression_type` 0 / 1 / 2 | none / zstd / Snappy | D (decompressed bytes shown separately) / other: status | D | `crush_bulk`, `large_compressible_string` |
+| `object_stores`, `indexes` | names (UTF-16LE), key paths (NULL / string / space-joined array), flags, key generator | D | names only | every store |
+| `index_references` | index key + primary key | D | not read | `indexed_*`, `index_keys` |
+| `blobs` (+ `overflow_blob_chunks`) | Blob/File in the database, file system access handle token | D | D | `blob*`, `file*`, `filesystem_*` |
+| `blobs.bytes` NULL | legacy blob file in `<database file>_` | D (found / not found / not available) | D | none: gap (written only when a LevelDB database is migrated) |
+| `blob_references.record_row_id` NULL | reference an open page held | D (state "active") | not read | `crush_types` |
+| schema 1 | name/version in `indexed_db_metadata` | D | D | every file (Chromium 156 writes schema 1) |
+| schema 2 | name/version in `meta` (`idb_name`, `idb_version`) | D | not read | none: gap (no installable Chromium writes it) |
+| WAL history | record versions in non-active frames (attributed by the frame's own transaction) | D | not read | `crush_states` (overwrite, delete, clear, deleted store), `crush_freed` (400 deleted records) |
+| WAL history of `indexes`, `index_references` | tables without row ids | status (not read) | not read | `crush_states`, `crush_types` |
+| freelist rows | read as every fitting table (heuristic) | D | not read | none on Chromium data (secure delete zeroes the pages): gap; `crush_freed` has 25 zeroed freelist pages |
+| freeblocks | in IndexedDB table pages, raw | D | not read | `crush_states`, `crush_types`, `crush_freed` (all zeroed) |
 
 ### Firefox values and keys — stage 3
 

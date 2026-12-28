@@ -11,19 +11,21 @@ Crush. They're installed from pinned commits into a folder of their own:
     python scripts/compare_indexeddb_decoders.py --refs DIR FIXTURE_OR_FOLDER
 
 FIXTURE_OR_FOLDER: a fixture archive from crush/tests/fixtures/indexeddb/
-(*.tar.gz, extracted to a temporary folder) or a Chromium IndexedDB LevelDB
-folder (*.indexeddb.leveldb, with its .blob folder next to it).
+(*.tar.gz, extracted to a temporary folder), a Chromium IndexedDB LevelDB
+folder (*.indexeddb.leveldb, with its .blob folder next to it), or a folder
+holding Chromium SQLite IndexedDB files (with their -wal files).
 
-Every record version (LevelDB user key + sequence number) Crush decodes is
-looked up in each reference and the values are compared after reducing all
-three to plain Python values. Per record: same / differs (first differing
+LevelDB: every record version (LevelDB user key + sequence number) Crush
+decodes is looked up in each reference. SQLite: every current record (file +
+records.row_id; dfindexeddb reads no WAL history). The values are compared
+after reducing them to plain Python values. Per record: same / differs (first differing
 path) / the reference raised / the reference doesn't list it. Host objects
 (Blob, CryptoKey, DOM types ...) are only checked for "decoded at all".
 The differences are expected ones where the coverage matrix in
 crush/tests/fixtures/indexeddb/README.md lists the reference as F or U.
 
-Backends: Chromium LevelDB (dfindexeddb and CCL). Chromium SQLite, Firefox
-and WebKit (dfindexeddb) are added with their decoders.
+Backends: Chromium LevelDB (dfindexeddb and CCL), Chromium SQLite
+(dfindexeddb). Firefox and WebKit (dfindexeddb) are added with their decoders.
 """
 from __future__ import annotations
 
@@ -292,6 +294,63 @@ def dfindexeddb_values(folder: Path) -> RefResult:
     return RefResult(out)
 
 
+def _is_sqlite(path: Path) -> bool:
+    with path.open("rb") as fh:
+        return fh.read(16) == b"SQLite format 3\x00"
+
+
+def crush_sqlite_records(folder: Path) -> dict[Any, Any]:
+    """Every current record of every Chromium SQLite IndexedDB file in
+    *folder*, by (file name, row id)."""
+    sys.path.insert(0, str(ROOT))
+    from crush.core.vfs import DirectoryVFS
+    from crush.parsers.sqlite_parser import SQLiteParser
+
+    vfs = DirectoryVFS(folder)
+    out: dict[Any, Any] = {}
+    for node in vfs.root().children:
+        if node.is_dir or not _is_sqlite(folder / node.name):
+            continue
+        source = SQLiteParser().parse(node, vfs).data.get("__indexeddb")
+        if source is None or source.backend != "chromium_sqlite":
+            continue
+        for r in source.records:
+            if r.state == "current":
+                out[(node.name, r.source.get("rowid"))] = r
+    return out
+
+
+def dfindexeddb_sqlite_values(folder: Path) -> RefResult:
+    import sqlite3
+
+    from dfindexeddb.indexeddb.chromium import definitions  # type: ignore[import-not-found]
+    from dfindexeddb.indexeddb.chromium import sqlite as idb_sqlite  # type: ignore[import-not-found]
+
+    res = RefResult()
+    for path in sorted(folder.iterdir()):
+        if not path.is_file() or not _is_sqlite(path):
+            continue
+        reader = idb_sqlite.DatabaseReader(str(path))
+        with sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True) as conn:
+            conn.row_factory = sqlite3.Row
+            try:
+                rows = conn.execute(definitions.SQL_RECORDS_QUERY).fetchall()
+            except sqlite3.Error as exc:
+                res.notes.append(f"{path.name}: {exc}")
+                continue
+        for row in rows:  # one row at a time: a failure stays that record's
+            try:
+                rec = next(reader._EnumerateCursor([row]))
+            except Exception as exc:  # noqa: BLE001 -- every reference failure is a result
+                res.values[(path.name, row[0])] = ("raised", f"{type(exc).__name__}: {exc}")
+                continue
+            value = rec.value
+            if rec.has_blobs and isinstance(value, list):
+                value = [b.blob_data for b in value]
+            res.values[(path.name, row[0])] = ("value", value)
+    return res
+
+
 # -- CCL ------------------------------------------------------------------------------------
 
 
@@ -332,13 +391,15 @@ def ccl_values(folder: Path) -> RefResult:
 
 def _label(rec: Any) -> str:
     key = rec.key.text() if rec.key is not None else "?"
-    return f"{rec.database}/{rec.store} {key} [{rec.state}, seq {rec.source.get('seq')}]"
+    where = f"seq {rec.source.get('seq')}" if "seq" in rec.source else f"row {rec.source.get('rowid')}"
+    return f"{rec.database}/{rec.store} {key} [{rec.state}, {where}]"
 
 
-def report(name: str, crush: dict[RecordId, Any], ref: RefResult) -> None:
+def report(name: str, crush: dict[Any, Any], ref: RefResult) -> None:
     counts: Counter[str] = Counter()
     lines: list[str] = []
-    for (key, seq), rec in sorted(crush.items(), key=lambda kv: (kv[1].database or "", kv[1].store or "", kv[0])):
+    for (key, seq), rec in sorted(crush.items(), key=lambda kv: (kv[1].database or "", kv[1].store or "",
+                                                                 str(kv[0]))):
         if rec.value is None:  # a deletion marker: nothing to compare
             continue
         hit = ref.values.get((key, seq))
@@ -393,7 +454,14 @@ def main() -> int:
         if folder.suffixes[-2:] == [".tar", ".gz"]:
             with tarfile.open(folder) as tar:
                 tar.extractall(tmp, filter="data")
-            folder = next(Path(tmp).rglob("*.indexeddb.leveldb"))
+            leveldb = next(Path(tmp).rglob("*.indexeddb.leveldb"), None)
+            folder = leveldb if leveldb is not None else next(
+                p.parent for p in Path(tmp).rglob("*") if p.is_file() and _is_sqlite(p))
+        if not folder.name.endswith(".leveldb"):
+            sqlite_crush = crush_sqlite_records(folder.resolve())
+            print(f"# {args.source.name}: Crush decodes {len(sqlite_crush)} current records (Chromium SQLite)")
+            report("dfindexeddb", sqlite_crush, dfindexeddb_sqlite_values(folder.resolve()))
+            return 0
         source, crush = crush_records(folder.resolve())
         print(f"# {args.source.name}: Crush decodes {len(crush)} record versions "
               f"({sum(1 for r in crush.values() if r.value is None)} deletion markers)")

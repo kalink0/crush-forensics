@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QTabWidget
 
 from crush.core.vfs import DirectoryVFS, VFSNode
@@ -201,7 +202,7 @@ def test_every_decoder_status_has_a_message() -> None:
     from crush.core.issues import MESSAGES
     from crush.parsers import indexeddb_bridge
 
-    shape = re.compile(r"(decode|compression|external|value|detect|leveldb)\.[a-z_]+")
+    shape = re.compile(r"(decode|compression|external|value|detect|leveldb|sqlite)\.[a-z_]+")
     package = Path(indexeddb_bridge.__file__).resolve().parents[1] / "formats" / "indexeddb"
     codes: set[str] = set()
     for path in package.glob("*.py"):
@@ -211,15 +212,95 @@ def test_every_decoder_status_has_a_message() -> None:
     assert "decode.truncated" in codes and "external.not_paired" in codes
     mapped = {"decode.nesting_too_deep"}  # -> common.nesting_limit (indexeddb_bridge.to_issue)
     assert sorted(c for c in codes - mapped if f"indexeddb.{c}" not in MESSAGES) == []
-    reasons = {"transfer_only", "no_host", "unreadable", "found", "not_found", "not_available", "no_blob_file"}
+    reasons = {"transfer_only", "no_host", "unreadable", "found", "not_found", "not_available", "no_blob_file",
+               "no_bytes"}
     assert sorted(r for r in reasons - {"found"} if f"indexeddb.reason.{r}" not in MESSAGES) == []
 
 
-# -- SQLite parser (stage 1: detected, decoding follows) -------------------------------
+# -- SQLite parser ---------------------------------------------------------------------------
+
+SQLITE_DIR = "Default/IndexedDB/http_127.0.0.1_8765"
+SQLITE_FILES = {  # database name -> file name (Chromium names the file by a hash)
+    "crush_freed": "4IQLL7YCAJBCKZXJDT2Z7PN7HCYLL5T2ZHE4FYBHIC6CH6VNWZAA",
+    "crush_bulk": "GP2ALHXXX2HSP7LZWQBPJZAPBPVHY4BRLW7FQZ76OA34Y2TWTSPA",
+    "crush_states": "MZBCQ2ZHJLNYSHHS7NEIBULRC4QUATYFEON34F6DYXL74QEQUASA",
+    "crush_types": "OBQMPSAJMH3PPMRNBH7LMZMZGWBORA3H4RPBE7S4JH22XPCZGVNA",
+}
 
 
+@pytest.fixture(scope="module")
+def sqlite_root(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return _extract("chromium156_sqlite.tar.gz", tmp_path_factory.mktemp("idb_sqlite")) / SQLITE_DIR
+
+
+def _parse_sqlite(root: Path, name: str) -> Any:
+    vfs = DirectoryVFS(root)
+    return SQLiteParser().parse(_child(vfs, name), vfs)
+
+
+@pytest.fixture(scope="module")
+def types_result(sqlite_root: Path) -> Any:
+    return _parse_sqlite(sqlite_root, SQLITE_FILES["crush_types"])
+
+
+@pytest.fixture(scope="module")
+def freed_result(sqlite_root: Path) -> Any:
+    return _parse_sqlite(sqlite_root, SQLITE_FILES["crush_freed"])
+
+
+@pytest.mark.parametrize(("db", "records"), [
+    ("crush_types", 182), ("crush_states", 6), ("crush_bulk", 160), ("crush_freed", 200)])
+def test_chromium_sqlite_decoded(sqlite_root: Path, db: str, records: int) -> None:
+    result = _parse_sqlite(sqlite_root, SQLITE_FILES[db])
+    status = result.metadata["IndexedDB"]
+    assert status.code == "indexeddb.detected"
+    assert status.params == {"backend": BACKEND_LABELS["chromium_sqlite"], "databases": 1, "records": records}
+    source = result.data["__indexeddb"]
+    assert source.backend == "chromium_sqlite" and source.databases[0].name == db
+    # The SQLite view itself is unchanged: its tables stay as they are.
+    assert "records" in result.data and "object_stores" in result.data
+
+
+def test_chromium_sqlite_detected_by_schema_not_by_name(sqlite_root: Path, tmp_path: Path) -> None:
+    """A renamed copy (with an extension, as an export might have) is still
+    IndexedDB; its legacy blob folder is looked for under the new name."""
+    name = SQLITE_FILES["crush_states"]
+    shutil.copy(sqlite_root / name, tmp_path / "exported.sqlite")
+    shutil.copy(sqlite_root / f"{name}-wal", tmp_path / "exported.sqlite-wal")
+    result = _parse_sqlite(tmp_path, "exported.sqlite")
+    assert result.metadata["IndexedDB"].code == "indexeddb.detected"
+    folder = result.data["__indexeddb"].facts["blob_folder"]
+    assert folder["status"] == "blob_folder_not_found" and folder["path"].endswith("/exported_.sqlite")
+
+
+@pytest.mark.forensic(
+    category="Source Immutability",
+    subject="IndexedDB",
+    desc="Reading an SQLite IndexedDB with its WAL must leave every file's bytes and mtime unchanged",
+)
+def test_sqlite_indexeddb_read_leaves_source_unchanged(sqlite_root: Path, tmp_path: Path) -> None:
+    shutil.copytree(sqlite_root, tmp_path / "idb")
+    before = _snapshot(tmp_path)
+    for name in SQLITE_FILES.values():
+        _parse_sqlite(tmp_path / "idb", name)
+    assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.forensic(
+    category="No Side Effects",
+    subject="IndexedDB",
+    desc="Reading an SQLite IndexedDB (WAL, freelist, legacy blob folder lookup) must create no file next to it",
+)
+def test_sqlite_indexeddb_read_creates_no_files(sqlite_root: Path, tmp_path: Path) -> None:
+    shutil.copytree(sqlite_root, tmp_path / "idb")
+    before = sorted(str(p.relative_to(tmp_path)) for p in tmp_path.rglob("*"))
+    for name in SQLITE_FILES.values():
+        _parse_sqlite(tmp_path / "idb", name)
+    assert sorted(str(p.relative_to(tmp_path)) for p in tmp_path.rglob("*")) == before
+
+
+# Firefox and WebKit: detected; decoding follows in the next stages.
 SQLITE_FIXTURES = [
-    ("chromium156_sqlite.tar.gz", BACKEND_LABELS["chromium_sqlite"], 3),
     ("firefox153esr.tar.gz", BACKEND_LABELS["firefox"], 3),
     ("webkitgtk254.tar.gz", BACKEND_LABELS["webkit"], 3),
 ]
@@ -391,3 +472,112 @@ def test_databases_view_shows_deleted_and_renamed(qapp, widgets, leveldb_result:
     assert rows["crush_deleted"] == "deleted"
     assert rows["crush_states/doomed"] == ("deleted", "")
     assert rows["crush_states/renamed_after"] == ("current", "renamed_before")
+
+
+# -- SQLite viewer hosting -------------------------------------------------------------------
+
+IDB_TITLES = [
+    "IndexedDB Databases (generated)", "IndexedDB Records (generated)", "IndexedDB Index Entries (generated)",
+    "IndexedDB External Blobs (generated)", "IndexedDB Freelist Candidates (generated)",
+    "IndexedDB Freeblocks (generated)",
+]
+
+
+def _table_viewer(result: Any, widgets: Any) -> Any:
+    from crush.viewers.table_viewer import TableViewer
+
+    return widgets(TableViewer(result.data))
+
+
+def _select(viewer: Any, key: str) -> None:
+    combo = viewer._table_combo
+    combo.setCurrentIndex(next(i for i in range(combo.count()) if combo.itemData(i) == key))
+
+
+def test_sqlite_viewer_hosts_the_indexeddb_views(qapp, widgets, sqlite_root: Path) -> None:  # noqa: ANN001
+    # Each viewer gets its own parse: a viewer removes its working copy when it closes.
+    viewer = _table_viewer(_parse_sqlite(sqlite_root, SQLITE_FILES["crush_types"]), widgets)
+    combo = viewer._table_combo
+    keys = [combo.itemData(i) for i in range(combo.count())]
+    assert [k for k in keys if str(k).startswith("IndexedDB")] == IDB_TITLES
+    _select(viewer, "IndexedDB Records (generated)")
+    view = viewer.findChild(views.RecordsView)
+    assert view is not None and view.isVisibleTo(viewer) and not viewer._grid_splitter.isVisibleTo(viewer)
+    assert view.proxy.rowCount() == 182
+    _select(viewer, "records")  # a table of the file: the grid again
+    assert viewer._grid_splitter.isVisibleTo(viewer) and not view.isVisibleTo(viewer)
+    assert viewer._source_model.rowCount() == 182
+
+
+def test_plain_sqlite_viewer_has_no_indexeddb_views(qapp, widgets) -> None:  # noqa: ANN001
+    fixtures = Path(__file__).parent / "fixtures"
+    vfs = DirectoryVFS(fixtures)
+    viewer = _table_viewer(SQLiteParser().parse(_child(vfs, "minimal.sqlite"), vfs), widgets)
+    combo = viewer._table_combo
+    assert not [i for i in range(combo.count()) if str(combo.itemData(i)).startswith("IndexedDB")]
+
+
+def test_sqlite_records_view_filters_wal_history(qapp, widgets, freed_result: Any) -> None:  # noqa: ANN001
+    view = widgets(views.RecordsView(freed_result.data["__indexeddb"]))
+    assert view.STATES == ("current", "wal_superseded")
+    view._filter_state("wal_superseded")
+    assert view.proxy.rowCount() == 400
+    col = view.HEADERS.index("Source")
+    assert "WAL frames" in view.proxy.index(0, col).data()
+
+
+def test_sqlite_external_blob_in_database_opens(qapp, widgets, sqlite_root: Path) -> None:  # noqa: ANN001
+    result = _parse_sqlite(sqlite_root, SQLITE_FILES["crush_types"])
+    viewer = _table_viewer(result, widgets)
+    opened = []
+    viewer.open_bytes_with_format_requested.connect(lambda d, p, f, m: opened.append((d, m)))
+    _select(viewer, "IndexedDB External Blobs (generated)")
+    view = viewer.findChild(views.ExternalBlobsView)
+    source = result.data["__indexeddb"]
+    row = next(i for i, e in enumerate(source.external_objects)
+               if e.state == "current" and e.file_status == "in_database" and e.file_name == "notes.txt")
+    view._open(view.proxy.mapFromSource(view.model.index(row, 0)))
+    assert len(opened) == 1
+    assert opened[0][0] == source.external_objects[row].content and len(opened[0][0]) == 12
+
+
+def test_sqlite_freelist_and_freeblocks_views_say_what_is_there(qapp, widgets, freed_result: Any) -> None:  # noqa: ANN001
+    source = freed_result.data["__indexeddb"]
+    candidates = widgets(views.FreelistCandidatesView(source))
+    assert candidates.model.rowCount() == 0
+    note = " ".join(label.text() for label in candidates.findChildren(views.QLabel))
+    assert "25 pages" in note and "25 no longer hold a table page" in note
+    blocks = widgets(views.FreeblocksView(source))
+    assert blocks.model.rowCount() == len(source.freeblocks) == 1
+    assert blocks.model.item(0, 0).text() == "records"
+    assert blocks.model.item(0, blocks.HEADERS.index("Content")).text().startswith("(all zero")
+
+
+# -- SQLite viewer WAL history: a frame's table as of its own transaction --------------------
+
+
+def test_wal_history_attributes_frames_of_freed_pages(qapp, widgets, sqlite_root: Path) -> None:  # noqa: ANN001
+    """Frames of pages that are on the freelist now belong to the table they
+    had when written: their rows are in the records table's WAL history and
+    the WAL Frames view names the table."""
+    from crush.formats.indexeddb.chromium_keys import decode_sortable_key
+
+    freed_result = _parse_sqlite(sqlite_root, SQLITE_FILES["crush_freed"])
+    viewer = _table_viewer(freed_result, widgets)
+    frames = viewer._get_wal_frames()
+    wal = viewer._get_wal_data()
+    # table-leaf pages (0x0D) no table reaches now; index pages belong to no table
+    freed_frames = [f for f in frames if f["status"] == "Superseded" and f["page"] not in viewer._page_table_map
+                    and wal[f["offset"] + 24] == 0x0D]
+    assert freed_frames
+    assert {viewer._wal_frame_tables.get(f["frame"]) for f in freed_frames} == {"records"}
+    rows: list[list[Any]] = []
+    columns = freed_result.data["records"]["columns"]
+    viewer._inject_wal_rows("records", columns, lambda values, *a, **k: rows.append(values))
+    keys = {decode_sortable_key(v[columns.index("key")])[0].value for v in rows}
+    assert {float(n) for n in range(100, 500)} <= keys
+    _select(viewer, "WAL Frames (generated)")
+    model = viewer._source_model
+    table_col = next(c for c in range(model.columnCount()) if model.headerData(c, Qt.Orientation.Horizontal) == "Table")
+    frame_rows = {model.item(r, 0).text(): model.item(r, table_col).text() for r in range(model.rowCount())}
+    assert {frame_rows[str(f["frame"])] for f in freed_frames} == {"records"}

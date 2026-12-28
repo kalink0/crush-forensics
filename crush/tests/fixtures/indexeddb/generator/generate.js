@@ -597,6 +597,25 @@ async function deletedDb() {
   RESULT.operations.push({ db: "crush_deleted", op: "deleteDatabase" });
 }
 
+async function freedDb() {
+  // Frees database pages: many small incompressible records over several
+  // pages, then most of them deleted in one transaction. An SQLite backend
+  // puts the emptied pages on its freelist; the connection stays open
+  // (KEEPALIVE) so no close-time vacuum runs before the kill.
+  const db = await openDb("crush_freed", 1, (d) => d.createObjectStore("freed"));
+  const tx = db.transaction("freed", "readwrite");
+  for (let i = 0; i < 600; i++) tx.objectStore("freed").put(prng(1000 + i, 200).buffer, i);
+  await done(tx);
+  RESULT.operations.push({ db: "crush_freed", store: "freed", op: "put", label: "freed_records",
+    count: 600, value_shape: "prng(1000 + i, 200).buffer for key i = 0..599, one transaction" });
+  const tx2 = db.transaction("freed", "readwrite");
+  tx2.objectStore("freed").delete(IDBKeyRange.bound(100, 500, false, true));
+  await done(tx2);
+  RESULT.operations.push({ db: "crush_freed", store: "freed", op: "delete_range", label: "freed_delete",
+    range: "[100, 500)" });
+  KEEPALIVE.push(db);
+}
+
 async function readback() {
   const names = indexedDB.databases ? (await indexedDB.databases()).map((d) => d.name) : ["crush_bulk", "crush_types", "crush_states"];
   for (const name of names.sort()) {
@@ -634,7 +653,7 @@ async function readback() {
         });
       }
       await done(tx);
-      if (name === "crush_bulk") {
+      if (name === "crush_bulk" || name === "crush_freed") {
         s.records = { count: rows.length };
       } else {
         for (const [k, v] of rows) s.records.push([describeKey(k), await describeAll(v)]);
@@ -652,6 +671,7 @@ async function main() {
     log("deleted"); await deletedDb();
     log("types"); await typesDb();
     log("states"); await statesDb();
+    log("freed"); await freedDb();
     log("readback"); await readback();
     RESULT.status = "ok";
   } catch (e) {

@@ -11,6 +11,10 @@ into the same shape:
         index_entries: IndexEntry
         external_objects: ExternalObject (blobs/files the records refer to)
         other_blob_files: files in the blob folder no record refers to
+        carved: CarvedCandidate (SQLite backends: a row carved from a
+            freelist page, one entry per candidate table -- heuristic)
+        freeblocks: Freeblock (SQLite backends: freed cell space in a page
+            of an IndexedDB table, raw)
 
 Each item carries a state, its location in the underlying storage
 (`source`, backend-specific plain facts), the raw stored bytes, and statuses
@@ -21,11 +25,18 @@ States
     record / index entry / metadata (LevelDB): "current", "superseded" (an
         older version of the same key), "deletion_marker" (a delete
         record, no value)
+    record / external object (SQLite): "current", or the status of the WAL
+        frames a version that differs from the current state is in:
+        "wal_superseded", "wal_uncommitted", "wal_invalid", "wal_slack"
+    external object reference without a record (Chromium SQLite): "active"
+        (a reference an open page held to the blob)
     database / object store / index: "current", "deleted" (only older
         records name it)
     external object file: "found", "not_found", "not_available" (the source
         holds no blob folder to look in), "not_referenced" (a file in the
-        blob folder no current record names)
+        blob folder no current record names), "in_database" (the bytes are
+        in the database itself), "no_bytes" (the database holds the entry
+        without its bytes)
 
 All of it serialises with to_json().
 """
@@ -226,6 +237,9 @@ class ExternalObject:
     state: str = "current"
     source: dict[str, Any] = field(default_factory=dict)
     statuses: list[Status] = field(default_factory=list)
+    # file_status "in_database": the bytes as the database holds them (all
+    # chunks joined); not part of to_json() (fileSize says how many)
+    content: bytes | None = field(default=None, repr=False)
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -302,6 +316,60 @@ class IndexEntry:
 
 
 @dataclass
+class CarvedCandidate:
+    """One reading of a row carved from a freelist page: the row read as a
+    row of *table*. A freed page no longer says which table it belonged
+    to, so every table whose column count fits gets its own reading; all
+    of them are kept, none is chosen (heuristic by nature).
+
+    carved_id groups the readings of one carved row. role: what the table
+    holds for IndexedDB ("records", "index", "metadata", "blobs").
+    fields: the row's columns by the candidate table's column names, as
+    stored. key/value: the decoded record key and value when the table is a
+    records table. statuses: why a reading failed or is partial."""
+
+    carved_id: int
+    table: str
+    role: str
+    fields: dict[str, Any]
+    key: IDBKey | None = None
+    value: DecodedValue | None = None
+    decoded: dict[str, Any] = field(default_factory=dict)
+    source: dict[str, Any] = field(default_factory=dict)
+    statuses: list[Status] = field(default_factory=list)
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "carvedId": self.carved_id, "table": self.table, "role": self.role, "heuristic": True,
+            "fields": {k: (v.hex() if isinstance(v, (bytes, bytearray)) else v) for k, v in self.fields.items()},
+            "key": self.key.to_json() if self.key else None,
+            "value": self.value.to_json() if self.value else None,
+            **({"decoded": self.decoded} if self.decoded else {}),
+            "source": self.source,
+            **({"statuses": [s.to_json() for s in self.statuses]} if self.statuses else {}),
+        }
+
+
+@dataclass
+class Freeblock:
+    """Freed space inside a page of an IndexedDB table (an SQLite
+    freeblock): raw bytes, not decoded -- the freeblock's own header
+    overwrote the start of the cell that was there."""
+
+    table: str
+    role: str
+    page: int
+    offset: int
+    size: int
+    raw: bytes
+    source: dict[str, Any] = field(default_factory=dict)
+
+    def to_json(self) -> dict[str, Any]:
+        return {"table": self.table, "role": self.role, "page": self.page, "offset": self.offset,
+                "size": self.size, "raw": self.raw.hex(), "source": self.source}
+
+
+@dataclass
 class IndexedDBSource:
     backend: str  # a BACKENDS key
     databases: list[Database] = field(default_factory=list)
@@ -309,6 +377,8 @@ class IndexedDBSource:
     index_entries: list[IndexEntry] = field(default_factory=list)
     external_objects: list[ExternalObject] = field(default_factory=list)
     other_blob_files: list[dict[str, Any]] = field(default_factory=list)
+    carved: list[CarvedCandidate] = field(default_factory=list)
+    freeblocks: list[Freeblock] = field(default_factory=list)
     facts: dict[str, Any] = field(default_factory=dict)
     statuses: list[Status] = field(default_factory=list)
 
@@ -325,5 +395,7 @@ class IndexedDBSource:
             "indexEntries": [e.to_json() for e in self.index_entries],
             "externalObjects": [e.to_json() for e in self.external_objects],
             "otherBlobFiles": self.other_blob_files,
+            **({"carved": [c.to_json() for c in self.carved]} if self.carved else {}),
+            **({"freeblocks": [f.to_json() for f in self.freeblocks]} if self.freeblocks else {}),
             "statuses": [s.to_json() for s in self.statuses],
         }

@@ -20,7 +20,7 @@ FIXTURES_DIR = "fixtures/indexeddb"
 # Fields only the decoder writes: derived readings and the pairing with the
 # record's external objects. The expected file describes the JS value only.
 DECODER_ONLY = frozenset({
-    "iso", "externalIndex", "blobNumber", "path", "fileStatus", "lastModifiedUs", "lastModifiedIso",
+    "iso", "externalIndex", "blobNumber", "path", "fileStatus", "lastModifiedUs", "lastModifiedIso", "token",
 })
 # Stored fields a JS program can't read back, so the page can't describe
 # them; the decoder shows them. Any other field the decoder adds is a diff.

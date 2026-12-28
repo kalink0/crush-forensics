@@ -216,7 +216,263 @@ def test_chromium_leveldb_reproducible() -> None:
     assert dump(_parse_leveldb()["__indexeddb"]) == dump(_parse_leveldb()["__indexeddb"])
 
 
+# -- Chromium SQLite fixture ------------------------------------------------------------
+
+SQLITE_FIXTURE = FIX / "chromium156_sqlite.tar.gz"
+SQLITE_FOLDER = "/Default/IndexedDB/http_127.0.0.1_8765"
+
+
+def _parse_sqlite() -> dict[str, IndexedDBSource]:
+    """Every IndexedDB SQLite file of the fixture through Crush's SQLite
+    parser (the input the decoders get in the app), by database name."""
+    from crush.parsers.sqlite_parser import SQLiteParser
+
+    vfs = TarVFS(str(SQLITE_FIXTURE))
+    folder = find_node(vfs, SQLITE_FOLDER)
+    assert folder is not None
+    out = {}
+    for node in folder.children:
+        if node.name.endswith(("-wal", "-shm")):
+            continue
+        source = SQLiteParser().parse(node, vfs).data["__indexeddb"]
+        out[str(source.databases[0].name)] = source
+    return out
+
+
+@pytest.fixture(scope="module")
+def chromium_sqlite() -> tuple[dict[str, IndexedDBSource], dict[str, Any]]:
+    expected = json.loads((FIX / "chromium156_sqlite.expected.json").read_text(encoding="utf-8"))
+    return _parse_sqlite(), expected
+
+
+def _sqlite_records(sources: dict[str, IndexedDBSource], db: str, store: str, key: Any = None) -> list[Any]:
+    out = [r for r in sources[db].records if r.store == store]
+    if key is not None:
+        out = [r for r in out if r.key is not None and ie.key_id(r.key.to_json()) == ie.key_id(key)]
+    return out
+
+
+@pytest.mark.forensic(
+    category="Known-output Verification",
+    subject="IndexedDB",
+    desc="Every value and key Chromium 156 wrote to its SQLite backend must decode to what the page described, "
+         "with no status",
+)
+def test_chromium_sqlite_known_output(chromium_sqlite: Any) -> None:
+    sources, expected = chromium_sqlite
+    # crush_deleted is gone: Chromium deletes a deleted database's file.
+    assert sorted(sources) == ["crush_bulk", "crush_freed", "crush_states", "crush_types"]
+    current: dict[tuple[Any, Any, str], Any] = {}
+    blobs: dict[tuple[str, int | None], bytes] = {}
+    for name, source in sources.items():
+        for e in source.external_objects:
+            if e.content is not None:
+                blobs[(name, e.blob_number)] = e.content
+        for r in source.records:
+            if r.state == "current" and r.key is not None:
+                current[(r.database, r.store, ie.key_id(r.key.to_json()))] = r
+    want = ie.final_state(expected)
+    assert len(want) == 188
+    assert set(want) <= set(current)
+    counted = [k for k in current if k not in want]
+    assert {k[:2] for k in counted} == {("crush_bulk", "bulk"), ("crush_freed", "freed")}
+    assert len(counted) == 160 + 200
+
+    diffs = {}
+    for k, op in want.items():
+        rec = current[k]
+        assert rec.value is not None and rec.value.root is not None, op["label"]
+
+        def read_blob(node: dict[str, Any], db: str = k[0]) -> bytes | None:
+            return blobs.get((db, node.get("blobNumber")))
+
+        found = ie.compare(op["value"], rec.value.root.to_json(decoder_facts=False), read_blob)
+        found += [f"status {s.code}" for s in [*rec.value.statuses, *rec.statuses]]
+        if found:
+            diffs[op["label"]] = found
+    assert diffs == {}
+
+
+def test_chromium_sqlite_record_history(chromium_sqlite: Any) -> None:
+    """Older record versions come from WAL frames (records are immutable
+    rows: a put deletes the old row and inserts a new one)."""
+    sources, expected = chromium_sqlite
+    puts = [op["value"] for op in expected["operations"]
+            if op.get("store") == "live" and op.get("op") == "put" and op["key"] == {"t": "string", "v": "overwritten"}]
+    versions = _sqlite_records(sources, "crush_states", "live", {"t": "string", "v": "overwritten"})
+    current = [r for r in versions if r.state == "current"]
+    older = [r for r in versions if r.state != "current"]
+    assert len(current) == 1 and {r.state for r in older} == {"wal_superseded"}
+    assert ie.compare(puts[-1], current[0].value.root.to_json(decoder_facts=False)) == []
+    older_values = [r.value.root.to_json(decoder_facts=False) for r in older]
+    for want in puts[:-1]:
+        assert any(ie.compare(want, got) == [] for got in older_values)
+    assert all(r.source["wal_frames"] for r in older)
+
+    deleted = _sqlite_records(sources, "crush_states", "live", {"t": "string", "v": "deleted"})
+    assert [r.state for r in deleted] == ["wal_superseded"]
+    assert deleted[0].value.root.value == "will be deleted"
+    for n, text in ((1, "c1"), (2, "c2")):
+        versions = _sqlite_records(sources, "crush_states", "cleared", {"t": "number", "v": str(n)})
+        assert [(r.state, r.value.root.value) for r in versions] == [("wal_superseded", text)]
+    # A record of the store deleted in the version upgrade.
+    doomed = _sqlite_records(sources, "crush_states", "doomed")
+    assert [(r.state, r.value.root.value) for r in doomed] == [("wal_superseded", "in a store that is deleted")]
+
+
+@pytest.mark.forensic(
+    category="Completeness",
+    subject="IndexedDB",
+    desc="Records deleted from an SQLite IndexedDB whose pages are on the freelist now must be listed from the "
+         "WAL frames that still hold them",
+)
+def test_chromium_sqlite_deleted_records_on_freed_pages(chromium_sqlite: Any) -> None:
+    sources, expected = chromium_sqlite
+    assert {"op": "delete_range", "range": "[100, 500)"}.items() <= next(
+        op for op in expected["operations"] if op.get("label") == "freed_delete").items()
+    source = sources["crush_freed"]
+    assert source.facts["freelist"]["pages"] == 25
+    older = [r for r in source.records if r.state != "current"]
+    assert sorted(float(r.key.value) for r in older) == [float(n) for n in range(100, 500)]
+    assert {r.state for r in older} == {"wal_superseded"}
+    assert all(r.value.root.kind == "ArrayBuffer" and len(r.value.root.value) == 200 for r in older)
+    current = [r for r in source.records if r.state == "current"]
+    assert sorted(float(r.key.value) for r in current) == [float(n) for n in [*range(100), *range(500, 600)]]
+
+
+def test_chromium_sqlite_schema(chromium_sqlite: Any) -> None:
+    sources, _ = chromium_sqlite
+    states = sources["crush_states"].databases[0]
+    assert states.version == 3 and states.facts["schema"] == "schema 1"
+    stores = {s.name: s for s in states.stores}
+    assert stores["doomed"].state == "deleted"
+    assert stores["renamed_after"].former_names == ["renamed_before"]
+    assert [i.name for i in stores["added_v3"].indexes] == ["idx"]
+    assert "added_index" in [i.name for i in stores["live"].indexes]
+    types = {s.name: s for s in sources["crush_types"].databases[0].stores}
+    idx = {i.name: i for i in types["inline"].indexes}
+    assert idx["by_email"].unique and not idx["by_email"].multi_entry
+    assert idx["by_tag"].multi_entry
+    assert idx["by_ab"].key_path.to_json() == ["a", "b"]
+    assert idx["by_nested"].key_path.to_json() == "meta.score"
+    assert types["auto"].auto_increment and types["auto"].key_path.kind == "none"
+    assert types["auto_inline"].auto_increment and types["auto_inline"].key_path.to_json() == "id"
+    assert types["auto_inline"].key_generator_current_number == 102
+    assert types["compound"].key_path.to_json() == ["a", "b"]
+    facts = sources["crush_types"].databases[0].facts
+    assert facts["v8_data_version"]["v8"] == 16 and facts["v8_data_version"]["blink"] == 21
+
+
+def test_chromium_sqlite_index_entries(chromium_sqlite: Any) -> None:
+    sources, expected = chromium_sqlite
+    entries = [e for e in sources["crush_types"].index_entries if e.store == "index_keys"]
+    by_primary = {ie.key_id(e.primary_key.to_json()): e for e in entries}
+    for op in expected["operations"]:
+        if op.get("db") == "crush_types" and op.get("store") == "index_keys" and op.get("op") == "put":
+            value = dict(op["value"]["props"])
+            entry = by_primary[ie.key_id(op["key"])]
+            assert entry.record_state == "present"
+            assert ie.key_id(entry.key.to_json()) == ie.key_id(_value_as_key(value["v"]))
+    # The SQLite backend deletes an index entry with its record (trigger):
+    # the old "draft" entry of record 1 is gone, unlike on LevelDB.
+    indexed = [e for e in sources["crush_states"].index_entries if e.store == "indexed"]
+    assert [(e.key.value, e.primary_key.value) for e in indexed] == [("sent", 1.0)]
+    assert sources["crush_states"].statuses[0].code == "sqlite.history_without_rowid"
+
+
+def test_chromium_sqlite_external_objects(chromium_sqlite: Any) -> None:
+    sources, _ = chromium_sqlite
+    source = sources["crush_types"]
+    assert source.facts["blob_folder"]["status"] in ("blob_folder_not_found", "blob_folder_not_available")
+    current = [e for e in source.external_objects if e.state == "current"]
+    handles = [e for e in current if e.object_type == "FileSystemAccessHandle"]
+    assert len(handles) == 2 and {e.file_status for e in handles} == {"no_blob_file"} and all(e.token for e in handles)
+    files = [e for e in current if e not in handles]
+    assert files and {e.file_status for e in files} == {"in_database"}
+    assert all(e.content is not None and len(e.content) == e.size for e in files)
+    # References an open page held when the browser was killed.
+    assert {e.state for e in source.external_objects} == {"current", "active"}
+
+
+@pytest.mark.forensic(
+    category="Reproducibility",
+    subject="IndexedDB",
+    desc="Decoding the same Chromium SQLite IndexedDB twice must give identical databases, records and statuses",
+)
+def test_chromium_sqlite_reproducible() -> None:
+    def dump(sources: dict[str, IndexedDBSource]) -> str:
+        return json.dumps({name: s.to_json() for name, s in sorted(sources.items())}, default=str, sort_keys=True)
+
+    assert dump(_parse_sqlite()) == dump(_parse_sqlite())
+
+
+def test_carved_row_is_read_as_every_fitting_table(chromium_sqlite: Any) -> None:
+    """A freelist row gets one reading per IndexedDB table its column count
+    fits (records and object_stores both have 5); none is chosen."""
+    from crush.formats.indexeddb.chromium_sqlite import CarvedRow, carved_candidates
+
+    sources, _ = chromium_sqlite
+    rec = next(r for r in sources["crush_states"].records if r.state == "current" and r.store == "live")
+    columns = {
+        "records": ["row_id", "object_store_id", "compression_type", "key", "value"],
+        "object_stores": ["id", "name", "key_path", "auto_increment", "key_generator_current_number"],
+        "meta": ["key", "value"],
+    }
+    row = CarvedRow(1, 7, [None, rec.store_id, 0, rec.raw_key, rec.raw_value], {"page": 9})
+    cands = carved_candidates([row], columns)
+    assert [c.table for c in cands] == ["object_stores", "records"]
+    as_records = cands[1]
+    assert as_records.statuses == [] and as_records.value is not None and as_records.value.statuses == []
+    assert ie.key_id(as_records.key.to_json()) == ie.key_id(rec.key.to_json())
+    assert as_records.fields["row_id"] == 7
+    as_store = cands[0]
+    assert as_store.statuses  # an int where a UTF-16 name BLOB is
+    assert all(c.to_json()["heuristic"] for c in cands)
+    none = carved_candidates([CarvedRow(2, 1, [1, 2, 3], {})], columns)
+    assert [s.code for s in none[0].statuses] == ["sqlite.no_candidate_table"]
+
+
 # -- decoders on bytes -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("data", "expected"), [
+    (b"\x10\xbf\xf0\x00\x00\x00\x00\x00\x00", {"t": "number", "v": "1"}),
+    (b"\x10\x40\x0f\xff\xff\xff\xff\xff\xff", {"t": "number", "v": "-1"}),
+    (b"\x10\x80\x00\x00\x00\x00\x00\x00\x00", {"t": "number", "v": "0"}),
+    (b"\x30\x62\x00", {"t": "string", "v": "a"}),
+    (b"\x30\x80\xfc\x00", {"t": "string", "v": "ü"}),  # two-byte form
+    (b"\x30\xff\xd8\x3d\xff\xde\x00\x00", {"t": "string", "v": "\U0001f600"}),  # surrogate pair, three-byte form
+    (b"\x40\x00", {"t": "binary", "hex": ""}),
+    (b"\x40\x09\x01\x02\x00\x00\x00\x00\x00\x00\x02", {"t": "binary", "hex": "0102"}),
+    (b"\x50\x10\xbf\xf0\x00\x00\x00\x00\x00\x00\x50\x00\x00", {"t": "array", "items": [
+        {"t": "number", "v": "1"}, {"t": "array", "items": []}]}),
+])
+def test_sortable_key_decodes(data: bytes, expected: dict[str, Any]) -> None:
+    key, status = chromium_keys.decode_sortable_key(data)
+    assert status is None and key is not None and key.to_json() == expected
+
+
+@pytest.mark.parametrize(("data", "code"), [
+    (b"\x10\x7f\xff\xff\xff\xff\xff\xff\xff", "decode.invalid"),  # -0 (the writer stores +0)
+    (b"\x30\x80\x41\x00", "decode.invalid"),  # a two-byte char that fits one byte
+    (b"\x40\x09\x01\x02\x00\x00\x00\x00\x00\x01\x02", "decode.invalid"),  # padding not zero
+    (b"\x30\x62\x00\x00", "decode.trailing_bytes"),
+    (b"\x50\x10\xbf\xf0\x00\x00\x00\x00\x00\x00", "decode.invalid"),  # array without its end
+    (b"\x60", "decode.unknown_tag"),
+    (b"\x10\x80", "decode.truncated"),
+    (b"", "decode.invalid"),
+])
+def test_sortable_key_rejects_what_the_writer_never_writes(data: bytes, code: str) -> None:
+    key, status = chromium_keys.decode_sortable_key(data)
+    assert key is None and status is not None and status.code == code
+
+
+def test_sqlite_key_path() -> None:
+    assert chromium_keys.decode_sqlite_key_path(None)[0].kind == "none"
+    assert chromium_keys.decode_sqlite_key_path(b"")[0].to_json() == ""
+    assert chromium_keys.decode_sqlite_key_path("id".encode("utf-16-le"))[0].to_json() == "id"
+    assert chromium_keys.decode_sqlite_key_path("a b".encode("utf-16-le"))[0].to_json() == ["a", "b"]
+    assert chromium_keys.decode_sqlite_key_path(b"\x00")[1].code == "decode.invalid"
 
 
 def _v8(body: bytes, version: int = 15) -> v8.V8Result:

@@ -11,6 +11,11 @@ and SQLite), Firefox and WebKit:
     IndexedDB Index Entries (generated)  every index entry and its record
     IndexedDB External Blobs (generated) every external-object reference and
                                          every other file in the blob folder
+    SQLite backends only:
+    IndexedDB Freelist Candidates (generated)  every reading of every row
+                                         carved from a freelist page (heuristic)
+    IndexedDB Freeblocks (generated)     freed space in pages of IndexedDB
+                                         tables, raw
 
 No row limit anywhere. A value's tree, its RAW bytes and -- when it was
 compressed -- its decompressed bytes (separately labelled) are shown below
@@ -49,7 +54,9 @@ from crush.core.issues import render_value
 from crush.formats.indexeddb.dates import js_ms_to_iso, windows_us_to_iso
 from crush.formats.indexeddb.jsvalue import ELEMENT_SIZE, TYPED_ARRAY_KINDS, JSValue, js_number
 from crush.formats.indexeddb.model import (
+    CarvedCandidate,
     ExternalObject,
+    Freeblock,
     IDBKey,
     IndexedDBSource,
     IndexEntry,
@@ -70,6 +77,8 @@ DATABASES_TITLE = QT_TRANSLATE_NOOP("GeneratedView", "IndexedDB Databases (gener
 RECORDS_TITLE = QT_TRANSLATE_NOOP("GeneratedView", "IndexedDB Records (generated)")
 INDEX_ENTRIES_TITLE = QT_TRANSLATE_NOOP("GeneratedView", "IndexedDB Index Entries (generated)")
 EXTERNAL_TITLE = QT_TRANSLATE_NOOP("GeneratedView", "IndexedDB External Blobs (generated)")
+FREELIST_TITLE = QT_TRANSLATE_NOOP("GeneratedView", "IndexedDB Freelist Candidates (generated)")
+FREEBLOCKS_TITLE = QT_TRANSLATE_NOOP("GeneratedView", "IndexedDB Freeblocks (generated)")
 
 # States as shown (the model's codes -> Crush's words).
 STATE_TEXT = {
@@ -77,6 +86,20 @@ STATE_TEXT = {
     "superseded": QT_TRANSLATE_NOOP("GeneratedView", "superseded"),
     "deletion_marker": QT_TRANSLATE_NOOP("GeneratedView", "deletion marker"),
     "deleted": QT_TRANSLATE_NOOP("GeneratedView", "deleted"),
+    "wal_superseded": QT_TRANSLATE_NOOP("GeneratedView", "WAL history (superseded frame)"),
+    "wal_uncommitted": QT_TRANSLATE_NOOP("GeneratedView", "WAL history (uncommitted frame)"),
+    "wal_invalid": QT_TRANSLATE_NOOP("GeneratedView", "WAL history (invalid frame)"),
+    "wal_slack": QT_TRANSLATE_NOOP("GeneratedView", "WAL history (WAL slack)"),
+    "active": QT_TRANSLATE_NOOP("GeneratedView", "active reference (no record)"),
+}
+# Display order of the state filter buttons; a view shows the ones it has.
+STATE_ORDER = ("current", "superseded", "deletion_marker", "wal_superseded", "wal_uncommitted",
+               "wal_invalid", "wal_slack", "active")
+ROLE_TEXT = {
+    "records": QT_TRANSLATE_NOOP("GeneratedView", "records"),
+    "index": QT_TRANSLATE_NOOP("GeneratedView", "index entries"),
+    "metadata": QT_TRANSLATE_NOOP("GeneratedView", "metadata"),
+    "blobs": QT_TRANSLATE_NOOP("GeneratedView", "external objects"),
 }
 RECORD_STATE_TEXT = {
     "present": QT_TRANSLATE_NOOP("GeneratedView", "present (same version)"),
@@ -91,6 +114,8 @@ FILE_STATUS_TEXT = {
         "GeneratedView", "no blob file (a token for the browser's file system handle store)"),
     "none": QT_TRANSLATE_NOOP("GeneratedView", "no reference in the current state"),
     "superseded_entry": QT_TRANSLATE_NOOP("GeneratedView", "referenced only by an older entry"),
+    "in_database": QT_TRANSLATE_NOOP("GeneratedView", "in the database"),
+    "no_bytes": QT_TRANSLATE_NOOP("GeneratedView", "held without its bytes"),
 }
 FOLDER_STATUS_TEXT = {
     "blob_folder_found": QT_TRANSLATE_NOOP("GeneratedView", "Blob folder {path}: found in the source."),
@@ -108,6 +133,11 @@ _STATE_COLORS = {
     "superseded": QColor("#8a6d00"),
     "deletion_marker": QColor("#cc3333"),
     "deleted": QColor("#cc3333"),
+    # the SQLite viewer's WAL status colours
+    "wal_superseded": QColor("#cc8800"),
+    "wal_uncommitted": QColor("#4488ff"),
+    "wal_invalid": QColor("#cc4444"),
+    "wal_slack": QColor("#808080"),
 }
 _HEX_PREVIEW = 16
 _SUMMARY_CHARS = 200
@@ -691,10 +721,23 @@ def _source_text(source: dict[str, Any]) -> str:
         parts.append(f"LevelDB {source['leveldb_state']}")
     if source.get("copies"):
         parts.append(translate("IndexedDbViews", "{n} copies").format(n=source["copies"]))
-    for key in ("table", "rowid", "wal"):
+    for key in ("table", "rowid", "record_row_id", "blob_row_id", "compression"):
         if source.get(key) is not None:
             parts.append(f"{key} {source[key]}")
+    frames = source.get("wal_frames")
+    if frames:
+        parts.append(translate("IndexedDbViews", "WAL frames {frames}").format(
+            frames=", ".join(str(f) for f in frames)))
+    if source.get("page") is not None:
+        parts.append(f"page {source['page']}")
+    if source.get("freelist_page"):
+        parts.append(f"freelist {source['freelist_page']}")
     return ", ".join(parts)
+
+
+def _states_present(states: list[str]) -> tuple[str, ...]:
+    present = set(states)
+    return tuple(s for s in STATE_ORDER if s in present)
 
 
 class RecordDetail(QTabWidget):
@@ -798,7 +841,9 @@ class RecordsView(_Grid):
                  (rec.raw_value or b"").hex(" ")),
                 status_text(statuses),
             ])
-        super().__init__(self.HEADERS, rows, [r.state for r in self.records], self.detail, parent)
+        states = [r.state for r in self.records]
+        self.STATES = _states_present(states) or self.STATES
+        super().__init__(self.HEADERS, rows, states, self.detail, parent)
         self.table.selectionModel().currentRowChanged.connect(self._row_changed)
         self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._menu)
@@ -913,8 +958,9 @@ class ExternalBlobsView(_Grid):
             iso = windows_us_to_iso(e.last_modified_us)[0] if e.last_modified_us is not None else ""
             rows.append([
                 safe(str(db_name)) if db_name else f"#{e.database_id}",
-                safe(str(st_name)) if st_name else f"#{e.store_id}",
-                key_text(e.record_key), str(e.position), e.object_type, safe(e.mime_type or ""),
+                safe(str(st_name)) if st_name else ("" if e.store_id < 0 else f"#{e.store_id}"),
+                key_text(e.record_key), "" if e.position < 0 else str(e.position), e.object_type,
+                safe(e.mime_type or ""),
                 ("" if e.size is None else f"{e.size:,}", e.size if e.size is not None else -1),
                 safe(e.file_name or ""), iso or "",
                 "" if e.last_modified_us is None else f"{e.last_modified_us} µs since 1601-01-01",
@@ -935,14 +981,24 @@ class ExternalBlobsView(_Grid):
         self.blob_folder: str = folder.get("path", "") if folder.get("status") == "blob_folder_found" else ""
         note = gen_text(FOLDER_STATUS_TEXT.get(folder.get("status", ""), "")).format(
             path=folder.get("path", "")) if folder.get("status") else ""
+        self.STATES = _states_present([s for s in states if s]) or self.STATES
         super().__init__(self.HEADERS, rows, states, None, parent, note=note)
         self.table.doubleClicked.connect(self._open)
 
     def _open(self, index: QModelIndex) -> None:
         row = self.source_row(index)
-        if not (0 <= row < len(self.items)) or self.blob_store is None:
+        if not (0 <= row < len(self.items)):
             return
         item = self.items[row]
+        if isinstance(item, ExternalObject) and item.file_status == "in_database" and item.content is not None:
+            request_open_bytes(self, item.content, f"/virtual/indexeddb/blobs/{item.blob_number}", None, {
+                "IndexedDB blob": f"blobs row {item.blob_number} (bytes in the database)",
+                "Record key": key_text(item.record_key),
+                "External object": f"{item.position} ({item.object_type}, {item.mime_type or ''})",
+            })
+            return
+        if self.blob_store is None:
+            return
         path = item.path if isinstance(item, ExternalObject) else item.get("path")
         status = item.file_status if isinstance(item, ExternalObject) else "found"
         if not path or status != "found":
@@ -963,9 +1019,156 @@ class ExternalBlobsView(_Grid):
         request_open_bytes(self, data, f"{folder}/{path}" if folder else path, None, meta)
 
 
+# -- Freelist candidates (SQLite backends) ----------------------------------------------
+
+
+class CandidateDetail(QTabWidget):
+    """The selected reading: the decoded value (records), the row's fields."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.tree = ValueTree()
+        self.fields = ExactPlainTextEdit()
+        self.fields.setReadOnly(True)
+        self.addTab(self.tree, translate("IndexedDbViews", "Value"))
+        self.addTab(self.fields, translate("IndexedDbViews", "Fields"))
+
+    def show_candidate(self, cand: CarvedCandidate) -> None:
+        self.tree.provenance = {"Carved row": str(cand.carved_id), "Read as": cand.table,
+                                "Location": _source_text(cand.source)}
+        if cand.value is not None:
+            self.tree.show_value(cand.value.root, cand.value.statuses)
+        else:
+            self.tree.show_value(None, cand.statuses)
+        lines = [translate("IndexedDbViews", "Heuristic: a freed page doesn't say which table it belonged to; "
+                           "this is the row read as a row of {table}.").format(table=cand.table or "–")]
+        for name, value in cand.fields.items():
+            text = value.hex(" ") if isinstance(value, (bytes, bytearray)) else repr(value)
+            lines.append(f"{safe(str(name))}: {safe(text)}")
+        for name, value in cand.decoded.items():
+            lines.append(f"{name} (decoded): {safe(json.dumps(_plain(value), ensure_ascii=False))}")
+        if cand.statuses:
+            lines.append(translate("IndexedDbViews", "status: {s}").format(s=status_text(cand.statuses)))
+        self.fields.setPlainText("\n".join(lines))
+
+
+class FreelistCandidatesView(_Grid):
+    """Every reading of every row carved from a freelist page: one row per
+    carved row and candidate table, side by side, all marked heuristic."""
+
+    HEADERS = [
+        QT_TRANSLATE_NOOP("GeneratedView", "Carved row"),
+        QT_TRANSLATE_NOOP("GeneratedView", "Read as table (heuristic)"),
+        QT_TRANSLATE_NOOP("GeneratedView", "IndexedDB role"),
+        QT_TRANSLATE_NOOP("GeneratedView", "Key"),
+        QT_TRANSLATE_NOOP("GeneratedView", "Key type"),
+        QT_TRANSLATE_NOOP("GeneratedView", "Value"),
+        QT_TRANSLATE_NOOP("GeneratedView", "Decoded fields"),
+        QT_TRANSLATE_NOOP("GeneratedView", "Source"),
+        QT_TRANSLATE_NOOP("GeneratedView", "Status"),
+    ]
+
+    def __init__(self, source: IndexedDBSource, parent: QWidget | None = None) -> None:
+        self.candidates = source.carved
+        self.detail = CandidateDetail()
+        rows = []
+        for c in self.candidates:
+            root = c.value.root if c.value is not None else None
+            statuses = [*(c.value.statuses if c.value else []), *c.statuses]
+            rows.append([
+                (str(c.carved_id), c.carved_id), c.table, Gen(ROLE_TEXT[c.role]) if c.role in ROLE_TEXT else "",
+                key_text(c.key), key_type(c.key),
+                (summary(root), summary(root), value_json(root)) if root is not None else "",
+                safe(json.dumps(_plain(c.decoded), ensure_ascii=False)) if c.decoded else "",
+                _source_text(c.source), status_text(statuses),
+            ])
+        freelist = source.facts.get("freelist") or {}
+        note = translate(
+            "IndexedDbViews",
+            "Freelist: {pages:,} pages ({leaves:,} leaf, {trunks:,} trunk); {carved:,} still hold table rows, "
+            "{zeroed:,} no longer hold a table page (zeroed or reused). Each carved row is read as every "
+            "IndexedDB table its column count fits; none of the readings is chosen.",
+        ).format(pages=freelist.get("pages", 0), leaves=freelist.get("leaves", 0),
+                 trunks=freelist.get("trunks", 0), carved=freelist.get("carved", 0),
+                 zeroed=freelist.get("not_leaf", 0))
+        super().__init__(self.HEADERS, rows, None, self.detail, parent, note=note)
+        self.table.selectionModel().currentRowChanged.connect(self._row_changed)
+
+    def _row_changed(self, current: QModelIndex, _previous: QModelIndex) -> None:
+        row = self.source_row(current)
+        if 0 <= row < len(self.candidates):
+            self.detail.show_candidate(self.candidates[row])
+
+
+# -- Freeblocks (SQLite backends) -----------------------------------------------------------
+
+
+class FreeblocksView(_Grid):
+    """Freed space in pages of IndexedDB tables: the table (the page belongs
+    to it) and its IndexedDB role, the bytes raw -- not decoded, the
+    freeblock's own 4-byte header overwrote the start of the old cell."""
+
+    HEADERS = [
+        QT_TRANSLATE_NOOP("GeneratedView", "Table"),
+        QT_TRANSLATE_NOOP("GeneratedView", "IndexedDB role"),
+        QT_TRANSLATE_NOOP("GeneratedView", "Page"),
+        QT_TRANSLATE_NOOP("GeneratedView", "Offset in page"),
+        QT_TRANSLATE_NOOP("GeneratedView", "Size (B)"),
+        QT_TRANSLATE_NOOP("GeneratedView", "Content"),
+        QT_TRANSLATE_NOOP("GeneratedView", "Raw (hex)"),
+        QT_TRANSLATE_NOOP("GeneratedView", "Page from"),
+    ]
+
+    def __init__(self, source: IndexedDBSource, parent: QWidget | None = None) -> None:
+        self.freeblocks: list[Freeblock] = source.freeblocks
+        rows = []
+        for fb in self.freeblocks:
+            content: Any = (Gen(QT_TRANSLATE_NOOP("GeneratedView", "(all zero — {size} B)"), size=len(fb.raw))
+                            if not any(fb.raw) else safe(fb.raw.decode("utf-8", errors="replace")))
+            rows.append([
+                fb.table, Gen(ROLE_TEXT[fb.role]) if fb.role in ROLE_TEXT else "",
+                (str(fb.page), fb.page), (str(fb.offset), fb.offset), (str(fb.size), fb.size), content,
+                (_hex_preview(fb.raw), fb.raw.hex(), fb.raw.hex(" ")),
+                fb.source.get("in", ""),
+            ])
+        outside = source.facts.get("freeblocksOutsideIndexedDBTables")
+        note = translate(
+            "IndexedDbViews",
+            "Freeblocks in table pages of IndexedDB tables, raw. The SQLite Freeblocks view lists every freeblock "
+            "of the file.",
+        )
+        if outside:
+            note += " " + translate("IndexedDbViews", "{n:,} freeblocks lie in pages of no IndexedDB table.").format(
+                n=outside)
+        super().__init__(self.HEADERS, rows, None, None, parent, note=note)
+        self.table.doubleClicked.connect(self._inspect)
+
+    def _inspect(self, index: QModelIndex) -> None:
+        row = self.source_row(index)
+        if not (0 <= row < len(self.freeblocks)) or not self.freeblocks[row].raw:
+            return
+        fb = self.freeblocks[row]
+        BlobInspector(fb.raw, self, artifact_path=f"/virtual/indexeddb/freeblocks/{fb.page}_{fb.offset}",
+                      provenance={"Freeblock": f"page {fb.page} offset {fb.offset} ({fb.table})",
+                                  "Inspected bytes": "the freeblock after its 4-byte header, raw"}).show()
+
+
+def indexeddb_views(source: IndexedDBSource, blob_store: Any = None) -> list[tuple[str, Callable[[], QWidget]]]:
+    """The IndexedDB views a backend has: (English title, factory). The
+    SQLite backends add the freelist and freeblock views."""
+    out: list[tuple[str, Callable[[], QWidget]]] = [
+        (DATABASES_TITLE, lambda: DatabasesView(source)),
+        (RECORDS_TITLE, lambda: RecordsView(source)),
+        (INDEX_ENTRIES_TITLE, lambda: IndexEntriesView(source)),
+        (EXTERNAL_TITLE, lambda: ExternalBlobsView(source, blob_store)),
+    ]
+    if source.backend != "chromium_leveldb":
+        out.append((FREELIST_TITLE, lambda: FreelistCandidatesView(source)))
+        out.append((FREEBLOCKS_TITLE, lambda: FreeblocksView(source)))
+    return out
+
+
 def add_indexeddb_tabs(tabs: QTabWidget, source: IndexedDBSource, blob_store: Any = None) -> None:
-    """The four IndexedDB views as tabs of a host viewer."""
-    tabs.addTab(DatabasesView(source, tabs), gen_text(DATABASES_TITLE))
-    tabs.addTab(RecordsView(source, tabs), gen_text(RECORDS_TITLE))
-    tabs.addTab(IndexEntriesView(source, tabs), gen_text(INDEX_ENTRIES_TITLE))
-    tabs.addTab(ExternalBlobsView(source, blob_store, tabs), gen_text(EXTERNAL_TITLE))
+    """The IndexedDB views as tabs of a host viewer."""
+    for title, make in indexeddb_views(source, blob_store):
+        tabs.addTab(make(), gen_text(title))

@@ -29,6 +29,8 @@ Decoding a value
 Compression and external data
     compression.unavailable     {method}  no decompressor was passed in
     compression.failed          {method, detail}
+    compression.unknown_type    {type}  a compression type the source doesn't
+                                define (Chromium SQLite records.compression_type)
     external.unavailable        {index, reason}  the value or Blob is stored
                                 outside the database and wasn't readable;
                                 reason: an ExternalObject.file_status or
@@ -59,6 +61,23 @@ Records and sources (Chromium LevelDB)
                                 database; the record with its id is gone
     leveldb.copies_differ       {seq, copies}  records with the same sequence
                                 number for one key hold different bytes
+
+Rows and sources (SQLite backends)
+    sqlite.value_unrecoverable  {column}  a column of a WAL or freelist row whose
+                                bytes the page reader couldn't recover (its
+                                overflow chain isn't readable)
+    sqlite.chunk_missing        {blob, chunk}  a Blob's overflow chunk the
+                                database doesn't hold
+    sqlite.blob_rows_missing    {blobs}  blob references to blobs rows the
+                                database doesn't hold
+    sqlite.blob_unreferenced    {blob}  a blobs row no reference names
+    sqlite.history_without_rowid {tables, frames}  WAL frames of tables SQLite
+                                stores without row ids; their older rows are
+                                not read (the caller sets it)
+    sqlite.no_candidate_table   {columns}  a carved row no IndexedDB table's
+                                column count fits
+    sqlite.candidate_types      {table}  a carved row whose values can't be
+                                that table's (e.g. a number where a BLOB is)
 
 Every unsupported tag, version or layout gets one of these; a decoder never
 returns an empty value without a status.
