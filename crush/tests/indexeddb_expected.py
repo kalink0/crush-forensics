@@ -27,21 +27,32 @@ DECODER_ONLY = frozenset({
 # A field the page did describe is compared, never dropped.
 STORED_ONLY: dict[str, frozenset[str]] = {
     "RegExp": frozenset({"flagBits"}),
-    # Firefox also stores where the error was made and its stack frames
-    "Error": frozenset({"stack", "fileName", "lineNumber", "columnNumber", "hasCause"}),
-    "DOMException": frozenset({"stack", "code", "result", "reserved"}),
-    # Firefox: attribute bits, the three key buffers, KeyAlgorithmProxy type
+    # Firefox also stores where the error was made and its stack frames;
+    # WebKit line, column, source URL and stack
+    "Error": frozenset({"stack", "fileName", "lineNumber", "columnNumber", "hasCause", "line", "column",
+                        "sourceURL"}),
+    "DOMException": frozenset({"stack", "code", "result", "reserved", "line", "column", "sourceURL"}),
+    # Firefox: attribute bits, the three key buffers, KeyAlgorithmProxy type;
+    # WebKit: the serialized key's own fields
     "CryptoKey": frozenset({"subTag", "usageBits", "keyData", "attributeBits", "symKey", "privateKey",
-                            "publicKey", "algorithmProxyType"}),
+                            "publicKey", "algorithmProxyType", "wrapping", "keySerializationVersion",
+                            "keyFormatVersion", "keyClass", "hashId", "isRestrictedToHash", "modulus", "exponent",
+                            "privateExponent", "primeCount", "primes", "keyDataFormat", "namedCurve",
+                            "typeFromUsages", "keyTrailingBytes", "wrappedFields", "wrappedOtherFields", "wrapped"}),
     "ImageData": frozenset({"pixelFormat", "colorSpace"}),
     "ImageBitmap": frozenset({
         "parametricColorSpace", "canvasPixelFormat", "opacityMode", "originClean", "isPremultiplied",
-        "orientation", "pixels",
+        "orientation", "pixels", "resolutionScale", "flags", "premultiplyAlpha", "forciblyPremultiplyAlpha",
+        "bufferAlphaUnpremultiplied", "colorSpace", "colorSpaceData",
     }),
-    "FileSystemFileHandle": frozenset({"tokenIndex", "entryId", "storageKey"}),
-    "FileSystemDirectoryHandle": frozenset({"tokenIndex", "entryId", "storageKey"}),
+    "FileSystemFileHandle": frozenset({"tokenIndex", "entryId", "storageKey", "globalIdentifier", "origin"}),
+    "FileSystemDirectoryHandle": frozenset({"tokenIndex", "entryId", "storageKey", "globalIdentifier", "origin"}),
     "RTCCertificate": frozenset({"pemPrivateKey", "pemCertificate", "authType", "certificate", "expires",
-                                 "expiresIso", "privateKeyJwk"}),
+                                 "expiresIso", "privateKeyJwk", "origin", "keyedMaterial", "fingerprints"}),
+    # WebKit: the blob URL the record's BlobRecords row names, the memory
+    # cost, a File's built-in path, a negative (no) date as stored
+    "Blob": frozenset({"url", "memoryCost"}),
+    "File": frozenset({"url", "filePath", "lastModifiedStored"}),
 }
 # Values the page read through the JS API that aren't stored as such: the
 # browser derives RTCCertificate.expires from the certificate.
@@ -54,6 +65,8 @@ HANDLE_KINDS = {"FileSystemFileHandle": "file", "FileSystemDirectoryHandle": "di
 WINDOWS_EPOCH_OFFSET_US = 11_644_473_600_000_000
 
 BlobReader = Callable[[dict[str, Any]], bytes | None]
+# (the page's exported key {format, hex}, the decoded CryptoKey) -> differences
+ExportCheck = Callable[[dict[str, Any], dict[str, Any]], list[str]]
 
 
 def strip_decoder_only(key: Any) -> Any:
@@ -93,19 +106,24 @@ def final_state(expected: dict[str, Any]) -> dict[tuple[str, str, str], dict[str
     return want
 
 
-def compare(expected: Any, decoded: Any, read_blob: BlobReader | None = None) -> list[str]:
+def compare(expected: Any, decoded: Any, read_blob: BlobReader | None = None,
+            check_export: ExportCheck | None = None) -> list[str]:
     """Differences between an expected value tree and a decoded one
     (JSValue.to_json(decoder_facts=False)), as readable paths. Object ids are
-    matched by position; a reference must point to the matched object."""
+    matched by position; a reference must point to the matched object.
+    *check_export* compares a CryptoKey's exported key with what the backend
+    stores (default: the stored key buffer equals the export)."""
     diffs: list[str] = []
-    _Walk(read_blob, diffs).cmp(expected, decoded, "$")
+    _Walk(read_blob, diffs, check_export).cmp(expected, decoded, "$")
     return diffs
 
 
 class _Walk:
-    def __init__(self, read_blob: BlobReader | None, diffs: list[str]) -> None:
+    def __init__(self, read_blob: BlobReader | None, diffs: list[str],
+                 check_export: ExportCheck | None = None) -> None:
         self.read_blob = read_blob
         self.diffs = diffs
+        self.check_export = check_export
         self.ids: dict[int, int | None] = {}
 
     def cmp(self, e: Any, d: Any, path: str) -> None:
@@ -144,7 +162,9 @@ class _Walk:
                 d.pop(k, None)
         if kind in HANDLE_KINDS and "kind" in e:
             self._eq(path + ".kind", HANDLE_KINDS[kind], e.pop("kind"))
-        if kind == "CryptoKey" and "exported" in e:
+        if kind == "CryptoKey" and "exported" in e and self.check_export is not None:
+            self.diffs += [f"{path}.exported: {d}" for d in self.check_export(e.pop("exported"), full)]
+        elif kind == "CryptoKey" and "exported" in e:
             # Blink stores one keyData; Firefox the secret key raw, a private
             # key as PKCS#8 and a public key as SPKI (what export() returns)
             stored = full.get("keyData")

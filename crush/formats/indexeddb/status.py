@@ -54,6 +54,13 @@ Firefox
     firefox.locale_sort_key     {}  value_locale (an ICU collation key) is
                                 shown raw
 
+WebKit
+    webkit.crypto_key_wrapped   {}  a CryptoKey wrapped with the device's
+                                key-encryption key (Apple); not decoded
+    webkit.database_info_missing {keys}  IDBDatabaseInfo rows that aren't there
+    webkit.blob_file_row_missing {url}  a BlobRecords URL without a BlobFiles
+                                row
+
 Detecting a SQLite backend (detect.py)
     detect.partial              {backend, missing, extra}  tables of a
                                 backend's layout, but not all of them

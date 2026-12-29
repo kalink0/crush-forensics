@@ -482,11 +482,6 @@ MESSAGES: dict[str, str] = {
         "IndexedDB views not available: {detail}",
         "indexeddb.failed",
     ),
-    "indexeddb.backend.decoding_not_supported_yet": QT_TRANSLATE_NOOP(
-        "ParseIssue",
-        "IndexedDB ({backend}, {layout}) detected; its records are not decoded in this version of Crush",
-        "indexeddb.backend.decoding_not_supported_yet",
-    ),
     "indexeddb.detect.partial": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "Only part of an IndexedDB schema ({backend}) is present (missing: {missing}; not in that schema: "
@@ -598,6 +593,22 @@ MESSAGES: dict[str, str] = {
         "ParseIssue",
         "value_locale holds an ICU collation key of a locale-aware index; shown raw, not decoded",
         "indexeddb.firefox.locale_sort_key",
+    ),
+    "indexeddb.webkit.crypto_key_wrapped": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The key material is stored encrypted (Apple platforms wrap it with a key-encryption key from the "
+        "device keychain); shown with its wrapping fields, not decoded",
+        "indexeddb.webkit.crypto_key_wrapped",
+    ),
+    "indexeddb.webkit.database_info_missing": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "IDBDatabaseInfo holds no row for: {keys}",
+        "indexeddb.webkit.database_info_missing",
+    ),
+    "indexeddb.webkit.blob_file_row_missing": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "BlobRecords names {url}; BlobFiles holds no row for it (no file name)",
+        "indexeddb.webkit.blob_file_row_missing",
     ),
     "indexeddb.value.date_not_time_clipped": QT_TRANSLATE_NOOP(
         "ParseIssue",

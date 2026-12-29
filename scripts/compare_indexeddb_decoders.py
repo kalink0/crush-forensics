@@ -12,8 +12,9 @@ Crush. They're installed from pinned commits into a folder of their own:
 
 FIXTURE_OR_FOLDER: a fixture archive from crush/tests/fixtures/indexeddb/
 (*.tar.gz, extracted to a temporary folder), a Chromium IndexedDB LevelDB
-folder (*.indexeddb.leveldb, with its .blob folder next to it), or a folder
-holding Chromium SQLite IndexedDB files (with their -wal files).
+folder (*.indexeddb.leveldb, with its .blob folder next to it), a folder
+holding Chromium SQLite or Firefox IndexedDB files (with their -wal
+files), or a folder with WebKit IndexedDB.sqlite3 files anywhere below it.
 
 LevelDB: every record version (LevelDB user key + sequence number) Crush
 decodes is looked up in each reference. SQLite: every current record (file +
@@ -24,9 +25,9 @@ path) / the reference raised / the reference doesn't list it. Host objects
 The differences are expected ones where the coverage matrix in
 crush/tests/fixtures/indexeddb/README.md lists the reference as F or U.
 
-Backends: Chromium LevelDB (dfindexeddb and CCL), Chromium SQLite and
-Firefox (dfindexeddb; every current record by file, object store and raw
-key). WebKit (dfindexeddb) is added with its decoder.
+Backends: Chromium LevelDB (dfindexeddb and CCL), Chromium SQLite,
+Firefox and WebKit (dfindexeddb; every current record by file, object
+store and raw key).
 """
 from __future__ import annotations
 
@@ -100,6 +101,9 @@ V8_VIEW_FORMAT = {
     "b": "b", "B": "B", "C": "B", "w": "h", "W": "H", "d": "i", "D": "I", "h": "e", "f": "f", "F": "d",
     "q": "q", "Q": "Q",
 }
+# WebKit ArrayBufferViewSubtag (StructuredCloneTags.h); 0 is DataView
+WEBKIT_VIEW_FORMAT = {1: "b", 2: "B", 3: "B", 4: "h", 5: "H", 6: "i", 7: "I", 8: "f", 9: "d", 10: "q", 11: "Q",
+                      12: "e"}
 
 
 def elements(data: bytes, fmt: str) -> list[Any]:
@@ -197,6 +201,13 @@ def ref_plain(v: Any, stack: frozenset[int] = frozenset()) -> Any:
     if id(v) in stack:
         return CYCLE
     stack = stack | {id(v)}
+    if name == "ArrayBufferView" and hasattr(v, "array_buffer_view_subtag"):  # dfindexeddb, WebKit
+        subtag = int(v.array_buffer_view_subtag)
+        buf = bytes(ref_plain(v.buffer, stack) if not isinstance(v.buffer, (bytes, bytearray)) else v.buffer)
+        view = buf[v.offset:v.offset + v.length]
+        return elements(view, WEBKIT_VIEW_FORMAT[subtag]) if subtag in WEBKIT_VIEW_FORMAT else view
+    if name == "ResizableArrayBuffer":  # dfindexeddb, WebKit
+        return bytes(v.buffer)
     if name == "ArrayBufferView":  # dfindexeddb
         tag = v.tag.value if isinstance(v.tag, enum.Enum) else v.tag
         tag = chr(tag) if isinstance(tag, int) else str(tag)
@@ -427,6 +438,72 @@ def dfindexeddb_firefox_values(folder: Path) -> RefResult:
     return res
 
 
+def _is_webkit(path: Path) -> bool:
+    import sqlite3
+
+    with sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro&immutable=1", uri=True) as conn:
+        names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    return {"IDBDatabaseInfo", "ObjectStoreInfo", "Records"} <= names
+
+
+def _webkit_files(root: Path) -> list[Path]:
+    return sorted(p for p in root.rglob("*") if p.is_file() and _is_sqlite(p) and _is_webkit(p))
+
+
+def crush_webkit_records(root: Path) -> dict[Any, Any]:
+    """Every current record of every WebKit IndexedDB.sqlite3 below *root*,
+    by (file path, object store id, raw key)."""
+    sys.path.insert(0, str(ROOT))
+    from crush.core.vfs import DirectoryVFS, find_node
+    from crush.parsers.sqlite_parser import SQLiteParser
+
+    vfs = DirectoryVFS(root)
+    out: dict[Any, Any] = {}
+    for path in _webkit_files(root):
+        rel = path.relative_to(root).as_posix()
+        node = find_node(vfs, f"{vfs.root().path.rstrip('/')}/{rel}")
+        if node is None:
+            continue
+        source = SQLiteParser().parse(node, vfs).data.get("__indexeddb")
+        if source is None or source.backend != "webkit":
+            continue
+        for r in source.records:
+            if r.state == "current":
+                out[((rel, r.store_id), r.raw_key)] = r
+    return out
+
+
+def dfindexeddb_webkit_values(root: Path) -> RefResult:
+    import sqlite3
+
+    from dfindexeddb.indexeddb.safari import record as wk_record  # type: ignore[import-not-found]
+
+    res = RefResult()
+    for path in _webkit_files(root):
+        rel = path.relative_to(root).as_posix()
+        reader = wk_record.FileReader(str(path))
+        with sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True) as conn:
+            conn.text_factory = bytes
+            rows = conn.execute(
+                "SELECT r.key, r.value, r.objectStoreID, o.name, typeof(o.name), r.recordID "
+                "FROM Records r JOIN ObjectStoreInfo o ON r.objectStoreID == o.id").fetchall()
+        for row in rows:  # one row at a time: a failure stays that record's
+            err = io.StringIO()
+            try:
+                with contextlib.redirect_stderr(err):
+                    recs = list(reader._EnumerateCursor([row], load_blobs=False))
+            except Exception as exc:  # noqa: BLE001 -- every reference failure is a result
+                res.values[((rel, row[2]), row[0])] = ("raised", f"{type(exc).__name__}: {exc}")
+                continue
+            if not recs:
+                # _EnumerateCursor prints the error and skips the record
+                first = [ln for ln in err.getvalue().splitlines() if ln.startswith("Error parsing")]
+                res.values[((rel, row[2]), row[0])] = ("raised", first[0] if first else "record skipped")
+                continue
+            res.values[((rel, row[2]), row[0])] = ("value", recs[0].value)
+    return res
+
+
 # -- CCL ------------------------------------------------------------------------------------
 
 
@@ -467,7 +544,10 @@ def ccl_values(folder: Path) -> RefResult:
 
 def _label(rec: Any) -> str:
     key = rec.key.text() if rec.key is not None else "?"
-    where = f"seq {rec.source.get('seq')}" if "seq" in rec.source else f"row {rec.source.get('rowid')}"
+    if "seq" in rec.source:
+        where = f"seq {rec.source.get('seq')}"
+    else:
+        where = f"row {rec.source.get('rowid', rec.source.get('recordID'))}"
     return f"{rec.database}/{rec.store} {key} [{rec.state}, {where}]"
 
 
@@ -527,9 +607,16 @@ def main() -> int:
     sys.path.insert(0, str(args.refs.resolve()))
     with tempfile.TemporaryDirectory() as tmp:
         folder = args.source
+        root = Path(tmp) if folder.suffixes[-2:] == [".tar", ".gz"] else folder
         if folder.suffixes[-2:] == [".tar", ".gz"]:
             with tarfile.open(folder) as tar:
                 tar.extractall(tmp, filter="data")
+        if root.is_dir() and _webkit_files(root):
+            wk_crush = crush_webkit_records(root.resolve())
+            print(f"# {args.source.name}: Crush decodes {len(wk_crush)} current records (WebKit)")
+            report("dfindexeddb", wk_crush, dfindexeddb_webkit_values(root.resolve()))
+            return 0
+        if folder.suffixes[-2:] == [".tar", ".gz"]:
             leveldb = next(Path(tmp).rglob("*.indexeddb.leveldb"), None)
             folder = leveldb if leveldb is not None else next(
                 p.parent for p in Path(tmp).rglob("*") if p.is_file() and _is_sqlite(p))

@@ -2810,6 +2810,18 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Safari, apps that use WKWebView and other WebKit-based browsers (WebKitGTK, WPE) keep each IndexedDB database in its own SQLite file &apos;IndexedDB.sqlite3&apos;, in a folder per database under the origin&apos;s IndexedDB folder, recognised by its tables: IDBDatabaseInfo, ObjectStoreInfo, KeyGenerators, IndexInfo, Records, IndexRecords, BlobRecords, BlobFiles and, in newer versions, FileSystemHandleRecords. IDBDatabaseInfo holds the metadata version, the database name (UTF-16 code units from metadata version 2) and the version. Keys are a version byte 0x00 and a type byte (0x20 number, 0x40 date, 0x60 string, 0x80 binary, 0xA0 array), stored in a column declared TEXT; older keys and all key paths are binary property lists on Apple platforms and GVariant dictionaries elsewhere. Values are SerializedScriptValues (a version word, then a tag byte per value), not compressed. Blob and File contents are files &apos;&lt;n&gt;.blob&apos; next to the database file, linked per record by blob URL through BlobRecords and BlobFiles. On Apple platforms the key material of a stored CryptoKey is encrypted with a key-encryption key from the keychain. An SQLite database, so everything about SQLite applies too.</source>
+        <comment>IndexedDB (WebKit)</comment>
+        <extracomment>Format knowledge: optional, doesn&apos;t count towards the 90 % for View → Language</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>SQLite magic string at offset 0, shared with every SQLite database; the backend is recognised by its tables</source>
+        <comment>IndexedDB (WebKit)</comment>
+        <extracomment>Format knowledge: optional, doesn&apos;t count towards the 90 % for View → Language</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>A compiled Core Data managed object model (.mom, often inside a .momd folder in an app bundle or framework): a binary NSKeyedArchiver archive whose root object is an NSManagedObjectModel, recognised by that root class rather than its name. It lists every entity with its attributes and their types (NSAttributeType), relationships with destination, inverse and delete rule, fetch indexes and version hashes. A Core Data store keeps a copy in its Z_MODELCACHE table, so the model that names a store&apos;s columns can be read from either. The archive&apos;s object graph is cyclic (entities and properties refer to each other). An optimized model (.omo) next to it is a different, undocumented format.</source>
         <comment>Core Data Model</comment>
         <extracomment>Format knowledge: optional, doesn&apos;t count towards the 90 % for View → Language</extracomment>
@@ -10766,11 +10778,6 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>IndexedDB ({backend}, {layout}) detected; its records are not decoded in this version of Crush</source>
-        <comment>indexeddb.backend.decoding_not_supported_yet</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Only part of an IndexedDB schema ({backend}) is present (missing: {missing}; not in that schema: {extra}); shown as plain SQLite</source>
         <comment>indexeddb.detect.partial</comment>
         <translation type="unfinished"></translation>
@@ -10873,6 +10880,21 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
     <message>
         <source>value_locale holds an ICU collation key of a locale-aware index; shown raw, not decoded</source>
         <comment>indexeddb.firefox.locale_sort_key</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The key material is stored encrypted (Apple platforms wrap it with a key-encryption key from the device keychain); shown with its wrapping fields, not decoded</source>
+        <comment>indexeddb.webkit.crypto_key_wrapped</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>IDBDatabaseInfo holds no row for: {keys}</source>
+        <comment>indexeddb.webkit.database_info_missing</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>BlobRecords names {url}; BlobFiles holds no row for it (no file name)</source>
+        <comment>indexeddb.webkit.blob_file_row_missing</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>

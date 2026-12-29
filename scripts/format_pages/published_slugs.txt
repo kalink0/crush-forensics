@@ -71,6 +71,7 @@ ical
 indexeddb-chromium-leveldb
 indexeddb-chromium-sqlite
 indexeddb-firefox
+indexeddb-webkit
 intrusion-log
 ios-backup
 ips-crash

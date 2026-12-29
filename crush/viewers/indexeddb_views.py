@@ -1172,14 +1172,15 @@ class FreeblocksView(_Grid):
 
 def indexeddb_views(source: IndexedDBSource, blob_store: Any = None) -> list[tuple[str, Callable[[], QWidget]]]:
     """The IndexedDB views a backend has: (English title, factory). The
-    SQLite backends add the freelist and freeblock views."""
+    SQLite backends add the freelist and freeblock views when the source's
+    freelist was scanned (facts["freelist"])."""
     out: list[tuple[str, Callable[[], QWidget]]] = [
         (DATABASES_TITLE, lambda: DatabasesView(source)),
         (RECORDS_TITLE, lambda: RecordsView(source)),
         (INDEX_ENTRIES_TITLE, lambda: IndexEntriesView(source)),
         (EXTERNAL_TITLE, lambda: ExternalBlobsView(source, blob_store)),
     ]
-    if source.backend != "chromium_leveldb":
+    if source.backend != "chromium_leveldb" and "freelist" in source.facts:
         out.append((FREELIST_TITLE, lambda: FreelistCandidatesView(source)))
         out.append((FREEBLOCKS_TITLE, lambda: FreeblocksView(source)))
     return out

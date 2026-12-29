@@ -48,6 +48,9 @@ from crush.formats.indexeddb.firefox_sqlite import carved_candidates as firefox_
 from crush.formats.indexeddb.firefox_sqlite import freeblock as firefox_freeblock
 from crush.formats.indexeddb.model import Freeblock, IndexedDBSource
 from crush.formats.indexeddb.status import Status
+from crush.formats.indexeddb.webkit_sqlite import BYTE_COLUMNS as WEBKIT_BYTE_COLUMNS
+from crush.formats.indexeddb.webkit_sqlite import ROWID_ALIAS as WEBKIT_ROWID_ALIAS
+from crush.formats.indexeddb.webkit_sqlite import build_source as build_webkit_sqlite
 from crush.third_party.ccl_simplesnappy import ccl_simplesnappy
 
 _logger = logging.getLogger(__name__)
@@ -109,9 +112,10 @@ def _carried(code: str, issue: ParseIssue) -> Status:
 
 
 class VfsBlobStore:
-    """A blob folder in the evidence source (a VFS directory node)."""
+    """A blob folder in the evidence source (a VFS directory node); with
+    *recursive* False only the files directly in it."""
 
-    def __init__(self, vfs: VFS, folder: VFSNode) -> None:
+    def __init__(self, vfs: VFS, folder: VFSNode, recursive: bool = True) -> None:
         self._vfs = vfs
         self._nodes: dict[str, VFSNode] = {}
         self.last_error: str | None = None  # why the last read() returned None
@@ -121,7 +125,8 @@ class VfsBlobStore:
             for child in node.children:
                 rel = f"{prefix}{child.name}"
                 if child.is_dir:
-                    pending.append((child, rel + "/"))
+                    if recursive:
+                        pending.append((child, rel + "/"))
                 else:
                     self._nodes[rel] = child
 
@@ -220,6 +225,27 @@ def firefox_files_folder(node: VFSNode, vfs: VFS) -> tuple[VfsBlobStore | Absent
     return _sibling_folder(node, vfs, name[: -len(".sqlite")] + ".files")
 
 
+def webkit_database_folder(node: VFSNode, vfs: VFS) -> tuple[VfsBlobStore | None, str, str]:
+    """WebKit's blob files: "<n>.blob" in the database's own folder, next to
+    the database file (SQLiteIDBBackingStore.cpp addRecord: the database
+    directory + BlobFiles.fileName) -- the folder in the source, or on disk
+    for a file opened on its own. Only the files directly in it. Returns
+    (store, status code, path looked in)."""
+    node_path = node.path.replace("\\", "/").rstrip("/")
+    parent_path = (node_path.rsplit("/", 1)[0] or "/") if "/" in node_path else ""
+    host = _host_folder(node, vfs)
+    if host is None:
+        parent = find_node(vfs, parent_path) if parent_path else None
+        if parent is not None and parent.is_dir:
+            return VfsBlobStore(vfs, parent, recursive=False), "blob_folder_found", parent_path
+        return None, "blob_folder_not_available", parent_path
+    disk = host.parent
+    if disk.is_dir():
+        dvfs = DirectoryVFS(disk)
+        return VfsBlobStore(dvfs, dvfs.root(), recursive=False), "blob_folder_found_on_disk", str(disk)
+    return None, "blob_folder_not_on_disk", str(disk)
+
+
 def _table_columns(conn: Any) -> dict[str, list[str]]:
     tables: dict[str, list[str]] = {}
     for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall():
@@ -249,10 +275,6 @@ def detect_sqlite(conn: Any) -> tuple[ParseIssue | None, detect.Detection | None
     vstatus = detect.version_status(backend, version)
     if vstatus is not None:
         return to_issue(Status(vstatus.code, {**vstatus.params, "backend": label})), None
-    if backend == "webkit":
-        # WebKit: detected; its values aren't decoded yet.
-        return ParseIssue("indexeddb.backend.decoding_not_supported_yet", {
-            "backend": label, "layout": detection.layout}), None
     return None, detection
 
 
@@ -448,6 +470,8 @@ def from_sqlite(
     (with its -wal) the WAL, freelist and freeblock scanners read."""
     if detection.backend == "firefox":
         return _from_firefox(conn, db_path, detection, node, vfs)
+    if detection.backend == "webkit":
+        return _from_webkit(conn, detection, node, vfs)
     tables = _table_columns(conn)
     layout = dict(next(t for label, t in detect.LAYOUTS["chromium_sqlite"] if label == detection.layout))
     layout_tables = {t for t in tables if t.lower() in {n.lower() for n in layout}}
@@ -524,6 +548,57 @@ def _from_firefox(
     source.freeblocks = freeblocks
     status = ParseIssue("indexeddb.detected", {
         "backend": BACKEND_LABELS["firefox"],
+        "databases": len(source.databases),
+        "records": sum(1 for r in source.records if r.state == "current"),
+    })
+    return source, status, store
+
+
+def _webkit_rows(conn: Any, tables: dict[str, list[str]], layout_tables: set[str],
+                 layouts: dict[str, TableRecordLayout]) -> list[SQLiteRow]:
+    """Every row of WebKit's IndexedDB tables in the state the grid shows.
+    Columns WebKit binds as text but fills with bytes (Records.key,
+    IndexRecords.key/value) are read as their stored bytes; IDBDatabaseInfo
+    values also as stored bytes (values["raw"]: DatabaseName is UTF-16)."""
+    out: list[SQLiteRow] = []
+    for table in sorted(layout_tables):
+        cols = tables[table]
+        table_layout = layouts.get(table)
+        rowid_table = table_layout is not None and not table_layout.without_rowid
+        byte_cols = set(WEBKIT_BYTE_COLUMNS.get(table, ()))
+        select =[f"CAST({quote_ident(c)} AS BLOB)" if c in byte_cols else quote_ident(c) for c in cols]
+        if table == "IDBDatabaseInfo":
+            select.append('CAST("value" AS BLOB)')
+        query = f"SELECT {'rowid' if rowid_table else 'NULL'}, {', '.join(select)} FROM {quote_ident(table)}"  # noqa: S608
+        alias = WEBKIT_ROWID_ALIAS.get(table)
+        for raw in conn.execute(query).fetchall():
+            values = dict(zip(cols, raw[1:1 + len(cols)]))
+            if table == "IDBDatabaseInfo":
+                values["raw"] = raw[1 + len(cols)]
+            if alias is not None and alias in values and values.get(alias) is None:
+                values[alias] = raw[0]
+            out.append(SQLiteRow(table, values, raw[0], primary_key=_primary_key(table_layout, values)))
+    return out
+
+
+def _from_webkit(
+    conn: Any, detection: detect.Detection, node: VFSNode, vfs: VFS,
+) -> tuple[IndexedDBSource, ParseIssue, VfsBlobStore | AbsentBlobStore | None]:
+    """A WebKit IndexedDB.sqlite3: the state the grid shows, and the blob
+    files in the database's own folder looked up in the source."""
+    tables = _table_columns(conn)
+    layout = dict(next(t for label, t in detect.LAYOUTS["webkit"] if label == detection.layout))
+    layout_tables = {t for t in tables if t.lower() in {n.lower() for n in layout}}
+    schema_problems: list[ParseIssue] = []
+    layouts = read_table_layouts(conn, schema_problems)
+    rows = _webkit_rows(conn, tables, layout_tables, layouts)
+    store, folder_status, folder_path = webkit_database_folder(node, vfs)
+    own = {node.name, f"{node.name}-wal", f"{node.name}-shm", f"{node.name}-journal"}
+    source = build_webkit_sqlite(rows, str(detection.layout), store, {"status": folder_status, "path": folder_path},
+                                 own_files=own)
+    source.statuses.extend(_carried("sqlite.history_incomplete", p) for p in schema_problems)
+    status = ParseIssue("indexeddb.detected", {
+        "backend": BACKEND_LABELS["webkit"],
         "databases": len(source.databases),
         "records": sum(1 for r in source.records if r.state == "current"),
     })

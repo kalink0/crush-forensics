@@ -593,6 +593,280 @@ def test_firefox_freelist_candidates_and_freeblocks(firefox: Any) -> None:
     assert source.freeblocks and {f.role for f in source.freeblocks} <= {"records", "index", "metadata", "blobs"}
 
 
+WEBKIT_FIXTURE = FIX / "webkitgtk254.tar.gz"
+WEBKIT_FOLDER = ("/storage/Wzz8DBZ3rEqkIa0i1Z1g7-oQ0s9cwJ7_SfXXJsWOVYQ/Wzz8DBZ3rEqkIa0i1Z1g7-oQ0s9cwJ7_SfXXJsWOVYQ"
+                 "/IndexedDB")
+
+
+def _parse_webkit() -> tuple[dict[str, IndexedDBSource], dict[str, Any]]:
+    """Every WebKit IndexedDB.sqlite3 of the fixture through Crush's SQLite
+    parser, by database name, with its folder store."""
+    from crush.parsers.sqlite_parser import SQLiteParser
+
+    vfs = TarVFS(str(WEBKIT_FIXTURE))
+    folder = find_node(vfs, WEBKIT_FOLDER)
+    assert folder is not None
+    sources, stores = {}, {}
+    for db_folder in folder.children:
+        node = next(c for c in db_folder.children if c.name == "IndexedDB.sqlite3")
+        data = SQLiteParser().parse(node, vfs).data
+        source = data["__indexeddb"]
+        sources[str(source.databases[0].name)] = source
+        stores[str(source.databases[0].name)] = data["__indexeddb_blob_store"]
+    return sources, stores
+
+
+@pytest.fixture(scope="module")
+def webkit() -> tuple[dict[str, IndexedDBSource], dict[str, Any], dict[str, Any]]:
+    expected = json.loads((FIX / "webkitgtk254.expected.json").read_text(encoding="utf-8"))
+    sources, stores = _parse_webkit()
+    return sources, stores, expected
+
+
+def _webkit_export(exported: dict[str, Any], key: dict[str, Any]) -> list[str]:
+    """WebKit stores a secret key and an EC private key as export() returns
+    them (raw / PKCS#8); an EC public key as the raw point, an OKP key as its
+    raw bytes and an RSA key as its components -- each of those lies inside
+    the SPKI / PKCS#8 export (SerializedScriptValue.cpp, CryptoKeyClassSubtag)."""
+    want = bytes.fromhex(exported["hex"])
+    stored = key.get("keyData") if "keyData" in key else key.get("modulus")
+    if stored is None:
+        return ["no stored key material"]
+    data = bytes.fromhex(stored)
+    same_form = exported["format"] == "raw" or key.get("keyDataFormat") == exported["format"]
+    if same_form:
+        return [] if data == want else [f"{data.hex()} != {want.hex()}"]
+    return [] if data in want else [f"stored {data.hex()} not inside the {exported['format']} export"]
+
+
+def _webkit_normalized(value: Any) -> Any:
+    """What a WebKit value stores differently from the page's description:
+    a File stores no size (readFile: path, URL, type, name, date; the blob
+    file's content, compared by digest, carries it); CryptoKey usages are
+    stored in bit order, the page lists them in the order JS returns them
+    (compared as sets)."""
+    if isinstance(value, dict):
+        out = {k: _webkit_normalized(v) for k, v in value.items() if not (value.get("t") == "File" and k == "size")}
+        if value.get("t") == "CryptoKey" and isinstance(out.get("usages"), list):
+            out["usages"] = sorted(out["usages"])
+        return out
+    if isinstance(value, list):
+        return [_webkit_normalized(v) for v in value]
+    return value
+
+
+@pytest.mark.forensic(
+    category="Known-output Verification",
+    subject="IndexedDB",
+    desc="Every value and key WebKitGTK 2.54 wrote must decode to what the page described, with no status",
+)
+def test_webkit_known_output(webkit: Any) -> None:
+    sources, stores, expected = webkit
+    # crush_deleted is gone: WebKit removes a deleted database's folder.
+    assert sorted(sources) == ["crush_bulk", "crush_states", "crush_types"]
+    current: dict[tuple[Any, Any, str], Any] = {}
+    for source in sources.values():
+        for r in source.records:
+            if r.state == "current" and r.key is not None:
+                current[(r.database, r.store, ie.key_id(r.key.to_json()))] = r
+    want = ie.final_state(expected)
+    assert set(want) <= set(current)
+    assert {k[:2] for k in current if k not in want} == {("crush_bulk", "bulk")}
+
+    diffs = {}
+    for k, op in want.items():
+        rec = current[k]
+        assert rec.value is not None and rec.value.root is not None, op["label"]
+
+        def read_blob(node: dict[str, Any], db: str = k[0]) -> bytes | None:
+            path = node.get("path")
+            return stores[db].read(path) if stores[db] is not None and path else None
+
+        decoded = _webkit_normalized(rec.value.root.to_json(decoder_facts=False))
+        expect = _webkit_normalized(op["value"])
+        if op["label"] == "error_cause":
+            # the writer stores an Error's cause as its string conversion
+            # (CloneSerializer: ErrorInformation.cause is a String)
+            assert decoded["cause"] == {"t": "string", "v": "[object Object]"}
+            expect = {k2: v for k2, v in expect.items() if k2 != "cause"}
+            decoded.pop("cause")
+        if op["label"] == "map_with_props":
+            # generate.js sets m.extra = "prop"; the page describes a Map
+            # without properties (structured clone copies none), WebKit
+            # writes them after NonMapPropertiesTag
+            assert decoded.pop("props") == [["extra", {"t": "string", "v": "prop"}]]
+        found = ie.compare(expect, decoded, read_blob, _webkit_export)
+        found += [f"status {s.code}" for s in [*rec.value.statuses, *rec.statuses]]
+        if found:
+            diffs[op["label"]] = found
+    assert diffs == {}
+
+
+def test_webkit_schema(webkit: Any) -> None:
+    sources, _, _ = webkit
+    types = sources["crush_types"].databases[0]
+    assert types.facts["metadataVersion"] == 2 and types.version == 1
+    assert types.facts["schema"] == "ObjectStoreInfo v2, Records v3, FileSystemHandleRecords"
+    states = sources["crush_states"].databases[0]
+    assert states.version == 3
+    stores = {s.name: s for s in states.stores}
+    assert "doomed" not in stores and "renamed_after" in stores
+    assert [i.name for i in stores["added_v3"].indexes] == ["idx"]
+    tstores = {s.name: s for s in types.stores}
+    idx = {i.name: i for i in tstores["inline"].indexes}
+    assert idx["by_email"].unique and not idx["by_email"].multi_entry
+    assert idx["by_tag"].multi_entry
+    assert idx["by_ab"].key_path.to_json() == ["a", "b"]
+    assert idx["by_nested"].key_path.to_json() == "meta.score"
+    assert tstores["auto"].auto_increment and tstores["auto"].key_path.kind == "none"
+    assert tstores["auto_inline"].key_path.to_json() == "id"
+    # KeyGenerators holds the last generated key (101); the next one is 102
+    assert tstores["auto_inline"].facts["keyGeneratorsCurrentKey"] == 101
+    assert tstores["auto_inline"].key_generator_current_number == 102
+    assert tstores["compound"].key_path.to_json() == ["a", "b"]
+    assert {s.facts["keyPathEncoding"] for s in types.stores} == {"GVariant"}
+
+
+def test_webkit_index_entries(webkit: Any) -> None:
+    sources, _, expected = webkit
+    source = sources["crush_types"]
+    entries = [e for e in source.index_entries if e.store == "index_keys"]
+    by_primary = {ie.key_id(e.primary_key.to_json()): e for e in entries}
+    for op in expected["operations"]:
+        if op.get("db") == "crush_types" and op.get("store") == "index_keys" and op.get("op") == "put":
+            entry = by_primary[ie.key_id(op["key"])]
+            assert entry.record_state == "present" and entry.statuses == []
+            assert ie.key_id(entry.key.to_json()) == ie.key_id(_value_as_key(dict(op["value"]["props"])["v"]))
+    records = {r.source["recordID"] for r in source.records}
+    assert all(e.source["objectStoreRecordID"] in records for e in source.index_entries)
+
+
+def test_webkit_external_objects(webkit: Any) -> None:
+    """Blob and File values name their blob by URL: BlobRecords (by the
+    record's row id) and BlobFiles lead to "<n>.blob" next to the database."""
+    sources, stores, _ = webkit
+    source = sources["crush_types"]
+    assert source.facts["blob_folder"]["status"] == "blob_folder_found"
+    files = source.external_objects
+    assert len(files) == 8 and {e.file_status for e in files} == {"found"}
+    assert {e.object_type for e in files} == {"Blob", "File"}
+    assert all(stores["crush_types"].read(e.path) is not None for e in files)
+    assert source.other_blob_files == []
+
+
+@pytest.mark.parametrize(("data", "expected"), [
+    (b"\x00\x20" + bytes.fromhex("000000000000f03f"), {"t": "number", "v": "1"}),
+    (b"\x00\x60\x01\x00\x00\x00\x61\x00", {"t": "string", "v": "a"}),
+    (b"\x00\x60\x01\x00\x00\x00\x00\xd8", {"t": "string", "v": "\ud800"}),  # lone surrogate kept
+    (b"\x00\x80\x02\x00\x00\x00\x00\x00\x00\x00\x00\xff", {"t": "binary", "hex": "00ff"}),
+    (b"\x00\xa0\x01\x00\x00\x00\x00\x00\x00\x00\x40" + bytes(8), {"t": "array", "items": [
+        {"t": "date", "v": "0", "iso": "1970-01-01T00:00:00Z"}]}),
+])
+def test_webkit_key_decodes(data: bytes, expected: dict[str, Any]) -> None:
+    from crush.formats.indexeddb.webkit_keys import decode_webkit_key
+
+    key, st, encoding = decode_webkit_key(data)
+    assert st is None and encoding == "current" and key is not None and key.to_json() == expected
+
+
+def test_webkit_key_statuses() -> None:
+    from crush.formats.indexeddb.webkit_keys import decode_webkit_key
+
+    assert decode_webkit_key(b"\x00\x21")[1].code == "decode.unknown_tag"
+    assert decode_webkit_key(b"\x00\x20\x00")[1].code == "decode.truncated"
+    # the reader refuses a key that leaves bytes over
+    assert decode_webkit_key(b"\x00\x00\x00")[1].code == "decode.trailing_bytes"
+    assert decode_webkit_key(b"\x07")[1].code == "decode.version_unsupported"
+    assert decode_webkit_key(b"")[1].code == "decode.invalid"
+
+
+def test_webkit_legacy_key_property_list() -> None:
+    """An older key (Apple): a binary property list read through the
+    KeyedDecoder fields (IDBKeyData::decode)."""
+    import plistlib
+
+    from crush.formats.indexeddb.webkit_keys import decode_webkit_key
+
+    data = plistlib.dumps({"null": False, "type": 1, "array": [
+        {"null": False, "type": 3, "string": "a"}, {"null": False, "type": 5, "number": 2.0}]},
+        fmt=plistlib.FMT_BINARY)
+    key, st, encoding = decode_webkit_key(data)
+    assert st is None and encoding == "legacy (property list)"
+    assert key is not None and key.to_json() == {"t": "array", "items": [{"t": "string", "v": "a"},
+                                                                         {"t": "number", "v": "2"}]}
+
+
+def test_webkit_gvariant_normal_form_only() -> None:
+    from crush.formats.indexeddb.webkit_keys import GVariantError, parse_gvariant
+
+    # {"type": <int64 1>} -- the GLib key path / legacy key encoding
+    data = b"type\x00" + bytes(3) + (1).to_bytes(8, "little") + b"\x00x" + b"\x05\x13"
+    assert parse_gvariant("a{sv}", data) == [["type", ("x", 1)]]
+    with pytest.raises(GVariantError):  # non-zero padding is not normal form
+        parse_gvariant("a{sv}", b"type\x00\x01" + data[6:])
+
+
+def _wk(body: bytes, major: int = 15, minor: int = 0) -> Any:
+    import struct as _struct
+
+    from crush.formats.indexeddb.webkit import decode_ssv
+
+    return decode_ssv(_struct.pack("<I", major | minor << 24) + body)
+
+
+def test_webkit_ssv_versions_and_retry() -> None:
+    assert _codes(_wk(b"\x04", major=18).statuses) == ["decode.version_unsupported"]
+    assert _codes(_wk(b"\x04", major=13, minor=1).statuses) == ["decode.version_unsupported"]
+    # {"a": <[] with property p = "q">} in the 12.1 array layout, stored as
+    # 12.0: read as 12.0 the array ends at its first terminator and the
+    # object's next name length is 0xFFFFFFFD -- it fails; the retry as 12.1
+    # reads it (shouldRetryWithVersionUpgrade)
+    value = (b"\x02" + b"\x01\x00\x00\x80a" + b"\x01" + bytes(4) + b"\xff\xff\xff\xff" + b"\xfd\xff\xff\xff"
+             + b"\x01\x00\x00\x80p" + b"\x10\x01\x00\x00\x80q" + b"\xff\xff\xff\xff" + b"\xff\xff\xff\xff")
+    res = _wk(value, major=12)
+    assert res.statuses == [] and res.facts["versionRetry"] == {"stored": "12", "readAs": "12.1"}
+    inner = dict(res.value.props)["a"]
+    assert inner.kind == "Array" and inner.props[0][0] == "p" and inner.props[0][1].value == "q"
+    assert _wk(value, major=12, minor=1).facts.get("versionRetry") is None
+
+
+def test_webkit_ssv_bool_width_and_pools() -> None:
+    # version 13: a boolean (here: ErrorInstance's "message is null") is 4 bytes
+    err = b"\x37\x00" + b"\x01\x00\x00\x00" + bytes(8) + b"\x01\x00\x00\x00" * 3
+    res = _wk(err, major=13)
+    assert res.statuses == [] and res.value.kind == "Error" and "message" not in res.value.attrs
+    # {"a": "x", "b": <string pool 0 = "a">, "c": <object 0>}
+    obj = (b"\x02" + b"\x01\x00\x00\x80a" + b"\x10\x01\x00\x00\x80x"
+           + b"\x01\x00\x00\x80b" + b"\x10\xfe\xff\xff\xff\x00"
+           + b"\x01\x00\x00\x80c" + b"\x13\x00" + b"\xff\xff\xff\xff")
+    res = _wk(obj)
+    assert res.statuses == []
+    props = dict(res.value.props)
+    assert props["b"].value == "a" and props["c"].kind == "ref" and props["c"].target is res.value
+
+
+def test_webkit_ssv_unsupported_and_truncated_keep_what_was_read() -> None:
+    res = _wk(b"\x02\x01\x00\x00\x80a\x22")  # {"a": SharedArrayBuffer}
+    assert _codes(res.statuses) == ["decode.unsupported_tag"]
+    assert res.statuses[0].params["reason"] == "same_process_only"
+    assert res.value.kind == "Object" and res.value.status.code == "decode.stopped_inside"
+    assert _codes(_wk(b"\x14\x00").statuses) == ["decode.unsupported_tag"]  # MessagePort: transfer only
+    assert _codes(_wk(b"\x13\x00").statuses) == ["decode.invalid_reference"]
+    assert _codes(_wk(b"\x46").statuses) == ["decode.unknown_tag"]
+
+
+def test_webkit_apple_wrapped_crypto_key_is_a_status() -> None:
+    import plistlib
+    import struct as _struct
+
+    wrapped = plistlib.dumps({"version": 1, "wrappedKEK": b"k" * 40, "encryptedKey": b"e" * 20, "tag": b"t" * 16},
+                             fmt=plistlib.FMT_BINARY)
+    res = _wk(b"\x21" + _struct.pack("<I", len(wrapped)) + wrapped)
+    assert res.statuses == [] and res.value.kind == "CryptoKey"
+    assert res.value.status.code == "webkit.crypto_key_wrapped"
+    assert res.value.attrs["wrappedFields"]["encryptedKey"] == b"e" * 20
+
+
 @pytest.mark.parametrize(("data", "expected"), [
     (b"\x10\xbf\xf0", {"t": "number", "v": "1"}),  # trailing zero bytes cut off the stored key
     (b"\x30\x62", {"t": "string", "v": "a"}),  # last terminator cut off

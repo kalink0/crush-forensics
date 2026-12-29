@@ -4251,6 +4251,69 @@ FORMATS: list[dict[str, Any]] = [
         "last_reviewed": "2026-12-29",
     },
     {
+        "name": "IndexedDB (WebKit)",
+        "short_name": "IndexedDB (WebKit)",
+        "category": "database",
+        #: Format knowledge: optional, doesn't count towards the 90 % for View → Language
+        "forensic_relevance": QT_TRANSLATE_NOOP(
+            "FormatKnowledge",
+            "Safari, apps that use WKWebView and other WebKit-based browsers (WebKitGTK, WPE) keep "
+            "each IndexedDB database in its own SQLite file 'IndexedDB.sqlite3', in a folder per "
+            "database under the origin's IndexedDB folder, recognised by its tables: "
+            "IDBDatabaseInfo, ObjectStoreInfo, KeyGenerators, IndexInfo, Records, IndexRecords, "
+            "BlobRecords, BlobFiles and, in newer versions, FileSystemHandleRecords. "
+            "IDBDatabaseInfo holds the metadata version, the database name (UTF-16 code units "
+            "from metadata version 2) and the version. Keys are a version byte 0x00 and a type "
+            "byte (0x20 number, 0x40 date, 0x60 string, 0x80 binary, 0xA0 array), stored in a "
+            "column declared TEXT; older keys and all key paths are binary property lists on "
+            "Apple platforms and GVariant dictionaries elsewhere. Values are SerializedScriptValues "
+            "(a version word, then a tag byte per value), not compressed. Blob and File contents "
+            "are files '<n>.blob' next to the database file, linked per record by blob URL "
+            "through BlobRecords and BlobFiles. On Apple platforms the key material of a stored "
+            "CryptoKey is encrypted with a key-encryption key from the keychain. An SQLite "
+            "database, so everything about SQLite applies too.",
+            "IndexedDB (WebKit)",
+        ),
+        "platforms": ALL_PLATFORMS,
+        # Read by the SQLite parser, which reports this format when the
+        # tables match. No offset: the bytes alone never single it out.
+        "parser_class": "SQLiteParser",
+        "magic": [
+            {
+                "offset": None,
+                "value": b"\x53\x51\x4c\x69\x74\x65\x20\x66\x6f\x72\x6d\x61\x74\x20\x33\x00",
+                #: Format knowledge: optional, doesn't count towards the 90 % for View → Language
+                "description": QT_TRANSLATE_NOOP(
+                    "FormatKnowledge",
+                    "SQLite magic string at offset 0, shared with every SQLite database; the "
+                    "backend is recognised by its tables",
+                    "IndexedDB (WebKit)",
+                ),
+            }
+        ],
+        "extensions": [".sqlite3"],
+        "links": [
+            ("Indexed Database API 3.0 (W3C)", "https://www.w3.org/TR/IndexedDB/"),
+            (
+                "SQLiteIDBBackingStore.cpp: tables (WebKit source)",
+                "https://github.com/WebKit/WebKit/blob/3cf0e887a3fa676050bea0d98b87242b424dfe96/"
+                "Source/WebCore/Modules/indexeddb/server/SQLiteIDBBackingStore.cpp",
+            ),
+            (
+                "IDBSerialization.cpp: key and key path encoding (WebKit source)",
+                "https://github.com/WebKit/WebKit/blob/3cf0e887a3fa676050bea0d98b87242b424dfe96/"
+                "Source/WebCore/Modules/indexeddb/server/IDBSerialization.cpp",
+            ),
+            (
+                "StructuredCloneTags.h: SerializedScriptValue format (WebKit source)",
+                "https://github.com/WebKit/WebKit/blob/3cf0e887a3fa676050bea0d98b87242b424dfe96/"
+                "Source/JavaScriptCore/runtime/StructuredCloneTags.h",
+            ),
+        ],
+        "status": "reviewed",
+        "last_reviewed": "2026-12-29",
+    },
+    {
         "name": "Core Data Model",
         "short_name": "Core Data Model",
         "category": "database",

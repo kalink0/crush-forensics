@@ -181,18 +181,11 @@ def test_properties_format_row_names_the_backend(qapp, leveldb_root: Path, sqlit
     assert meta["Base format"] == base
 
 
-def test_detected_but_undecoded_backend_keeps_the_base_format(tmp_path: Path) -> None:
-    """WebKit (detected, not decoded yet) and a partial schema match keep
-    the SQLite format."""
+def test_partial_schema_keeps_the_base_format() -> None:
+    """A partial schema match is never a detection, so no IndexedDB source
+    is built and the SQLite format stays."""
     from crush.formats.indexeddb import detect
 
-    root = _extract("webkitgtk254.tar.gz", tmp_path)
-    vfs = DirectoryVFS(root)
-    path = next(p for p in sorted(root.rglob("*")) if p.is_file() and _is_sqlite(p))
-    result = SQLiteParser().parse(_child(vfs, path.relative_to(root).as_posix()), vfs)
-    assert result.metadata["IndexedDB"].code == "indexeddb.backend.decoding_not_supported_yet"
-    assert result.format_short_name is None and "__indexeddb" not in result.data
-    # A partial match is never a detection, so no IndexedDB source is built.
     partial = detect.detect_sqlite({"records": ["row_id"], "index_references": ["key"]})
     assert not partial.detected and partial.status() is not None
 
@@ -381,28 +374,35 @@ def test_sqlite_indexeddb_read_creates_no_files(sqlite_root: Path, tmp_path: Pat
     assert sorted(str(p.relative_to(tmp_path)) for p in tmp_path.rglob("*")) == before
 
 
-# Firefox and WebKit: detected; decoding follows in the next stages.
-SQLITE_FIXTURES = [
-    ("webkitgtk254.tar.gz", BACKEND_LABELS["webkit"], 3),
-]
-
-
-@pytest.mark.parametrize(("archive", "backend", "count"), SQLITE_FIXTURES)
-def test_sqlite_backends_detected_with_interim_status(archive: str, backend: str, count: int,
-                                                      tmp_path: Path) -> None:
-    root = _extract(archive, tmp_path)
+def test_webkit_detected_and_decoded(tmp_path: Path) -> None:
+    """Every WebKit IndexedDB.sqlite3 is detected by its schema and decoded;
+    the format row names the backend."""
+    root = _extract("webkitgtk254.tar.gz", tmp_path)
     vfs = DirectoryVFS(root)
     main_files = [p for p in root.rglob("*") if p.is_file() and _is_sqlite(p)]
-    statuses = []
-    for path in main_files:
-        result = SQLiteParser().parse(_child(vfs, path.relative_to(root).as_posix()), vfs)
-        status = result.metadata.get("IndexedDB")
-        if status is not None:
-            statuses.append(status)
-    assert len(statuses) == count
-    for status in statuses:
-        assert status.code == "indexeddb.backend.decoding_not_supported_yet"
-        assert status.params["backend"] == backend
+    results = [SQLiteParser().parse(_child(vfs, p.relative_to(root).as_posix()), vfs) for p in main_files]
+    statuses = [r.metadata["IndexedDB"] for r in results if "IndexedDB" in r.metadata]
+    assert len(statuses) == 3
+    assert {s.code for s in statuses} == {"indexeddb.detected"}
+    assert {s.params["backend"] for s in statuses} == {BACKEND_LABELS["webkit"]}
+    assert {r.format_short_name for r in results} == {"IndexedDB (WebKit)"}
+
+
+@pytest.mark.forensic(
+    category="No Side Effects",
+    subject="IndexedDB",
+    desc="Reading a WebKit IndexedDB and its blob files must create no file and change no byte in its folder",
+)
+def test_webkit_read_leaves_folder_unchanged(tmp_path: Path) -> None:
+    root = _extract("webkitgtk254.tar.gz", tmp_path)
+    before = _snapshot(root)
+    vfs = DirectoryVFS(root)
+    for p in [p for p in root.rglob("*") if p.is_file() and _is_sqlite(p)]:
+        result = SQLiteParser().parse(_child(vfs, p.relative_to(root).as_posix()), vfs)
+        for e in result.data["__indexeddb"].external_objects:
+            if e.file_status == "found":
+                assert result.data["__indexeddb_blob_store"].read(e.path) is not None
+    assert _snapshot(root) == before
 
 
 def _is_sqlite(path: Path) -> bool:

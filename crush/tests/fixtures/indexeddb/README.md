@@ -109,8 +109,7 @@ SC version 9; `dom/base/StructuredCloneTags.h`; `dom/indexedDB/Key.cpp`); WebKit
 The decoders' docstrings name the files per decoder.
 
 Columns: **Crush** = what the decoder in `crush/formats/indexeddb/` does (D decoded; status =
-a named status instead of a value; stage N = the backend is detected and the interim
-status "decoding not supported yet" is shown). **dfindexeddb** = how dfindexeddb
+a named status instead of a value). **dfindexeddb** = how dfindexeddb
 (`b65ff9bd`, 2026-09-25) handles it: D decoded, U raises, F wrong or silent result, n/a the
 writer never stores it. **Case** = the generator label in the expected files.
 
@@ -275,27 +274,55 @@ as TEXT); the script passes the name as bytes so its value decoders run.
 | freelist rows | table-leaf cell read as every fitting rowid table, index b-tree cell as every fitting WITHOUT ROWID table and ordinary index (heuristic) | D (`object_data` readings with key and value) | not read | `crush_freed` |
 | freeblocks | in IndexedDB table pages, raw | D | not read | `crush_bulk`, `crush_freed`, `crush_states`, `crush_types` |
 
-### WebKit values and keys — stage 4
+### WebKit values: SerializedScriptValue (`webkit.py`)
 
-Detected by its tables (IDBDatabaseInfo MetadataVersion 1 and 2).
+Detected by its tables (IDBDatabaseInfo MetadataVersion 1 and 2; WebKitGTK 2.54 writes
+metadata version 2 and SerializedScriptValue version 15). Checked on `webkitgtk254` with
+`scripts/compare_indexeddb_decoders.py` (current records): 301 decode alike, 39 raise in
+dfindexeddb and 5 differ, all in rows marked F or U.
 
-| Tag | Name | dfindexeddb |
-|---|---|---|
-| version uint32 | ≤ 17 | U (only 15 accepted) |
-| 1 / 2 | Array, Object | D / F (arrays with holes) |
-| 3–10 | primitives | D |
-| 11 | Date | D* |
-| 12, 13, 15 | File, FileList, Blob | D |
-| 14 | ImageData | D (v15 only) |
-| 16 / 17 | String, EmptyString | D (lone surrogate U) |
-| 18 | RegExp | D |
-| 19 | ObjectReference | D / F (255 / 65535 pooled objects) |
-| 21 / 54 | ArrayBuffer, resizable | D |
-| 22 + sub-tag | ArrayBufferView | D (Float16Array U) |
-| 24–28 | wrapper objects | D |
-| 29–32 | Set, Map | F |
-| 33 | CryptoKey | D Apple wrap / U WebKitGTK wrap |
-| 47 / 48 | BigInt, BigInt object | F (negative values) |
-| 36–42, 44, 45, 51, 55, 68, 69 | DOM geometry, RTCCertificate, ImageBitmap, DOMException, Error, file-system handle, QuotaExceededError | U |
-| keys `0x20` number, `0x40` Date, `0x60` string, `0xA0` array | | D |
-| keys `0x80` binary | | F (uint64 length read as uint32) |
+| Tag | Name | Crush | dfindexeddb | Case |
+|---|---|---|---|---|
+| version uint32 | major ≤ 17 (12.1 the only minor), a failing 12.0 / 14.0 read again as 12.1 / 15 | D (retry named in the facts) | U (only 15 accepted) | every value; other versions and the retry: unit tests |
+| 1 / 2 | Array (dense and sparse, second terminator word from 15 and 12.1, named members), Object | D (holes kept as absent indices) | D / F (holes) | `array_*`, `object_*` |
+| 3–10 | Undefined, Null, Int, Zero, One, False, True, Double | D | D | `undefined`, `null`, `number_*`, `true`, `false` |
+| 11 | Date | D (stored double kept; Invalid Date and out-of-range as status) | D* (raises on NaN/range) | `date*` |
+| 12, 13, 15 | File, FileList, Blob (by blob URL) | D (paired with `<n>.blob` through BlobRecords/BlobFiles; File stores no size) | D | `blob*`, `file*`, `filelist`, `large_blob` |
+| 14 | ImageData (image data pool, colour space from 8, pixel format from 17) | D | D (v15 only) | `imagedata` |
+| 16 / 17 | String (Latin-1 / UTF-16, string pool), EmptyString | D (lone surrogates kept) | D (lone surrogate U) | `string_*` |
+| 18 | RegExp | D | D | `regexp*` |
+| 19 | ObjectReference (object pool, index width by pool size) | D (shared and cyclic) | D / F (255 / 65535 pooled objects) | `object_shared_ref`, `object_cycle`, `array_cycle`, `map_cycle`, `typed_shared_buffer` |
+| 21 / 54 | ArrayBuffer (uint32 length before 10), resizable | D (maxByteLength kept) | D / U (resizable) | `arraybuffer*` |
+| 22 + sub-tag | ArrayBufferView: 12 typed arrays, Float16Array, DataView, auto length | D | D (Float16Array U) | `typed_*`, `dataview` |
+| 24–28 | Boolean, String, Number wrapper objects | D (wrapper kept) | D | `*_object*` |
+| 29–32 | Set, Map (+ their own properties) | D (any key, insertion order; Map/Set properties kept) | U (null or object keys) / F (Map properties mixed into the entries) | `map_*`, `set_*` |
+| 33 | CryptoKey, unwrapped (WebKitGTK, WPE): HMAC, AES, RSA (components), EC, OKP, raw | D | U | `cryptokey_*` |
+| 33 | CryptoKey, Apple wrap (binary property list: version, wrappedKEK, encryptedKey, tag) | status (key-encryption key in the device keychain), wrapping fields shown | D (wrap fields) | none: gap (WebKitGTK doesn't wrap); unit test |
+| 36–42 | DOMPoint, DOMRect, DOMMatrix, DOMQuad (+ read-only) | D | U | `dompoint*`, `domrect*`, `domquad`, `dommatrix*` |
+| 44 | RTCCertificate (expiry, certificate, origin, private key material, fingerprints) | D | U | none: gap (WebKitGTK 2.54 has no RTCPeerConnection) |
+| 45 | ImageBitmap (flags, size, scale, colour space, pixels) | D | U | `imagebitmap` |
+| 47 / 48 | BigInt, BigInt object | D | F (negative values) | `bigint_*`, `bigint_object` |
+| 51 / 69 | DOMException, QuotaExceededError (line, column, URL, stack from 16) | D | U | `domexception` |
+| 55 | ErrorInstance (type, message, line, column, URL, stack, cause as its string) | D | U | `error`, `error_types`, `error_cause` |
+| 68 | FileSystemHandle (kind, name, identifier, origin) | D | U | none: gap (WebKitGTK 2.54 has no `navigator.storage.getDirectory`) |
+| 20, 23, 43, 46, 50, 52, 53, 58–67 | transfer only | status (transfer only) | U | n/a |
+| 34, 35, 49, 56, 57, shared string | SharedArrayBuffer, WasmModule, WasmMemory, in-memory port / canvas | status (same process only) | U | n/a |
+
+### WebKit keys and schema (`webkit_keys.py`, `webkit_sqlite.py`)
+
+| Type / column | Name | Crush | dfindexeddb | Case |
+|---|---|---|---|---|
+| `0x00` + `0x20` / `0x40` | number, Date (double, little-endian) | D | D | `key_number_*`, `key_date*` |
+| `0x00` + `0x60` | string (UTF-16 code units) | D (lone surrogates kept) | D (lone surrogate U) | `key_string_*` |
+| `0x00` + `0x80` | binary (uint64 size) | D | F (uint64 length read as uint32) | `key_binary*` |
+| `0x00` + `0xA0` | array | D | D | `key_array*` |
+| `0x00` + `0x00` / `0xFF` | Min / Max | D | D | |
+| legacy key | binary property list (Apple) / GVariant a{sv} (GLib) through KeyedDecoder | D (encoding named on the record) | U | none: gap; property list and GVariant: unit tests |
+| key paths | binary property list (Apple) / GVariant a{sv} (GLib) | D (encoding named on the store / index) | D property list / U GVariant | every store and index |
+| `IDBDatabaseInfo` | MetadataVersion, DatabaseName (text in 1, UTF-16 BLOB in 2), DatabaseVersion, MaxObjectStoreID | D | D | every file |
+| `ObjectStoreInfo` v1 / v2, `KeyGenerators` | name, key path, auto increment, maxIndexID (v1); the generator's last key (next = + 1) | D | names, key paths (property list) | every store; v1: none, gap |
+| `IndexInfo`, `IndexRecords` v1/v2 / v3 | indexes; index entries (record present / absent, by objectStoreRecordID or primary key) | D | not read | `indexed_*`, `index_keys`, `inline` |
+| `Records` v1/v2 / v3 | records (key bound as text, read as its bytes) | D | D (v3) | every record; v1/v2: none, gap |
+| `BlobRecords`, `BlobFiles` | blob URL per record, file `<n>.blob` next to `IndexedDB.sqlite3` | D (found / not found / not available; files no record names listed) | D | `blob*`, `file*`, `large_blob` |
+| `FileSystemHandleRecords` | handle per record (identifier, kind, path, name) | D (no blob file) | not read | none: gap |
+| WAL history, freelist rows, freeblocks | | not read yet (stage 4.2) | not read | |

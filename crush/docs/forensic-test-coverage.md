@@ -18,7 +18,7 @@ In the tables, a number is how many checks exist; **not tested** means there is 
 
 ## Overview
 
-369 checks in total.
+371 checks in total.
 
 ### Sources
 
@@ -86,7 +86,7 @@ In the tables, a number is how many checks exist; **not tested** means there is 
 | [Realm database](#realm-database) | 2 | 1 | 1 | 9 | 1 | 1 |
 | [ESE database](#ese-database) | 2 | 1 | 1 | 1 | not tested | 1 |
 | [LevelDB](#leveldb) | 2 | 1 | 1 | 4 | 4 | 1 |
-| [IndexedDB](#indexeddb) | 2 | 2 | 1 | 3 | 2 | 2 |
+| [IndexedDB](#indexeddb) | 2 | 3 | 1 | 4 | 2 | 2 |
 | [Chromium Disk Cache](#chromium-disk-cache) | 2 | 1 | 1 | 6 | 9 | 1 |
 | [MMKV](#mmkv) | 2 | 1 | 1 | 1 | not tested | 1 |
 | [Hive box](#hive-box) | 1 | 1 | 1 | 1 | 1 | 1 |
@@ -529,10 +529,12 @@ No forensic checks.
 - **Source Immutability** — Reading an SQLite IndexedDB with its WAL must leave every file's bytes and mtime unchanged ([test_indexeddb_crush.py](../../crush/tests/test_indexeddb_crush.py), `test_sqlite_indexeddb_read_leaves_source_unchanged`)
 - **No Side Effects** — Reading an IndexedDB LevelDB must create no file in, next to or below its folder and blob folder ([test_indexeddb_crush.py](../../crush/tests/test_indexeddb_crush.py), `test_indexeddb_read_creates_no_files`)
 - **No Side Effects** — Reading an SQLite IndexedDB (WAL, freelist, legacy blob folder lookup) must create no file next to it ([test_indexeddb_crush.py](../../crush/tests/test_indexeddb_crush.py), `test_sqlite_indexeddb_read_creates_no_files`)
+- **No Side Effects** — Reading a WebKit IndexedDB and its blob files must create no file and change no byte in its folder ([test_indexeddb_crush.py](../../crush/tests/test_indexeddb_crush.py), `test_webkit_read_leaves_folder_unchanged`)
 - **Read-only Media** — An IndexedDB LevelDB and blob folder on read-only files and folders must decode the same ([test_indexeddb_crush.py](../../crush/tests/test_indexeddb_crush.py), `test_indexeddb_on_readonly_media`)
 - **Known-output Verification** — Every value and key Chromium 156 wrote must decode to what the page described, with no status ([test_indexeddb_formats.py](../../crush/tests/test_indexeddb_formats.py), `test_chromium_leveldb_known_output`)
 - **Known-output Verification** — Every value and key Chromium 156 wrote to its SQLite backend must decode to what the page described, with no status ([test_indexeddb_formats.py](../../crush/tests/test_indexeddb_formats.py), `test_chromium_sqlite_known_output`)
 - **Known-output Verification** — Every value and key Firefox 153 ESR wrote must decode to what the page described, with no status ([test_indexeddb_formats.py](../../crush/tests/test_indexeddb_formats.py), `test_firefox_known_output`)
+- **Known-output Verification** — Every value and key WebKitGTK 2.54 wrote must decode to what the page described, with no status ([test_indexeddb_formats.py](../../crush/tests/test_indexeddb_formats.py), `test_webkit_known_output`)
 - **Completeness** — Every object-store record version in the LevelDB, superseded ones and deletion markers included, must be listed as an IndexedDB record ([test_indexeddb_crush.py](../../crush/tests/test_indexeddb_crush.py), `test_indexeddb_lists_every_record_version`)
 - **Completeness** — Records deleted from an SQLite IndexedDB whose pages are on the freelist now must be listed from the WAL frames that still hold them ([test_indexeddb_formats.py](../../crush/tests/test_indexeddb_formats.py), `test_chromium_sqlite_deleted_records_on_freed_pages`)
 - **Reproducibility** — Decoding the same IndexedDB LevelDB twice must give identical databases, records and statuses ([test_indexeddb_formats.py](../../crush/tests/test_indexeddb_formats.py), `test_chromium_leveldb_reproducible`)

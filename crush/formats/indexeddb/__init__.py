@@ -15,6 +15,14 @@ Scope
                            IndexedDB value wrapping (Snappy / external blob)
         chromium_keys.py   Chromium IndexedDB key and key-path encodings
                            (LevelDB, and the SQLite backend's sortable one)
+        spidermonkey.py    SpiderMonkey structured clone (Firefox values,
+                           with Gecko's DOM objects)
+        gecko_keys.py      Firefox IndexedDB key encoding
+        webkit.py          WebKit SerializedScriptValue (WebKit values,
+                           with WebCore's DOM objects)
+        webkit_keys.py     WebKit IndexedDB key and key-path encodings
+                           (current and legacy; binary property list and
+                           GVariant)
     Backends:
         chromium_leveldb.py  Chromium's LevelDB backend: every record
                              (current, superseded, deletion markers) into the
@@ -24,6 +32,8 @@ Scope
                              (current state and WAL history, as the caller
                              read them) into the model; readings of freelist
                              rows (heuristic, every fitting table)
+        firefox_sqlite.py    Firefox's SQLite backend, the same way
+        webkit_sqlite.py     WebKit's SQLite backend (current state)
         detect.py            content-based detection of all four backends
                              (Chromium LevelDB by comparator; the SQLite
                              backends by schema)
@@ -39,6 +49,14 @@ API
         -> list[model.CarvedCandidate]
     chromium_keys.decode_key_bytes(data) -> (model.IDBKey | None, Status | None, end)
     chromium_keys.decode_sortable_key(data) -> (model.IDBKey | None, Status | None)
+    firefox_sqlite.build_source(rows, layout, files=None, files_status=None,
+                                snappy=None, framed_snappy=None) -> model.IndexedDBSource
+    spidermonkey.decode_clone(data) -> spidermonkey.SMResult
+    gecko_keys.decode_gecko_key(data) -> (model.IDBKey | None, Status | None)
+    webkit_sqlite.build_source(rows, layout, files=None, files_status=None,
+                               own_files=()) -> model.IndexedDBSource
+    webkit.decode_ssv(data) -> webkit.WKResult
+    webkit_keys.decode_webkit_key(data) -> (model.IDBKey | None, Status | None, encoding)
     detect.detect_sqlite(tables) -> detect.Detection
     Every result has to_json(); values are jsvalue.JSValue trees.
 
