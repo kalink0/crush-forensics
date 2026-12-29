@@ -34,6 +34,7 @@ FORBIDDEN_FILES = {
     "qt6pdf": "QtPdf is unused",
     "qtpdf": "QtPdf is unused",
     "qpdf.": "QtPdf is unused",
+    "libgst": "Qt plays through FFmpeg, not GStreamer",
     "ucrtbase": "part of Windows",
     "api-ms-win-": "part of Windows",
 }

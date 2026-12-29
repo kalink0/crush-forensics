@@ -26,6 +26,7 @@ from crush.self_test import forbidden_files
         "PySide6\\Qt6Pdf.dll",
         "Contents/Frameworks/QtPdf",
         "PySide6/Qt/plugins/imageformats/libqpdf.so",
+        "PySide6/Qt/plugins/multimedia/libgstreamermediaplugin.so",
         "ucrtbase.dll",
         "api-ms-win-crt-heap-l1-1-0.dll",
     ],

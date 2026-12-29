@@ -69,6 +69,7 @@ jobs:
     needs: check
     if: github.event_name == 'workflow_dispatch' || needs.check.outputs.should_run == 'true'
     strategy:
+      fail-fast: false
       matrix:
         # Linux pinned: the AppImage needs the build system's glibc (2.39 on
         # 24.04), so a moving ubuntu-latest would raise that floor unannounced.

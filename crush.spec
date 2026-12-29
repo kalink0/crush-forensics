@@ -102,7 +102,9 @@ if not sys.platform.startswith("linux"):
 # QtPdf and its image format plugin (qpdf): the PDF viewer uses pypdfium2.
 # The Universal C Runtime (ucrtbase, api-ms-win-*) is part of Windows 10 and
 # later; PyInstaller copies it from the build machine.
-_UNUSED = re.compile(r"(lib)?qt6?pdf|(lib)?qpdf\.|ucrtbase\.dll|api-ms-win-")
+# Qt's GStreamer plugin is only in the Linux aarch64 wheel and needs an
+# installed GStreamer; Qt plays through its FFmpeg plugin everywhere.
+_UNUSED = re.compile(r"(lib)?qt6?pdf|(lib)?qpdf\.|ucrtbase\.dll|api-ms-win-|libgst")
 
 
 def _keep(entry):
