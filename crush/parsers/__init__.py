@@ -31,6 +31,9 @@ from crush.parsers.hive_parser import HiveParser
 
 __all__ = ["ParserRegistry"]
 
+# By content only and before the parsers that also go by extension: a PDF
+# named .jpg opens as a PDF.
+ParserRegistry.register(PDFParser())
 ParserRegistry.register(SQLiteParser())
 ParserRegistry.register(SQLiteJournalParser())
 ParserRegistry.register(SQLiteWALParser())
@@ -44,7 +47,6 @@ ParserRegistry.register(RealmParser())
 ParserRegistry.register(ImageParser())
 ParserRegistry.register(MediaParser())
 ParserRegistry.register(JsonParser())
-ParserRegistry.register(PDFParser())
 ParserRegistry.register(CoreDataOmoParser())
 ParserRegistry.register(EseParser())
 ParserRegistry.register(HiveParser())  # by the first frame (can_parse_node), no magic bytes

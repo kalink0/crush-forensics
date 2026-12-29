@@ -179,7 +179,7 @@ jobs:
 
       - name: Package artifact (Windows)
         if: runner.os == 'Windows'
-        run: Compress-Archive -Path dist\crush.exe -DestinationPath crush-windows-${{ github.ref_name }}.zip
+        run: Compress-Archive -Path dist\crush.exe, dist\licenses -DestinationPath crush-windows-${{ github.ref_name }}.zip
 
       # crush-analyze finds its vendored modules as .py files on disk; a
       # frozen build only has them if its PyInstaller hook bundled them.
@@ -215,6 +215,13 @@ jobs:
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: ${{ env.LINUX_ARTIFACT }}
+
+      # One file for the builds of all platforms.
+      - name: Upload SOURCES.md
+        if: matrix.os == 'ubuntu-24.04'
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          files: dist/licenses/SOURCES.md
 
       - name: Upload release asset (macOS)
         if: runner.os == 'macOS'
@@ -333,18 +340,23 @@ jobs:
             crush-forensic-audit.html
             crush-forensic-audit.json
 
-      # The audit section sits between markers in the release body, so a
-      # re-run ("Re-run failed jobs") replaces it instead of adding another.
+      # The license note and the audit section sit between markers in the
+      # release body, so a re-run ("Re-run failed jobs") replaces them instead
+      # of adding others.
       # Body read and written as JSON, so the author's text outside the
       # markers stays byte-for-byte as it was.
-      - name: Put audit section into release notes
+      - name: Put license note and audit section into release notes
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RELEASE_ID: ${{ github.event.release.id }}
+          TAG: ${{ github.ref_name }}
         run: |
           gh api "repos/$REPO/releases/$RELEASE_ID" > release.json
+          sed "s|{tag}|$TAG|" licenses/release-notes.md > license-note.md
           python scripts/release_notes_section.py --release-json release.json \
+            --marker license --section license-note.md --out with-license.json
+          python scripts/release_notes_section.py --release-json with-license.json \
             --section forensic-audit-notes.md --out release-body.json
           gh api -X PATCH "repos/$REPO/releases/$RELEASE_ID" --input release-body.json > /dev/null
 

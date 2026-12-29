@@ -8,12 +8,21 @@ nightly.yml:
 
 Needs the binaries of the scripts/download_*_binaries.py scripts and the
 icon steps of the workflows (crush_icon_256.png / crush.icns / crush.ico).
+The build stops when a package or tool it bundles has no license entry or a
+license that doesn't fit the build's own (scripts/collect_licenses.py).
+dist/licenses holds the license documents and SOURCES.md; the build contains
+a copy.
 scripts/smoke_test_frozen_build.py checks the result.
 """
 import platform
+import re
 import sys
+from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_all, collect_data_files
+
+sys.path.insert(0, str(Path(SPECPATH, "scripts")))
+from collect_licenses import LicenseError, write_documents
 
 IS_WINDOWS = sys.platform == "win32"
 IS_MACOS = sys.platform == "darwin"
@@ -90,9 +99,19 @@ if not sys.platform.startswith("linux"):
         _QUICK |= {f"qt6{lib}.dll".lower(), f"qt{lib}.framework".lower(), f"qt{lib}".lower()}
 
 
+# QtPdf and its image format plugin (qpdf): the PDF viewer uses pypdfium2.
+# The Universal C Runtime (ucrtbase, api-ms-win-*) is part of Windows 10 and
+# later; PyInstaller copies it from the build machine.
+# Qt's GStreamer plugin is only in the Linux aarch64 wheel and needs an
+# installed GStreamer; Qt plays through its FFmpeg plugin everywhere.
+_UNUSED = re.compile(r"(lib)?qt6?pdf|(lib)?qpdf\.|ucrtbase\.dll|api-ms-win-|libgst")
+
+
 def _keep(entry):
     parts = entry[0].replace("\\", "/").lower().split("/")
-    return not any(_VIRTUAL_KEYBOARD in part or part in _QUICK for part in parts)
+    return not any(
+        _VIRTUAL_KEYBOARD in part or part in _QUICK or _UNUSED.match(part) for part in parts
+    )
 
 
 # --- Build -----------------------------------------------------------------
@@ -107,6 +126,23 @@ a = Analysis(
 # Before EXE/COLLECT/BUNDLE, so macOS signs the bundle without these files.
 a.binaries = [entry for entry in a.binaries if _keep(entry)]
 a.datas = [entry for entry in a.datas if _keep(entry)]
+
+# --- Licenses --------------------------------------------------------------
+
+licenses = Path(DISTPATH, "licenses")
+try:
+    write_documents(
+        [
+            source
+            for _dest, source, kind in [*a.scripts, *a.pure, *a.binaries, *a.datas]
+            # Symlinks point to entries of their own.
+            if kind != "SYMLINK" and source
+        ],
+        licenses,
+    )
+except LicenseError as exc:
+    raise SystemExit(f"crush.spec: {exc}") from None
+a.datas += [(f"licenses/{file.name}", str(file), "DATA") for file in licenses.iterdir()]
 
 pyz = PYZ(a.pure)
 

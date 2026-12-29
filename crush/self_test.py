@@ -31,6 +31,12 @@ FORBIDDEN_FILES = {
     "webengine": "Qt WebEngine is unused (about 200 MB)",
     "readline": "GNU Readline is GPL-3.0",
     "mysqlclient": "the MySQL client library is GPL-2.0",
+    "qt6pdf": "QtPdf is unused",
+    "qtpdf": "QtPdf is unused",
+    "qpdf.": "QtPdf is unused",
+    "libgst": "Qt plays through FFmpeg, not GStreamer",
+    "ucrtbase": "part of Windows",
+    "api-ms-win-": "part of Windows",
 }
 
 # Modules crush.spec excludes.
@@ -91,6 +97,28 @@ class _Checks:
         _expect(not present, present)
         return "none present"
 
+    def licenses(self) -> str:
+        """The build holds its license documents and SOURCES.md."""
+        from crush.core import build_licenses
+
+        folder = build_licenses.licenses_folder()
+        if folder is None:
+            _expect(_bundle_root() is None, "no license documents")
+            return "skipped: not a packaged build"
+        starts = {
+            "LICENSE": "Apache License",
+            "GPL-3.0.txt": "GNU GENERAL PUBLIC LICENSE",
+            "README.txt": "Crush - licenses of this build",
+            "THIRD_PARTY_LICENSES.txt": "THIRD-PARTY LICENSES",
+            "SOURCES.md": "# Source code of the Crush builds",
+        }
+        for name, start in starts.items():
+            text = (folder / name).read_text(encoding="utf-8")
+            _expect(text.lstrip().startswith(start), name)
+        names = [c["name"] for c in build_licenses.load_components(folder)]
+        _expect({"Python", "peach", "pillow"} <= set(names), names)
+        return f"{len(names)} packages and tools"
+
     def import_all(self) -> str:
         """Every crush module the build holds imports."""
         import pkgutil
@@ -132,6 +160,44 @@ class _Checks:
         _expect((image.format, image.size) == (expected_format, (64, 48)),
                 (image.format, image.size))
         return f"{image.format} {image.size[0]}x{image.size[1]}"
+
+    def image_viewer(self) -> str:
+        """The image viewer shows every format Crush decodes."""
+        import io
+
+        import PIL.Image
+        from PySide6.QtGui import QImageReader
+
+        from crush.core.pil_plugins import DECODED_FORMATS
+        from crush.viewers.image_viewer import ImageViewer
+
+        stored = {"HEIF": "image.heic", "AVIF": "image.avif", "JXL": "image.jxl"}
+        for name in DECODED_FORMATS:
+            if name in stored:
+                data = (self.fixtures / "selftest" / stored[name]).read_bytes()
+            else:
+                buffer = io.BytesIO()
+                PIL.Image.new("RGB", (64, 48), "red").save(buffer, name)
+                data = buffer.getvalue()
+            image = ImageViewer(data).decoded_image()
+            _expect(image is not None and (image.width(), image.height()) == (64, 48), name)
+        qt = " ".join(bytes(f.data()).decode() for f in QImageReader.supportedImageFormats())
+        return f"{', '.join(DECODED_FORMATS)}; Qt reads: {qt}"
+
+    def pdf_viewer(self) -> str:
+        import io
+
+        import PIL.Image
+
+        from crush.viewers.pdf_viewer import _PdfPagesView
+
+        buffer = io.BytesIO()
+        PIL.Image.new("RGB", (64, 48), "red").save(buffer, "PDF")
+        pixmap = _PdfPagesView(buffer.getvalue(), None)._render_current_page()
+        assert pixmap is not None, "no page"
+        colour = pixmap.toImage().pixelColor(pixmap.width() // 2, pixmap.height() // 2)
+        _expect(colour.red() > 240 and colour.blue() < 15, colour.name())
+        return f"page of {pixmap.width()}x{pixmap.height()}"
 
     def parser(self, name: str, parser_name: str) -> str:
         from crush.core.registry import ParserRegistry
@@ -273,12 +339,15 @@ def main(argv: list[str]) -> int:
         checks: list[tuple[str, Callable[[], str]]] = [
             ("no forbidden files", c.bundle_files),
             ("excluded modules", c.excluded_modules),
+            ("license documents", c.licenses),
             ("import all modules", c.import_all),
             (".proto schema", c.proto_schema),
             ("PNG", lambda: c.image("image.png", "PNG")),
             ("HEIC", lambda: c.image("image.heic", "HEIF")),
             ("AVIF", lambda: c.image("image.avif", "AVIF")),
             ("JPEG XL", lambda: c.image("image.jxl", "JXL")),
+            ("image viewer", c.image_viewer),
+            ("PDF viewer", c.pdf_viewer),
             ("SQLite", lambda: c.parser("minimal.sqlite", "SQLiteParser")),
             ("SEGB", lambda: c.parser("minimal.segb2", "SegbParser")),
             ("SQLCipher", c.sqlcipher),

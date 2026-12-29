@@ -20,7 +20,7 @@ in me, for motivating me, and for the inspiration.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Licensed under the &lt;b&gt;Apache License 2.0&lt;/b&gt;</source>
+        <source>Source code: &lt;b&gt;Apache License 2.0&lt;/b&gt; &amp;nbsp;·&amp;nbsp; Release binaries: &lt;b&gt;GNU GPL 3.0 or later&lt;/b&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -138,6 +138,18 @@ your support makes this project possible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The source code of Crush is licensed under the Apache License 2.0. The release binaries contain libraries under the GNU GPL and are distributed as a whole under the GNU GPL, version 3 or later, without any warranty. Each component keeps its own license.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Crush runs from source and bundles nothing here. In a release or nightly build, this tab lists every bundled package.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open the file with all license texts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>About Crush</source>
         <translation type="unfinished"></translation>
     </message>
@@ -147,6 +159,10 @@ your support makes this project possible.</source>
     </message>
     <message>
         <source>Acknowledgements</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Licenses</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

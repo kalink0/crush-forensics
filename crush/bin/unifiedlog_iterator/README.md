@@ -6,7 +6,7 @@ Unified Log files (`.tracev3` / `.logarchive`) to JSON.
 
 - **Project:** https://github.com/mandiant/macos-UnifiedLogs
 - **Licence:** Apache 2.0 (same as Crush)
-- **Version bundled:** v0.5.1
+- **Version bundled:** v0.7.0
 
 ## Expected filenames
 
