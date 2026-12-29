@@ -37,6 +37,8 @@ A parser can also be checked against real-world files kept outside this reposito
 
 **Nightly builds** run automatically at 02:00 UTC via `nightly.yml` and produce pre-release artifacts for Linux, Windows and MacOS. The `__build__` field in `crush/__init__.py` is stamped by CI with the date and short commit SHA (e.g. `20260425-nightly-a3f9c12`); this string appears in **Help → About**. The field is empty in source checkouts — that is intentional.
 
+Both build with [`crush.spec`](crush.spec), which says what goes into a build and what stays out. `scripts/smoke_test_frozen_build.py` runs the build's own self-test (`crush/self_test.py`); it fails when a feature doesn't load or a file that must not ship is inside.
+
 ## Adding a parser or viewer
 
 To add support for a new file format, see the [Developer Guide](crush/docs/developer-guide.md).
