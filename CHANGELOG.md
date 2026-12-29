@@ -34,6 +34,7 @@ All notable changes to Crush will be documented in this file.
 - Fixed **Copy Hex**, **Copy ASCII** and **Copy All** in the hex viewer copying only the shown page of a larger file; **Copy Hex** and **Copy ASCII** now copy the selection, and **Copy All** is removed. ([#256](https://github.com/kalink0/crush-forensics/issues/256))
 - Fixed the SQLite viewer's WAL history, WAL Frames, Freelist Recovery, Freeblocks, journal rows and Show Hex leaving out WITHOUT ROWID tables; they now cover them like rowid tables.
 - Fixed the SQLite viewer's WAL history, WAL Frames and pre-rollback state showing values of tables with generated columns under the wrong columns; such records, and any record that doesn't fit its table's columns, are now shown as stored.
+- Fixed loading a `.proto` schema in the Protobuf viewer and the BLOB Inspector failing in the release builds, and schemas that import `google/protobuf/*.proto` failing everywhere; a compiler that can't be loaded is now reported with its reason.
 
 ## v0.27.1 - 2026-12-23
 

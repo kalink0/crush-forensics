@@ -128,6 +128,8 @@ jobs:
             --collect-all pillow_jxl \
             --collect-all av \
             --collect-all argon2 \
+            --collect-data grpc_tools \
+            --hidden-import grpc_tools.grpc_version \
             --exclude-module pkg_resources \
             --exclude-module PySide6.QtWebEngineCore \
             --exclude-module PySide6.QtWebEngineWidgets \
@@ -176,6 +178,8 @@ jobs:
             --collect-all pillow_jxl \
             --collect-all av \
             --collect-all argon2 \
+            --collect-data grpc_tools \
+            --hidden-import grpc_tools.grpc_version \
             --exclude-module pkg_resources \
             --exclude-module PySide6.QtWebEngineCore \
             --exclude-module PySide6.QtWebEngineWidgets \
@@ -218,6 +222,8 @@ jobs:
             --collect-all pillow_jxl `
             --collect-all av `
             --collect-all argon2 `
+            --collect-data grpc_tools `
+            --hidden-import grpc_tools.grpc_version `
             --exclude-module pkg_resources `
             --exclude-module PySide6.QtWebEngineCore `
             --exclude-module PySide6.QtWebEngineWidgets `
