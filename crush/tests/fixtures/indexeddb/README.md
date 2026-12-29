@@ -9,7 +9,7 @@ no Qt) and `crush/tests/test_indexeddb_crush.py` (parsers and views).
 | `chromium156_leveldb.tar.gz` | Chromium 156.0.8078.159 (headless) | Chromium LevelDB | `Default/IndexedDB/http_127.0.0.1_8765.indexeddb.leveldb/`, `….indexeddb.blob/` |
 | `chromium156_sqlite.tar.gz` | Chromium 156.0.8078.159, `--enable-features=IdbSqliteBackingStore` | Chromium SQLite | `Default/IndexedDB/http_127.0.0.1_8765/` |
 | `firefox153esr.tar.gz` | Firefox 153.9.0esr (headless), `--kill`, `user.js`: `dom.indexedDB.dataThreshold` = 75000 | Firefox SQLite | `storage/default/http+++127.0.0.1+8765/idb/` (databases, `-wal` files, `<name>.files/`) |
-| `webkitgtk254.tar.gz` | WebKitGTK 2.54 (Epiphany 48.5 under Xvfb) | WebKit SQLite | `storage/<salt>/<origin>/IndexedDB/`, `origin` files |
+| `webkitgtk254.tar.gz` | WebKitGTK 2.54 (Epiphany 48.5 under Xvfb), `--kill` | WebKit SQLite | `storage/<top origin>/<origin>/IndexedDB/` (databases, `-wal` files, `<n>.blob`), the origin folder's `origin` file |
 | `chromium156_local_storage.tar.gz` | Chromium 156.0.8078.159, same run as `chromium156_leveldb` | none: a LevelDB that isn't IndexedDB (comparator `leveldb.BytewiseComparator`) | `Default/Local Storage/leveldb/` |
 
 `<name>.expected.json` is what the page reported about what it wrote, before writing it:
@@ -52,13 +52,14 @@ UTF-16LE code units).
   overwrite (`wal_tail`), a put and a delete (`wal_deleted`), each its own transaction.
 
 `crush_freed` and the WAL tail were added after the first run: `chromium156_sqlite` was
-regenerated with `crush_freed`, `firefox153esr` with both; `chromium156_leveldb` and
-`webkitgtk254` were made before and contain neither (their expected files say so).
+regenerated with `crush_freed`, `firefox153esr` and `webkitgtk254` with both;
+`chromium156_leveldb` was made before and contains neither (its expected file says so).
 Chromium builds SQLite with secure delete: the freed pages and freeblocks in
 `chromium156_sqlite` are zeroed, so no row can be carved from them; the deleted records are in
-the WAL frames that still hold the pages' older versions. Firefox turns secure delete off: the
-freelist pages of `crush_freed` in `firefox153esr` still hold their cells, the deleted records
-and older copies of records the b-tree moved when it shrank.
+the WAL frames that still hold the pages' older versions. WebKitGTK uses the system SQLite
+(Debian's is built with `SQLITE_SECURE_DELETE`): the same holds for `webkitgtk254`. Firefox
+turns secure delete off: the freelist pages of `crush_freed` in `firefox153esr` still hold
+their cells, the deleted records and older copies of records the b-tree moved when it shrank.
 
 Firefox stores a value above `dom.indexedDB.dataThreshold` (compared with Snappy's
 worst-case compressed size, default 1 MiB) as a file in `<name>.files`; with the threshold at
@@ -85,7 +86,7 @@ Dev-only, not run by the tests. Needs `chromium`, `firefox-esr`, `epiphany-brows
 python generator/run_generator.py chromium RUNS/chromium156_kill --kill
 python generator/run_generator.py chromium-sqlite RUNS/chromium156_sqlite --kill  # with crush_freed
 python generator/run_generator.py firefox RUNS/firefox153 --kill --pref dom.indexedDB.dataThreshold=75000
-python generator/run_generator.py webkitgtk RUNS/webkitgtk
+python generator/run_generator.py webkitgtk RUNS/webkitgtk --kill
 python generator/package_fixtures.py RUNS .
 ```
 
@@ -95,8 +96,14 @@ LevelDB when the last connection closes and on `deleteDatabase`, which would lea
 the kill for the same reason. Firefox truncates a database's WAL 2 seconds after its last
 transaction (idle maintenance, `ActorsParent.cpp` `kConnectionIdleMaintenanceMS`) and on a
 clean exit; with `--kill` right after the report, only the WAL tail is still in a `-wal`
-(`crush_states`). The archives are reproducible (sorted entries, fixed owner and mode, mtimes
-from the run). After regenerating, update `checksums.json`.
+(`crush_states`). WebKit checkpoints and truncates a WAL once it reaches 1000 pages
+(`SQLiteDatabase.cpp` `walAutomaticTruncationHook`) and after a transaction with strict
+durability; SQLite checkpoints when the last connection closes. With `--kill` the `-wal` files
+hold the history of `crush_bulk` and `crush_freed` (kept open) and the WAL tail of
+`crush_states`; `crush_types` was closed and has none. The WebKit folder names are
+salted hashes of the origin (the profile's `salt` file, not packed), so they differ per run.
+The archives are reproducible (sorted entries, fixed owner and mode, mtimes from the run).
+After regenerating, update `checksums.json`.
 
 ## Coverage matrix
 
@@ -278,7 +285,7 @@ as TEXT); the script passes the name as bytes so its value decoders run.
 
 Detected by its tables (IDBDatabaseInfo MetadataVersion 1 and 2; WebKitGTK 2.54 writes
 metadata version 2 and SerializedScriptValue version 15). Checked on `webkitgtk254` with
-`scripts/compare_indexeddb_decoders.py` (current records): 301 decode alike, 39 raise in
+`scripts/compare_indexeddb_decoders.py` (current records): 502 decode alike, 39 raise in
 dfindexeddb and 5 differ, all in rows marked F or U.
 
 | Tag | Name | Crush | dfindexeddb | Case |
@@ -319,10 +326,13 @@ dfindexeddb and 5 differ, all in rows marked F or U.
 | `0x00` + `0x00` / `0xFF` | Min / Max | D | D | |
 | legacy key | binary property list (Apple) / GVariant a{sv} (GLib) through KeyedDecoder | D (encoding named on the record) | U | none: gap; property list and GVariant: unit tests |
 | key paths | binary property list (Apple) / GVariant a{sv} (GLib) | D (encoding named on the store / index) | D property list / U GVariant | every store and index |
-| `IDBDatabaseInfo` | MetadataVersion, DatabaseName (text in 1, UTF-16 BLOB in 2), DatabaseVersion, MaxObjectStoreID | D | D | every file |
+| `IDBDatabaseInfo` | MetadataVersion, DatabaseName (text in 1, UTF-16 BLOB in 2), DatabaseVersion, MaxObjectStoreID | D (DatabaseName read in the form its storage class says; the other version's form, e.g. MetadataVersion 2 with a text name, gets a status) | D | every file; the other form: unit tests |
+| `origin` file | WTF::Persistence ClientOrigin (top origin, origin: protocol, host, port), two folders above the database's folder | D (origin of the database; top origin in the facts; missing, unreadable or broken: status, no origin from folder names) | not read | every file; partitioned origin, 16-bit host, statuses: unit tests |
 | `ObjectStoreInfo` v1 / v2, `KeyGenerators` | name, key path, auto increment, maxIndexID (v1); the generator's last key (next = + 1) | D | names, key paths (property list) | every store; v1: none, gap |
 | `IndexInfo`, `IndexRecords` v1/v2 / v3 | indexes; index entries (record present / absent, by objectStoreRecordID or primary key) | D | not read | `indexed_*`, `index_keys`, `inline` |
 | `Records` v1/v2 / v3 | records (key bound as text, read as its bytes) | D | D (v3) | every record; v1/v2: none, gap |
 | `BlobRecords`, `BlobFiles` | blob URL per record, file `<n>.blob` next to `IndexedDB.sqlite3` | D (found / not found / not available; files no record names listed) | D | `blob*`, `file*`, `large_blob` |
 | `FileSystemHandleRecords` | handle per record (identifier, kind, path, name) | D (no blob file) | not read | none: gap |
-| WAL history, freelist rows, freeblocks | | not read yet (stage 4.2) | not read | |
+| WAL history | record versions (Blob/File by URL), index entries (stale / absent), deleted or renamed stores and indexes, older IDBDatabaseInfo and KeyGenerators rows, older BlobFiles rows (attributed by the frame's own transaction); BlobRecords / FileSystemHandleRecords rows counted | D | not read | `crush_states` (WAL tail: overwrite, delete), `crush_freed` (400 deleted records), `crush_bulk`; deleted/renamed store or index, older blob rows in the WAL: none, gap |
+| freelist rows | table-leaf cell read as every fitting table, index b-tree cell as every fitting ordinary index (heuristic) | D (`Records` readings with key and value) | not read | none on WebKitGTK data (secure delete zeroes the pages): gap; `crush_freed` has zeroed freelist pages |
+| freeblocks | in IndexedDB table pages, raw | D | not read | `crush_freed`, `crush_states`, `crush_types` |

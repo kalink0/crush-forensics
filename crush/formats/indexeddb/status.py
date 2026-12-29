@@ -60,6 +60,15 @@ WebKit
     webkit.database_info_missing {keys}  IDBDatabaseInfo rows that aren't there
     webkit.blob_file_row_missing {url}  a BlobRecords URL without a BlobFiles
                                 row
+    webkit.database_name_form   {metadataVersion, stored}  DatabaseName is
+                                stored in the other metadata version's form
+                                ("text" under 2, "blob" under 1); the name is
+                                shown as stored
+    webkit.origin_file_not_found {path}  the origin folder is in the source,
+                                its "origin" file isn't
+    webkit.origin_file_not_available {path}  the source doesn't reach the
+                                origin folder
+    webkit.origin_file_unreadable {path, detail}
 
 Detecting a SQLite backend (detect.py)
     detect.partial              {backend, missing, extra}  tables of a

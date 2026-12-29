@@ -594,8 +594,9 @@ def test_firefox_freelist_candidates_and_freeblocks(firefox: Any) -> None:
 
 
 WEBKIT_FIXTURE = FIX / "webkitgtk254.tar.gz"
-WEBKIT_FOLDER = ("/storage/Wzz8DBZ3rEqkIa0i1Z1g7-oQ0s9cwJ7_SfXXJsWOVYQ/Wzz8DBZ3rEqkIa0i1Z1g7-oQ0s9cwJ7_SfXXJsWOVYQ"
-                 "/IndexedDB")
+WEBKIT_ORIGIN_FOLDER = ("/storage/Cjkqi-OLcagPoMdVm1XlFK2pcqO4fUtpn_tWG3xzwC4"
+                        "/Cjkqi-OLcagPoMdVm1XlFK2pcqO4fUtpn_tWG3xzwC4")
+WEBKIT_FOLDER = f"{WEBKIT_ORIGIN_FOLDER}/IndexedDB"
 
 
 def _parse_webkit() -> tuple[dict[str, IndexedDBSource], dict[str, Any]]:
@@ -663,7 +664,7 @@ def _webkit_normalized(value: Any) -> Any:
 def test_webkit_known_output(webkit: Any) -> None:
     sources, stores, expected = webkit
     # crush_deleted is gone: WebKit removes a deleted database's folder.
-    assert sorted(sources) == ["crush_bulk", "crush_states", "crush_types"]
+    assert sorted(sources) == ["crush_bulk", "crush_freed", "crush_states", "crush_types"]
     current: dict[tuple[Any, Any, str], Any] = {}
     for source in sources.values():
         for r in source.records:
@@ -671,7 +672,7 @@ def test_webkit_known_output(webkit: Any) -> None:
                 current[(r.database, r.store, ie.key_id(r.key.to_json()))] = r
     want = ie.final_state(expected)
     assert set(want) <= set(current)
-    assert {k[:2] for k in current if k not in want} == {("crush_bulk", "bulk")}
+    assert {k[:2] for k in current if k not in want} == {("crush_bulk", "bulk"), ("crush_freed", "freed")}
 
     diffs = {}
     for k, op in want.items():
@@ -752,6 +753,130 @@ def test_webkit_external_objects(webkit: Any) -> None:
     assert {e.object_type for e in files} == {"Blob", "File"}
     assert all(stores["crush_types"].read(e.path) is not None for e in files)
     assert source.other_blob_files == []
+
+
+def test_webkit_wal_history(webkit: Any) -> None:
+    """The transactions written right before the kill are in the -wal: the
+    overwritten and the deleted record come back as wal_superseded versions
+    with the values the page wrote; rows equal to the current ones are only
+    counted."""
+    sources, _, expected = webkit
+    ops = {op["label"]: op for op in expected["operations"] if op.get("label", "").startswith("wal_tail")}
+    history = [r for r in sources["crush_states"].records if r.state != "current"]
+    by_key = {r.key.value: r for r in history}
+    assert set(by_key) == {"wal_tail", "wal_deleted"}
+    for key, label in (("wal_tail", "wal_tail_v1"), ("wal_deleted", "wal_tail_to_delete")):
+        rec = by_key[key]
+        assert rec.state == "wal_superseded" and rec.source["wal_frames"] and rec.statuses == []
+        assert ie.compare(ops[label]["value"], rec.value.root.to_json(decoder_facts=False)) == []
+    assert sources["crush_states"].facts["walCopiesOfCurrent"]["Records"] > 0
+    assert all(s.state == "current" for s in sources["crush_states"].databases[0].stores)
+
+
+@pytest.mark.forensic(
+    category="Completeness",
+    subject="IndexedDB",
+    desc="Records deleted from a WebKit IndexedDB whose pages are on the freelist now must be listed from the "
+         "WAL frames that still hold them",
+)
+def test_webkit_deleted_records_on_freed_pages(webkit: Any) -> None:
+    """crush_freed: 400 records deleted in one transaction. The WAL still
+    holds them; the freed pages themselves are zeroed (WebKitGTK uses the
+    system SQLite, built with SQLITE_SECURE_DELETE), so the freelist yields
+    no rows -- the counts say so."""
+    sources, _, _ = webkit
+    source = sources["crush_freed"]
+    older = [r for r in source.records if r.state != "current"]
+    assert sorted(float(r.key.value) for r in older) == [float(n) for n in range(100, 500)]
+    assert {r.state for r in older} == {"wal_superseded"}
+    assert all(r.value.root.kind == "ArrayBuffer" and len(r.value.root.value) == 200 for r in older)
+    current = [r for r in source.records if r.state == "current"]
+    assert sorted(float(r.key.value) for r in current) == [float(n) for n in [*range(100), *range(500, 600)]]
+    freelist = source.facts["freelist"]
+    assert freelist["pages"] > 0 and freelist["carved"] == 0 and freelist["not_leaf"] == freelist["pages"]
+    assert source.carved == []
+    assert {f.role for f in source.freeblocks} <= {"records", "index", "metadata", "blobs"}
+
+
+def test_webkit_origin_file(webkit: Any) -> None:
+    """Every database's origin comes from the origin file two folders above
+    its own folder (the page ran on http://127.0.0.1:8765, not in a frame)."""
+    sources, _, _ = webkit
+    for source in sources.values():
+        db = source.databases[0]
+        assert db.origin == "http://127.0.0.1:8765" and db.facts["topOrigin"] == "http://127.0.0.1:8765"
+        assert db.facts["originFile"]["status"] == "found"
+        assert db.facts["originFile"]["path"] == f"{WEBKIT_ORIGIN_FOLDER}/origin"
+        assert db.facts["originFile"]["clientOrigin"] == {"protocol": "http", "host": "127.0.0.1", "port": 8765}
+        assert db.statuses == []
+
+
+def _origin_string(text: str | None, eight_bit: bool = True) -> bytes:
+    import struct as _struct
+
+    if text is None:
+        return b"\xff\xff\xff\xff"
+    if eight_bit:
+        return _struct.pack("<I", len(text)) + b"\x01" + text.encode("latin-1")
+    return _struct.pack("<I", len(text)) + b"\x00" + text.encode("utf-16-le")
+
+
+def test_webkit_origin_file_encoding() -> None:
+    """A partitioned origin (a frame of b.example inside a.example), a host
+    in 16-bit characters, no port; bad and short files are statuses."""
+    from crush.formats.indexeddb.webkit_sqlite import parse_origin_file
+
+    data = (_origin_string("https") + _origin_string("a.example") + b"\x00"
+            + _origin_string("https") + _origin_string("bü.example", eight_bit=False) + b"\x01\xbb\x01")
+    parsed, statuses = parse_origin_file(data)
+    assert statuses == [] and parsed is not None
+    assert parsed["topOrigin"]["text"] == "https://a.example"
+    assert parsed["clientOrigin"]["text"] == "https://bü.example:443"
+    assert parse_origin_file(data[:-1])[1][0].code == "decode.truncated"
+    assert parse_origin_file(data + b"\x00")[1][0].code == "decode.trailing_bytes"
+    assert parse_origin_file(_origin_string("file") + _origin_string("") + b"\x00" * 2)[0] is None
+    file_origin = _origin_string("file") + _origin_string("") + b"\x00"
+    assert parse_origin_file(file_origin * 2)[0]["clientOrigin"]["text"] == "file://"
+
+
+def _wk_info(metadata_version: str, name_raw: bytes, storage: str) -> list[Any]:
+    from crush.formats.indexeddb.chromium_sqlite import SQLiteRow
+
+    def info(key: str, value: Any, raw: bytes, stored: str) -> SQLiteRow:
+        return SQLiteRow("IDBDatabaseInfo", {"key": key, "value": value, "raw": raw, "storage": stored})
+
+    return [info("MetadataVersion", metadata_version, metadata_version.encode(), "text"),
+            info("DatabaseName", name_raw.decode("latin-1") if storage == "text" else name_raw, name_raw, storage),
+            info("DatabaseVersion", "1", b"1", "text"), info("MaxObjectStoreID", "1", b"1", "text")]
+
+
+@pytest.mark.parametrize(("version", "raw", "storage", "name", "codes"), [
+    ("1", b"db", "text", "db", []),
+    ("2", "db".encode("utf-16-le"), "blob", "db", []),
+    # MetadataVersion 2 with the name still in the version 1 form
+    # (SQLiteIDBBackingStore.cpp, rdar://163219457): shown as stored, with a
+    # status -- read as UTF-16 it would be another name
+    ("2", b"test", "text", "test", ["webkit.database_name_form"]),
+    ("1", "db".encode("utf-16-le"), "blob", "db", ["webkit.database_name_form"]),
+])
+def test_webkit_database_name_form(version: str, raw: bytes, storage: str, name: str, codes: list[str]) -> None:
+    from crush.formats.indexeddb.webkit_sqlite import build_source
+
+    db = build_source(_wk_info(version, raw, storage), "test").databases[0]
+    assert db.name == name and _codes(db.statuses) == codes
+
+
+@pytest.mark.parametrize(("origin", "code"), [
+    ({"status": "not_found", "path": "/o/origin"}, "webkit.origin_file_not_found"),
+    ({"status": "not_available", "path": "/o/origin"}, "webkit.origin_file_not_available"),
+    ({"status": "unreadable", "path": "/o/origin", "detail": "I/O error"}, "webkit.origin_file_unreadable"),
+    ({"status": "found", "path": "/o/origin", "data": b"\x05\x00"}, "decode.truncated"),
+])
+def test_webkit_origin_file_missing_is_a_status(origin: dict[str, Any], code: str) -> None:
+    from crush.formats.indexeddb.webkit_sqlite import build_source
+
+    db = build_source(_wk_info("2", "db".encode("utf-16-le"), "blob"), "test", origin=origin).databases[0]
+    assert db.origin is None and _codes(db.statuses) == [code]
 
 
 @pytest.mark.parametrize(("data", "expected"), [

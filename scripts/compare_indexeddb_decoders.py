@@ -15,6 +15,8 @@ FIXTURE_OR_FOLDER: a fixture archive from crush/tests/fixtures/indexeddb/
 folder (*.indexeddb.leveldb, with its .blob folder next to it), a folder
 holding Chromium SQLite or Firefox IndexedDB files (with their -wal
 files), or a folder with WebKit IndexedDB.sqlite3 files anywhere below it.
+A folder is copied to a temporary folder first (with a LevelDB folder's
+.blob folder) and only the copy is opened, by Crush and the references.
 
 LevelDB: every record version (LevelDB user key + sequence number) Crush
 decodes is looked up in each reference. SQLite: every current record (file +
@@ -39,6 +41,7 @@ import enum
 import io
 import math
 import re
+import shutil
 import struct
 import sys
 import tarfile
@@ -441,7 +444,9 @@ def dfindexeddb_firefox_values(folder: Path) -> RefResult:
 def _is_webkit(path: Path) -> bool:
     import sqlite3
 
-    with sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro&immutable=1", uri=True) as conn:
+    # with the -wal (not immutable): a database whose schema is only in the
+    # WAL yet is WebKit's too. *path* is in the working copy (main()).
+    with sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True) as conn:
         names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     return {"IDBDatabaseInfo", "ObjectStoreInfo", "Records"} <= names
 
@@ -590,6 +595,26 @@ def report(name: str, crush: dict[Any, Any], ref: RefResult) -> None:
         print("\n".join(lines))
 
 
+def _working_copy(source: Path, tmp: Path) -> Path:
+    """A copy of the folder *source* below *tmp*, which every reader opens
+    instead of the source: opening an SQLite database in WAL mode creates
+    -wal/-shm files, and closing the last connection checkpoints the WAL
+    into the database and deletes it -- that would change the source. The
+    whole folder is copied (databases with -wal/-shm, Firefox's .files and
+    Chromium's legacy blob folders, WebKit's .blob and origin files below
+    it), and a LevelDB folder's .blob folder next to it. Symlinks are copied
+    as links, never followed."""
+    dest = tmp / "source"
+    dest.mkdir()
+    target = dest / source.name
+    shutil.copytree(source, target, symlinks=True)
+    if source.name.endswith(".leveldb"):
+        blob = source.with_name(source.name[: -len(".leveldb")] + ".blob")
+        if blob.is_dir():
+            shutil.copytree(blob, dest / blob.name, symlinks=True)
+    return target
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--print-install", metavar="DIR", type=Path)
@@ -607,10 +632,12 @@ def main() -> int:
     sys.path.insert(0, str(args.refs.resolve()))
     with tempfile.TemporaryDirectory() as tmp:
         folder = args.source
-        root = Path(tmp) if folder.suffixes[-2:] == [".tar", ".gz"] else folder
         if folder.suffixes[-2:] == [".tar", ".gz"]:
+            root = Path(tmp)
             with tarfile.open(folder) as tar:
                 tar.extractall(tmp, filter="data")
+        else:
+            folder = root = _working_copy(folder, Path(tmp))
         if root.is_dir() and _webkit_files(root):
             wk_crush = crush_webkit_records(root.resolve())
             print(f"# {args.source.name}: Crush decodes {len(wk_crush)} current records (WebKit)")

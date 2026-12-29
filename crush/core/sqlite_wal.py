@@ -56,7 +56,11 @@ def _decode_record(payload: bytes) -> list[Any]:
     """Decode a SQLite record payload into a list of Python values.
 
     Overflow payloads are not followed — values that would require an
-    overflow page are returned as the sentinel string '<OVERFLOW>'.
+    overflow page are returned as the sentinel string '<OVERFLOW>'. A TEXT
+    value that isn't valid UTF-8 is returned as its exact stored bytes, as
+    the live grid reads it (sqlite_parser._lenient_text_factory): an
+    application can bind arbitrary bytes as TEXT (WebKit's IndexedDB keys),
+    and a lossy decode would lose them.
     """
     if not payload:
         return []
@@ -140,10 +144,11 @@ def _decode_record(payload: bytes) -> list[Any]:
             elif body_pos + length > len(payload):
                 values.append("<OVERFLOW>")
             else:
+                raw_text = bytes(payload[body_pos:body_pos + length])
                 try:
-                    values.append(payload[body_pos:body_pos + length].decode("utf-8", errors="replace"))
-                except Exception:
-                    values.append(bytes(payload[body_pos:body_pos + length]))
+                    values.append(raw_text.decode("utf-8"))
+                except UnicodeDecodeError:
+                    values.append(raw_text)
             body_pos += length
         else:
             values.append(None)  # reserved serial types 10, 11

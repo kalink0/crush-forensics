@@ -382,7 +382,7 @@ def test_webkit_detected_and_decoded(tmp_path: Path) -> None:
     main_files = [p for p in root.rglob("*") if p.is_file() and _is_sqlite(p)]
     results = [SQLiteParser().parse(_child(vfs, p.relative_to(root).as_posix()), vfs) for p in main_files]
     statuses = [r.metadata["IndexedDB"] for r in results if "IndexedDB" in r.metadata]
-    assert len(statuses) == 3
+    assert len(statuses) == 4
     assert {s.code for s in statuses} == {"indexeddb.detected"}
     assert {s.params["backend"] for s in statuses} == {BACKEND_LABELS["webkit"]}
     assert {r.format_short_name for r in results} == {"IndexedDB (WebKit)"}
@@ -391,7 +391,8 @@ def test_webkit_detected_and_decoded(tmp_path: Path) -> None:
 @pytest.mark.forensic(
     category="No Side Effects",
     subject="IndexedDB",
-    desc="Reading a WebKit IndexedDB and its blob files must create no file and change no byte in its folder",
+    desc="Reading a WebKit IndexedDB (WAL, freelist, blob files, origin file) must create no file and change no "
+         "byte in its origin folder",
 )
 def test_webkit_read_leaves_folder_unchanged(tmp_path: Path) -> None:
     root = _extract("webkitgtk254.tar.gz", tmp_path)

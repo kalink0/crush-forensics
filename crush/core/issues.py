@@ -610,6 +610,28 @@ MESSAGES: dict[str, str] = {
         "BlobRecords names {url}; BlobFiles holds no row for it (no file name)",
         "indexeddb.webkit.blob_file_row_missing",
     ),
+    "indexeddb.webkit.database_name_form": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "DatabaseName is stored as {stored}, not in the form of MetadataVersion {metadataVersion}; the name is "
+        "shown as stored. WebKit reads such a name in both forms when the database is opened and migrates it "
+        "again",
+        "indexeddb.webkit.database_name_form",
+    ),
+    "indexeddb.webkit.origin_file_not_found": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "No origin file at {path}; the origin is not shown",
+        "indexeddb.webkit.origin_file_not_found",
+    ),
+    "indexeddb.webkit.origin_file_not_available": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The source doesn't hold the folder of the origin file ({path}); the origin is not shown",
+        "indexeddb.webkit.origin_file_not_available",
+    ),
+    "indexeddb.webkit.origin_file_unreadable": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The origin file {path} could not be read; the origin is not shown",
+        "indexeddb.webkit.origin_file_unreadable",
+    ),
     "indexeddb.value.date_not_time_clipped": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "The stored time value is not a clipped time value (integer milliseconds, +0 for zero); Firefox "

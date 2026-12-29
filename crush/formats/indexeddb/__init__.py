@@ -33,7 +33,8 @@ Scope
                              read them) into the model; readings of freelist
                              rows (heuristic, every fitting table)
         firefox_sqlite.py    Firefox's SQLite backend, the same way
-        webkit_sqlite.py     WebKit's SQLite backend (current state)
+        webkit_sqlite.py     WebKit's SQLite backend, the same way, and its
+                             origin file
         detect.py            content-based detection of all four backends
                              (Chromium LevelDB by comparator; the SQLite
                              backends by schema)
@@ -54,7 +55,10 @@ API
     spidermonkey.decode_clone(data) -> spidermonkey.SMResult
     gecko_keys.decode_gecko_key(data) -> (model.IDBKey | None, Status | None)
     webkit_sqlite.build_source(rows, layout, files=None, files_status=None,
-                               own_files=()) -> model.IndexedDBSource
+                               own_files=(), origin=None) -> model.IndexedDBSource
+    webkit_sqlite.carved_candidates(carved, table_columns, index_fields)
+        -> list[model.CarvedCandidate]
+    webkit_sqlite.parse_origin_file(data) -> (dict | None, list[Status])
     webkit.decode_ssv(data) -> webkit.WKResult
     webkit_keys.decode_webkit_key(data) -> (model.IDBKey | None, Status | None, encoding)
     detect.detect_sqlite(tables) -> detect.Detection

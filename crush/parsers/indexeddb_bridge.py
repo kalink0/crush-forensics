@@ -51,6 +51,8 @@ from crush.formats.indexeddb.status import Status
 from crush.formats.indexeddb.webkit_sqlite import BYTE_COLUMNS as WEBKIT_BYTE_COLUMNS
 from crush.formats.indexeddb.webkit_sqlite import ROWID_ALIAS as WEBKIT_ROWID_ALIAS
 from crush.formats.indexeddb.webkit_sqlite import build_source as build_webkit_sqlite
+from crush.formats.indexeddb.webkit_sqlite import carved_candidates as webkit_carved_candidates
+from crush.formats.indexeddb.webkit_sqlite import freeblock as webkit_freeblock
 from crush.third_party.ccl_simplesnappy import ccl_simplesnappy
 
 _logger = logging.getLogger(__name__)
@@ -244,6 +246,39 @@ def webkit_database_folder(node: VFSNode, vfs: VFS) -> tuple[VfsBlobStore | None
         dvfs = DirectoryVFS(disk)
         return VfsBlobStore(dvfs, dvfs.root(), recursive=False), "blob_folder_found_on_disk", str(disk)
     return None, "blob_folder_not_on_disk", str(disk)
+
+
+def webkit_origin_file(node: VFSNode, vfs: VFS) -> dict[str, Any]:
+    """WebKit's origin file for the database file *node*: "origin" in the
+    origin folder, two folders above the database's own folder
+    (<origin>/IndexedDB/<database>/IndexedDB.sqlite3;
+    NetworkStorageManager.cpp originFilePath, OriginStorageManager.cpp) -- in
+    the source, or on disk for a file opened on its own. Only that path; no
+    origin is read from folder names. Returns {"status": "found" |
+    "not_found" | "not_available" | "unreadable", "path", "data" (found),
+    "detail" (unreadable)}."""
+    host = _host_folder(node, vfs)
+    if host is not None:
+        disk = host.parent.parent.parent / "origin"
+        if disk.is_file():
+            try:
+                return {"status": "found", "path": str(disk), "data": disk.read_bytes()}
+            except OSError as exc:
+                return {"status": "unreadable", "path": str(disk), "detail": str(exc) or type(exc).__name__}
+        return {"status": "not_found" if disk.parent.is_dir() else "not_available", "path": str(disk)}
+    parts = node.path.replace("\\", "/").rstrip("/").split("/")
+    if len(parts) < 4:
+        return {"status": "not_available", "path": ""}
+    origin_folder = "/".join(parts[:-3]) or "/"
+    path = f"{origin_folder.rstrip('/')}/origin"
+    found = find_node(vfs, path)
+    if found is not None and not found.is_dir:
+        try:
+            return {"status": "found", "path": path, "data": vfs.read(found)}
+        except Exception as exc:  # noqa: BLE001 -- reported as unreadable
+            return {"status": "unreadable", "path": path, "detail": str(exc) or type(exc).__name__}
+    folder = find_node(vfs, origin_folder)
+    return {"status": "not_found" if folder is not None and folder.is_dir else "not_available", "path": path}
 
 
 def _table_columns(conn: Any) -> dict[str, list[str]]:
@@ -465,13 +500,13 @@ def _carve_layouts(
 def from_sqlite(
     conn: Any, db_path: str, detection: detect.Detection, node: VFSNode, vfs: VFS,
 ) -> tuple[IndexedDBSource, ParseIssue, VfsBlobStore | AbsentBlobStore | None]:
-    """The IndexedDB model of an SQLite IndexedDB file (Chromium or Firefox):
+    """The IndexedDB model of an SQLite IndexedDB file (Chromium, Firefox, WebKit):
     *conn* reads the state the grid shows; *db_path* is the working copy
     (with its -wal) the WAL, freelist and freeblock scanners read."""
     if detection.backend == "firefox":
         return _from_firefox(conn, db_path, detection, node, vfs)
     if detection.backend == "webkit":
-        return _from_webkit(conn, detection, node, vfs)
+        return _from_webkit(conn, db_path, detection, node, vfs)
     tables = _table_columns(conn)
     layout = dict(next(t for label, t in detect.LAYOUTS["chromium_sqlite"] if label == detection.layout))
     layout_tables = {t for t in tables if t.lower() in {n.lower() for n in layout}}
@@ -559,44 +594,85 @@ def _webkit_rows(conn: Any, tables: dict[str, list[str]], layout_tables: set[str
     """Every row of WebKit's IndexedDB tables in the state the grid shows.
     Columns WebKit binds as text but fills with bytes (Records.key,
     IndexRecords.key/value) are read as their stored bytes; IDBDatabaseInfo
-    values also as stored bytes (values["raw"]: DatabaseName is UTF-16)."""
+    values also as stored bytes (values["raw"]) with their storage class
+    (values["storage"]: DatabaseName's form depends on it)."""
     out: list[SQLiteRow] = []
     for table in sorted(layout_tables):
         cols = tables[table]
         table_layout = layouts.get(table)
         rowid_table = table_layout is not None and not table_layout.without_rowid
         byte_cols = set(WEBKIT_BYTE_COLUMNS.get(table, ()))
-        select =[f"CAST({quote_ident(c)} AS BLOB)" if c in byte_cols else quote_ident(c) for c in cols]
+        select = [f"CAST({quote_ident(c)} AS BLOB)" if c in byte_cols else quote_ident(c) for c in cols]
         if table == "IDBDatabaseInfo":
-            select.append('CAST("value" AS BLOB)')
+            select += ['CAST("value" AS BLOB)', 'typeof("value")']
         query = f"SELECT {'rowid' if rowid_table else 'NULL'}, {', '.join(select)} FROM {quote_ident(table)}"  # noqa: S608
         alias = WEBKIT_ROWID_ALIAS.get(table)
         for raw in conn.execute(query).fetchall():
             values = dict(zip(cols, raw[1:1 + len(cols)]))
             if table == "IDBDatabaseInfo":
                 values["raw"] = raw[1 + len(cols)]
+                values["storage"] = raw[2 + len(cols)]
             if alias is not None and alias in values and values.get(alias) is None:
                 values[alias] = raw[0]
             out.append(SQLiteRow(table, values, raw[0], primary_key=_primary_key(table_layout, values)))
     return out
 
 
+_PAGE_READER_PLACEHOLDERS = ("<OVERFLOW>", "<TRUNCATED>")
+
+
+def _stored_bytes(value: Any) -> Any:
+    """A TEXT value as the page reader returns it (str; bytes when it isn't
+    valid UTF-8) as its stored bytes -- what CAST(... AS BLOB) gives for the
+    current rows. The reader's placeholders for unrecoverable values stay."""
+    if isinstance(value, str) and value not in _PAGE_READER_PLACEHOLDERS:
+        return value.encode("utf-8")
+    return value
+
+
+def _webkit_history_row(row: SQLiteRow) -> SQLiteRow:
+    """A WAL row in the form _webkit_rows() gives the current ones: the
+    byte columns as their stored bytes, IDBDatabaseInfo with its value's
+    stored bytes and storage class (the reader returns TEXT as str, or as
+    bytes when it isn't valid UTF-8 -- read as a BLOB then -- and a BLOB as
+    bytes). Equal rows then compare equal (copies of the current row)."""
+    for column in WEBKIT_BYTE_COLUMNS.get(row.table, ()):
+        if column in row.values:
+            row.values[column] = _stored_bytes(row.values[column])
+    if row.table == "IDBDatabaseInfo":
+        value = row.values.get("value")
+        row.values["raw"] = _stored_bytes(value)
+        row.values["storage"] = ("text" if isinstance(value, str) and value not in _PAGE_READER_PLACEHOLDERS
+                                 else "blob" if isinstance(value, (bytes, bytearray)) else None)
+    return row
+
+
 def _from_webkit(
-    conn: Any, detection: detect.Detection, node: VFSNode, vfs: VFS,
+    conn: Any, db_path: str, detection: detect.Detection, node: VFSNode, vfs: VFS,
 ) -> tuple[IndexedDBSource, ParseIssue, VfsBlobStore | AbsentBlobStore | None]:
-    """A WebKit IndexedDB.sqlite3: the state the grid shows, and the blob
-    files in the database's own folder looked up in the source."""
+    """A WebKit IndexedDB.sqlite3: the state the grid shows, its -wal
+    history, freelist and freeblocks (the working copy's raw pages), the
+    blob files in the database's own folder and the origin file, looked up
+    in the source."""
     tables = _table_columns(conn)
     layout = dict(next(t for label, t in detect.LAYOUTS["webkit"] if label == detection.layout))
     layout_tables = {t for t in tables if t.lower() in {n.lower() for n in layout}}
     schema_problems: list[ParseIssue] = []
     layouts = read_table_layouts(conn, schema_problems)
     rows = _webkit_rows(conn, tables, layout_tables, layouts)
+    history, wal_facts, wal_problems = _wal_history(conn, db_path, layout_tables, layouts, WEBKIT_ROWID_ALIAS)
     store, folder_status, folder_path = webkit_database_folder(node, vfs)
     own = {node.name, f"{node.name}-wal", f"{node.name}-shm", f"{node.name}-journal"}
-    source = build_webkit_sqlite(rows, str(detection.layout), store, {"status": folder_status, "path": folder_path},
-                                 own_files=own)
-    source.statuses.extend(_carried("sqlite.history_incomplete", p) for p in schema_problems)
+    source = build_webkit_sqlite([*rows, *(_webkit_history_row(r) for r in history)], str(detection.layout), store,
+                                 {"status": folder_status, "path": folder_path}, own_files=own,
+                                 origin=webkit_origin_file(node, vfs))
+    source.facts.update(wal_facts)
+    source.statuses.extend(_carried("sqlite.history_incomplete", p) for p in [*schema_problems, *wal_problems])
+    carved, freeblocks, recovery_facts = _recovery(conn, db_path, tables, layout_tables, webkit_freeblock)
+    source.facts.update(recovery_facts)
+    _record_columns, index_fields = _carve_layouts(conn, layout_tables, layouts)
+    source.carved = webkit_carved_candidates(carved, {t: tables[t] for t in layout_tables}, index_fields)
+    source.freeblocks = freeblocks
     status = ParseIssue("indexeddb.detected", {
         "backend": BACKEND_LABELS["webkit"],
         "databases": len(source.databases),

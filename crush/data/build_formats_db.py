@@ -4270,8 +4270,11 @@ FORMATS: list[dict[str, Any]] = [
             "(a version word, then a tag byte per value), not compressed. Blob and File contents "
             "are files '<n>.blob' next to the database file, linked per record by blob URL "
             "through BlobRecords and BlobFiles. On Apple platforms the key material of a stored "
-            "CryptoKey is encrypted with a key-encryption key from the keychain. An SQLite "
-            "database, so everything about SQLite applies too.",
+            "CryptoKey is encrypted with a key-encryption key from the keychain. The origin "
+            "folders are named by salted hashes of the top origin and the origin; the origin "
+            "itself is in the binary file 'origin' of the origin folder, two levels above the "
+            "database folder (older layouts without that file name the origin folder after the "
+            "origin). An SQLite database, so everything about SQLite applies too.",
             "IndexedDB (WebKit)",
         ),
         "platforms": ALL_PLATFORMS,
@@ -4308,6 +4311,11 @@ FORMATS: list[dict[str, Any]] = [
                 "StructuredCloneTags.h: SerializedScriptValue format (WebKit source)",
                 "https://github.com/WebKit/WebKit/blob/3cf0e887a3fa676050bea0d98b87242b424dfe96/"
                 "Source/JavaScriptCore/runtime/StructuredCloneTags.h",
+            ),
+            (
+                "StorageUtilities.cpp: origin file (WebKit source)",
+                "https://github.com/WebKit/WebKit/blob/3cf0e887a3fa676050bea0d98b87242b424dfe96/"
+                "Source/WebCore/storage/StorageUtilities.cpp",
             ),
         ],
         "status": "reviewed",

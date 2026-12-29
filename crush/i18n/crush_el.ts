@@ -2787,7 +2787,7 @@ The file may be proprietary, encrypted, or not yet catalogued.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Safari, apps that use WKWebView and other WebKit-based browsers (WebKitGTK, WPE) keep each IndexedDB database in its own SQLite file &apos;IndexedDB.sqlite3&apos;, in a folder per database under the origin&apos;s IndexedDB folder, recognised by its tables: IDBDatabaseInfo, ObjectStoreInfo, KeyGenerators, IndexInfo, Records, IndexRecords, BlobRecords, BlobFiles and, in newer versions, FileSystemHandleRecords. IDBDatabaseInfo holds the metadata version, the database name (UTF-16 code units from metadata version 2) and the version. Keys are a version byte 0x00 and a type byte (0x20 number, 0x40 date, 0x60 string, 0x80 binary, 0xA0 array), stored in a column declared TEXT; older keys and all key paths are binary property lists on Apple platforms and GVariant dictionaries elsewhere. Values are SerializedScriptValues (a version word, then a tag byte per value), not compressed. Blob and File contents are files &apos;&lt;n&gt;.blob&apos; next to the database file, linked per record by blob URL through BlobRecords and BlobFiles. On Apple platforms the key material of a stored CryptoKey is encrypted with a key-encryption key from the keychain. An SQLite database, so everything about SQLite applies too.</source>
+        <source>Safari, apps that use WKWebView and other WebKit-based browsers (WebKitGTK, WPE) keep each IndexedDB database in its own SQLite file &apos;IndexedDB.sqlite3&apos;, in a folder per database under the origin&apos;s IndexedDB folder, recognised by its tables: IDBDatabaseInfo, ObjectStoreInfo, KeyGenerators, IndexInfo, Records, IndexRecords, BlobRecords, BlobFiles and, in newer versions, FileSystemHandleRecords. IDBDatabaseInfo holds the metadata version, the database name (UTF-16 code units from metadata version 2) and the version. Keys are a version byte 0x00 and a type byte (0x20 number, 0x40 date, 0x60 string, 0x80 binary, 0xA0 array), stored in a column declared TEXT; older keys and all key paths are binary property lists on Apple platforms and GVariant dictionaries elsewhere. Values are SerializedScriptValues (a version word, then a tag byte per value), not compressed. Blob and File contents are files &apos;&lt;n&gt;.blob&apos; next to the database file, linked per record by blob URL through BlobRecords and BlobFiles. On Apple platforms the key material of a stored CryptoKey is encrypted with a key-encryption key from the keychain. The origin folders are named by salted hashes of the top origin and the origin; the origin itself is in the binary file &apos;origin&apos; of the origin folder, two levels above the database folder (older layouts without that file name the origin folder after the origin). An SQLite database, so everything about SQLite applies too.</source>
         <comment>IndexedDB (WebKit)</comment>
         <extracomment>Format knowledge: optional, doesn&apos;t count towards the 90 % for View → Language</extracomment>
         <translation type="unfinished"></translation>
@@ -10837,6 +10837,26 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
     <message>
         <source>BlobRecords names {url}; BlobFiles holds no row for it (no file name)</source>
         <comment>indexeddb.webkit.blob_file_row_missing</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>DatabaseName is stored as {stored}, not in the form of MetadataVersion {metadataVersion}; the name is shown as stored. WebKit reads such a name in both forms when the database is opened and migrates it again</source>
+        <comment>indexeddb.webkit.database_name_form</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No origin file at {path}; the origin is not shown</source>
+        <comment>indexeddb.webkit.origin_file_not_found</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The source doesn&apos;t hold the folder of the origin file ({path}); the origin is not shown</source>
+        <comment>indexeddb.webkit.origin_file_not_available</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The origin file {path} could not be read; the origin is not shown</source>
+        <comment>indexeddb.webkit.origin_file_unreadable</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>

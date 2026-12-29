@@ -250,5 +250,19 @@
   "hive/ce_encrypted_damaged_tail.hive": "6488843b43eb6194460e28c2ea532d03ed5947ed88dc4ff15b7f674aef4a3da4",
   "hive/ce_mixed_seed_encrypted.expected.json": "8da4c0417d8bd47f43713cc536555833536da1f788b9a99f75bf14cc282ddf8b",
   "hive/ce_mixed_seed_encrypted.hive": "100864b0a94ee4c10aae13f8a3483f5e9e91d5ca3bcba43d4bfd9db358e575f5",
-  "sqlite_without_rowid.tar.gz": "ef671a1c442ae7b0a5f4c1f022dc503d1693bce13f0c26ebdd051aebf7be74db"
+  "sqlite_without_rowid.tar.gz": "ef671a1c442ae7b0a5f4c1f022dc503d1693bce13f0c26ebdd051aebf7be74db",
+  "indexeddb/README.md": "5b1af772ffeb8de8318549d381040039e3decfb5cd9a746d99ba10a9288c3fa0",
+  "indexeddb/chromium156_leveldb.expected.json": "35c176519750b1b836490b3a8884069a0090d350eab9e1e84d20ff9addabf8f7",
+  "indexeddb/chromium156_leveldb.tar.gz": "07a39afbbbbcd521dbabbd646efb8fc47c2ce447d93012d12bbd6575ad64eb72",
+  "indexeddb/chromium156_local_storage.tar.gz": "32637e876c4a82ce3a1bf635e6f3f8a2cea8c75d3440c264f95c073898785518",
+  "indexeddb/chromium156_sqlite.expected.json": "f9ec43595f332898308e134787e349179e5afd7a0679926af09ae5548665fa5c",
+  "indexeddb/chromium156_sqlite.tar.gz": "1c0636c9c36a34f4cb622b1ffa0fcb1bbd128beb1810233662182a104c9b1e65",
+  "indexeddb/firefox153esr.expected.json": "950a15273e96e77beac7154d5be973ea251b531bb5a581cfee9dc0b9e95f8230",
+  "indexeddb/firefox153esr.tar.gz": "f22dafbc33daa0cc2c8d89b24dac82eccef3fa79d1df9bec6e4276766e5e7608",
+  "indexeddb/generator/generate.js": "11f53ab21434ef2d77628202de4f2dd64d40403be748ece43bb1f28661e316af",
+  "indexeddb/generator/index.html": "fc6834c0b78d652ce0034fed9180ac6109436f6c13a6624f83fb32f72cb4eadb",
+  "indexeddb/generator/package_fixtures.py": "f35e5af81c7e142b0a4d5cb2068bb5747abb86d90a550629d172a9e9911327d7",
+  "indexeddb/generator/run_generator.py": "f20493ead782ec16c399f2b205e7aa4ea51915c87be193814dbe9b62af7424af",
+  "indexeddb/webkitgtk254.expected.json": "65889199093b115242c274eb9ec8770797c8427a4345d3104ca99f3c58221b8e",
+  "indexeddb/webkitgtk254.tar.gz": "5cb6fd8aee32ef16a19c011feedcce77c982199de623d543fbe009b4de450f46"
 }
