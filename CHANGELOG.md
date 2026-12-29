@@ -17,6 +17,7 @@ All notable changes to Crush will be documented in this file.
 
 - The Linux AppImage names its architecture: `crush-linux-x86_64-<version>.AppImage` and `crush-linux-aarch64-<version>.AppImage`.
 - Bundled [peach-forensics](https://github.com/kalink0/peach-forensics) updated to v0.12.0 (from v0.11.0).
+- The Linux AppImage is about half the size: it no longer bundles Qt modules Crush doesn't use (WebEngine, Designer, Charts, SQL drivers and others). No build bundles Qt's Virtual Keyboard anymore.
 - The tree's context menu groups hand-offs in submenus: **Send to** (Peach and external tools), **Open With** (was **Open External**) and, for a file, **Multi-Log Studio**.
 
 ### Bug Fixes
