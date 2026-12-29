@@ -15,6 +15,7 @@ import pytest
 from PySide6.QtCore import Qt
 
 from crush.core.sqlite_wal import (
+    _without_rowid_of_schema,
     build_page_table_map,
     classify_wal_frames,
     parse_table_leaf_page,
@@ -108,3 +109,25 @@ def test_journal_records_keep_the_table_of_the_restored_state(qapp, widgets, roo
     tables = {model.item(r, table_col).text() for r in range(model.rowCount())
               if model.item(r, kind_col).text() == "Live cell" and "a-row" in model.item(r, value_col).text()}
     assert tables == {"a"}
+
+
+def test_without_rowid_of_an_earlier_schema_is_sqlites_own_parse() -> None:
+    """The WITHOUT ROWID tables of an earlier state come from SQLite loading
+    that state's CREATE TABLE texts as a schema: what an opened file
+    accepts (reserved names, undefined collations and functions) counts."""
+    schema = (
+        ("plain", "CREATE TABLE plain(a, b)"),
+        ("wr", "CREATE TABLE wr(k TEXT PRIMARY KEY, v) WITHOUT ROWID"),
+        ("sqlite_sequence", "CREATE TABLE sqlite_sequence(name,seq)"),
+        ("coll", "CREATE TABLE coll(n TEXT COLLATE LOCALIZED, k PRIMARY KEY) WITHOUT ROWID"),
+        ("chk", "CREATE TABLE chk(a CHECK (undefined_func(a)), b PRIMARY KEY) WITHOUT ROWID"),
+    )
+    assert _without_rowid_of_schema(schema, {}) == ({"wr", "coll", "chk"}, None)
+
+
+def test_without_rowid_of_an_unparsable_schema_gives_sqlites_message() -> None:
+    schema = (("broken", "CREATE TABLE broken(a,"),)
+    cache: dict[Any, Any] = {}
+    tables, error = _without_rowid_of_schema(schema, cache)
+    assert tables == set() and error
+    assert cache[schema] == (set(), error)  # parsed once per schema

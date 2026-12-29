@@ -374,10 +374,16 @@ def test_chromium_sqlite_index_entries(chromium_sqlite: Any) -> None:
             assert entry.record_state == "present"
             assert ie.key_id(entry.key.to_json()) == ie.key_id(_value_as_key(value["v"]))
     # The SQLite backend deletes an index entry with its record (trigger):
-    # the old "draft" entry of record 1 is gone, unlike on LevelDB.
+    # the old "draft" entry of record 1 is gone from the current state,
+    # unlike on LevelDB; older index_references rows are in the WAL history.
     indexed = [e for e in sources["crush_states"].index_entries if e.store == "indexed"]
-    assert [(e.key.value, e.primary_key.value) for e in indexed] == [("sent", 1.0)]
-    assert sources["crush_states"].statuses[0].code == "sqlite.history_without_rowid"
+    current = [(e.key.value, e.primary_key.value) for e in indexed if e.state == "current"]
+    assert current == [("sent", 1.0)]
+    history = sorted((e.key.value, e.primary_key.value, e.state, e.record_state) for e in indexed
+                     if e.state != "current")
+    # record 1 has a newer version ("sent", written as a new row); record 2 is deleted
+    assert history == [("draft", 1.0, "wal_superseded", "stale"), ("draft", 2.0, "wal_superseded", "absent")]
+    assert not [s for s in sources["crush_states"].statuses if s.code.startswith("sqlite.history")]
 
 
 def test_chromium_sqlite_external_objects(chromium_sqlite: Any) -> None:
@@ -430,6 +436,69 @@ def test_carved_row_is_read_as_every_fitting_table(chromium_sqlite: Any) -> None
     assert all(c.to_json()["heuristic"] for c in cands)
     none = carved_candidates([CarvedRow(2, 1, [1, 2, 3], {})], columns)
     assert [s.code for s in none[0].statuses] == ["sqlite.no_candidate_table"]
+
+
+def test_carved_index_cell_is_read_as_without_rowid_tables_and_indexes(chromium_sqlite: Any) -> None:
+    """An index b-tree cell is read as every WITHOUT ROWID table and every
+    ordinary index with as many fields (an index entry is marked as such);
+    a table-leaf cell never as either."""
+    from crush.formats.indexeddb.chromium_sqlite import CarvedRow, carved_candidates
+
+    sources, _ = chromium_sqlite
+    entry = next(e for e in sources["crush_states"].index_entries if e.state == "current")
+    columns = {
+        "index_references": ["record_row_id", "index_id", "key", "object_store_id", "record_key"],
+        "records": ["row_id", "object_store_id", "compression_type", "key", "value"],
+    }
+    record_columns = {"index_references": columns["index_references"]}  # PRIMARY KEY columns lead
+    index_fields = {"index_references_by_key": ("index_references",
+                                                ["object_store_id", "index_id", "key", "record_key", "record_row_id"])}
+    cell = [5, entry.index_id, entry.raw_key, entry.store_id, entry.raw_value]
+    cands = carved_candidates([CarvedRow(1, None, cell, {"page": 3}, "index")], columns,
+                              record_columns=record_columns, index_fields=index_fields)
+    assert [c.table for c in cands] == ["index_references", "index_references_by_key"]
+    as_table, as_index = cands
+    assert as_table.statuses == [] and as_table.fields["record_row_id"] == 5
+    assert ie.key_id(as_table.key.to_json()) == ie.key_id(entry.key.to_json())
+    assert as_table.decoded["primaryKey"] == entry.primary_key.to_json()
+    assert [s.code for s in as_index.statuses] == ["sqlite.candidate_index_entry"]
+    assert as_index.fields["object_store_id"] == 5 and as_index.source["indexOf"] == "index_references"
+    as_leaf = carved_candidates([CarvedRow(2, 9, cell, {}, "table")], columns,
+                                record_columns=record_columns, index_fields=index_fields)
+    assert [c.table for c in as_leaf] == ["records"]
+
+
+def _utf16(text: str) -> bytes:
+    return text.encode("utf-16-le")
+
+
+def test_sqlite_index_history_by_primary_key() -> None:
+    """Older indexes rows (WITHOUT ROWID: identified by their PRIMARY KEY):
+    a copy of the current row is only counted, another name of a current
+    index is a former name, an index no longer current is deleted."""
+    from crush.formats.indexeddb.chromium_sqlite import SQLiteRow, build_source
+
+    def index_row(index_id: int, name: str, state: str = "current", frames: list[int] | None = None) -> SQLiteRow:
+        values = {"object_store_id": 1, "id": index_id, "name": _utf16(name), "key_path": None,
+                  "is_unique": 0, "multi_entry": 0}
+        return SQLiteRow("indexes", values, None, state, {"wal_frames": frames or []}, (1, index_id))
+
+    rows = [
+        SQLiteRow("object_stores", {"id": 1, "name": _utf16("s"), "key_path": None, "auto_increment": 0,
+                                    "key_generator_current_number": None}, 1),
+        index_row(1, "by_a"),
+        index_row(1, "by_a", "wal_superseded", [3]),
+        index_row(1, "old_name", "wal_superseded", [2]),
+        index_row(2, "gone", "wal_superseded", [4]),
+        index_row(3, "pending", "wal_uncommitted", [5]),
+    ]
+    source = build_source(rows, "schema 1")
+    store = source.databases[0].stores[0]
+    by_id = {i.id: i for i in store.indexes}
+    assert by_id[1].state == "current" and by_id[1].former_names == ["old_name"]
+    assert by_id[2].state == "deleted" and by_id[2].facts["wal"] == {"state": "wal_superseded", "frames": [4]}
+    assert by_id[3].state == "wal_uncommitted"
+    assert source.facts["walCopiesOfCurrent"] == {"indexes": 1}
 
 
 # -- decoders on bytes -----------------------------------------------------------------

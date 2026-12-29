@@ -912,6 +912,8 @@ def walk_btree(
     kind: Literal["table", "index"],
     problems: list[ParseIssue] | None = None,
     owner: str = "",
+    page_type: Callable[[int], int | None] | None = None,
+    interior_pages: set[int] | None = None,
 ) -> list[int]:
     """Every page of the one b-tree rooted at *root*: the root and each
     page an interior page points to (left-child pointers of every cell plus
@@ -925,6 +927,10 @@ def walk_btree(
     doesn't belong to *kind* is listed but not followed, with one
     sqlite_btree.page_type_unexpected issue naming *owner*. Overflow pages
     are not listed. A page reached twice (corrupt tree) is followed once.
+
+    *page_type* (the b-tree page type byte of a page alone) spares reading
+    leaf pages in full: only interior pages are read. *interior_pages*
+    collects the interior pages walked.
     """
     interior, leaf = (
         (PAGE_TYPE_TABLE_INTERIOR, PAGE_TYPE_TABLE_LEAF)
@@ -940,20 +946,26 @@ def walk_btree(
             continue
         seen.add(page_num)
         pages.append(page_num)
-        page = read_page(page_num)
         btree_offset = 100 if page_num == 1 else 0
+        if page_type is not None:
+            type_byte = page_type(page_num)
+            if type_byte is None or type_byte == leaf:
+                continue
+        page = read_page(page_num)
         if page is None or len(page) <= btree_offset:
             continue
-        page_type = page[btree_offset]
-        if page_type == leaf:
+        type_byte = page[btree_offset]
+        if type_byte == leaf:
             continue
-        if page_type != interior:
+        if type_byte != interior:
             if problems is not None:
                 problems.append(ParseIssue("sqlite_btree.page_type_unexpected", {
-                    "page": page_num, "type": f"0x{page_type:02X}", "table": owner,
+                    "page": page_num, "type": f"0x{type_byte:02X}", "table": owner,
                     "kind": kind,
                 }))
             continue
+        if interior_pages is not None:
+            interior_pages.add(page_num)
         # Interior page header: type(1) + freeblock(2) + cell_count(2) +
         # content_start(2) + fragmented(1) + rightmost(4) = 12
         if len(page) < btree_offset + 12:
@@ -1280,24 +1292,155 @@ def rows_not_mapped_issue(
     })
 
 
-def _is_table_interior(page_num: int, page: bytes) -> bool:
+def _is_interior(page_num: int, page: bytes, index_too: bool) -> bool:
     offset = 100 if page_num == 1 else 0
-    return len(page) > offset and page[offset] == PAGE_TYPE_TABLE_INTERIOR
+    if len(page) <= offset:
+        return False
+    return page[offset] == PAGE_TYPE_TABLE_INTERIOR or (index_too and page[offset] == PAGE_TYPE_INDEX_INTERIOR)
+
+
+SchemaCache = dict[tuple[tuple[str, str], ...], tuple[set[str], str | None]]
+
+
+def _without_rowid_of_schema(
+    schema: tuple[tuple[str, str], ...], cache: SchemaCache,
+) -> tuple[set[str], str | None]:
+    """The WITHOUT ROWID tables among *schema* (table name, CREATE TABLE
+    text, as one database state's sqlite_master stores them), decided by
+    SQLite's own parse of that text: the rows are loaded as the schema of an
+    empty in-memory database -- placeholder tables whose sqlite_master rows
+    are rewritten to the stored name and text -- and PRAGMA table_list
+    ("wr") read, as without_rowid_tables() does for the open database.
+    Loading a schema, unlike running CREATE TABLE, accepts what an opened
+    file accepts (reserved sqlite_ names, collations and functions this
+    process doesn't define). Returns (tables, None), or (empty set, SQLite's
+    message) when the schema can't be loaded."""
+    if schema in cache:
+        return cache[schema]
+    result: set[str] = set()
+    error: str | None = None
+    conn = sqlite3.connect(":memory:")
+    try:
+        for i in range(len(schema)):
+            conn.execute(f"CREATE TABLE crush_placeholder_{i}(x)")
+        rowids = [r[0] for r in conn.execute("SELECT rowid FROM sqlite_master ORDER BY rowid")]
+        conn.execute("PRAGMA writable_schema=ON")
+        for rowid, (name, sql) in zip(rowids, schema):
+            conn.execute("UPDATE sqlite_master SET name=?, tbl_name=?, sql=? WHERE rowid=?", (name, name, sql, rowid))
+        version = conn.execute("PRAGMA schema_version").fetchone()[0]
+        conn.execute(f"PRAGMA schema_version={int(version) + 1}")
+        conn.execute("PRAGMA writable_schema=OFF")
+        rows = conn.execute("PRAGMA main.table_list").fetchall()
+        result = {str(r[1]) for r in rows if r[2] == "table" and r[4]}
+    except sqlite3.Error as exc:
+        error = str(exc)
+    finally:
+        conn.close()
+    cache[schema] = (result, error)
+    return result, error
+
+
+@dataclass(frozen=True)
+class _State:
+    """One earlier database state: "base" (the database file without the
+    WAL's frames), "tx" (after committed WAL transaction *tx*),
+    "uncommitted" (with the uncommitted WAL frames of transaction *tx*) or
+    "journal" (as the rollback journal restores it)."""
+    kind: Literal["base", "tx", "uncommitted", "journal"]
+    tx: int = 0
+
+
+def _tx_ranges(txs: list[int]) -> str:
+    """Sorted transaction numbers as ranges: [3, 4, 5, 60] -> "3–5, 60"."""
+    def piece(a: int, b: int) -> str:
+        return str(a) if a == b else f"{a}–{b}"
+
+    parts: list[str] = []
+    start = prev = txs[0]
+    for n in txs[1:]:
+        if n != prev + 1:
+            parts.append(piece(start, prev))
+            start = n
+        prev = n
+    parts.append(piece(start, prev))
+    return ", ".join(parts)
+
+
+def _state_labels(states: list[_State]) -> list[ParseIssue]:
+    """Every state of *states*, compactly: the base file, the committed WAL
+    transactions as ranges, the uncommitted tail, the journal's state."""
+    kinds = {s.kind for s in states}
+    out: list[ParseIssue] = []
+    if "base" in kinds:
+        out.append(ParseIssue("sqlite_btree.state_wal_base"))
+    txs = sorted({s.tx for s in states if s.kind == "tx"})
+    if len(txs) == 1:
+        out.append(ParseIssue("sqlite_btree.state_wal_tx", {"tx": txs[0]}))
+    elif txs:
+        out.append(ParseIssue("sqlite_btree.state_wal_txs", {"txs": _tx_ranges(txs)}))
+    for tx in sorted({s.tx for s in states if s.kind == "uncommitted"}):
+        out.append(ParseIssue("sqlite_btree.state_wal_uncommitted", {"tx": tx}))
+    if "journal" in kinds:
+        out.append(ParseIssue("sqlite_btree.state_journal"))
+    return out
+
+
+class _StateFindings:
+    """Issues found in earlier database states (WAL transactions, the
+    state a rollback journal restores), each under a code of its own. One
+    finding repeated in several states (e.g. every transaction rebuild
+    meets the same page) is one issue naming every state it holds in."""
+
+    def __init__(self) -> None:
+        self._found: dict[tuple[Any, ...], list[Any]] = {}
+
+    def add(self, code: str, params: dict[str, Any], state: _State, detail: str = "") -> None:
+        key = (code, tuple(sorted((k, repr(v)) for k, v in params.items())), detail)
+        entry = self._found.get(key)
+        if entry is None:
+            self._found[key] = [code, dict(params), {state}, detail]
+        else:
+            entry[2].add(state)
+
+    def emit(self, problems: list[ParseIssue] | None) -> None:
+        if problems is None:
+            return
+        for code, params, states, detail in self._found.values():
+            problems.append(ParseIssue(code, {**params, "states": _state_labels(list(states))}, detail=detail))
+
+
+def _wal_state(tx: int | None, committed: bool) -> _State:
+    """A database state the WAL gives: the database file without the
+    WAL's frames (tx None), after committed transaction *tx*, or with the
+    uncommitted frames of transaction *tx*."""
+    if tx is None:
+        return _State("base")
+    return _State("tx" if committed else "uncommitted", tx)
 
 
 def _snapshot_tables(
     read: Callable[[int], bytes | None], page_size: int,
     page_type: Callable[[int], int | None] | None = None,
-) -> tuple[dict[int, str], set[int]]:
+    schema_cache: SchemaCache | None = None,
+    found: list[tuple[str, dict[str, Any], str]] | None = None,
+) -> tuple[dict[int, str], set[int], bool]:
     """The page -> table map of one database state, read through *read*
-    alone (no sqlite3): sqlite_master's b-tree from page 1 gives every
-    table's root page, each table b-tree is walked from its root. Returns
-    (map, structure pages): the structure pages are every page whose change
-    can change the map -- sqlite_master's own pages and every interior page
-    of a table b-tree. *page_type* (the b-tree page type byte alone) spares
-    reading every leaf page in full; only interior pages are read."""
+    alone (no sqlite3 on the file): sqlite_master's b-tree from page 1 gives
+    every table's root page and CREATE TABLE text, each table's b-tree is
+    walked from its root (walk_btree) -- a table b-tree for a rowid table,
+    an index b-tree for a WITHOUT ROWID table (see
+    _without_rowid_of_schema(); ordinary indexes stay out of the map, as in
+    build_page_table_map()). Returns (map, structure pages, has WITHOUT
+    ROWID tables): the structure pages are every page whose change can
+    change the map -- sqlite_master's own pages, every interior page of a
+    table's b-tree and every page whose type doesn't fit its b-tree.
+    *page_type* (the b-tree page type byte alone) spares reading every leaf
+    page in full; only interior pages are read. What doesn't hold in that
+    state goes to *found* as (code, params, detail):
+    sqlite_btree.without_rowid_unknown_state, page_type_unexpected_state --
+    a finding stays as long as no structure page changes."""
     structure: set[int] = set()
-    roots: list[tuple[str, int]] = []
+    roots: list[tuple[str, int, str | None]] = []
     pending = [1]
     seen: set[int] = set()
     while pending:
@@ -1316,31 +1459,31 @@ def _snapshot_tables(
                 page, page_size=page_size, btree_offset=offset, overflow_reader=read,
             ) or []:
                 if len(values) >= 4 and values[0] == "table" and isinstance(values[3], int) and values[3] > 0:
-                    roots.append((str(values[1]), values[3]))
+                    sql = values[4] if len(values) >= 5 and isinstance(values[4], str) else None
+                    roots.append((str(values[1]), values[3], sql))
         elif kind == PAGE_TYPE_TABLE_INTERIOR and len(page) >= offset + 12:
             pending.extend(_child_pages(page, offset))
+    schema = tuple((name, sql) for name, _root, sql in roots if sql is not None)
+    without_rowid, error = _without_rowid_of_schema(schema, {} if schema_cache is None else schema_cache)
+    if error is not None and found is not None:
+        found.append(("sqlite_btree.without_rowid_unknown_state", {}, error))
+    walked: list[ParseIssue] = []
     mapping: dict[int, str] = {}
-    for name, root in roots:
-        mapping[root] = name
-        stack = [root]
-        visited: set[int] = set()
-        while stack:
-            num = stack.pop()
-            if num in visited:
-                continue
-            visited.add(num)
-            if page_type is not None and page_type(num) != PAGE_TYPE_TABLE_INTERIOR:
-                continue
-            page = read(num)
-            offset = 100 if num == 1 else 0
-            if page is None or len(page) < offset + 12 or page[offset] != PAGE_TYPE_TABLE_INTERIOR:
-                continue
-            structure.add(num)
-            for child in _child_pages(page, offset):
-                if child not in mapping:
-                    mapping[child] = name
-                    stack.append(child)
-    return mapping, structure
+    for name, root, _sql in roots:
+        kind_name: Literal["table", "index"] = "index" if name in without_rowid else "table"
+        for num in walk_btree(root, read, kind_name, walked, owner=name, page_type=page_type,
+                              interior_pages=structure):
+            mapping.setdefault(num, name)
+    for issue in walked:
+        if isinstance(issue.params.get("page"), int):
+            structure.add(issue.params["page"])
+        if found is not None:
+            # walk_btree reports in the terms of the current file; here it is
+            # a fact of this earlier state
+            code = "sqlite_btree.page_type_unexpected_state" if issue.code == "sqlite_btree.page_type_unexpected" \
+                else issue.code
+            found.append((code, dict(issue.params), ""))
+    return mapping, structure, bool(without_rowid)
 
 
 def _child_pages(page: bytes, offset: int) -> list[int]:
@@ -1357,10 +1500,14 @@ def _child_pages(page: bytes, offset: int) -> list[int]:
     return [c for c in out if c]
 
 
-def page_tables_of_state(db_path: Path, page_size: int, overlay: dict[int, bytes]) -> dict[int, str]:
+def page_tables_of_state(
+    db_path: Path, page_size: int, overlay: dict[int, bytes],
+    problems: list[ParseIssue] | None = None,
+) -> dict[int, str]:
     """The page -> table map of the database state the base file gives
     with *overlay* (page number -> bytes) laid over it -- e.g. the state a
-    rollback journal restores. Read without sqlite3 (see _snapshot_tables)."""
+    rollback journal restores. Read without sqlite3 on the file (see
+    _snapshot_tables); *problems* receives why attribution may be missing."""
     if not page_size:
         return {}
     try:
@@ -1372,11 +1519,16 @@ def page_tables_of_state(db_path: Path, page_size: int, overlay: dict[int, bytes
     def read(num: int) -> bytes | None:
         return _read_page(num, overlay, page_size, db_file, page_count)
 
+    findings = _StateFindings()
+    found: list[tuple[str, dict[str, Any], str]] = []
     try:
-        return _snapshot_tables(read, page_size)[0]
+        return _snapshot_tables(read, page_size, found=found)[0]
     finally:
         if db_file is not None:
             db_file.close()
+        for code, params, detail in found:
+            findings.add(code, params, _State("journal"), detail)
+        findings.emit(problems)
 
 
 def wal_frame_tables(
@@ -1385,9 +1537,12 @@ def wal_frame_tables(
     frames: list[dict[str, Any]],
     page_size: int,
     current_map: dict[int, str],
+    problems: list[ParseIssue] | None = None,
 ) -> dict[int, str]:
     """The table each WAL frame's page belonged to when the frame was
-    written: {frame number: table name}, for frames of a table b-tree page.
+    written: {frame number: table name}, for frames of a page of a table's
+    b-tree (table b-tree of a rowid table, index b-tree of a WITHOUT ROWID
+    table). *problems* receives why attribution may be missing.
 
     A committed frame belongs to the database state its transaction
     committed (the base file plus every log frame up to that commit); an
@@ -1423,11 +1578,27 @@ def wal_frame_tables(
         byte = db_file.read(1)
         return byte[0] if byte else None
 
-    def rebuild() -> tuple[dict[int, str], set[int]]:
-        return _snapshot_tables(read, page_size, page_type)
+    schema_cache: SchemaCache = {}
+    findings = _StateFindings()
+    # What doesn't hold in the state last rebuilt; it holds in every later
+    # state until a structure page changes (then the map is rebuilt).
+    state_found: list[tuple[str, dict[str, Any], str]] = []
+
+    def rebuild() -> tuple[dict[int, str], set[int], bool]:
+        state_found.clear()
+        return _snapshot_tables(read, page_size, page_type, schema_cache, state_found)
+
+    def record(state: _State) -> None:
+        for code, params, detail in state_found:
+            findings.add(code, params, state, detail)
 
     try:
-        snapshot, structure = rebuild()
+        # A page that becomes an interior page (a root leaf split) can
+        # change the map although it was no structure page: a table-interior
+        # page always, an index-interior page when the state has WITHOUT
+        # ROWID tables (ordinary indexes are not in the map).
+        snapshot, structure, index_too = rebuild()
+        record(_wal_state(None, True))
         log = [f for f in frames if f["tx"] is not None]
         pending: list[dict[str, Any]] = []
         for f in log:
@@ -1437,8 +1608,10 @@ def wal_frame_tables(
             pending.append(f)
             if not (f["is_commit"] or f is log[-1]):
                 continue
-            if any(p["page"] in structure or _is_table_interior(p["page"], overlay[p["page"]]) for p in pending):
-                snapshot, structure = rebuild()
+            if any(p["page"] in structure or _is_interior(p["page"], overlay[p["page"]], index_too)
+                   for p in pending):
+                snapshot, structure, index_too = rebuild()
+            record(_wal_state(f["tx"], f["is_commit"]))
             for p in pending:
                 if p["status"] in ("Superseded", "Uncommitted") and p["page"] in snapshot:
                     out[p["frame"]] = snapshot[p["page"]]
@@ -1446,6 +1619,7 @@ def wal_frame_tables(
     finally:
         if db_file is not None:
             db_file.close()
+        findings.emit(problems)
     for f in frames:
         if f["frame"] not in out and f["status"] not in ("Superseded", "Uncommitted"):
             table = current_map.get(f["page"])

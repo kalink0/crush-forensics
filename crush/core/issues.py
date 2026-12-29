@@ -589,6 +589,12 @@ MESSAGES: dict[str, str] = {
         "No calendar date can be shown for this time value",
         "indexeddb.value.date_out_of_range",
     ),
+    "indexeddb.value.date_not_time_clipped": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The stored time value is not a clipped time value (integer milliseconds, +0 for zero); Firefox "
+        "refuses to read a Date stored this way",
+        "indexeddb.value.date_not_time_clipped",
+    ),
     "indexeddb.leveldb.key_undecodable": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "The key doesn't decode as a Chromium IndexedDB key: {detail}",
@@ -618,6 +624,16 @@ MESSAGES: dict[str, str] = {
         "ParseIssue",
         "the browser writes it only for postMessage, never for storage",
         "indexeddb.reason.transfer_only",
+    ),
+    "indexeddb.reason.same_process_only": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "it exists only in a same-process clone (shared memory), never in stored data",
+        "indexeddb.reason.same_process_only",
+    ),
+    "indexeddb.reason.not_stored": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "the browser marks this tag as never written to disk",
+        "indexeddb.reason.not_stored",
     ),
     "indexeddb.reason.no_host": QT_TRANSLATE_NOOP(
         "ParseIssue",
@@ -664,16 +680,21 @@ MESSAGES: dict[str, str] = {
         "Blob {blob} is in the blobs table without a reference to it",
         "indexeddb.sqlite.blob_unreferenced",
     ),
-    "indexeddb.sqlite.history_without_rowid": QT_TRANSLATE_NOOP(
-        "ParseIssue",
-        "{frames:,} older WAL frames of {tables} (tables SQLite stores without row ids) are not read for "
-        "older rows; see the WAL Frames view",
-        "indexeddb.sqlite.history_without_rowid",
-    ),
     "indexeddb.sqlite.no_candidate_table": QT_TRANSLATE_NOOP(
         "ParseIssue",
-        "No IndexedDB table has {columns} columns; the carved row is shown with its raw values only",
+        "No IndexedDB table or index has {columns} fields of this cell's kind; the carved cell is shown "
+        "with its raw values only",
         "indexeddb.sqlite.no_candidate_table",
+    ),
+    "indexeddb.sqlite.history_incomplete": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "WAL history may be incomplete: {issue}",
+        "indexeddb.sqlite.history_incomplete",
+    ),
+    "indexeddb.sqlite.candidate_index_entry": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Read as an entry of the index {index} on {table}: an index entry, not table data",
+        "indexeddb.sqlite.candidate_index_entry",
     ),
     "indexeddb.sqlite.candidate_types": QT_TRANSLATE_NOOP(
         "ParseIssue",
@@ -4268,6 +4289,46 @@ MESSAGES: dict[str, str] = {
         "3.37 or later: {detail}); their pages are not attributed and their rows not "
         "decoded",
         "sqlite_btree.without_rowid_unknown",
+    ),
+    "sqlite_btree.without_rowid_unknown_state": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Earlier database states ({states}): their WITHOUT ROWID tables could not be "
+        "identified from their schema ({detail}); in these states every table was walked "
+        "as a rowid table, so pages of WITHOUT ROWID tables below their root are not "
+        "attributed to them",
+        "sqlite_btree.without_rowid_unknown_state",
+    ),
+    "sqlite_btree.page_type_unexpected_state": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Earlier database states ({states}): page {page:,} of table {table} has page type "
+        "{type}, not a {kind} b-tree page as these states' schema declares; pages below it "
+        "were not attributed in these states",
+        "sqlite_btree.page_type_unexpected_state",
+    ),
+    "sqlite_btree.state_wal_base": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "the database file without the WAL's frames",
+        "sqlite_btree.state_wal_base",
+    ),
+    "sqlite_btree.state_wal_tx": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "after WAL transaction {tx}",
+        "sqlite_btree.state_wal_tx",
+    ),
+    "sqlite_btree.state_wal_txs": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "after WAL transactions {txs}",
+        "sqlite_btree.state_wal_txs",
+    ),
+    "sqlite_btree.state_wal_uncommitted": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "with the uncommitted WAL frames of transaction {tx}",
+        "sqlite_btree.state_wal_uncommitted",
+    ),
+    "sqlite_btree.state_journal": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "as the rollback journal restores it",
+        "sqlite_btree.state_journal",
     ),
     "sqlite_btree.layout_generated_columns": QT_TRANSLATE_NOOP(
         "ParseIssue",

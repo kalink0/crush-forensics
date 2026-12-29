@@ -156,12 +156,14 @@ class Index:
     multi_entry: bool | None = None
     state: str = "current"
     former_names: list[str] = field(default_factory=list)
+    facts: dict[str, Any] = field(default_factory=dict)
 
     def to_json(self) -> dict[str, Any]:
         return {
             "id": self.id, "name": self.name, "keyPath": self.key_path.to_json() if self.key_path else None,
             "unique": self.unique, "multiEntry": self.multi_entry, "state": self.state,
             **({"formerNames": self.former_names} if self.former_names else {}),
+            **({"facts": self.facts} if self.facts else {}),
         }
 
 

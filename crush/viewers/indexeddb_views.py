@@ -666,7 +666,7 @@ class DatabasesView(QWidget):
                     ix_row = self._row(idx.name, QT_TRANSLATE_NOOP("GeneratedView", "index"), idx.state,
                                        key_path=idx.key_path.text() if idx.key_path else "",
                                        unique=idx.unique, multi=idx.multi_entry, id_=idx.id,
-                                       former=idx.former_names)
+                                       former=idx.former_names, facts=idx.facts)
                     st_row[0].appendRow(ix_row)
                 db_row[0].appendRow(st_row)
             self.model.appendRow(db_row)

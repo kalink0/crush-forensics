@@ -33,16 +33,26 @@ a row version that differs from the current one is in ("wal_superseded",
 "wal_uncommitted", "wal_invalid", "wal_slack"). The caller reads SQLite; this
 module never does.
 
-WAL history: identical copies of a row (same table, row id and column values)
-are one version; its source lists every frame. A copy equal to the current
-row is no version of its own and is only counted (facts
+A row is identified by its row id, a row of a WITHOUT ROWID table (indexes,
+index_references) by its PRIMARY KEY values (SQLiteRow.primary_key, from the
+declared schema the caller reads).
+
+WAL history: identical copies of a row (same table, identity and column
+values) are one version; its source lists every frame. A copy equal to the
+current row is no version of its own and is only counted (facts
 "walCopiesOfCurrent"). Records of older versions are not paired with
 external objects: a records row id can be reused once the row is gone, so
 which blob references belonged to it is not definite (Blob/File nodes get
-external.not_paired).
+external.not_paired). Older versions of indexes rows are indexes no longer
+current (deleted, or of an uncommitted/invalid/slack frame) or former names;
+older index_references rows are index entries in their WAL state.
 
-Freelist rows (CarvedRow): every IndexedDB table whose column count fits the
-row gets its own reading (CarvedCandidate); none is chosen.
+Freelist rows (CarvedRow): a table-leaf cell gets a reading for every
+IndexedDB rowid table whose column count fits; an index b-tree cell for
+every WITHOUT ROWID table whose record holds as many fields, and for every
+ordinary index on an IndexedDB table with as many fields (an index entry,
+not table data: status sqlite.candidate_index_entry). Every reading is its
+own CarvedCandidate; none is chosen.
 """
 from __future__ import annotations
 
@@ -87,9 +97,6 @@ TABLE_ROLES = {
     "overflow_blob_chunks": "blobs",
     "blob_references": "blobs",
 }
-# Tables SQLite stores as index b-trees: no row id, and no rows the WAL
-# history or freelist carving reads (both read table b-tree leaf pages).
-WITHOUT_ROWID = ("indexes", "index_references")
 # The INTEGER PRIMARY KEY column of each rowid table (stored as NULL in the
 # record; the row id is its value).
 ROWID_ALIAS = {
@@ -118,17 +125,22 @@ class SQLiteRow:
     rowid: int | None = None
     state: str = "current"
     source: dict[str, Any] = field(default_factory=dict)
+    # A WITHOUT ROWID table's row: its PRIMARY KEY values, in PRIMARY KEY order.
+    primary_key: tuple[Any, ...] | None = None
 
 
 @dataclass
 class CarvedRow:
-    """A row carved from a freelist page: its values in record order (the
-    row id alias column as stored, usually NULL), its row id, where it is."""
+    """A cell carved from a freelist page: its values in record order (for
+    a table-leaf cell the row id alias column as stored, usually NULL), its
+    row id (None for an index b-tree cell), where it is. *btree*: "table"
+    (a table-leaf page) or "index" (an index b-tree page)."""
 
     carved_id: int
     rowid: int | None
     values: list[Any]
     source: dict[str, Any] = field(default_factory=dict)
+    btree: str = "table"
 
 
 def _utf16(value: Any, what: str) -> tuple[str | None, Status | None]:
@@ -159,8 +171,18 @@ def _unrecoverable(value: Any) -> bool:
     return isinstance(value, str) and value in ("<OVERFLOW>", "<TRUNCATED>")
 
 
+def _identity(row: SQLiteRow) -> tuple[Any, ...] | None:
+    """Which row of its table *row* is a version of: the row id, or a
+    WITHOUT ROWID table's PRIMARY KEY values; None if neither is known."""
+    if row.rowid is not None:
+        return (row.table, "rowid", row.rowid)
+    if row.primary_key is not None:
+        return (row.table, "pk", row.primary_key)
+    return None
+
+
 def _dedupe_key(row: SQLiteRow) -> tuple[Any, ...]:
-    return (row.table, row.rowid, row.state, tuple(sorted(row.values.items(), key=lambda kv: kv[0])))
+    return (_identity(row), row.table, row.state, tuple(sorted(row.values.items(), key=lambda kv: kv[0])))
 
 
 def _content(row: SQLiteRow) -> tuple[Any, ...]:
@@ -191,24 +213,28 @@ class _Builder:
     # -- input ------------------------------------------------------------------
 
     def _split(self, rows: Iterable[SQLiteRow]) -> None:
-        current_content: dict[tuple[str, int | None], tuple[Any, ...]] = {}
+        current_content: dict[tuple[Any, ...], tuple[Any, ...]] = {}
         pending: list[SQLiteRow] = []
         for row in rows:
             if row.state == "current":
                 self.current[row.table].append(row)
-                current_content[(row.table, row.rowid)] = _content(row)
+                identity = _identity(row)
+                if identity is not None:
+                    current_content[identity] = _content(row)
             else:
                 pending.append(row)
         copies: dict[str, int] = defaultdict(int)
         merged: dict[tuple[Any, ...], SQLiteRow] = {}
         for row in pending:
-            if row.rowid is not None and current_content.get((row.table, row.rowid)) == _content(row):
+            identity = _identity(row)
+            if identity is not None and current_content.get(identity) == _content(row):
                 copies[row.table] += 1
                 continue
             key = _dedupe_key(row)
             seen = merged.get(key)
             if seen is None:
-                merged[key] = SQLiteRow(row.table, row.values, row.rowid, row.state, dict(row.source))
+                merged[key] = SQLiteRow(row.table, row.values, row.rowid, row.state, dict(row.source),
+                                        row.primary_key)
                 merged[key].source["wal_frames"] = list(row.source.get("wal_frames", []))
             else:
                 seen.source["wal_frames"] += [f for f in row.source.get("wal_frames", [])
@@ -291,14 +317,39 @@ class _Builder:
                     known.former_names.append(name)
                 else:
                     known.facts.setdefault("walNames", []).append({"name": name, "state": row.state})
-        for row in self.current.get("indexes", []):
-            store_id = _int(row.values.get("object_store_id"))
+        indexes: dict[tuple[int | None, int | None], Index] = {}
+
+        def owner_of(store_id: int | None) -> ObjectStore:
             owner = names_by_id.get(store_id) if store_id is not None else None
             if owner is None:
                 owner = ObjectStore(store_id if store_id is not None else -1, None, state="deleted")
                 db.stores.append(owner)
                 names_by_id[owner.id] = owner
-            owner.indexes.append(self._index(row))
+            return owner
+
+        for row in self.current.get("indexes", []):
+            store_id = _int(row.values.get("object_store_id"))
+            idx = self._index(row)
+            owner_of(store_id).indexes.append(idx)
+            indexes[(store_id, _int(row.values.get("id")))] = idx
+        for row in self.history.get("indexes", []):
+            store_id = _int(row.values.get("object_store_id"))
+            index_key = (store_id, _int(row.values.get("id")))
+            name, _ = _utf16(row.values.get("name"), "index_name")
+            known_index = indexes.get(index_key)
+            if known_index is None:
+                idx = self._index(row)
+                idx.state = "deleted" if row.state == "wal_superseded" else row.state
+                idx.facts["wal"] = {"state": row.state, "frames": row.source.get("wal_frames", [])}
+                owner_of(store_id).indexes.append(idx)
+                indexes[index_key] = idx
+            elif name is not None and name != known_index.name and name not in known_index.former_names:
+                if row.state == "wal_superseded":
+                    known_index.former_names.append(name)
+                else:
+                    known_index.facts.setdefault("walNames", []).append({"name": name, "state": row.state})
+        for store in db.stores:
+            store.indexes.sort(key=lambda i: i.id)
         db.stores.sort(key=lambda s: s.id)
         return db
 
@@ -585,8 +636,24 @@ class _Builder:
     def _index_entries(self, db: Database) -> None:
         index_names = {(s.id, i.id): i.name for s in db.stores for i in s.indexes}
         store_names = {s.id: s.name for s in db.stores}
-        records = {r.rowid for r in self.current.get("records", [])}
-        for row in self.current.get("index_references", []):
+        # record_state: "present" -- the current records row of record_row_id
+        # holds this record key; "stale" -- it doesn't, but a current record
+        # of the store has the key (PutRecord's INSERT OR REPLACE writes a
+        # changed record as a new row: the entry is of an older version);
+        # "absent" -- neither.
+        def _bytes(value: Any) -> bytes | None:
+            return bytes(value) if isinstance(value, (bytes, bytearray)) else None
+
+        by_row_id = {r.rowid: (_int(r.values.get("object_store_id")), _bytes(r.values.get("key")))
+                     for r in self.current.get("records", [])}
+        current_keys = set(by_row_id.values())
+
+        def record_state(store_id: int | None, record_row_id: int | None, record_key: bytes | None) -> str:
+            if by_row_id.get(record_row_id) == (store_id, record_key):
+                return "present"
+            return "stale" if (store_id, record_key) in current_keys else "absent"
+
+        for row in [*self.current.get("index_references", []), *self.history.get("index_references", [])]:
             v = row.values
             store_id = _int(v.get("object_store_id"))
             index_id = _int(v.get("index_id"))
@@ -601,7 +668,7 @@ class _Builder:
                 db.id, store_id if store_id is not None else -1, index_id if index_id is not None else -1,
                 db.name, store_names.get(store_id) if store_id is not None else None,
                 index_names.get((store_id, index_id)) if store_id is not None and index_id is not None else None,
-                key, pk, "present" if record_row_id in records else "absent", "current",
+                key, pk, record_state(store_id, record_row_id, _bytes(raw_pk)), row.state,
                 bytes(raw_key) if isinstance(raw_key, (bytes, bytearray)) else b"",
                 bytes(raw_pk) if isinstance(raw_pk, (bytes, bytearray)) else None,
                 source={"table": "index_references", "record_row_id": record_row_id, **row.source},
@@ -687,31 +754,66 @@ def build_source(rows: Iterable[SQLiteRow], layout: str, legacy: FileStore | Non
     return source
 
 
+def _named(names: list[str], values: list[Any]) -> dict[str, Any]:
+    """*values* by *names*; a name that repeats (an index on the same
+    expression twice) gets its field position, so no value is lost."""
+    out: dict[str, Any] = {}
+    for i, (name, value) in enumerate(zip(names, values)):
+        out[name if names.count(name) == 1 else f"{name} ({i + 1})"] = value
+    return out
+
+
 def carved_candidates(carved: Iterable[CarvedRow], table_columns: dict[str, list[str]],
                       zstd: Decompressor | None = None, snappy: Decompressor | None = None,
+                      *, record_columns: dict[str, list[str]] | None = None,
+                      index_fields: dict[str, tuple[str, list[str]]] | None = None,
                       ) -> list[CarvedCandidate]:
-    """Every reading of every carved row: one per IndexedDB rowid table
-    whose column count equals the row's (a freed page doesn't say which
-    table it belonged to -- heuristic, all candidates kept)."""
+    """Every reading of every carved cell (a freed page doesn't say which
+    table it belonged to -- heuristic, all candidates kept).
+
+    *table_columns*: each IndexedDB table's declared columns.
+    *record_columns*: each WITHOUT ROWID table's columns in record order
+    (PRIMARY KEY first). *index_fields*: each ordinary index on an IndexedDB
+    table -> (table, its entry's fields in record order). A table-leaf cell
+    is read as each rowid table with as many columns; an index b-tree cell
+    as each WITHOUT ROWID table and each ordinary index with as many fields."""
+    record_columns = record_columns or {}
+    index_fields = index_fields or {}
     out: list[CarvedCandidate] = []
     helper = _Builder([], "", None, None, zstd, snappy)
     for row in carved:
-        matches = [t for t, cols in sorted(table_columns.items())
-                   if t in ROWID_ALIAS or t in ("meta", "indexed_db_metadata")
-                   if len(cols) == len(row.values)]
-        if not matches:
+        n = len(row.values)
+        source = {"rowid": row.rowid, **row.source}
+        readings: list[CarvedCandidate] = []
+        if row.btree == "index":
+            for table, order in sorted(record_columns.items()):
+                if table in table_columns and len(order) == n:
+                    stored = dict(zip(order, row.values))
+                    readings.append(CarvedCandidate(
+                        row.carved_id, table, TABLE_ROLES.get(table, ""),
+                        {c: stored.get(c) for c in table_columns[table]}, source=dict(source)))
+            for index, (table, fields) in sorted(index_fields.items()):
+                if len(fields) == n:
+                    readings.append(CarvedCandidate(
+                        row.carved_id, index, "", _named(fields, row.values), source={**source, "indexOf": table},
+                        statuses=[Status("sqlite.candidate_index_entry", {"index": index, "table": table})]))
+        else:
+            for table, cols in sorted(table_columns.items()):
+                if table in record_columns or not (table in ROWID_ALIAS or table in ("meta", "indexed_db_metadata")):
+                    continue
+                if len(cols) == n:
+                    values = dict(zip(cols, row.values))
+                    alias = ROWID_ALIAS.get(table)
+                    if alias is not None and values.get(alias) is None:
+                        values[alias] = row.rowid
+                    readings.append(CarvedCandidate(row.carved_id, table, TABLE_ROLES.get(table, ""), values,
+                                                    source=dict(source)))
+        if not readings:
             out.append(CarvedCandidate(row.carved_id, "", "", {f"column {i + 1}": v for i, v in enumerate(row.values)},
-                                       source={"rowid": row.rowid, **row.source},
-                                       statuses=[Status("sqlite.no_candidate_table", {"columns": len(row.values)})]))
+                                       source=source,
+                                       statuses=[Status("sqlite.no_candidate_table", {"columns": n})]))
             continue
-        for table in matches:
-            cols = table_columns[table]
-            values = dict(zip(cols, row.values))
-            alias = ROWID_ALIAS.get(table)
-            if alias is not None and values.get(alias) is None:
-                values[alias] = row.rowid
-            cand = CarvedCandidate(row.carved_id, table, TABLE_ROLES.get(table, ""), values,
-                                   source={"rowid": row.rowid, **row.source})
+        for cand in readings:
             _read_candidate(cand, helper)
             out.append(cand)
     return out
@@ -745,6 +847,31 @@ def _read_candidate(cand: CarvedCandidate, helper: _Builder) -> None:
         if st2 is not None:
             cand.statuses.append(st2)
         cand.decoded = {"name": name, "keyPath": key_path.to_json() if key_path else None}
+        return
+    if cand.table == "indexes":
+        name, st = _utf16(v.get("name"), "index_name")
+        if st is not None:
+            cand.statuses.append(st)
+        kp = v.get("key_path")
+        key_path, st2 = decode_sqlite_key_path(bytes(kp) if isinstance(kp, (bytes, bytearray)) else None) \
+            if kp is None or isinstance(kp, (bytes, bytearray)) else (None, Status(
+                "sqlite.candidate_types", {"table": cand.table}))
+        if st2 is not None:
+            cand.statuses.append(st2)
+        cand.decoded = {"name": name, "keyPath": key_path.to_json() if key_path else None}
+        return
+    if cand.table == "index_references":
+        raw_key, raw_pk = v.get("key"), v.get("record_key")
+        if not isinstance(raw_key, (bytes, bytearray)) or not isinstance(raw_pk, (bytes, bytearray)):
+            cand.statuses.append(Status("sqlite.candidate_types", {"table": cand.table}))
+            return
+        cand.key, st = decode_sortable_key(bytes(raw_key))
+        if st is not None:
+            cand.statuses.append(st)
+        primary_key, st = decode_sortable_key(bytes(raw_pk))
+        if st is not None:
+            cand.statuses.append(st)
+        cand.decoded = {"primaryKey": primary_key.to_json() if primary_key else None}
         return
     if cand.table == "indexed_db_metadata":
         name, st = _utf16(v.get("name"), "database_name")

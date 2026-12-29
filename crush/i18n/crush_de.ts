@@ -5592,11 +5592,11 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
     </message>
     <message>
         <source>Name</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Name</translation>
     </message>
     <message>
         <source>Version</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Version</translation>
     </message>
     <message>
         <source>Key path</source>
@@ -5636,7 +5636,7 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
     </message>
     <message>
         <source>database</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Datenbank</translation>
     </message>
     <message>
         <source>object store</source>
@@ -7523,15 +7523,15 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
     </message>
     <message>
         <source>Name</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Name</translation>
     </message>
     <message>
         <source>Type</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Typ</translation>
     </message>
     <message>
         <source>Value</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Wert</translation>
     </message>
     <message>
         <source>Wire tag</source>
@@ -7539,7 +7539,7 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
     </message>
     <message>
         <source>Offset</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Offset</translation>
     </message>
     <message>
         <source>(no value)</source>
@@ -7547,7 +7547,7 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
     </message>
     <message>
         <source>value</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Wert</translation>
     </message>
     <message>
         <source>length {n:,}</source>
@@ -7571,7 +7571,7 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
     </message>
     <message>
         <source>  Show: </source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">  Anzeigen: </translation>
     </message>
     <message>
         <source>All ({n:,})</source>
@@ -7579,7 +7579,7 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
     </message>
     <message>
         <source>  Search: </source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">  Suche: </translation>
     </message>
     <message>
         <source>Filter rows…</source>
@@ -7587,11 +7587,11 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
     </message>
     <message>
         <source>Export CSV…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Als CSV exportieren...</translation>
     </message>
     <message>
         <source>Export CSV</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Als CSV exportieren</translation>
     </message>
     <message>
         <source>Backend: {backend}</source>
@@ -10931,16 +10931,6 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>{frames:,} older WAL frames of {tables} (tables SQLite stores without row ids) are not read for older rows; see the WAL Frames view</source>
-        <comment>indexeddb.sqlite.history_without_rowid</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>No IndexedDB table has {columns} columns; the carved row is shown with its raw values only</source>
-        <comment>indexeddb.sqlite.no_candidate_table</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>The carved values can&apos;t be a row of {table} (a column holds another storage class)</source>
         <comment>indexeddb.sqlite.candidate_types</comment>
         <translation type="unfinished"></translation>
@@ -13656,6 +13646,21 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Earlier database states ({states}): their WITHOUT ROWID tables could not be identified from their schema ({detail}); in these states every table was walked as a rowid table, so pages of WITHOUT ROWID tables below their root are not attributed to them</source>
+        <comment>sqlite_btree.without_rowid_unknown_state</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Earlier database states ({states}): page {page:,} of table {table} has page type {type}, not a {kind} b-tree page as these states&apos; schema declares; pages below it were not attributed in these states</source>
+        <comment>sqlite_btree.page_type_unexpected_state</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>after WAL transactions {txs}</source>
+        <comment>sqlite_btree.state_wal_txs</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>a record has {fields} field(s), the table stores {stored} column(s) ({pk} of them PRIMARY KEY)</source>
         <comment>sqlite_btree.record_field_count</comment>
         <translation type="unfinished"></translation>
@@ -13829,6 +13834,21 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>Before frame 1: the WAL header is not valid, so SQLite reads no frame</source>
         <comment>sqlite_wal.log_end_header</comment>
         <translation>Vor Frame 1: Der WAL-Header ist nicht gültig, daher liest SQLite keinen Frame</translation>
+    </message>
+    <message>
+        <source>No IndexedDB table or index has {columns} fields of this cell&apos;s kind; the carved cell is shown with its raw values only</source>
+        <comment>indexeddb.sqlite.no_candidate_table</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WAL history may be incomplete: {issue}</source>
+        <comment>indexeddb.sqlite.history_incomplete</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Read as an entry of the index {index} on {table}: an index entry, not table data</source>
+        <comment>indexeddb.sqlite.candidate_index_entry</comment>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Core Data store, {entities:,} entities; model: {model}</source>
@@ -14589,6 +14609,26 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>Table attribution incomplete: the database file could not be read ({detail}); only pages in the -wal file were attributed</source>
         <comment>sqlite_wal.table_map_no_file</comment>
         <translation>Tabellenzuordnung unvollständig: Die Datenbankdatei konnte nicht gelesen werden ({detail}); nur Pages in der -wal-Datei wurden zugeordnet</translation>
+    </message>
+    <message>
+        <source>the database file without the WAL&apos;s frames</source>
+        <comment>sqlite_btree.state_wal_base</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>after WAL transaction {tx}</source>
+        <comment>sqlite_btree.state_wal_tx</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>with the uncommitted WAL frames of transaction {tx}</source>
+        <comment>sqlite_btree.state_wal_uncommitted</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>as the rollback journal restores it</source>
+        <comment>sqlite_btree.state_journal</comment>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Table {table} has generated columns; the SQLite file format doesn&apos;t define whether or where they are stored in a record, so its decoded records are shown as stored, not placed into columns</source>

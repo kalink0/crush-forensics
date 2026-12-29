@@ -18,14 +18,16 @@ from typing import Any
 from crush.core.issues import ParseIssue
 from crush.core.sql_ident import quote_ident
 from crush.core.sqlite_freeblocks import scan_database_freeblocks
-from crush.core.sqlite_freelist import carve_freelist_rows, walk_freelist_pages
+from crush.core.sqlite_freelist import carve_freelist_rows, carve_targets, walk_freelist_pages
 from crush.core.sqlite_wal import (
+    TableRecordLayout,
     build_page_table_map,
     build_wal_page_index,
     build_wal_page_overlay,
     classify_wal_frames,
+    decode_table_page,
     page_accessors,
-    parse_table_leaf_page,
+    read_table_layouts,
     wal_frame_tables,
 )
 from crush.core.vfs import VFS, DirectoryVFS, FileVFS, VFSNode, find_node
@@ -33,7 +35,6 @@ from crush.formats.indexeddb import detect
 from crush.formats.indexeddb.chromium_leveldb import LevelDBRecord, build_source
 from crush.formats.indexeddb.chromium_sqlite import (
     ROWID_ALIAS,
-    WITHOUT_ROWID,
     CarvedRow,
     SQLiteRow,
     carved_candidates,
@@ -80,6 +81,10 @@ def to_issue(status: Status) -> ParseIssue:
             detail = str(value)
         elif key in _REASON_PARAMS and isinstance(value, str):
             params[key] = ParseIssue(f"indexeddb.reason.{value}")
+        elif key == "issue" and isinstance(value, dict):
+            # a Crush issue the bridge carried through (see _carried())
+            params[key] = ParseIssue(str(value.get("code")), dict(value.get("params") or {}),
+                                     detail=str(value.get("detail") or ""))
         else:
             params[key] = value
     if status.code == "decode.nesting_too_deep":
@@ -89,6 +94,13 @@ def to_issue(status: Status) -> ParseIssue:
 
 def issues(statuses: list[Status]) -> list[ParseIssue]:
     return [to_issue(s) for s in statuses]
+
+
+def _carried(code: str, issue: ParseIssue) -> Status:
+    """A Crush issue (e.g. from the SQLite core) carried in a decoder status
+    *code* as plain JSON; to_issue() turns it back into a ParseIssue."""
+    detail = issue.detail if isinstance(issue.detail, str) else str(issue.detail)
+    return Status(code, {"issue": {"code": issue.code, "params": dict(issue.params), "detail": detail}})
 
 
 class VfsBlobStore:
@@ -260,13 +272,23 @@ _WAL_STATE = {"Superseded": "wal_superseded", "Uncommitted": "wal_uncommitted",
               "Invalid": "wal_invalid", "WAL slack": "wal_slack"}
 
 
-def _sqlite_rows(conn: Any, tables: dict[str, list[str]], layout_tables: set[str]) -> list[SQLiteRow]:
+def _primary_key(layout: TableRecordLayout | None, values: dict[str, Any]) -> tuple[Any, ...] | None:
+    """A WITHOUT ROWID table's row identity: its PRIMARY KEY values."""
+    if layout is None or not layout.without_rowid or not layout.pk_columns:
+        return None
+    return tuple(values.get(layout.columns[c]) for c in layout.pk_columns)
+
+
+def _sqlite_rows(
+    conn: Any, tables: dict[str, list[str]], layout_tables: set[str], layouts: dict[str, TableRecordLayout],
+) -> list[SQLiteRow]:
     """Every row of the IndexedDB tables in the state the grid shows."""
     out: list[SQLiteRow] = []
     for table in sorted(layout_tables):
         cols = tables[table]
         alias = ROWID_ALIAS.get(table)
-        if table in WITHOUT_ROWID:
+        layout = layouts.get(table)
+        if layout is not None and layout.without_rowid:
             query = f"SELECT NULL, * FROM {quote_ident(table)}"  # noqa: S608
         elif table == "meta":
             # meta values as their stored bytes too: //sql's MetaTable writes
@@ -282,16 +304,17 @@ def _sqlite_rows(conn: Any, tables: dict[str, list[str]], layout_tables: set[str
             rowid = row[0]
             if alias is not None and values.get(alias) is None:
                 values[alias] = rowid
-            out.append(SQLiteRow(table, values, rowid))
+            out.append(SQLiteRow(table, values, rowid, primary_key=_primary_key(layout, values)))
     return out
 
 
 def _wal_history(
-    conn: Any, db_path: str, tables: dict[str, list[str]], layout_tables: set[str],
-) -> tuple[list[SQLiteRow], dict[str, Any], list[Status]]:
-    """The rows of every non-active WAL frame of an IndexedDB rowid table
-    (the frames the SQLite viewer's WAL history shows), with the WAL status
-    as state. Returns (rows, facts, statuses)."""
+    conn: Any, db_path: str, layout_tables: set[str], layouts: dict[str, TableRecordLayout],
+) -> tuple[list[SQLiteRow], dict[str, Any], list[ParseIssue]]:
+    """The rows of every non-active WAL frame of an IndexedDB table, rowid
+    or WITHOUT ROWID (the frames the SQLite viewer's WAL history shows),
+    with the WAL status as state. Returns (rows, facts, problems: why
+    attribution or decoding may be incomplete)."""
     wal_path = Path(db_path + "-wal")
     if not wal_path.is_file():
         return [], {}, []
@@ -300,45 +323,40 @@ def _wal_history(
     if classified is None:
         return [], {}, []
     page_size, frames = classified
+    problems: list[ParseIssue] = []
     frame_tables = wal_frame_tables(Path(db_path), wal, frames, page_size,
-                                    build_page_table_map(conn, wal, page_size))
+                                    build_page_table_map(conn, wal, page_size, problems), problems)
     _locator, read_page = page_accessors(Path(db_path), page_size, build_wal_page_index(wal, page_size))
     rows: list[SQLiteRow] = []
-    without_rowid: dict[str, int] = {}
     other_layout = 0
     for f in frames:
         state = _WAL_STATE.get(f["status"])
         table = frame_tables.get(f["frame"])
         if state is None or table not in layout_tables:
             continue
-        if table in WITHOUT_ROWID:
-            without_rowid[table] = without_rowid.get(table, 0) + 1
+        layout = layouts.get(str(table))
+        if layout is None:
             continue
         start = f["offset"] + 24
-        page = wal[start:start + page_size]
-        parsed = parse_table_leaf_page(
-            page, page_size=page_size, btree_offset=100 if f["page"] == 1 else 0, overflow_reader=read_page,
+        parsed = decode_table_page(
+            wal[start:start + page_size], layout, page_size=page_size,
+            btree_offset=100 if f["page"] == 1 else 0, overflow_reader=read_page,
         )
-        cols = tables[table]
-        alias = ROWID_ALIAS.get(table)
-        for rowid, values in parsed or []:
-            if len(values) != len(cols):
-                # not a row of the table the page belongs to now
+        alias = ROWID_ALIAS.get(layout.name)
+        for decoded in parsed or []:
+            if decoded.issue is not None:
+                # doesn't fit the table's columns (counted, see facts)
                 other_layout += 1
                 continue
-            mapped = dict(zip(cols, values))
+            mapped = dict(zip(layout.columns, decoded.values))
             if alias is not None and mapped.get(alias) is None:
-                mapped[alias] = rowid
-            rows.append(SQLiteRow(table, mapped, rowid, state, {
-                "wal_frames": [f["frame"]], "wal_status": f["status"]}))
-    statuses: list[Status] = []
-    if without_rowid:
-        statuses.append(Status("sqlite.history_without_rowid", {
-            "tables": ", ".join(sorted(without_rowid)), "frames": sum(without_rowid.values())}))
+                mapped[alias] = decoded.rowid
+            rows.append(SQLiteRow(layout.name, mapped, decoded.rowid, state, {
+                "wal_frames": [f["frame"]], "wal_status": f["status"]}, _primary_key(layout, mapped)))
     facts: dict[str, Any] = {"wal_frames": len(frames)}
     if other_layout:
         facts["walRowsOtherLayout"] = other_layout
-    return rows, facts, statuses
+    return rows, facts, problems
 
 
 def _recovery(
@@ -360,7 +378,8 @@ def _recovery(
     for page in carved_pages:
         for rowid, values in page["rows"]:
             carved.append(CarvedRow(len(carved) + 1, rowid, list(values),
-                                    {"page": page["page"], "freelist_page": page["kind"]}))
+                                    {"page": page["page"], "freelist_page": page["kind"], "btree": page["btree"]},
+                                    page["btree"]))
     facts: dict[str, Any] = {}
     summary = next((p for p in problems if p.code == "freelist.summary"), None)
     facts["freelist"] = dict(summary.params) if summary is not None else {"pages": len(entries), "carved": 0}
@@ -379,6 +398,28 @@ def _recovery(
     return carved, freeblocks, facts
 
 
+def _carve_layouts(
+    conn: Any, layout_tables: set[str], layouts: dict[str, TableRecordLayout],
+) -> tuple[dict[str, list[str]], dict[str, tuple[str, list[str]]]]:
+    """What a carved index b-tree cell of the IndexedDB tables can be:
+    (each WITHOUT ROWID table's columns in record order, each ordinary
+    index on an IndexedDB table -> (table, its entry's fields in record
+    order)), from the declared schema (the SQLite viewer's freelist
+    candidates, carve_targets())."""
+    record_columns = {
+        name: [layout.columns[c] for c in layout.record_columns]
+        for name, layout in layouts.items()
+        if name in layout_tables and layout.without_rowid and layout.record_columns is not None
+    }
+    owners = {str(n): str(t) for n, t in conn.execute("SELECT name, tbl_name FROM sqlite_master WHERE type='index'")}
+    index_fields = {
+        name: (owners[name], list(target.fields))
+        for name, target in carve_targets(conn).items()
+        if target.kind == "index" and owners.get(name) in layout_tables
+    }
+    return record_columns, index_fields
+
+
 def from_sqlite(
     conn: Any, db_path: str, detection: detect.Detection, node: VFSNode, vfs: VFS,
 ) -> tuple[IndexedDBSource, ParseIssue, VfsBlobStore | AbsentBlobStore | None]:
@@ -388,8 +429,11 @@ def from_sqlite(
     tables = _table_columns(conn)
     layout = dict(next(t for label, t in detect.LAYOUTS["chromium_sqlite"] if label == detection.layout))
     layout_tables = {t for t in tables if t.lower() in {n.lower() for n in layout}}
-    rows = _sqlite_rows(conn, tables, layout_tables)
-    history, wal_facts, wal_statuses = _wal_history(conn, db_path, tables, layout_tables)
+    schema_problems: list[ParseIssue] = []
+    layouts = read_table_layouts(conn, schema_problems)
+    rows = _sqlite_rows(conn, tables, layout_tables, layouts)
+    history, wal_facts, wal_problems = _wal_history(conn, db_path, layout_tables, layouts)
+    wal_statuses = [_carried("sqlite.history_incomplete", p) for p in [*schema_problems, *wal_problems]]
     store, folder_status, folder_path = chromium_sqlite_legacy_folder(node, vfs)
     source = build_chromium_sqlite(
         [*rows, *history], str(detection.layout), store, {"status": folder_status, "path": folder_path},
@@ -399,8 +443,10 @@ def from_sqlite(
     source.statuses.extend(wal_statuses)
     carved, freeblocks, recovery_facts = _recovery(conn, db_path, tables, layout_tables)
     source.facts.update(recovery_facts)
+    record_columns, index_fields = _carve_layouts(conn, layout_tables, layouts)
     source.carved = carved_candidates(carved, {t: tables[t] for t in layout_tables},
-                                      zstd=zstd_decompress, snappy=snappy_decompress)
+                                      zstd=zstd_decompress, snappy=snappy_decompress,
+                                      record_columns=record_columns, index_fields=index_fields)
     source.freeblocks = freeblocks
     status = ParseIssue("indexeddb.detected", {
         "backend": BACKEND_LABELS["chromium_sqlite"],

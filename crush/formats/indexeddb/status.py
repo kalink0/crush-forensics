@@ -71,11 +71,15 @@ Rows and sources (SQLite backends)
     sqlite.blob_rows_missing    {blobs}  blob references to blobs rows the
                                 database doesn't hold
     sqlite.blob_unreferenced    {blob}  a blobs row no reference names
-    sqlite.history_without_rowid {tables, frames}  WAL frames of tables SQLite
-                                stores without row ids; their older rows are
-                                not read (the caller sets it)
-    sqlite.no_candidate_table   {columns}  a carved row no IndexedDB table's
-                                column count fits
+    sqlite.history_incomplete   {issue}  why the WAL history's table
+                                attribution or row decoding may be incomplete
+                                (the caller's SQLite reader sets it)
+    sqlite.no_candidate_table   {columns}  a carved cell no IndexedDB table's
+                                (or, for an index b-tree cell, index's) field
+                                count fits
+    sqlite.candidate_index_entry {index, table}  a carved index b-tree cell
+                                read as an ordinary index's entry (not table
+                                data)
     sqlite.candidate_types      {table}  a carved row whose values can't be
                                 that table's (e.g. a number where a BLOB is)
 

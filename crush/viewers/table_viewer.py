@@ -2772,6 +2772,7 @@ class TableViewer(QWidget):
         try:
             self._wal_frame_tables = wal_frame_tables(
                 Path(self._db_path), data, raw, page_size, self._page_table_map,
+                self._page_table_problems,
             )
         except Exception:  # noqa: BLE001 -- same fallback as the page map above
             self._wal_frame_tables = {
@@ -3030,11 +3031,14 @@ class TableViewer(QWidget):
         # restores (base file + every journaled page). A journal that doesn't
         # validate restores no state that can be trusted; then the current
         # map, as for WAL frames outside the log.
+        journal_problems: list[Any] = []
         journal_tables = self._page_table_map
         overlay = build_journal_page_overlay(result)
         if overlay and self._db_path is not None:
             try:
-                journal_tables = page_tables_of_state(Path(self._db_path), result.page_size, overlay)
+                journal_tables = page_tables_of_state(
+                    Path(self._db_path), result.page_size, overlay, journal_problems,
+                )
             except Exception:  # noqa: BLE001 -- same fallback as an unvalidated journal
                 journal_tables = self._page_table_map
 
@@ -3045,7 +3049,6 @@ class TableViewer(QWidget):
             "Unallocated slack":      Qt.GlobalColor.darkGray,
         }
 
-        journal_problems: list[Any] = []
         rows = extract_journal_rows(result, journal_problems)
         layouts = self._get_table_layouts()
         unplaced: dict[tuple[int, str], list[list[Any]]] = {}

@@ -190,8 +190,8 @@ string key.
 | schema 1 | name/version in `indexed_db_metadata` | D | D | every file (Chromium 156 writes schema 1) |
 | schema 2 | name/version in `meta` (`idb_name`, `idb_version`) | D | not read | none: gap (no installable Chromium writes it) |
 | WAL history | record versions in non-active frames (attributed by the frame's own transaction) | D | not read | `crush_states` (overwrite, delete, clear, deleted store), `crush_freed` (400 deleted records) |
-| WAL history of `indexes`, `index_references` | tables without row ids | status (not read) | not read | `crush_states`, `crush_types` |
-| freelist rows | read as every fitting table (heuristic) | D | not read | none on Chromium data (secure delete zeroes the pages): gap; `crush_freed` has 25 zeroed freelist pages |
+| WAL history of `indexes`, `index_references` | WITHOUT ROWID tables: a row is identified by its PRIMARY KEY; older index entries (record present / stale / absent), deleted indexes, former index names | D | not read | `crush_states` (index entries of a changed and a deleted record); deleted or renamed index: none, gap |
+| freelist rows | table-leaf cell read as every fitting rowid table, index b-tree cell as every fitting WITHOUT ROWID table and ordinary index (heuristic) | D | not read | none on Chromium data (secure delete zeroes the pages): gap; `crush_freed` has 25 zeroed freelist pages |
 | freeblocks | in IndexedDB table pages, raw | D | not read | `crush_states`, `crush_types`, `crush_freed` (all zeroed) |
 
 ### Firefox values and keys — stage 3
