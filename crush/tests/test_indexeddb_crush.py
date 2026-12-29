@@ -653,9 +653,8 @@ def test_wal_history_attributes_frames_of_freed_pages(qapp, widgets, sqlite_root
                     and wal[f["offset"] + 24] == 0x0D]
     assert freed_frames
     assert {viewer._wal_frame_tables.get(f["frame"]) for f in freed_frames} == {"records"}
-    rows: list[list[Any]] = []
     columns = freed_result.data["records"]["columns"]
-    viewer._inject_wal_rows("records", columns, lambda values, *a, **k: rows.append(values))
+    rows = [r["row_data"] for r in viewer._wal_history_rows("records", columns)]
     keys = {decode_sortable_key(v[columns.index("key")])[0].value for v in rows}
     assert {float(n) for n in range(100, 500)} <= keys
     _select(viewer, "WAL Frames (generated)")

@@ -306,10 +306,10 @@ def test_format_wal_row_content_uses_real_column_names() -> None:
 
 def test_format_wal_row_content_falls_back_to_positional_on_column_mismatch() -> None:
     """No column-name list, or one whose length doesn't match the decoded
-    row's value count (unknown/stale table mapping) — show plain values
-    rather than misaligning them with the wrong names."""
-    assert _format_wal_row_content(["x", "y", "z"], []) == "x, y, z"
-    assert _format_wal_row_content(["x", "y", "z"], ["only_one_col"]) == "x, y, z"
+    row's value count (unknown/stale table mapping) — show the fields as
+    stored, numbered, rather than misaligning them with the wrong names."""
+    assert _format_wal_row_content(["x", "y", "z"], []) == "1=x, 2=y, 3=z"
+    assert _format_wal_row_content(["x", "y", "z"], ["only_one_col"]) == "1=x, 2=y, 3=z"
 
 
 def _make_live_wal_db(path: Path) -> sqlite3.Connection:
@@ -425,11 +425,11 @@ def _make_live_wal_db_with_superseded_overflow(path: Path) -> tuple[sqlite3.Conn
 
 
 def test_inject_wal_rows_resolves_overflow_value(qapp, tmp_path: Path) -> None:
-    """Regression: _inject_wal_rows() (the "Show WAL history" toggle's
-    superseded/uncommitted row injection into the normal table view) called
-    parse_table_leaf_page() without page_size or an overflow_reader at all,
-    so an injected row whose value spilled onto an overflow page rendered as
-    the '<OVERFLOW>' sentinel instead of its real content."""
+    """Regression: the "Show WAL history" toggle's superseded/uncommitted
+    row injection into the normal table view (now _wal_history_rows())
+    called parse_table_leaf_page() without page_size or an overflow_reader
+    at all, so an injected row whose value spilled onto an overflow page
+    rendered as the '<OVERFLOW>' sentinel instead of its real content."""
     db_path = tmp_path / "live.db"
     writer, big_body = _make_live_wal_db_with_superseded_overflow(db_path)
     try:
@@ -437,22 +437,9 @@ def test_inject_wal_rows_resolves_overflow_value(qapp, tmp_path: Path) -> None:
         tv = TableViewer(data, source_name="live.db")
         tv._get_wal_frames()  # populate _page_table_map, like _load_table_impl does
 
-        injected_rows: list[list[object]] = []
+        injected_rows = [r["row_data"] for r in tv._wal_history_rows("messages", ["id", "body"])]
 
-        def _append_row(
-            row_data: list[object],
-            source_label: str | None = None,
-            row_color: object = None,
-            wal_byte_range: tuple[int, int] | None = None,
-            wal_row_ranges: list[tuple[int, int]] | None = None,
-            wal_column_ranges: list[list[tuple[int, int]] | None] | None = None,
-            source_tooltip: str | None = None,
-        ) -> None:
-            injected_rows.append(row_data)
-
-        count = tv._inject_wal_rows("messages", ["id", "body"], _append_row)
-
-        assert count >= 1
+        assert injected_rows
         assert any(row[1] == big_body for row in injected_rows)
         assert not any(row[1] == "<OVERFLOW>" for row in injected_rows)
     finally:

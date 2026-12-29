@@ -13,7 +13,7 @@ both readers are needed to cover a device.
 
 The Apple-specific handling here follows `ios_ktx2png.py`
 (Copyright (c) 2020 Yogesh Khatri, MIT License), the reference implementation
-used by iLEAPP.
+used by iLEAPP. License text: licenses/texts/ios_ktx2png.txt.
 
 Textures shipped inside system frameworks and apps use the same container
 with other pixel formats. Decoded are: every ASTC block size (via

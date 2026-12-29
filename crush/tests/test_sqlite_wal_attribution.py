@@ -77,7 +77,7 @@ def test_wal_history_lists_rows_of_pages_used_by_another_table_now(qapp, widgets
     rows: dict[str, list[list[Any]]] = {"a": [], "b": []}
     for table in rows:
         columns = result.data[table]["columns"]
-        viewer._inject_wal_rows(table, columns, lambda values, *a, _t=table, **k: rows[_t].append(values))
+        rows[table] = [r["row_data"] for r in viewer._wal_history_rows(table, columns)]
     # the id column is the row id (stored as NULL); the text names the row
     deleted = {int(str(v[1])[6:9]) for v in rows["a"] if str(v[1]).startswith("a-row")}
     assert set(range(21, 201)) <= deleted

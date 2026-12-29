@@ -1,0 +1,197 @@
+# The packages and tools Crush bundles directly, with their licenses.
+#
+# scripts/collect_licenses.py stops the build when one is missing here or its
+# license is not compatible with GPL-3.0. Libraries inside the packages are
+# not listed; `contains` links the upstream files that name them.
+#
+#   license    SPDX expression. Where a package's wheels hold GPL libraries,
+#              it says so, although the package's metadata does not.
+#   url        project page (packages: default is PyPI)
+#   source     source of the exact version (packages: default is PyPI)
+#   contains   upstream files that list the libraries inside
+#   texts      files of this folder, instead of the license files the package
+#              ships
+# In links, {version} stands for the version bundled, {series} for its first two
+# parts.
+
+# --- Copied into Crush ------------------------------------------------------
+# The source is Crush's own; the texts of the third_party folders are the
+# LICENSE files in them.
+
+[code]
+"ios_ktx2png.py (iLEAPP)" = { license = "MIT", url = "https://github.com/abrignoni/iLEAPP", texts = ["texts/ios_ktx2png.txt"], path = "crush/parsers/apple_ktx.py" }
+iphone-dataprotection = { license = "BSD-3-Clause", url = "https://code.google.com/archive/p/iphone-dataprotection/", texts = ["texts/iphone-dataprotection.txt"], path = "crush/core/ios_keybag.py" }
+
+[third_party]
+ccl_bplist = { license = "BSD-3-Clause", url = "https://github.com/cclgroupltd/ccl-bplist" }
+ccl_leveldb = { license = "MIT", url = "https://github.com/cclgroupltd/ccl_chromium_reader" }
+ccl_segb = { license = "MIT", url = "https://github.com/cclgroupltd/ccl-segb" }
+ccl_simplesnappy = { license = "MIT", url = "https://github.com/cclgroupltd/ccl_simplesnappy" }
+ewfprobe = { license = "MIT", url = "https://github.com/abrignoni/ewfprobe" }
+mmkv_parser = { license = "MIT", url = "https://github.com/abrignoni/mmkv-parser" }
+qnxprobe = { license = "MIT", url = "https://github.com/abrignoni/qnxprobe" }
+
+# --- Programs ---------------------------------------------------------------
+# `pinned_in`: the script whose VERSION is the version bundled.
+
+[tools.flatc]
+license = "Apache-2.0"
+url = "https://github.com/google/flatbuffers"
+source = "https://github.com/google/flatbuffers/tree/v{version}"
+texts = ["texts/Apache-2.0.txt"]
+pinned_in = "scripts/download_flatc_binaries.py"
+
+# Once a Peach release ships its own license file, take that one.
+[tools.peach]
+license = "Apache-2.0"
+url = "https://github.com/kalink0/peach-forensics"
+source = "https://github.com/kalink0/peach-forensics/tree/v{version}"
+contains = ["https://github.com/kalink0/peach-forensics/blob/v{version}/Cargo.lock"]
+texts = ["texts/Apache-2.0.txt", "peach-0.12.0.txt"]
+pinned_in = "scripts/download_peach_binaries.py"
+
+[tools.unifiedlog_iterator]
+license = "Apache-2.0"
+url = "https://github.com/mandiant/macos-UnifiedLogs"
+source = "https://github.com/mandiant/macos-UnifiedLogs/tree/v{version}"
+contains = ["https://github.com/mandiant/macos-UnifiedLogs/blob/v{version}/Cargo.toml"]
+texts = ["texts/Apache-2.0.txt"]
+pinned_in = "scripts/download_unifiedlog_binaries.py"
+
+[tools."AppImage runtime"]
+license = "MIT"
+url = "https://github.com/AppImage/type2-runtime"
+source = "https://github.com/AppImage/type2-runtime/tree/{version}"
+texts = ["texts/appimage-runtime.txt"]
+pinned_in = "scripts/package_appimage.py"
+platform = "linux"
+
+# --- Python -----------------------------------------------------------------
+
+[python]
+license = "PSF-2.0"
+url = "https://www.python.org"
+source = "https://www.python.org/ftp/python/{version}/"
+contains = ["https://github.com/python/cpython/blob/v{version}/PCbuild/get_externals.bat"]
+texts = ["texts/python.txt"]
+# The last 3.11 with python.org installers, which the Windows and macOS
+# builds use.
+installer = "3.11.9"
+
+# --- Python packages --------------------------------------------------------
+
+[packages]
+argon2-cffi = { license = "MIT" }
+argon2-cffi-bindings = { license = "MIT" }
+astc-decomp-faster = { license = "Zlib AND Apache-2.0" }
+backports-zstd = { license = "PSF-2.0" }
+biplist = { license = "BSD-3-Clause" }
+brotli = { license = "MIT" }
+cffi = { license = "MIT-0" }
+filetype = { license = "MIT" }
+inflate64 = { license = "LGPL-2.1-or-later" }
+multivolumefile = { license = "LGPL-2.1-or-later" }
+nska-deserialize = { license = "MIT" }
+packaging = { license = "Apache-2.0 OR BSD-2-Clause" }
+pgdumplib = { license = "BSD-3-Clause" }
+protobuf = { license = "BSD-3-Clause" }
+psutil = { license = "BSD-3-Clause" }
+py7zr = { license = "LGPL-2.1-or-later" }
+pybcj = { license = "LGPL-2.1-or-later" }
+pycparser = { license = "BSD-3-Clause" }
+pycryptodomex = { license = "BSD-2-Clause AND LicenseRef-Public-Domain" }
+pyinstaller = { license = "GPL-2.0-or-later WITH Bootloader-exception" }
+pyinstaller-hooks-contrib = { license = "Apache-2.0" }
+pyliblzfse = { license = "MIT" }
+pypdf = { license = "BSD-3-Clause" }
+pyppmd = { license = "LGPL-2.1-or-later" }
+python-dateutil = { license = "Apache-2.0 AND BSD-3-Clause" }
+python-magic = { license = "MIT" }
+pyzipper = { license = "MIT" }
+texture2ddecoder = { license = "MIT" }
+toposort = { license = "Apache-2.0" }
+typing-extensions = { license = "PSF-2.0" }
+tzdata = { license = "Apache-2.0" }
+xmltodict = { license = "MIT" }
+
+[packages.av]
+license = "BSD-3-Clause AND GPL-3.0-or-later"
+contains = [
+    # Names the pyav-ffmpeg release; its pkg.py lists the libraries.
+    "https://github.com/PyAV-Org/PyAV/blob/v{version}/scripts/ffmpeg-latest.json",
+    "https://github.com/PyAV-Org/pyav-ffmpeg/blob/8.1.3-1/scripts/pkg.py",
+]
+
+# Pinned by commit in pyproject.toml.
+[packages.crush-analyze]
+license = "Apache-2.0"
+url = "https://github.com/kalink0/crush-analyze"
+
+[packages.cryptography]
+license = "Apache-2.0 OR BSD-3-Clause"
+contains = ["https://github.com/pyca/cryptography/blob/{version}/Cargo.lock"]
+
+[packages.grpcio-tools]
+license = "Apache-2.0"
+contains = ["https://github.com/grpc/grpc/tree/v{version}/third_party"]
+texts = ["texts/Apache-2.0.txt", "texts/grpc-NOTICE.txt"]
+
+[packages.lxml]
+license = "BSD-3-Clause"
+contains = ["https://github.com/lxml/lxml/blob/lxml-{version}/pyproject.toml"]
+
+[packages.pendulum]
+license = "MIT"
+contains = ["https://github.com/python-pendulum/pendulum/blob/{version}/rust/Cargo.lock"]
+
+[packages.pillow]
+license = "MIT-CMU AND GPL-3.0-or-later"
+contains = [
+    "https://github.com/python-pillow/Pillow/blob/{version}/.github/dependencies.json",
+    "https://github.com/python-pillow/Pillow/blob/{version}/.github/workflows/wheels-dependencies.sh",
+]
+
+[packages.pillow-heif]
+license = "BSD-3-Clause AND LGPL-3.0-or-later AND GPL-2.0-or-later"
+contains = ["https://github.com/bigcat88/pillow_heif/blob/v{version}/libheif/build_libs.py"]
+
+[packages.pillow-jxl-plugin]
+license = "GPL-3.0-or-later"
+contains = ["https://github.com/Isotr0py/pillow-jpegxl-plugin/blob/v{version}/Cargo.toml"]
+
+[packages.pypdfium2]
+license = "(Apache-2.0 OR BSD-3-Clause) AND CC-BY-4.0"
+contains = ["https://github.com/pypdfium2-team/pypdfium2/blob/{version}/autorelease/record.json"]
+
+# The Windows wheels of the four Qt packages ship only a reference to Qt's
+# commercial license.
+[packages.pyside6]
+license = "LGPL-3.0-only"
+source = "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-{version}-src/"
+texts = ["texts/LGPL-3.0.txt", "texts/GPL-3.0.txt"]
+
+[packages.pyside6-addons]
+license = "LGPL-3.0-only"
+source = "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-{version}-src/"
+contains = ["https://download.qt.io/archive/qt/{series}/{version}/submodules/", "https://doc.qt.io/qt-{series}/licenses-used-in-qt.html"]
+texts = ["texts/LGPL-3.0.txt", "texts/GPL-3.0.txt"]
+
+[packages.pyside6-essentials]
+license = "LGPL-3.0-only"
+source = "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-{version}-src/"
+contains = ["https://download.qt.io/archive/qt/{series}/{version}/submodules/", "https://doc.qt.io/qt-{series}/licenses-used-in-qt.html"]
+texts = ["texts/LGPL-3.0.txt", "texts/GPL-3.0.txt"]
+
+[packages.shiboken6]
+license = "LGPL-3.0-only"
+source = "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-{version}-src/"
+texts = ["texts/LGPL-3.0.txt", "texts/GPL-3.0.txt"]
+
+[packages.python-magic-bin]
+license = "MIT"
+source = "https://github.com/julian-r/python-magic"
+texts = ["texts/python-magic.txt"]
+
+[packages.sqlcipher3]
+license = "Zlib"
+contains = ["https://github.com/coleifer/sqlcipher3/blob/{version}/conanfile.py"]

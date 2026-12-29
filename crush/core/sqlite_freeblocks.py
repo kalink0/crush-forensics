@@ -23,17 +23,28 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from crush.core.issues import ParseIssue
-from crush.core.sqlite_wal import PAGE_TYPE_TABLE_LEAF
+from crush.core.sqlite_wal import (
+    PAGE_TYPE_INDEX_INTERIOR,
+    PAGE_TYPE_INDEX_LEAF,
+    PAGE_TYPE_TABLE_LEAF,
+)
 
 _MIN_FREEBLOCK_SIZE = 4  # next-pointer (2) + size (2)
+
+# B-tree pages whose cells hold records: table-leaf pages (rowid tables'
+# rows) and index b-tree pages, leaf and interior (WITHOUT ROWID tables'
+# rows and ordinary indexes' entries -- SQLite file format, sections 1.6,
+# 2.4 and 2.5). Table-interior cells hold only a child pointer and a rowid.
+RECORD_PAGE_TYPES = (PAGE_TYPE_TABLE_LEAF, PAGE_TYPE_INDEX_LEAF, PAGE_TYPE_INDEX_INTERIOR)
 
 
 def extract_freeblocks(
     page: bytes, problems: list[ParseIssue] | None = None, page_num: int = 0,
 ) -> list[dict[str, Any]]:
-    """Return every freeblock on a table-leaf page as ``{"offset", "size", "data"}``.
+    """Return every freeblock on a page that holds records as ``{"offset",
+    "size", "data", "page_type"}``.
 
-    Only table-leaf pages (type 0x0D) are scanned — that's where deleted row
+    Only RECORD_PAGE_TYPES pages are scanned — that's where deleted row
     payloads actually live. A corrupt or cyclic freeblock chain is stopped
     defensively (bounded by page size / minimum freeblock size) rather than
     looping forever; pass *problems* to learn where and why it stopped, and
@@ -43,7 +54,7 @@ def extract_freeblocks(
         if problems is not None:
             problems.append(issue)
 
-    if len(page) < 8 or page[0] != PAGE_TYPE_TABLE_LEAF:
+    if len(page) < 8 or page[0] not in RECORD_PAGE_TYPES:
         return []
 
     freeblocks: list[dict[str, Any]] = []
@@ -70,7 +81,7 @@ def extract_freeblocks(
             }))
         end = min(ptr + size, len(page))
         content = bytes(page[ptr + _MIN_FREEBLOCK_SIZE:end])
-        freeblocks.append({"offset": ptr, "size": size, "data": content})
+        freeblocks.append({"offset": ptr, "size": size, "data": content, "page_type": page[0]})
 
         ptr = next_ptr
 
@@ -86,7 +97,8 @@ def scan_database_freeblocks(
     """Scan every page in *db_path* for freeblocks.
 
     Returns one entry per freeblock: ``{"page": int, "offset": int, "size":
-    int, "data": bytes}``. Table-leaf pages are checked regardless of
+    int, "data": bytes, "page_type": int}``. Pages that hold records
+    (RECORD_PAGE_TYPES) are checked regardless of
     whether they currently belong to a live table or sit on the freelist —
     a freelist leaf page can still carry both intact cells (see
     ``sqlite_freelist.py``) and, separately, its own freeblock leftovers

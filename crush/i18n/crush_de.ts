@@ -24,8 +24,8 @@ in me, for motivating me, and for the inspiration.</source>
 an mich geglaubt hast, dafür, dass du mich motiviert hast, und für die Inspiration.</translation>
     </message>
     <message>
-        <source>Licensed under the &lt;b&gt;Apache License 2.0&lt;/b&gt;</source>
-        <translation>Lizenziert unter der &lt;b&gt;Apache Lizenz 2.0&lt;/b&gt;</translation>
+        <source>Source code: &lt;b&gt;Apache License 2.0&lt;/b&gt; &amp;nbsp;·&amp;nbsp; Release binaries: &lt;b&gt;GNU GPL 3.0 or later&lt;/b&gt;</source>
+        <translation>Quellcode: &lt;b&gt;Apache License 2.0&lt;/b&gt; &amp;nbsp;·&amp;nbsp; Release-Binaries: &lt;b&gt;GNU GPL 3.0 oder neuer&lt;/b&gt;</translation>
     </message>
     <message>
         <source>Report a bug or request a feature</source>
@@ -144,6 +144,18 @@ eure Unterstützung macht dieses Projekt erst möglich.</translation>
         <translation>Während der Entwicklung eingesetzter KI-Assistent</translation>
     </message>
     <message>
+        <source>The source code of Crush is licensed under the Apache License 2.0. The release binaries contain libraries under the GNU GPL and are distributed as a whole under the GNU GPL, version 3 or later, without any warranty. Each component keeps its own license.</source>
+        <translation>Der Quellcode von Crush steht unter der Apache License 2.0. Die Release-Binaries enthalten Bibliotheken unter der GNU GPL und werden als Ganzes unter der GNU GPL, Version 3 oder neuer, verbreitet, ohne jede Gewährleistung. Jede Komponente behält ihre eigene Lizenz.</translation>
+    </message>
+    <message>
+        <source>Crush runs from source and bundles nothing here. In a release or nightly build, this tab lists every bundled package.</source>
+        <translation>Crush läuft aus dem Quellcode und bringt hier nichts mit. In einem Release- oder Nightly-Build listet dieser Tab jedes mitgelieferte Paket auf.</translation>
+    </message>
+    <message>
+        <source>Open the file with all license texts</source>
+        <translation>Datei mit allen Lizenztexten öffnen</translation>
+    </message>
+    <message>
         <source>About Crush</source>
         <translation>Über Crush</translation>
     </message>
@@ -154,6 +166,10 @@ eure Unterstützung macht dieses Projekt erst möglich.</translation>
     <message>
         <source>Acknowledgements</source>
         <translation>Danksagungen</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
+        <translation>Lizenzen</translation>
     </message>
 </context>
 <context>
@@ -6621,6 +6637,26 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
     <message>
         <source>Freelist</source>
         <translation>Freelist</translation>
+    </message>
+    <message>
+        <source>Index cell</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Index b-tree (not a table)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stored record (not placed)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>(index b-tree page outside every table&apos;s b-tree: an ordinary index or no longer in use — not table rows)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>no rowid (WITHOUT ROWID)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>No non-empty unallocated space found</source>
@@ -13600,6 +13636,31 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>Lesen nach {count:,} Datensätzen abgebrochen: {detail}</translation>
     </message>
     <message>
+        <source>{pages:,} freelist page(s) walked ({trunks:,} trunk, {leaves:,} leaf): {carved:,} still hold cells (table-leaf or index b-tree), {empty:,} are such pages without cells, {not_leaf:,} no longer hold a table-leaf or index b-tree page (zeroed or reused), {unreadable:,} could not be read</source>
+        <comment>freelist.summary</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not considered as candidate tables (their record layout isn&apos;t defined, e.g. generated columns): {tables}</source>
+        <comment>freelist.tables_not_matched</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Page {page:,} of table {table} has page type {type}, not a {kind} b-tree page as the schema declares; pages below it were not attributed</source>
+        <comment>sqlite_btree.page_type_unexpected</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WITHOUT ROWID tables could not be identified (PRAGMA table_list needs SQLite 3.37 or later: {detail}); their pages are not attributed and their rows not decoded</source>
+        <comment>sqlite_btree.without_rowid_unknown</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>a record has {fields} field(s), the table stores {stored} column(s) ({pk} of them PRIMARY KEY)</source>
+        <comment>sqlite_btree.record_field_count</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>its node (page {page}, tag {tag}) could not be read again</source>
         <comment>locate.ese_node_unreadable</comment>
         <translation>der Knoten des Datensatzes (Page {page}, Tag {tag}) konnte nicht erneut gelesen werden</translation>
@@ -14500,11 +14561,6 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>Trunk-Page {page:,} gibt {declared:,} Leaf-Pages an, aber nur {fits:,} passen auf eine Page; {fits:,} wurden gelesen</translation>
     </message>
     <message>
-        <source>{pages:,} freelist page(s) walked ({trunks:,} trunk, {leaves:,} leaf): {carved:,} still hold table rows, {empty:,} are table-leaf pages without cells, {not_leaf:,} no longer hold a table-leaf page (zeroed or reused), {unreadable:,} could not be read</source>
-        <comment>freelist.summary</comment>
-        <translation>{pages:,} Freelist-Page(s) durchlaufen ({trunks:,} Trunk, {leaves:,} Leaf): {carved:,} enthalten noch Tabellenzeilen, {empty:,} sind Table-Leaf-Pages ohne Zellen, {not_leaf:,} enthalten keine Table-Leaf-Page mehr (genullt oder wiederverwendet), {unreadable:,} konnten nicht gelesen werden</translation>
-    </message>
-    <message>
         <source>Page {page:,}: the freeblock chain points to offset {offset:,}, outside the page; stopped there</source>
         <comment>freeblock.ptr_outside</comment>
         <translation>Page {page:,}: Die Freeblock-Kette zeigt auf Offset {offset:,}, außerhalb der Page; dort abgebrochen</translation>
@@ -14533,6 +14589,21 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>Table attribution incomplete: the database file could not be read ({detail}); only pages in the -wal file were attributed</source>
         <comment>sqlite_wal.table_map_no_file</comment>
         <translation>Tabellenzuordnung unvollständig: Die Datenbankdatei konnte nicht gelesen werden ({detail}); nur Pages in der -wal-Datei wurden zugeordnet</translation>
+    </message>
+    <message>
+        <source>Table {table} has generated columns; the SQLite file format doesn&apos;t define whether or where they are stored in a record, so its decoded records are shown as stored, not placed into columns</source>
+        <comment>sqlite_btree.layout_generated_columns</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WITHOUT ROWID table {table}: the column order of its records can&apos;t be derived from the schema (the column list and the PRIMARY KEY index differ), so its decoded records are shown as stored, not placed into columns</source>
+        <comment>sqlite_btree.layout_unsettled</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Page {page}: {count:,} record(s) attributed to table {table} don&apos;t fit its columns and are shown as stored: {reason}</source>
+        <comment>sqlite_btree.rows_not_mapped</comment>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The {file} could not be read; its strings are not listed: {detail}</source>
@@ -16455,10 +16526,6 @@ der Plattform), sodass der KDF zur Verlängerung der Passphrase für sie nur unn
         <translation>{entries_count} freigegebene Page(s) gefunden, aber keine enthält noch verbliebene Zelldaten — kein Parsing-Fehler. Entweder hat eine spätere Belegung sie bereits überschrieben, oder secure_delete war beim Schreiben aktiviert.</translation>
     </message>
     <message>
-        <source>Candidate tables are a heuristic match — the source table cannot be determined with certainty from a freed page. ✓-marked candidates match on both column count and value types (higher confidence); unmarked candidates match column count only. Values spilling onto overflow pages are reconstructed when those pages are still on the freelist unmodified; otherwise shown as &apos;&lt;OVERFLOW&gt;&apos;. Double-click a row to open the raw page in the hex viewer.</source>
-        <translation>Kandidaten-Tabellen sind eine heuristische Zuordnung — die Ursprungstabelle lässt sich aus einer freigegebenen Page nicht mit Sicherheit bestimmen. Mit ✓ markierte Kandidaten stimmen in Spaltenanzahl und Werttypen überein (höhere Zuverlässigkeit); nicht markierte Kandidaten stimmen nur in der Spaltenanzahl überein. Werte, die in Overflow-Pages übergehen, werden rekonstruiert, wenn diese Pages noch unverändert in der Freelist liegen; andernfalls werden sie als &apos;&lt;OVERFLOW&gt;&apos; angezeigt. Doppelklick auf eine Zeile öffnet die Page im Rohformat in der Hex-Ansicht.</translation>
-    </message>
-    <message>
         <source>Error scanning freeblocks: {message}</source>
         <translation>Fehler beim Scannen der Freeblocks: {message}</translation>
     </message>
@@ -16573,6 +16640,18 @@ der Plattform), sodass der KDF zur Verlängerung der Passphrase für sie nur unn
     <message>
         <source>({visible:,} of {total:,} rows)</source>
         <translation>({visible:,} von {total:,} Zeilen)</translation>
+    </message>
+    <message>
+        <source>{name} (index)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{kind}, index b-tree</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Candidate tables are a heuristic match — the source table cannot be determined with certainty from a freed page. ✓-marked candidates match on both column count and value types (higher confidence); unmarked candidates match column count only. Cells from index b-tree pages are rows of a WITHOUT ROWID table or entries of an ordinary index (marked &apos;(index)&apos;; an index entry is not table data); their values are in stored order, PRIMARY KEY first. Values spilling onto overflow pages are reconstructed when those pages are still on the freelist unmodified; otherwise shown as &apos;&lt;OVERFLOW&gt;&apos;. Double-click a row to open the raw page in the hex viewer.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Reading the records of {entity} failed: {error}</source>

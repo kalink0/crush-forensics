@@ -11,6 +11,7 @@ from typing import Any
 from crush.core import sqlite_journal, tempdir
 from crush.core.issues import ParseIssue
 from crush.core.sql_ident import quote_ident
+from crush.core.sqlite_wal import read_table_layouts
 from crush.core.vfs import VFS, DirectoryVFS, FileVFS, VFSNode, find_node, find_sibling
 from crush.parsers.base import AbstractParser, ParseResult
 from crush.parsers import indexeddb_bridge
@@ -586,16 +587,17 @@ class SQLiteParser(AbstractParser):
                 data["__recovered_db_path"] = recovered_db_path
             text_parts: list[str] = []
             truncated_tables: list[str] = []
+            record_layouts = read_table_layouts(conn)
 
             for table in tables:
                 try:
                     # Fetch each row's rowid alongside its columns -- needed
                     # by the table viewer's "Locate in Hex" action to find
                     # the row's exact on-disk bytes later. WITHOUT ROWID
-                    # tables and views raise "no such column: rowid"; fall
-                    # back to the plain query for those, with rowids=None
-                    # (the action simply isn't offered for such rows).
-                    rowids: list[int] | None
+                    # tables raise "no such column: rowid"; their rows are
+                    # keyed by the PRIMARY KEY values instead (a tuple, in
+                    # PRIMARY KEY order -- what identifies a row there).
+                    rowids: list[Any] | None
                     try:
                         cursor.execute(
                             f"SELECT rowid, * FROM {quote_ident(table)} "  # noqa: S608
@@ -611,9 +613,15 @@ class SQLiteParser(AbstractParser):
                             f"LIMIT {_ROW_LIMIT + 1}"
                         )
                         raw_rows = cursor.fetchall()
-                        rowids = None
                         rows = [list(r) for r in raw_rows[:_ROW_LIMIT]]
                         columns = [desc[0] for desc in cursor.description or []]
+                        layout = record_layouts.get(table)
+                        rowids = (
+                            [tuple(row[i] for i in layout.pk_columns) for row in rows]
+                            if layout is not None and layout.without_rowid
+                            and len(columns) == len(layout.columns)
+                            else None
+                        )
                     was_truncated = len(raw_rows) > _ROW_LIMIT
                     data[table] = {
                         "columns": columns,

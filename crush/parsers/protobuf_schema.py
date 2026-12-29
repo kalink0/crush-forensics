@@ -18,11 +18,20 @@ class SchemaLoadError(Exception):
 
 
 def compile_proto(path: Path) -> bytes:
-    """Compile a .proto file to a serialized FileDescriptorSet via grpcio-tools."""
+    """Compile a .proto file to a serialized FileDescriptorSet via grpcio-tools.
+
+    Imports are looked up next to the file first, then among the
+    google/protobuf/*.proto files grpcio-tools ships.
+    """
     try:
         from grpc_tools import protoc
+    except ModuleNotFoundError as exc:
+        if exc.name == "grpc_tools":
+            raise SchemaLoadError(".proto requires grpcio-tools or a .pb descriptor set") from exc
+        raise SchemaLoadError(f"The .proto compiler can't be loaded: {exc}") from exc
     except Exception as exc:
-        raise SchemaLoadError(".proto requires grpcio-tools or a .pb descriptor set") from exc
+        # Installed, but broken (e.g. a build that lacks one of its modules).
+        raise SchemaLoadError(f"The .proto compiler can't be loaded: {exc}") from exc
 
     from crush.core import tempdir
 
@@ -30,6 +39,7 @@ def compile_proto(path: Path) -> bytes:
     args = [
         "protoc",
         f"-I{path.parent}",
+        f"-I{Path(protoc.__file__).parent / '_proto'}",
         f"--descriptor_set_out={out_path}",
         "--include_imports",
         str(path),

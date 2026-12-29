@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 - now Marco Neumann (kalink0)
-"""About dialog — version info and third-party acknowledgements."""
+"""About dialog — version info, third-party acknowledgements and licenses."""
 from __future__ import annotations
+
+from html import escape
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPalette
@@ -16,6 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 import crush
+from crush.core import build_licenses
 from crush.core.format_db import FORMAT_REFERENCE_URL
 from crush.core.peach_launcher import get_bundled_peach_version
 from crush.parsers.flatbuffers_schema import get_bundled_flatc_version
@@ -37,7 +40,11 @@ def _about_html() -> str:
         "Thank you to someone special — for every word of encouragement, for believing\n"
         "in me, for motivating me, and for the inspiration.",
     )
-    license_line = translate("AboutDialog", "Licensed under the <b>Apache License 2.0</b>")
+    license_line = translate(
+        "AboutDialog",
+        "Source code: <b>Apache License 2.0</b> &nbsp;·&nbsp; Release binaries: "
+        "<b>GNU GPL 3.0 or later</b>",
+    )
     report = translate("AboutDialog", "Report a bug or request a feature")
     format_reference = translate(
         "AboutDialog", "Format reference online (latest Crush build)"
@@ -292,8 +299,35 @@ def _ack_html(browser: QTextBrowser) -> str:
 
 
 
+def _licenses_body() -> str:
+    """The packages the build bundles, and the link to all license texts."""
+    intro = translate(
+        "AboutDialog",
+        "The source code of Crush is licensed under the Apache License 2.0. The release "
+        "binaries contain libraries under the GNU GPL and are distributed as a whole under "
+        "the GNU GPL, version 3 or later, without any warranty. Each component keeps its "
+        "own license.",
+    )
+    folder = build_licenses.licenses_folder()
+    if folder is None:
+        note = translate(
+            "AboutDialog",
+            "Crush runs from source and bundles nothing here. In a release or nightly "
+            "build, this tab lists every bundled package.",
+        )
+        return f"<p>{intro}</p><p>{note}</p>"
+    link = (folder / "THIRD_PARTY_LICENSES.txt").as_uri()
+    all_texts = translate("AboutDialog", "Open the file with all license texts")
+    rows = "".join(
+        f'<tr{" class=alt" if i % 2 else ""}><td><a href="{escape(c["url"])}">{escape(c["name"])}</a></td>'
+        f'<td>{escape(c["version"])}</td><td>{escape(c["license"])}</td></tr>'
+        for i, c in enumerate(build_licenses.load_components(folder))
+    )
+    return f'<p>{intro}</p><p><a href="{link}">{all_texts}</a></p><table>{rows}</table>'
+
+
 class AboutDialog(QDialog):
-    """Tabbed About dialog with version info and third-party acknowledgements."""
+    """Tabbed About dialog with version info, acknowledgements and licenses."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -324,6 +358,14 @@ class AboutDialog(QDialog):
         ack_browser.anchorClicked.connect(lambda url: _open_link(url.toString()))
         ack_browser.setHtml(_ack_html(ack_browser))
         tabs.addTab(ack_browser, translate("AboutDialog", "Acknowledgements"))
+
+        # --- Licenses tab ---
+        licenses_browser = QTextBrowser()
+        licenses_browser.setOpenExternalLinks(False)
+        licenses_browser.setOpenLinks(False)
+        licenses_browser.anchorClicked.connect(lambda url: _open_link(url.toString()))
+        licenses_browser.setHtml(_styled_html(licenses_browser, _licenses_body()))
+        tabs.addTab(licenses_browser, translate("AboutDialog", "Licenses"))
 
         layout.addWidget(tabs)
 

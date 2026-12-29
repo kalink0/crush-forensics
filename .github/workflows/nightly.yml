@@ -69,6 +69,7 @@ jobs:
     needs: check
     if: github.event_name == 'workflow_dispatch' || needs.check.outputs.should_run == 'true'
     strategy:
+      fail-fast: false
       matrix:
         # Linux pinned: the AppImage needs the build system's glibc (2.39 on
         # 24.04), so a moving ubuntu-latest would raise that floor unannounced.
@@ -101,10 +102,8 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           if [ "${{ matrix.os }}" = "macos-latest" ]; then
-            echo "MACOS_UL_BINARY=unifiedlog_iterator-aarch64-apple-darwin" >> $GITHUB_ENV
             echo "MACOS_ARTIFACT_NAME=crush-macos" >> $GITHUB_ENV
           else
-            echo "MACOS_UL_BINARY=unifiedlog_iterator-x86_64-apple-darwin" >> $GITHUB_ENV
             echo "MACOS_ARTIFACT_NAME=crush-macos-intel" >> $GITHUB_ENV
           fi
 
@@ -114,7 +113,6 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           linux_arch="$(uname -m)"
-          echo "LINUX_ARCH=${linux_arch}" >> $GITHUB_ENV
           echo "LINUX_ARTIFACT_NAME=crush-linux-${linux_arch}" >> $GITHUB_ENV
 
       - name: Install system deps (Linux)
@@ -177,135 +175,13 @@ jobs:
           set QT_QPA_PLATFORM=offscreen
           python scripts/make_icons.py
 
-      - name: Build (PyInstaller) Linux
-        if: runner.os == 'Linux'
-        run: |
-          python -m PyInstaller --noconfirm --clean --windowed --name crush \
-            --collect-all PySide6 \
-            --collect-all magic \
-            --collect-all pillow_heif \
-            --collect-all pillow_jxl \
-            --collect-all av \
-            --collect-all argon2 \
-            --exclude-module pkg_resources \
-            --exclude-module PySide6.QtWebEngineCore \
-            --exclude-module PySide6.QtWebEngineWidgets \
-            --exclude-module PySide6.QtWebEngineQuick \
-            --exclude-module PySide6.QtQml \
-            --exclude-module PySide6.QtQuick \
-            --exclude-module PySide6.QtQuick3D \
-            --exclude-module PySide6.Qt3DAnimation \
-            --exclude-module PySide6.Qt3DCore \
-            --exclude-module PySide6.Qt3DExtras \
-            --exclude-module PySide6.Qt3DInput \
-            --exclude-module PySide6.Qt3DLogic \
-            --exclude-module PySide6.Qt3DRender \
-            --exclude-module PySide6.QtBluetooth \
-            --exclude-module PySide6.QtNfc \
-            --exclude-module PySide6.QtSensors \
-            --exclude-module PySide6.QtPositioning \
-            --exclude-module PySide6.QtRemoteObjects \
-            --exclude-module PySide6.QtSerialPort \
-            --exclude-module PySide6.QtDataVisualization \
-            --exclude-module PySide6.QtCharts \
-            --add-data "crush/data/formats.db:data" \
-            --add-data "crush/i18n:crush/i18n" \
-            --add-data "crush/resources/icons/crush_icon_128.svg:crush/resources/icons/" \
-            --add-data "crush_icon_256.png:crush/resources/icons/" \
-            --add-data "crush/bin/unifiedlog_iterator/unifiedlog_iterator-${LINUX_ARCH}-unknown-linux-gnu:crush/bin/unifiedlog_iterator/" \
-            --add-data "crush/bin/unifiedlog_iterator/VERSION.txt:crush/bin/unifiedlog_iterator/" \
-            --add-data "crush/bin/peach/peach-linux-${LINUX_ARCH}:crush/bin/peach/" \
-            --add-data "crush/bin/peach/VERSION.txt:crush/bin/peach/" \
-            --add-data "crush/bin/flatc/flatc-linux-${LINUX_ARCH}:crush/bin/flatc/" \
-            --add-data "crush/bin/flatc/VERSION.txt:crush/bin/flatc/" \
-            crush/__main__.py
-
-      - name: Build (PyInstaller) macOS
-        if: runner.os == 'macOS'
-        # Keep the signed bundle immutable; Qt hooks collect the needed modules.
+      # What goes in and what stays out: crush.spec, for every platform.
+      - name: Build (PyInstaller)
         env:
+          # macOS: PyInstaller can finish signing a bundle that codesign later
+          # rejects.
           PYINSTALLER_VERIFY_BUNDLE_SIGNATURE: "1"
-        run: |
-          python -m PyInstaller --noconfirm --clean --windowed --name crush \
-            --icon crush.icns \
-            --collect-all magic \
-            --collect-all pillow_heif \
-            --collect-all pillow_jxl \
-            --collect-all av \
-            --collect-all argon2 \
-            --exclude-module pkg_resources \
-            --exclude-module PySide6.QtWebEngineCore \
-            --exclude-module PySide6.QtWebEngineWidgets \
-            --exclude-module PySide6.QtWebEngineQuick \
-            --exclude-module PySide6.QtQml \
-            --exclude-module PySide6.QtQuick \
-            --exclude-module PySide6.QtQuick3D \
-            --exclude-module PySide6.Qt3DAnimation \
-            --exclude-module PySide6.Qt3DCore \
-            --exclude-module PySide6.Qt3DExtras \
-            --exclude-module PySide6.Qt3DInput \
-            --exclude-module PySide6.Qt3DLogic \
-            --exclude-module PySide6.Qt3DRender \
-            --exclude-module PySide6.QtBluetooth \
-            --exclude-module PySide6.QtNfc \
-            --exclude-module PySide6.QtSensors \
-            --exclude-module PySide6.QtPositioning \
-            --exclude-module PySide6.QtRemoteObjects \
-            --exclude-module PySide6.QtSerialPort \
-            --exclude-module PySide6.QtDataVisualization \
-            --exclude-module PySide6.QtCharts \
-            --add-data "crush/data/formats.db:data" \
-            --add-data "crush/i18n:crush/i18n" \
-            --add-data "crush/resources/icons/crush_icon_128.svg:crush/resources/icons/" \
-            --add-data "crush/bin/unifiedlog_iterator/${MACOS_UL_BINARY}:crush/bin/unifiedlog_iterator/" \
-            --add-data "crush/bin/unifiedlog_iterator/VERSION.txt:crush/bin/unifiedlog_iterator/" \
-            --add-data "crush/bin/peach/peach-macos:crush/bin/peach/" \
-            --add-data "crush/bin/peach/VERSION.txt:crush/bin/peach/" \
-            --add-data "crush/bin/flatc/flatc-macos:crush/bin/flatc/" \
-            --add-data "crush/bin/flatc/VERSION.txt:crush/bin/flatc/" \
-            crush/__main__.py
-
-      - name: Build (PyInstaller) Windows
-        if: runner.os == 'Windows'
-        run: |
-          python -m PyInstaller --noconfirm --clean --windowed --onefile --name crush `
-            --icon crush.ico `
-            --collect-all magic `
-            --collect-all pillow_heif `
-            --collect-all pillow_jxl `
-            --collect-all av `
-            --collect-all argon2 `
-            --exclude-module pkg_resources `
-            --exclude-module PySide6.QtWebEngineCore `
-            --exclude-module PySide6.QtWebEngineWidgets `
-            --exclude-module PySide6.QtWebEngineQuick `
-            --exclude-module PySide6.QtQml `
-            --exclude-module PySide6.QtQuick `
-            --exclude-module PySide6.QtQuick3D `
-            --exclude-module PySide6.Qt3DAnimation `
-            --exclude-module PySide6.Qt3DCore `
-            --exclude-module PySide6.Qt3DExtras `
-            --exclude-module PySide6.Qt3DInput `
-            --exclude-module PySide6.Qt3DLogic `
-            --exclude-module PySide6.Qt3DRender `
-            --exclude-module PySide6.QtBluetooth `
-            --exclude-module PySide6.QtNfc `
-            --exclude-module PySide6.QtSensors `
-            --exclude-module PySide6.QtPositioning `
-            --exclude-module PySide6.QtRemoteObjects `
-            --exclude-module PySide6.QtSerialPort `
-            --exclude-module PySide6.QtDataVisualization `
-            --exclude-module PySide6.QtCharts `
-            --add-data "crush/data/formats.db;data" `
-            --add-data "crush/i18n;crush/i18n" `
-            --add-data "crush/resources/icons/crush_icon_128.svg;crush/resources/icons/" `
-            --add-data "crush/bin/unifiedlog_iterator/unifiedlog_iterator-x86_64-pc-windows-msvc.exe;crush/bin/unifiedlog_iterator/" `
-            --add-data "crush/bin/unifiedlog_iterator/VERSION.txt;crush/bin/unifiedlog_iterator/" `
-            --add-data "crush/bin/peach/peach-windows.exe;crush/bin/peach/" `
-            --add-data "crush/bin/peach/VERSION.txt;crush/bin/peach/" `
-            --add-data "crush/bin/flatc/flatc-windows-x86_64.exe;crush/bin/flatc/" `
-            --add-data "crush/bin/flatc/VERSION.txt;crush/bin/flatc/" `
-            crush/__main__.py
+        run: python -m PyInstaller --noconfirm --clean crush.spec
 
       # Same script as the release build: tool versions pinned there only.
       - name: Package artifact (Linux → AppImage)
@@ -363,7 +239,7 @@ jobs:
 
       - name: Package artifact (Windows)
         if: runner.os == 'Windows'
-        run: Compress-Archive -Path dist\\crush.exe -DestinationPath crush-windows-$env:BUILD_ID.zip
+        run: Compress-Archive -Path dist\\crush.exe, dist\\licenses -DestinationPath crush-windows-$env:BUILD_ID.zip
 
       # crush-analyze finds its vendored modules as .py files on disk; a
       # frozen build only has them if its PyInstaller hook bundled them.
@@ -379,12 +255,29 @@ jobs:
         if: runner.os == 'Windows'
         run: python scripts/smoke_test_frozen_analyzers.py dist\crush.exe
 
+      # The build's own self-test: schemas, images, audio/video, databases,
+      # input plugins, and no files that must not ship (crush/self_test.py).
+      - name: Self-test (Linux)
+        if: runner.os == 'Linux'
+        run: python scripts/smoke_test_frozen_build.py "./${LINUX_ARTIFACT_NAME}-${BUILD_ID}.AppImage" --appimage-extract-and-run
+
+      # The app unpacked from the ZIP by the macOS smoke test above.
+      - name: Self-test (macOS)
+        if: runner.os == 'macOS'
+        run: python scripts/smoke_test_frozen_build.py "$RUNNER_TEMP/crush-smoke/crush.app/Contents/MacOS/crush"
+
+      - name: Self-test (Windows)
+        if: runner.os == 'Windows'
+        run: python scripts/smoke_test_frozen_build.py dist\crush.exe
+
       - name: Upload artifact (Linux)
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ${{ env.LINUX_ARTIFACT_NAME }}
-          path: ${{ env.LINUX_ARTIFACT_NAME }}-${{ env.BUILD_ID }}.AppImage
+          path: |
+            ${{ env.LINUX_ARTIFACT_NAME }}-${{ env.BUILD_ID }}.AppImage
+            dist/licenses/SOURCES.md
           retention-days: 1
 
       - name: Upload artifact (macOS)
@@ -403,9 +296,13 @@ jobs:
           path: crush-windows-${{ env.BUILD_ID }}.zip
           retention-days: 1
 
+  # Only on main: this job replaces the public nightly. A manual run on another
+  # branch builds, self-tests and uploads the workflow artifacts, nothing more.
   release:
     needs: [check, build]
-    if: github.event_name == 'workflow_dispatch' || needs.check.outputs.should_run == 'true'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || needs.check.outputs.should_run == 'true')
     runs-on: ubuntu-latest
 
     steps:
@@ -452,18 +349,20 @@ jobs:
           gh release create nightly \
             --repo ${{ github.repository }} \
             --title "Nightly Build (${DATE})" \
-            --notes "Automated nightly build from \`main\`. Not a stable release." \
+            --notes "Automated nightly build from \`main\`. Not a stable release. Source code: Apache-2.0; the builds contain GPL libraries and are distributed as a whole under GPL-3.0-or-later (license texts: Help → About → Licenses; source code: [SOURCES.md](https://github.com/${{ github.repository }}/releases/download/nightly/SOURCES.md))." \
             --prerelease \
             crush-linux-x86_64-${BUILD_ID}.AppImage \
             crush-linux-aarch64-${BUILD_ID}.AppImage \
             crush-macos-${BUILD_ID}.zip \
             crush-macos-intel-${BUILD_ID}.zip \
-            crush-windows-${BUILD_ID}.zip
+            crush-windows-${BUILD_ID}.zip \
+            dist/licenses/SOURCES.md
 
   # Rebuild the GitHub Pages site; its format reference shows this nightly's
   # state.
   pages:
     needs: release
+    if: github.ref == 'refs/heads/main'
     permissions:
       contents: read
       pages: write
