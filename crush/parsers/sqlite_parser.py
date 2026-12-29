@@ -14,6 +14,7 @@ from crush.core.sql_ident import quote_ident
 from crush.core.sqlite_wal import read_table_layouts
 from crush.core.vfs import VFS, DirectoryVFS, FileVFS, VFSNode, find_node, find_sibling
 from crush.parsers.base import AbstractParser, ParseResult
+from crush.parsers import indexeddb_bridge
 from crush.parsers.coredata_store import (
     CORE_DATA_STORE_FORMAT,
     SupportFile,
@@ -668,6 +669,23 @@ class SQLiteParser(AbstractParser):
                     "model": store.model_status or ParseIssue("coredata.model_cache_missing"),
                 })
 
+            # IndexedDB (Chromium SQLite, Firefox, WebKit): detected by the
+            # schema, never the file name. Never stops the SQLite view.
+            # Chromium SQLite: decoded from the grid's state, its -wal history,
+            # freelist and freeblocks (the working copy's raw pages).
+            idb_status: Any = None
+            try:
+                idb_status, detection = indexeddb_bridge.detect_sqlite(conn)
+                if detection is not None:
+                    idb_source, idb_status, idb_store = indexeddb_bridge.from_sqlite(
+                        conn, tmp_path, detection, node, vfs,
+                    )
+                    data["__indexeddb"] = idb_source
+                    data["__indexeddb_blob_store"] = idb_store
+            except Exception as exc:  # noqa: BLE001
+                _logger.warning("IndexedDB read failed for %s: %s", node.path, exc)
+                idb_status = ParseIssue("indexeddb.failed", detail=str(exc))
+
             pragma_issue: ParseIssue | None = None
             try:
                 pragma_rows = cursor.execute("PRAGMA page_size").fetchone()
@@ -689,6 +707,8 @@ class SQLiteParser(AbstractParser):
                 meta["Header values"] = pragma_issue
             if coredata_status is not None:
                 meta["Core Data"] = coredata_status
+            if idb_status is not None:
+                meta["IndexedDB"] = idb_status
             if companions:
                 meta["Companion files"] = ", ".join(companions)
             if companion_failures:
@@ -747,5 +767,10 @@ class SQLiteParser(AbstractParser):
             text_index=" ".join(text_parts[:2000]),
             # A detected Core Data store: its own format knowledge applies
             # (an SQLite file too -- the SQLite entry stays the base format).
-            format_short_name=CORE_DATA_STORE_FORMAT if "__coredata" in data else None,
+            format_short_name=(
+                CORE_DATA_STORE_FORMAT if "__coredata" in data
+                # a decoded IndexedDB backend (not a partial or unsupported one)
+                else indexeddb_bridge.format_short_name(data["__indexeddb"]) if "__indexeddb" in data
+                else None
+            ),
         )

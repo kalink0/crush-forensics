@@ -12,6 +12,7 @@ All notable changes to Crush will be documented in this file.
 - Added to text views and the **Value:** bar of tree views -> Support for word wrap, switched on with **Wrap lines** in the text view's toolbar or **Wrap** next to the Value field. ([@charpy4n6](https://github.com/charpy4n6), [#254](https://github.com/kalink0/crush-forensics/pull/254))
 - Added to the Properties panel -> Support for narrow docks: long values such as paths and hashes wrap, a value that doesn't fit beside its label goes under it and the **Open Format Info…** / **Compute Hash…** buttons stack; copying gives the value as stored. ([@charpy4n6](https://github.com/charpy4n6), [#255](https://github.com/kalink0/crush-forensics/pull/255))
 - Added to parsers and viewers -> Support for Hive boxes (Dart/Flutter): every frame with its state, values by their declared type, encrypted boxes with the key, and frames after a damaged spot listed as recovered.
+- Added to the LevelDB and SQLite viewers -> Support for IndexedDB databases of Chromium (LevelDB and SQLite), Firefox and WebKit: databases, stores, indexes and records with decoded keys and values, blobs and files, and older versions from the WAL and freed space.
 
 ### Changed
 
@@ -39,6 +40,10 @@ All notable changes to Crush will be documented in this file.
 - Fixed the SQLite viewer's WAL history, WAL Frames and pre-rollback state showing values of tables with generated columns under the wrong columns; such records, and any record that doesn't fit its table's columns, are now shown as stored.
 - Fixed loading a `.proto` schema in the Protobuf viewer and the BLOB Inspector failing in the release builds, and schemas that import `google/protobuf/*.proto` failing everywhere; a compiler that can't be loaded is now reported with its reason.
 - Fixed OGG, Opus and AMR audio playing with short silences between its frames, which also made it last longer than stored (an AMR recording by 20 %).
+- Fixed the SQLite viewer's WAL Frames, WAL history and rollback journal rows showing a record under the table its page belongs to now; a page freed or reused since keeps the table it belonged to when the record was written.
+- Fixed the SQLite viewer reading only the first segment of a rollback journal that holds several, so its pre-rollback state mixed pages from before and after the interrupted transaction and its journal rows missed records.
+- Fixed text that isn't valid UTF-8 showing with replacement characters (�) in the SQLite viewer's WAL Frames, WAL history, Freelist Recovery and rollback journal rows; it is shown as its stored bytes, as in the table grid.
+- Fixed long tab titles in the LevelDB, Realm, Hive, MMKV and Chromium Cache viewers being cut off; the tab bar scrolls instead.
 
 ## v0.27.1 - 2026-12-23
 

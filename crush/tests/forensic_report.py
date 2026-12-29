@@ -129,6 +129,7 @@ SUBJECT_GROUPS: dict[str, tuple[str, ...]] = {
         "Realm database",
         "ESE database",
         "LevelDB",
+        "IndexedDB",
         "Chromium Disk Cache",
         "MMKV",
         "Hive box",

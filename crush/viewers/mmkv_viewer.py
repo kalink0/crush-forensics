@@ -28,6 +28,7 @@ from crush.viewers.table_viewer import BlobInspector
 from crush.viewers.tree_viewer import TreeViewer
 from crush.viewers.value_field import ValueField, wrap_checkbox, show_value
 from crush.ui.exact_copy import cell_copy_text, install_cell_copy
+from crush.ui.tab_titles import show_full_titles
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.ui.i18n import translate
 from crush.viewers.generated_text import (
@@ -417,7 +418,7 @@ class MMKVViewer(QWidget):
     def _build_ui(self) -> None:
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        tabs = QTabWidget()
+        tabs = show_full_titles(QTabWidget())
 
         records: list[dict[str, Any]] = self._data.get("records", [])
         meta_info: dict[str, Any] | None = self._data.get("meta_info")

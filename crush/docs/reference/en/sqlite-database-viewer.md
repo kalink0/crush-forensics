@@ -26,7 +26,7 @@ The table dropdown at the top switches between database tables, views, and seven
 | **Uncommitted** | Blue | Frames beyond the last commit marker, written during an incomplete transaction |
 | **WAL slack** | Grey | Salt-mismatch frames from a previous WAL generation cycle (Sanderson's term); these pages predate the current WAL cycle and are not read by SQLite |
 
-The **Table** column shows which database table owns each page, resolved by tracing the B-tree structure from `sqlite_master` (rowid and [WITHOUT ROWID](#without-rowid-tables) tables). Double-click any frame row to open its raw page bytes in the hex viewer, labelled `WAL frame N — page M`.
+The **Table** column shows which database table owned each frame's page when the frame was written, resolved by tracing the B-tree structure from `sqlite_master` (rowid and [WITHOUT ROWID](#without-rowid-tables) tables) in the database state of the frame's own transaction (the base file plus every frame up to that commit; for uncommitted frames, the whole log). A page that was freed or reused later keeps the table it had then. Invalid and WAL-slack frames belong to no state that can be rebuilt from the files, so they are attributed by the current state. Double-click any frame row to open its raw page bytes in the hex viewer, labelled `WAL frame N — page M`.
 
 #### WAL forensic analysis
 
@@ -36,13 +36,13 @@ When a `-wal` companion is present, Crush automatically reads and classifies eve
 2. **WAL Frames inventory** — full frame list with table attribution and double-click raw page access (see above).
 3. **Show WAL history toggle** — a **Show WAL history** checkbox appears in the table toolbar whenever the currently selected table has Superseded, Uncommitted, or WAL-slack frames in the WAL. When enabled:
    - A **WAL Source** column is added to the right of the table.
-   - Rows decoded from historical WAL frames are appended below the current data, with the WAL Source cell identifying the frame status and frame number (e.g. `WAL Superseded (frame 3)`).
+   - Rows decoded from historical WAL frames are appended below the current data — every frame whose page belonged to this table when it was written (the same attribution as the WAL Frames **Table** column), including pages that are on the freelist now — with the WAL Source cell identifying the frame status and frame number (e.g. `WAL Superseded (frame 3)`).
    - Row text is colour-coded: amber for Superseded, blue for Uncommitted, grey for WAL slack.
    - The row count label shows how many additional rows were recovered, e.g. `(42 rows)  +7 from WAL`.
 
 This lets you answer questions such as: *what rows existed in this table before the last UPDATE or DELETE?* — without any specialist carving tool.
 
-> **Tip:** An empty WAL history for a table does not mean the data was never modified — it only means there are no current non-Active frames for that table's pages. For a complete picture, also check the Superseded and Uncommitted counts in DB Info.
+> **Tip:** An empty WAL history for a table does not mean the data was never modified — it only means there are no non-Active frames of pages that belonged to that table. For a complete picture, also check the Superseded and Uncommitted counts in DB Info.
 
 #### Freelist Recovery
 
@@ -70,7 +70,7 @@ A `WITHOUT ROWID` table is stored as an index b-tree, not a table b-tree: each r
 
 #### Records that don't fit their table's columns
 
-A decoded record is never dropped. When it can't be placed into the columns of the table its page is attributed to — the table has generated columns, the record holds more fields than the table stores (often a page that belonged to another table when the frame was written: WAL frames are attributed by the current b-trees), or a WITHOUT ROWID record is shorter than its PRIMARY KEY — it is shown as stored, its fields numbered from 1 (`1=…, 2=…`), with the reason in its tooltip and a count in the status line. WAL Frames and the Rollback Journal tab show it in the content column; WAL history and the pre-rollback state leave the table's cells empty and add a **Stored record (not placed)** column. Freelist Recovery names the tables it can't consider as candidates for that reason in its status line.
+A decoded record is never dropped. When it can't be placed into the columns of the table its page is attributed to — the table has generated columns, the record holds more fields than the table stores (e.g. an Invalid or WAL-slack frame, attributed by the current b-trees, of a page that belonged to another table when the frame was written), or a WITHOUT ROWID record is shorter than its PRIMARY KEY — it is shown as stored, its fields numbered from 1 (`1=…, 2=…`), with the reason in its tooltip and a count in the status line. WAL Frames and the Rollback Journal tab show it in the content column; WAL history and the pre-rollback state leave the table's cells empty and add a **Stored record (not placed)** column. Freelist Recovery names the tables it can't consider as candidates for that reason in its status line.
 
 #### Strings
 

@@ -25,6 +25,8 @@ from PySide6.QtWidgets import (
 
 from crush.core.issues import render_value
 from crush.viewers.hex_viewer import HexViewer
+from crush.ui.tab_titles import show_full_titles
+from crush.viewers.indexeddb_views import add_indexeddb_tabs
 from crush.viewers.table_viewer import BlobInspector
 from crush.viewers.tree_viewer import TreeViewer
 from crush.ui.exact_copy import ExactPlainTextEdit, cell_copy_text, install_cell_copy
@@ -636,7 +638,7 @@ class LevelDbViewer(QWidget):
     def _build_ui(self) -> None:
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        tabs = QTabWidget()
+        tabs = show_full_titles(QTabWidget())
 
         records: list[dict[str, Any]] = self._data.get("records", [])
         files: list[dict[str, Any]] = self._data.get("files", [])
@@ -664,6 +666,11 @@ class LevelDbViewer(QWidget):
                 ),
                 translate("LevelDbViewer", "Records ({total:,})").format(total=total),
             )
+
+        # --- IndexedDB (the parser recognised the idb_cmp1 comparator) ---
+        idb_source = self._data.get("__indexeddb")
+        if idb_source is not None:
+            add_indexeddb_tabs(tabs, idb_source, self._data.get("__indexeddb_blob_store"))
 
         # --- LOG / LOG.old (full content, own tab each) ---
         log_files: dict[str, str] = self._data.get("log_files", {})

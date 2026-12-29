@@ -33,6 +33,7 @@ from crush.core.realm_strings import FILE_REALM, scan_realm_strings
 from crush.core.realm_structure import build_realm_structure
 from crush.core.sql_ident import quote_ident
 from crush.ui.exact_copy import install_cell_copy
+from crush.ui.tab_titles import show_full_titles
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.viewers.hex_viewer import HexViewer
 from crush.viewers.table_viewer import BlobInspector, TableViewer, _cap_columns
@@ -614,7 +615,7 @@ class RealmViewer(QWidget):
     def _build_ui(self) -> None:
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        tabs = QTabWidget()
+        tabs = show_full_titles(QTabWidget())
 
         tables: list[dict] = self._data.get("tables", [])
         inactive_tables: list[dict] = self._data.get("inactive_tables", [])

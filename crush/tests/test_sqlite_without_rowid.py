@@ -32,10 +32,13 @@ from crush.core.sqlite_wal import (
     SqliteCellLocator,
     build_page_table_map,
     build_wal_page_overlay,
+    classify_wal_frames,
     list_page_cells,
+    page_tables_of_state,
     parse_index_page,
     read_table_layouts,
     record_field_names,
+    wal_frame_tables,
 )
 from crush.core.vfs import DirectoryVFS
 from crush.parsers.sqlite_parser import SQLiteParser
@@ -195,37 +198,161 @@ def test_wal_frames_list_unplaceable_records_as_stored(evidence: Path, widgets: 
     tv = widgets(TableViewer(_parse(evidence, WAL_DB), source_name=WAL_DB))
     tv._load_wal_frames()
     model = tv._source_model
-    table, status, content = (_column(model, n) for n in ("Table", "Status", "Content"))
-    reused = [
+    table, content = (_column(model, n) for n in ("Table", "Content"))
+    gen = [r for r in range(model.rowCount()) if model.item(r, table).text() == "gen_rowid"]
+    texts = [model.item(r, content).text() for r in gen]
+    assert "1=None, 2=10, 3=30" in texts  # id alias, v, STORED s; VIRTUAL w not stored
+    assert all(model.item(r, content).toolTip() for r in gen if model.item(r, content).text().startswith("1="))
+
+
+def test_wal_frames_of_reused_pages_keep_the_table_of_their_transaction(evidence: Path, widgets: Any) -> None:
+    """Frames written while a page belonged to plain keep plain, although
+    reuse holds the page now: their records are plain's, placed into
+    plain's columns, not reuse's."""
+    tv = widgets(TableViewer(_parse(evidence, WAL_DB), source_name=WAL_DB))
+    tv._load_wal_frames()
+    model = tv._source_model
+    frame_col, table, content = (_column(model, n) for n in ("Frame", "Table", "Content"))
+    frames = {f["frame"]: f for f in tv._get_wal_frames()}
+    now_reuse = [
         r for r in range(model.rowCount())
-        if model.item(r, table).text() == "reuse" and model.item(r, status).text() == "Superseded"
+        if tv._page_table_map.get(frames[int(model.item(r, frame_col).text())]["page"]) == "reuse"
     ]
-    texts = [model.item(r, content).text() for r in reused]
-    # plain's records, numbered as stored, not placed into reuse's columns.
-    assert any(t.startswith("1=None, 2=plain-0") and ", 3=" in t for t in texts)
-    tips = [model.item(r, content).toolTip() for r in reused if model.item(r, content).text().startswith("1=")]
-    assert tips and all("3 field(s)" in t for t in tips)  # why: record_field_count
-    gen = [
-        model.item(r, content).text() for r in range(model.rowCount())
-        if model.item(r, table).text() == "gen_rowid"
-    ]
-    assert "1=None, 2=10, 3=30" in gen  # id alias, v, STORED s; VIRTUAL w not stored
+    old_plain = [r for r in now_reuse if model.item(r, table).text() == "plain"]
+    assert old_plain
+    assert all("plain-" in model.item(r, content).text() for r in old_plain)
+    assert not [r for r in now_reuse if model.item(r, table).text() == "reuse" and "plain-" in model.item(r, content).text()]
+
+
+def test_without_rowid_frames_keep_the_table_of_their_transaction(evidence: Path, widgets: Any) -> None:
+    """A wr page (index b-tree) freed by the beta deletion and taken by
+    reuse later: its older frames still belong to wr, frames of wr pages
+    on the freelist now too, and their rows are in wr's WAL history."""
+    tv = widgets(TableViewer(_parse(evidence, WAL_DB), source_name=WAL_DB))
+    frames = tv._get_wal_frames()
+    wal = tv._get_wal_data()
+    index_leaf = [f for f in frames if f["status"] == "Superseded" and wal[f["offset"] + 24] == 0x0A]
+    now_reuse = [f for f in index_leaf if tv._page_table_map.get(f["page"]) == "reuse"]
+    now_free = [f for f in index_leaf if f["page"] not in tv._page_table_map]
+    assert "wr" in {tv._wal_frame_tables.get(f["frame"]) for f in now_reuse}
+    assert "wr" in {tv._wal_frame_tables.get(f["frame"]) for f in now_free}
+
+    tv._table_combo.setCurrentText("wr")
+    tv._load_table("wr")
+    tv._wal_toggle.setChecked(True)
+    model = tv._source_model
+    seq, grp, source = (_column(model, n) for n in ("seq", "grp", "WAL Source"))
+    old_beta = {
+        int(model.item(r, seq).text()) for r in range(model.rowCount())
+        if model.item(r, source).text() and model.item(r, grp).text() == "beta"
+    }
+    assert old_beta & set(range(40, 121))  # deleted rows from pages freed since
+
+
+def _wr_root(db: Path, wal: bool) -> int:
+    uri = f"file:{db}?mode=ro" if wal else f"file:{db}?mode=ro&immutable=1"
+    conn = sqlite3.connect(uri, uri=True)
+    try:
+        return int(conn.execute("SELECT rootpage FROM sqlite_master WHERE name='wr'").fetchone()[0])
+    finally:
+        conn.close()
+
+
+def test_page_type_issue_of_the_journal_state_names_that_state(evidence: Path) -> None:
+    """A finding in the state a rollback journal restores is reported as a
+    fact of that state, not of the current file (the journal's page of wr's
+    root given a table-leaf type byte, passed straight to the function)."""
+    db = evidence / JOURNAL_DB
+    root = _wr_root(db, wal=False)
+    page = bytearray(db.read_bytes()[(root - 1) * PAGE_SIZE:root * PAGE_SIZE])
+    page[0] = 0x0D
+    problems: list[Any] = []
+    page_tables_of_state(db, PAGE_SIZE, {root: bytes(page)}, problems)
+    issue = next(p for p in problems if p.params.get("page") == root)
+    assert issue.code == "sqlite_btree.page_type_unexpected_state"
+    assert issue.params["table"] == "wr"
+    assert [s.code for s in issue.params["states"]] == ["sqlite_btree.state_journal"]
+    assert str(issue).startswith("Earlier database states (as the rollback journal restores it): ")
+    assert not [p for p in problems if p.code == "sqlite_btree.page_type_unexpected"]
+
+
+def _ranges(numbers: list[int]) -> str:
+    out: list[list[int]] = []
+    for n in numbers:
+        if out and n == out[-1][-1] + 1:
+            out[-1].append(n)
+        else:
+            out.append([n])
+    return ", ".join(str(r[0]) if len(r) == 1 else f"{r[0]}–{r[-1]}" for r in out)
+
+
+def test_page_type_issue_of_wal_states_names_every_state(evidence: Path) -> None:
+    """The same finding in WAL states is one issue naming every state it
+    holds in: from the transaction of the changed frame until the page is
+    written again (committed transactions as ranges, then the uncommitted
+    tail if it is reached)."""
+    db = evidence / WAL_DB
+    root = _wr_root(db, wal=True)
+    wal = bytearray((evidence / (WAL_DB + "-wal")).read_bytes())
+    page_size, frames = classify_wal_frames(bytes(wal)) or (0, [])
+    log = [f for f in frames if f["tx"] is not None]
+    first_tx = next(f["tx"] for f in log if f["page"] == root)
+    target = [f for f in log if f["page"] == root and f["tx"] == first_tx][-1]  # the page as tx commits it
+    wal[target["offset"] + 24] = 0x0D
+    later = [f["tx"] for f in log if f["page"] == root and f["tx"] > first_tx]
+    last_commit = max(f["tx"] for f in log if f["is_commit"])
+    uncommitted = {f["tx"] for f in log if f["status"] == "Uncommitted"}
+    end = later[0] if later else max(uncommitted | {last_commit}) + 1
+    committed = [t for t in range(first_tx, end) if t <= last_commit]
+    tail = [t for t in uncommitted if first_tx <= t < end]
+
+    problems: list[Any] = []
+    wal_frame_tables(db, bytes(wal), frames, page_size, {}, problems)
+    found = [p for p in problems if p.code == "sqlite_btree.page_type_unexpected_state"
+             and p.params.get("page") == root]
+    assert len(found) == 1
+    parts = []
+    if len(committed) == 1:
+        parts.append(f"after WAL transaction {committed[0]}")
+    elif committed:
+        parts.append(f"after WAL transactions {_ranges(committed)}")
+    parts += [f"with the uncommitted WAL frames of transaction {t}" for t in tail]
+    assert str(found[0]).startswith(f"Earlier database states ({'; '.join(parts)}): page {root:,} of table wr")
+
+
+def test_earlier_states_are_listed_compactly() -> None:
+    from crush.core.issues import render_value
+    from crush.core.sqlite_wal import _State, _state_labels
+
+    states = [_State("uncommitted", 61), _State("tx", 60), _State("base"),
+              *(_State("tx", t) for t in range(57, 2, -1))]
+    assert render_value(_state_labels(states)) == (
+        "the database file; after WAL transactions 3–57, 60; "
+        "with the uncommitted WAL frames of transaction 61")
 
 
 def test_wal_history_keeps_unplaceable_records(evidence: Path, widgets: Any) -> None:
     tv = widgets(TableViewer(_parse(evidence, WAL_DB), source_name=WAL_DB))
+    # plain's rows on pages reuse took later are in plain's history (their
+    # frames keep the table of their transaction), placed into its columns.
+    tv._table_combo.setCurrentText("plain")
+    tv._load_table("plain")
+    tv._wal_toggle.setChecked(True)
+    model = tv._source_model
+    note, source = (_column(model, n) for n in ("note", "WAL Source"))
+    deleted = {
+        int(model.item(r, note).text()[6:10]) for r in range(model.rowCount())
+        if model.item(r, source).text() and model.item(r, note).text().startswith("plain-")
+    }
+    # (rows only in Active frames of pages freed since are freelist
+    # candidates, not WAL history)
+    assert deleted & set(range(150, 261))
     tv._table_combo.setCurrentText("reuse")
     tv._load_table("reuse")
     tv._wal_toggle.setChecked(True)
     model = tv._source_model
-    x, source, stored = (_column(model, n) for n in ("x", "WAL Source", "Stored record (not placed)"))
-    kept = [r for r in range(model.rowCount()) if model.item(r, stored).text()]
-    assert kept
-    for r in kept:
-        assert model.item(r, stored).text().startswith("1=None, 2=plain-")
-        assert model.item(r, x).text() == ""  # nothing placed into reuse's columns
-        assert model.item(r, source).text().startswith("WAL Superseded")
-        assert model.item(r, stored).toolTip()
+    assert not any("plain-" in (model.item(r, c).text() if model.item(r, c) else "")
+                   for r in range(model.rowCount()) for c in range(model.columnCount()))
 
     tv._table_combo.setCurrentText("gen_rowid")
     tv._load_table("gen_rowid")

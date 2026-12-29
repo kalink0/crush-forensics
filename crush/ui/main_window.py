@@ -2005,12 +2005,20 @@ class _ExportZipWorker(QObject):
 def _folder_formats(parser: object) -> list[Any]:
     """The formats.db entry of a folder format: a folder has no bytes of its
     own to match signatures against, so its format is that of the parser
-    that recognised it (LevelDB, Chromium Disk Cache). Empty for none."""
+    that recognised it (LevelDB, Chromium Disk Cache). A parser with more
+    than one entry names its folder format (FOLDER_FORMAT); a more specific
+    one comes from the parse (ParseResult.format_short_name). Empty for none."""
     from crush.core.format_db import FormatDatabase
 
     if parser is None:
         return []
-    return FormatDatabase.get().for_parser(type(parser).__name__, b"")
+    db = FormatDatabase.get()
+    named = getattr(parser, "FOLDER_FORMAT", None)
+    if named:
+        fmt = db.by_short_name(named)
+        if fmt is not None:
+            return [fmt]
+    return db.for_parser(type(parser).__name__, b"")
 
 
 def _format_peek(vfs: VFS, node: VFSNode) -> bytes:
@@ -6537,8 +6545,12 @@ class MainWindow(QMainWindow):
                     fmt_meta["Forensic relevance"] = fmt.relevance_text()
             if not fmt_meta:
                 return result
-            # Parser metadata takes precedence over format defaults
+            # Parser metadata takes precedence over format defaults -- except
+            # the format row when the parse found a more specific format: a
+            # parser's own "Format" names its base format (e.g. "LevelDB").
             merged = {**fmt_meta, **result.metadata}  # type: ignore[union-attr]
+            if specific_name and fmt is not None and fmt.short_name == specific_name:
+                merged["Format"] = fmt.name
             return ParseResult(
                 result.viewer_type,  # type: ignore[union-attr]
                 result.data,  # type: ignore[union-attr]

@@ -107,12 +107,14 @@ from crush.core.sqlite_wal import (
     decode_table_page,
     list_page_cells,
     page_accessors,
+    page_tables_of_state,
     read_table_layouts,
     record_field_names,
     placement_issue,
     record_to_columns,
     row_ranges_from_layout,
     rows_not_mapped_issue,
+    wal_frame_tables,
     wal_log_end,
 )
 from crush.core.ts_decode import TS_FORMATS as _TS_FORMATS
@@ -1303,6 +1305,16 @@ class TableViewer(QWidget):
         self._cd_model_label = QT_TRANSLATE_NOOP("GeneratedView", "Core Data Model (generated)")
         self._cd_history_label = QT_TRANSLATE_NOOP("GeneratedView", "Core Data History (generated)")
         self._cd_keys_label = QT_TRANSLATE_NOOP("GeneratedView", "Core Data Keys (generated)")
+        # IndexedDB (an SQLite IndexedDB backend the parser decoded): the
+        # shared IndexedDB views, each its own widget shown in place of the
+        # grid (crush/viewers/indexeddb_views.py), built when first shown.
+        self._idb_factories: dict[str, Callable[[], QWidget]] = {}
+        self._idb_widgets: dict[str, QWidget] = {}
+        idb_source = data.get("__indexeddb") if isinstance(data, dict) else None
+        if idb_source is not None:
+            from crush.viewers.indexeddb_views import indexeddb_views  # imports this module
+
+            self._idb_factories = dict(indexeddb_views(idb_source, data.get("__indexeddb_blob_store")))
         self._cd_external_label = QT_TRANSLATE_NOOP(
             "GeneratedView", "Core Data External Data (generated)"
         )
@@ -1345,6 +1357,7 @@ class TableViewer(QWidget):
         self._journal_result_cache: JournalParseResult | None = None
         self._journal_result_loaded = False
         self._wal_frames_cache: list[dict] | None = None
+        self._wal_frame_tables: dict[int, str] = {}
         # Why no frame is part of the current state (header checksum), if so.
         self._wal_problems: list[Any] = []
         self._wal_page_size: int = 0
@@ -1365,6 +1378,10 @@ class TableViewer(QWidget):
         self._freeblocks_problems: list[Any] = []
         self._unallocated_problems: list[Any] = []
         self._page_table_problems: list[Any] = []
+        # What wal_frame_tables() found in earlier database states (a WAL
+        # transaction's state): facts of those states, shown only by WAL
+        # history and WAL Frames; kept when the current page map is rebuilt.
+        self._wal_state_problems: list[Any] = []
         self._injection_problems: list[Any] = []
         self._structure_table_columns: dict[str, list[str]] = {}
         # Whether this viewer holds a foreground I/O claim (scrolling pauses
@@ -1399,6 +1416,8 @@ class TableViewer(QWidget):
                             self._add_generated_view(self._cd_history_label)
                         self._add_generated_view(self._cd_keys_label)
                         self._add_generated_view(self._cd_external_label)
+                    for idb_title in self._idb_factories:
+                        self._add_generated_view(idb_title)
                     self._add_generated_view(self._db_structure_label)
                     self._add_generated_view(self._file_structure_label)
                     self._add_generated_view(self._db_info_label)
@@ -1728,6 +1747,13 @@ class TableViewer(QWidget):
         grid_splitter.setStretchFactor(1, 1)
         grid_splitter.setSizes([260, 800])
         table_container_layout.addWidget(grid_splitter, stretch=1)
+        self._grid_splitter = grid_splitter
+        # An IndexedDB view replaces the grid (and its cell detail) while shown.
+        self._idb_host = QWidget()
+        idb_host_layout = QVBoxLayout(self._idb_host)
+        idb_host_layout.setContentsMargins(0, 0, 0, 0)
+        self._idb_host.setVisible(False)
+        table_container_layout.addWidget(self._idb_host, stretch=1)
 
         # The selected row's own detail from the caller ("__row_detail", e.g.
         # a SEGB record's payload with every candidate reading), under the
@@ -1879,7 +1905,42 @@ class TableViewer(QWidget):
                 self._proxy_model.sortColumn(), self._proxy_model.sortOrder()
             )
 
+    def _show_idb_view(self, title: str | None) -> None:
+        """Show the IndexedDB view *title* in place of the grid, or (None)
+        the grid again."""
+        showing = title is not None
+        self._idb_host.setVisible(showing)
+        self._grid_splitter.setVisible(not showing)
+        self._cell_detail_panel.setVisible(not showing)
+        if not showing:
+            return
+        for toggle in (self._wal_toggle, self._journal_toggle, self._prev_ref_toggle):
+            toggle.setVisible(False)
+        # Each view has its own search and export.
+        self._search.setVisible(False)
+        self._set_structure_view_visible(False)
+        # _set_structure_view_visible(False) shows the grid's companions; an
+        # IndexedDB view has neither a grid cell to detail nor SQL to run.
+        # A plain table shows them again (_load_table_impl).
+        self._cell_detail_panel.setVisible(False)
+        self._sql_bar.setVisible(False)
+        self._row_count_label.setText("")
+        self._set_source_status([])
+        layout = self._idb_host.layout()
+        for existing in self._idb_widgets.values():
+            existing.setVisible(False)
+        widget = self._idb_widgets.get(title)  # type: ignore[arg-type]
+        if widget is None:
+            widget = self._idb_factories[title]()  # type: ignore[index]
+            self._idb_widgets[title] = widget  # type: ignore[index]
+            layout.addWidget(widget)
+        widget.setVisible(True)
+
     def _load_table_impl(self, table_name: str) -> None:
+        if table_name in self._idb_factories:
+            self._show_idb_view(table_name)
+            return
+        self._show_idb_view(None)
         self._freelist_table_filter.setVisible(False)
         self._freelist_table_filter_label.setVisible(False)
         self._strings_min_label.setVisible(table_name == self._strings_label)
@@ -1983,8 +2044,8 @@ class TableViewer(QWidget):
             self._ensure_page_table_map()
 
         # Show WAL toggle only for real tables that have WAL data
-        has_wal = bool(self._page_table_map) and any(
-            v == table_name for v in self._page_table_map.values()
+        has_wal = table_name in self._wal_frame_tables.values() or (
+            bool(self._page_table_map) and any(v == table_name for v in self._page_table_map.values())
         )
         self._wal_toggle.setVisible(has_wal)
 
@@ -2218,7 +2279,7 @@ class TableViewer(QWidget):
         journal_row_count = len(journal_rows)
         if show_wal or show_journal:
             self._set_source_status(
-                (self._wal_problems + self._page_table_problems if show_wal else [])
+                (self._wal_problems + self._page_table_problems + self._wal_state_problems if show_wal else [])
                 + self._injection_problems
             )
 
@@ -2281,7 +2342,7 @@ class TableViewer(QWidget):
         for f in frames:
             if f["status"] == "Active":
                 continue
-            if self._page_table_map.get(f["page"]) != table_name:
+            if self._wal_frame_tables.get(f["frame"]) != table_name:
                 continue
 
             page_start = f["offset"] + 24
@@ -2715,6 +2776,18 @@ class TableViewer(QWidget):
                 self._page_table_map = self._build_page_table_map(conn, data, page_size)
             except Exception:
                 self._page_table_map = {}
+        # Each frame's table as of the state its transaction wrote (a page
+        # freed or reused later keeps the table it had then).
+        self._wal_state_problems = []
+        try:
+            self._wal_frame_tables = wal_frame_tables(
+                Path(self._db_path), data, raw, page_size, self._page_table_map,
+                self._wal_state_problems,
+            )
+        except Exception:  # noqa: BLE001 -- same fallback as the page map above
+            self._wal_frame_tables = {
+                f["frame"]: self._page_table_map[f["page"]] for f in raw if f["page"] in self._page_table_map
+            }
 
         return raw
 
@@ -2786,7 +2859,7 @@ class TableViewer(QWidget):
         frame_problems: list[Any] = []
         for f in frames:
             color = _status_color.get(f["status"])
-            table_name = self._page_table_map.get(f["page"], "—")
+            table_name = self._wal_frame_tables.get(f["frame"], "—")
             page_start = f["offset"] + 24
 
             # One table row per decoded record; a frame without any keeps
@@ -2887,7 +2960,8 @@ class TableViewer(QWidget):
                 )
 
         self._resize_and_cap()
-        self._set_source_status(self._wal_problems + self._page_table_problems + frame_problems)
+        self._set_source_status(
+            self._wal_problems + self._page_table_problems + self._wal_state_problems + frame_problems)
 
         # Rows are records, the status breakdown counts frames -- say both.
         counts = Counter(f["status"] for f in frames)
@@ -2963,6 +3037,21 @@ class TableViewer(QWidget):
             return
 
         self._ensure_page_table_map()  # cached after first call; works with or without a -wal file
+        # A journal record holds a page as it was before the interrupted
+        # transaction: its table is the one of the state the rollback
+        # restores (base file + every journaled page). A journal that doesn't
+        # validate restores no state that can be trusted; then the current
+        # map, as for WAL frames outside the log.
+        journal_problems: list[Any] = []
+        journal_tables = self._page_table_map
+        overlay = build_journal_page_overlay(result)
+        if overlay and self._db_path is not None:
+            try:
+                journal_tables = page_tables_of_state(
+                    Path(self._db_path), result.page_size, overlay, journal_problems,
+                )
+            except Exception:  # noqa: BLE001 -- same fallback as an unvalidated journal
+                journal_tables = self._page_table_map
 
         _kind_color: dict[str, object] = {
             "Live cell":              None,
@@ -2971,14 +3060,13 @@ class TableViewer(QWidget):
             "Unallocated slack":      Qt.GlobalColor.darkGray,
         }
 
-        journal_problems: list[Any] = []
         rows = extract_journal_rows(result, journal_problems)
         layouts = self._get_table_layouts()
         unplaced: dict[tuple[int, str], list[list[Any]]] = {}
         kind_counts: Counter[str] = Counter()
         with self._dynamic_sort_suspended():
             for row in rows:
-                table_name = self._page_table_map.get(row.page_num, "—")
+                table_name = journal_tables.get(row.page_num, "—")
                 kind = row.kind
                 rowid_text: str | _Gen = str(row.rowid) if row.rowid is not None else "—"
                 values = row.values
@@ -6403,7 +6491,7 @@ class TableViewer(QWidget):
             self._db_info_label,
             self._wal_label, self._freelist_label, self._freeblocks_label,
             self._unallocated_label, self._strings_label,
-        ) or table_name in self._cd_labels()
+        ) or table_name in self._cd_labels() or table_name in self._idb_factories
 
     def _cd_labels(self) -> tuple[str, ...]:
         return (

@@ -15,6 +15,7 @@ from crush.core import tempdir
 from crush.core.host_paths import copy_tree
 from crush.core.issues import ParseIssue
 from crush.core.vfs import VFS, VFSNode, join_notes
+from crush.parsers import indexeddb_bridge
 from crush.parsers.base import AbstractParser, ParseResult
 from crush.third_party.ccl_leveldb import KeyState
 from crush.parsers.leveldb_reader import (
@@ -181,6 +182,10 @@ def _key_columns(prefix: str, internal_key: bytes) -> dict[str, str]:
 class LeveldbParser(AbstractParser):
     SUPPORTED_EXTENSIONS: list[str] = []
     DISPLAY_NAME = "LevelDB"
+    # formats.db short name of a folder this parser reads, before parsing: a
+    # folder has no bytes to tell this entry from the IndexedDB one, which a
+    # parse reports through ParseResult.format_short_name.
+    FOLDER_FORMAT = "LevelDB"
 
     def can_parse(self, path: str, peek_bytes: bytes) -> bool:  # noqa: ARG002
         return False
@@ -248,6 +253,10 @@ class LeveldbParser(AbstractParser):
                 manifest.close()
         current_no = _manifest_number(current.name) if current is not None else None
 
+        # Comparators the MANIFESTs name: Chromium's IndexedDB writes
+        # "idb_cmp1" (content/browser/indexed_db/indexed_db_leveldb_coding.cc).
+        comparators: dict[str, str] = {}
+
         # Parse ALL MANIFEST files for the Overview, not just the current one (#6)
         for mpath in sorted(tmp_dir.iterdir(), key=lambda p: p.name):
             if not _MANIFEST_LISTED_RE.match(mpath.name):
@@ -256,6 +265,8 @@ class LeveldbParser(AbstractParser):
                 mf = open_manifest(mpath)
                 mdata, _, _, partial = _parse_manifest(mf, reason)
                 mf.close()
+                if mdata.get("Comparator"):
+                    comparators[mpath.name] = str(mdata["Comparator"])
                 if partial is not None and _is_rocksdb_tag(partial):
                     rocksdb_signs[mpath.name] = ParseIssue(
                         "leveldb.rocksdb_manifest_tag", {"tag": partial.params["tag"]}
@@ -431,6 +442,19 @@ class LeveldbParser(AbstractParser):
             "__file_bytes": DataFileBytes(file_bytes),
         }
 
+        # IndexedDB: recognised by the comparator a MANIFEST names, never by
+        # the folder's name. A failure here never stops the LevelDB view.
+        if indexeddb_bridge.CHROMIUM_COMPARATOR in comparators.values():
+            try:
+                source, idb_status, blob_store = indexeddb_bridge.from_leveldb(records, node, vfs)
+            except Exception as exc:  # noqa: BLE001
+                _logger.warning("IndexedDB read failed for %s: %s", node.path, exc)
+                meta["IndexedDB"] = ParseIssue("indexeddb.failed", detail=str(exc))
+            else:
+                data["__indexeddb"] = source
+                data["__indexeddb_blob_store"] = blob_store
+                meta["IndexedDB"] = idb_status
+
         text_parts: list[str] = []
         for r in records:
             if r["user_key_text"]:
@@ -445,6 +469,11 @@ class LeveldbParser(AbstractParser):
             data=data,
             metadata=meta,
             text_index=" ".join(text_parts[:2000]),
+            # A decoded IndexedDB store: its format knowledge applies (the
+            # LevelDB entry stays the base format).
+            format_short_name=(
+                indexeddb_bridge.format_short_name(data["__indexeddb"]) if "__indexeddb" in data else None
+            ),
         )
 
 

@@ -97,7 +97,7 @@ PARSER_SUBJECTS: dict[str, tuple[str, ...]] = {
     "SQLiteJournalParser": ("SQLite rollback journal",),
     "RealmParser": ("Realm database",),
     "EseParser": ("ESE database",),
-    "LeveldbParser": ("LevelDB",),
+    "LeveldbParser": ("LevelDB", "IndexedDB"),
     "ChromiumCacheParser": ("Chromium Disk Cache",),
     "MMKVParser": ("MMKV",),
     "HiveParser": ("Hive box",),

@@ -43,6 +43,7 @@ from crush.ui.busy_dialog import busy_call
 from crush.ui.exact_copy import install_cell_copy
 from crush.ui.i18n import translate
 from crush.ui.plain_text import PlainMessageBox, make_plain, plain_tooltip
+from crush.ui.tab_titles import show_full_titles
 from crush.ui.wheel_scroll import install_horizontal_wheel_scroll
 from crush.viewers.generated_text import EXPORT_TEXT_ROLE, gen_text
 from crush.viewers.hex_viewer import HexViewer
@@ -714,7 +715,7 @@ class ChromiumCacheViewer(QWidget):
         super().__init__(parent)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        tabs = QTabWidget()
+        tabs = show_full_titles(QTabWidget())
         store = data.get("__store")
         entries: list[dict[str, Any]] = data.get("entries", [])
         orphans: list[dict[str, Any]] = data.get("orphans", [])

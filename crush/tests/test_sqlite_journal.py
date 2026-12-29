@@ -428,3 +428,34 @@ def test_sqlite_journal_parser_opens_journal_file_standalone(tmp_path: Path) -> 
     assert location is not None
     assert location.row_ranges[0][0] == rows[live_idx][offset_col]
     assert b"before-crash" in journal_node_bytes[slice(*location.row_ranges[0])]
+
+
+def test_journal_with_several_segments_is_read_whole(tmp_path: Path) -> None:
+    """A journal synced many times (dirty pages spilled to the file) has one
+    header per sync, each at the next sector boundary. Every segment is read,
+    and the rollback restores the whole pre-transaction state. Fixture:
+    sqlite_page_reuse.tar.gz, made with the sqlite3 command-line tool."""
+    import tarfile
+
+    with tarfile.open(Path(__file__).parent / "fixtures" / "sqlite_page_reuse.tar.gz") as tar:
+        tar.extractall(tmp_path, filter="data")
+    db = tmp_path / "sqlite_journal_page_reuse.db"
+    journal = Path(f"{db}-journal").read_bytes()
+    result = parse_rollback_journal(journal)
+    assert result.mergeable and result.error is None
+    assert len(result.segments) == 70
+    sector = result.segments[0].header.sector_size
+    assert all(s.header.offset % sector == 0 for s in result.segments)
+    assert sum(len(s.records) for s in result.segments) == sum(s.header.n_rec for s in result.segments)
+
+    frozen = db.read_bytes()
+    image = reconstruct_post_rollback_image(frozen, read_db_header_page_size(frozen), result)
+    assert image is not None
+    conn = sqlite3.connect(":memory:")
+    conn.deserialize(image)
+    try:
+        assert conn.execute("SELECT count(*), max(id) FROM a").fetchone() == (2000, 2000)
+        assert conn.execute("SELECT count(*) FROM b").fetchone() == (0,)
+        assert conn.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+    finally:
+        conn.close()

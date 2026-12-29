@@ -4059,6 +4059,269 @@ FORMATS: list[dict[str, Any]] = [
         "last_reviewed": "2026-12-27",
     },
     {
+        "name": "IndexedDB (Chromium, LevelDB)",
+        "short_name": "IndexedDB (Chromium, LevelDB)",
+        "category": "database",
+        #: Format knowledge: optional, doesn't count towards the 90 % for View → Language
+        "forensic_relevance": QT_TRANSLATE_NOOP(
+            "FormatKnowledge",
+            "IndexedDB is the browser database web pages, PWAs and Electron apps keep their "
+            "data in: databases of object stores holding JavaScript values under keys, with "
+            "indexes. Chromium's classic backend stores an origin's databases in one LevelDB "
+            "folder (<origin>.indexeddb.leveldb), recognised by the comparator idb_cmp1 its "
+            "MANIFEST names, not by the folder name. Every key starts with a prefix of "
+            "database, object store and index id; metadata keys name databases, stores and "
+            "indexes, data keys hold records, index entries and blob entries. Values are "
+            "Blink-serialized V8 values (Snappy-compressed when large), with a record version "
+            "in front. Large values and Blob/File objects are files in the "
+            "<origin>.indexeddb.blob folder next to it, named by database id and blob number. "
+            "As in any LevelDB, older versions of a record and deletion markers stay in .log "
+            "and .ldb files until compaction removes them, and an index entry stays behind "
+            "when its record changes; a deleted database or object store can still be named "
+            "by older metadata records. A LevelDB folder, so everything about LevelDB applies "
+            "too.",
+            "IndexedDB (Chromium, LevelDB)",
+        ),
+        "platforms": ALL_PLATFORMS,
+        # Read by the LevelDB parser, which reports this format when the
+        # MANIFEST names comparator idb_cmp1.
+        "parser_class": "LeveldbParser",
+        "magic": [
+            {
+                "offset": None,
+                "value": b"\x57\xfb\x80\x8b\x24\x75\x47\xdb",
+                #: Format knowledge: optional, doesn't count towards the 90 % for View → Language
+                "description": QT_TRANSLATE_NOOP(
+                    "FormatKnowledge",
+                    "LevelDB table file footer magic, shared with every LevelDB; IndexedDB is "
+                    "recognised by the comparator idb_cmp1 in the MANIFEST",
+                    "IndexedDB (Chromium, LevelDB)",
+                ),
+            }
+        ],
+        "extensions": [".ldb", ".log"],
+        "links": [
+            ("Indexed Database API 3.0 (W3C)", "https://www.w3.org/TR/IndexedDB/"),
+            (
+                "indexed_db_leveldb_coding.cc: key and value encoding (Chromium source)",
+                "https://chromium.googlesource.com/chromium/src/+/233df1df13641b359455682a695d477d97c282ee/"
+                "content/browser/indexed_db/indexed_db_leveldb_coding.cc",
+            ),
+            (
+                "serialization_tag.h: Blink value tags (Chromium source)",
+                "https://chromium.googlesource.com/chromium/src/+/233df1df13641b359455682a695d477d97c282ee/"
+                "third_party/blink/renderer/bindings/core/v8/serialization/serialization_tag.h",
+            ),
+            (
+                "value-serializer.cc: V8 value serialization (V8 source)",
+                "https://chromium.googlesource.com/v8/v8/+/3ec9e3af0049a23692ba72afd37751478dc95de5/"
+                "src/objects/value-serializer.cc",
+            ),
+            (
+                "IndexedDB on Chromium (CCL, Alex Caithness, 2020)",
+                "https://www.cclsolutionsgroup.com/post/indexeddb-on-chromium",
+            ),
+        ],
+        "status": "reviewed",
+        "last_reviewed": "2026-12-28",
+    },
+    {
+        "name": "IndexedDB (Chromium, SQLite)",
+        "short_name": "IndexedDB (Chromium, SQLite)",
+        "category": "database",
+        #: Format knowledge: optional, doesn't count towards the 90 % for View → Language
+        "forensic_relevance": QT_TRANSLATE_NOOP(
+            "FormatKnowledge",
+            "Chromium's newer IndexedDB backend keeps each database in its own SQLite file "
+            "(named by a hash, without extension, in a folder per origin), recognised by its "
+            "tables: object_stores, indexes, records, index_references, blobs, "
+            "overflow_blob_chunks, blob_references and meta. Schema 1 holds the database name "
+            "and version in indexed_db_metadata, schema 2 in meta. Names are UTF-16 code "
+            "units; keys are in an order-preserving encoding (type byte 0x10 number, 0x20 "
+            "date, 0x30 string, 0x40 binary, 0x50 array); values are Blink-serialized V8 "
+            "values, compressed with zstd or Snappy when large (records.compression_type). "
+            "Blob and File contents are in the blobs table (larger ones continued in "
+            "overflow_blob_chunks); a blob migrated from the LevelDB backend can be a file in "
+            "the folder named like the database file with '_' added. A changed record is a "
+            "new row (the old one is deleted), and deleting a record deletes its index and "
+            "blob references, so older versions are found in the WAL, freelist pages and "
+            "freeblocks, as in any SQLite file; Chromium's SQLite build overwrites freed "
+            "space with zeros. An SQLite database, so everything about SQLite applies too.",
+            "IndexedDB (Chromium, SQLite)",
+        ),
+        "platforms": ALL_PLATFORMS,
+        # Read by the SQLite parser, which reports this format when the
+        # tables match. No offset: the bytes alone never single it out.
+        "parser_class": "SQLiteParser",
+        "magic": [
+            {
+                "offset": None,
+                "value": b"\x53\x51\x4c\x69\x74\x65\x20\x66\x6f\x72\x6d\x61\x74\x20\x33\x00",
+                #: Format knowledge: optional, doesn't count towards the 90 % for View → Language
+                "description": QT_TRANSLATE_NOOP(
+                    "FormatKnowledge",
+                    "SQLite magic string at offset 0, shared with every SQLite database; the "
+                    "backend is recognised by its tables",
+                    "IndexedDB (Chromium, SQLite)",
+                ),
+            }
+        ],
+        "extensions": [],
+        "links": [
+            ("Indexed Database API 3.0 (W3C)", "https://www.w3.org/TR/IndexedDB/"),
+            (
+                "database_connection.cc: schema, compression, blobs (Chromium source)",
+                "https://chromium.googlesource.com/chromium/src/+/233df1df13641b359455682a695d477d97c282ee/"
+                "content/browser/indexed_db/instance/sqlite/database_connection.cc",
+            ),
+            (
+                "indexed_db_leveldb_coding.cc: EncodeSortableIDBKey (Chromium source)",
+                "https://chromium.googlesource.com/chromium/src/+/233df1df13641b359455682a695d477d97c282ee/"
+                "content/browser/indexed_db/indexed_db_leveldb_coding.cc",
+            ),
+            (
+                "value-serializer.cc: V8 value serialization (V8 source)",
+                "https://chromium.googlesource.com/v8/v8/+/3ec9e3af0049a23692ba72afd37751478dc95de5/"
+                "src/objects/value-serializer.cc",
+            ),
+        ],
+        "status": "reviewed",
+        "last_reviewed": "2026-12-28",
+    },
+    {
+        "name": "IndexedDB (Firefox)",
+        "short_name": "IndexedDB (Firefox)",
+        "category": "database",
+        #: Format knowledge: optional, doesn't count towards the 90 % for View → Language
+        "forensic_relevance": QT_TRANSLATE_NOOP(
+            "FormatKnowledge",
+            "Firefox and other Gecko-based browsers (including Firefox for Android) keep each "
+            "IndexedDB database in its own SQLite file '<hash><name>.sqlite' under "
+            "storage/default/<origin>/idb/ in the profile, recognised by its tables: database, "
+            "object_store, object_store_index, object_data, index_data, unique_index_data and "
+            "file. The database table stores the name, the origin, the version and the times "
+            "of the last vacuum and analyze (microseconds since 1970). Keys are in an "
+            "order-preserving encoding (type byte 0x10 number, 0x20 date, 0x30 string, 0x40 "
+            "binary, 0x50 array); values are SpiderMonkey structured clones compressed with "
+            "Snappy, or, above a size threshold, a file in the '<name>.files' folder. Blob and "
+            "File contents are files in that folder, named by number and listed per record in "
+            "object_data.file_ids. object_data.index_data_values repeats the record's index "
+            "entries. object_data, index_data, unique_index_data and database are WITHOUT ROWID "
+            "tables; Firefox turns secure delete off, so freed pages and freeblocks keep their "
+            "bytes. An SQLite database, so everything about SQLite applies too.",
+            "IndexedDB (Firefox)",
+        ),
+        "platforms": ALL_PLATFORMS,
+        # Read by the SQLite parser, which reports this format when the
+        # tables match. No offset: the bytes alone never single it out.
+        "parser_class": "SQLiteParser",
+        "magic": [
+            {
+                "offset": None,
+                "value": b"\x53\x51\x4c\x69\x74\x65\x20\x66\x6f\x72\x6d\x61\x74\x20\x33\x00",
+                #: Format knowledge: optional, doesn't count towards the 90 % for View → Language
+                "description": QT_TRANSLATE_NOOP(
+                    "FormatKnowledge",
+                    "SQLite magic string at offset 0, shared with every SQLite database; the "
+                    "backend is recognised by its tables",
+                    "IndexedDB (Firefox)",
+                ),
+            }
+        ],
+        "extensions": [".sqlite"],
+        "links": [
+            ("Indexed Database API 3.0 (W3C)", "https://www.w3.org/TR/IndexedDB/"),
+            (
+                "DBSchema.cpp: tables (Firefox source)",
+                "https://github.com/mozilla-firefox/firefox/blob/75dd3802a34c6708624dc36b508ed5899d22d790/"
+                "dom/indexedDB/DBSchema.cpp",
+            ),
+            (
+                "Key.cpp: key encoding (Firefox source)",
+                "https://github.com/mozilla-firefox/firefox/blob/75dd3802a34c6708624dc36b508ed5899d22d790/"
+                "dom/indexedDB/Key.cpp",
+            ),
+            (
+                "StructuredClone.cpp: structured clone format (Firefox source)",
+                "https://github.com/mozilla-firefox/firefox/blob/75dd3802a34c6708624dc36b508ed5899d22d790/"
+                "js/src/vm/StructuredClone.cpp",
+            ),
+        ],
+        "status": "reviewed",
+        "last_reviewed": "2026-12-29",
+    },
+    {
+        "name": "IndexedDB (WebKit)",
+        "short_name": "IndexedDB (WebKit)",
+        "category": "database",
+        #: Format knowledge: optional, doesn't count towards the 90 % for View → Language
+        "forensic_relevance": QT_TRANSLATE_NOOP(
+            "FormatKnowledge",
+            "Safari, apps that use WKWebView and other WebKit-based browsers (WebKitGTK, WPE) keep "
+            "each IndexedDB database in its own SQLite file 'IndexedDB.sqlite3', in a folder per "
+            "database under the origin's IndexedDB folder, recognised by its tables: "
+            "IDBDatabaseInfo, ObjectStoreInfo, KeyGenerators, IndexInfo, Records, IndexRecords, "
+            "BlobRecords, BlobFiles and, in newer versions, FileSystemHandleRecords. "
+            "IDBDatabaseInfo holds the metadata version, the database name (UTF-16 code units "
+            "from metadata version 2) and the version. Keys are a version byte 0x00 and a type "
+            "byte (0x20 number, 0x40 date, 0x60 string, 0x80 binary, 0xA0 array), stored in a "
+            "column declared TEXT; older keys and all key paths are binary property lists on "
+            "Apple platforms and GVariant dictionaries elsewhere. Values are SerializedScriptValues "
+            "(a version word, then a tag byte per value), not compressed. Blob and File contents "
+            "are files '<n>.blob' next to the database file, linked per record by blob URL "
+            "through BlobRecords and BlobFiles. On Apple platforms the key material of a stored "
+            "CryptoKey is encrypted with a key-encryption key from the keychain. The origin "
+            "folders are named by salted hashes of the top origin and the origin; the origin "
+            "itself is in the binary file 'origin' of the origin folder, two levels above the "
+            "database folder (older layouts without that file name the origin folder after the "
+            "origin). An SQLite database, so everything about SQLite applies too.",
+            "IndexedDB (WebKit)",
+        ),
+        "platforms": ALL_PLATFORMS,
+        # Read by the SQLite parser, which reports this format when the
+        # tables match. No offset: the bytes alone never single it out.
+        "parser_class": "SQLiteParser",
+        "magic": [
+            {
+                "offset": None,
+                "value": b"\x53\x51\x4c\x69\x74\x65\x20\x66\x6f\x72\x6d\x61\x74\x20\x33\x00",
+                #: Format knowledge: optional, doesn't count towards the 90 % for View → Language
+                "description": QT_TRANSLATE_NOOP(
+                    "FormatKnowledge",
+                    "SQLite magic string at offset 0, shared with every SQLite database; the "
+                    "backend is recognised by its tables",
+                    "IndexedDB (WebKit)",
+                ),
+            }
+        ],
+        "extensions": [".sqlite3"],
+        "links": [
+            ("Indexed Database API 3.0 (W3C)", "https://www.w3.org/TR/IndexedDB/"),
+            (
+                "SQLiteIDBBackingStore.cpp: tables (WebKit source)",
+                "https://github.com/WebKit/WebKit/blob/3cf0e887a3fa676050bea0d98b87242b424dfe96/"
+                "Source/WebCore/Modules/indexeddb/server/SQLiteIDBBackingStore.cpp",
+            ),
+            (
+                "IDBSerialization.cpp: key and key path encoding (WebKit source)",
+                "https://github.com/WebKit/WebKit/blob/3cf0e887a3fa676050bea0d98b87242b424dfe96/"
+                "Source/WebCore/Modules/indexeddb/server/IDBSerialization.cpp",
+            ),
+            (
+                "StructuredCloneTags.h: SerializedScriptValue format (WebKit source)",
+                "https://github.com/WebKit/WebKit/blob/3cf0e887a3fa676050bea0d98b87242b424dfe96/"
+                "Source/JavaScriptCore/runtime/StructuredCloneTags.h",
+            ),
+            (
+                "StorageUtilities.cpp: origin file (WebKit source)",
+                "https://github.com/WebKit/WebKit/blob/3cf0e887a3fa676050bea0d98b87242b424dfe96/"
+                "Source/WebCore/storage/StorageUtilities.cpp",
+            ),
+        ],
+        "status": "reviewed",
+        "last_reviewed": "2026-12-29",
+    },
+    {
         "name": "Core Data Model",
         "short_name": "Core Data Model",
         "category": "database",
