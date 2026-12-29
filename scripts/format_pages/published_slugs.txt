@@ -70,6 +70,7 @@ i
 ical
 indexeddb-chromium-leveldb
 indexeddb-chromium-sqlite
+indexeddb-firefox
 intrusion-log
 ios-backup
 ips-crash

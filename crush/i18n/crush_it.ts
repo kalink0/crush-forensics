@@ -2798,6 +2798,18 @@ Il file potrebbe essere proprietario, cifrato o non ancora catalogato.</translat
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Firefox and other Gecko-based browsers (including Firefox for Android) keep each IndexedDB database in its own SQLite file &apos;&lt;hash&gt;&lt;name&gt;.sqlite&apos; under storage/default/&lt;origin&gt;/idb/ in the profile, recognised by its tables: database, object_store, object_store_index, object_data, index_data, unique_index_data and file. The database table stores the name, the origin, the version and the times of the last vacuum and analyze (microseconds since 1970). Keys are in an order-preserving encoding (type byte 0x10 number, 0x20 date, 0x30 string, 0x40 binary, 0x50 array); values are SpiderMonkey structured clones compressed with Snappy, or, above a size threshold, a file in the &apos;&lt;name&gt;.files&apos; folder. Blob and File contents are files in that folder, named by number and listed per record in object_data.file_ids. object_data.index_data_values repeats the record&apos;s index entries. object_data, index_data, unique_index_data and database are WITHOUT ROWID tables; Firefox turns secure delete off, so freed pages and freeblocks keep their bytes. An SQLite database, so everything about SQLite applies too.</source>
+        <comment>IndexedDB (Firefox)</comment>
+        <extracomment>Format knowledge: optional, doesn&apos;t count towards the 90 % for View → Language</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>SQLite magic string at offset 0, shared with every SQLite database; the backend is recognised by its tables</source>
+        <comment>IndexedDB (Firefox)</comment>
+        <extracomment>Format knowledge: optional, doesn&apos;t count towards the 90 % for View → Language</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>A compiled Core Data managed object model (.mom, often inside a .momd folder in an app bundle or framework): a binary NSKeyedArchiver archive whose root object is an NSManagedObjectModel, recognised by that root class rather than its name. It lists every entity with its attributes and their types (NSAttributeType), relationships with destination, inverse and delete rule, fetch indexes and version hashes. A Core Data store keeps a copy in its Z_MODELCACHE table, so the model that names a store&apos;s columns can be read from either. The archive&apos;s object graph is cyclic (entities and properties refer to each other). An optimized model (.omo) next to it is a different, undocumented format.</source>
         <comment>Core Data Model</comment>
         <extracomment>Format knowledge: optional, doesn&apos;t count towards the 90 % for View → Language</extracomment>
@@ -7638,6 +7650,10 @@ Il file potrebbe essere proprietario, cifrato o non ancora catalogato.</translat
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>index_data_values ({n} entries, as stored):</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Inspect Raw Key… ({n:,} B)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10876,6 +10892,26 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The database table holds {rows} rows; Firefox writes exactly one</source>
+        <comment>indexeddb.firefox.database_rows</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The value is stored in a file (file_ids entry {index}); values in files are not read yet</source>
+        <comment>indexeddb.firefox.value_in_file_not_read</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>value_locale holds an ICU collation key of a locale-aware index; shown raw, not decoded</source>
+        <comment>indexeddb.firefox.locale_sort_key</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The stored time value is not a clipped time value (integer milliseconds, +0 for zero); Firefox refuses to read a Date stored this way</source>
+        <comment>indexeddb.value.date_not_time_clipped</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The key doesn&apos;t decode as a Chromium IndexedDB key: {detail}</source>
         <comment>indexeddb.leveldb.key_undecodable</comment>
         <translation type="unfinished"></translation>
@@ -10903,6 +10939,16 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
     <message>
         <source>the browser writes it only for postMessage, never for storage</source>
         <comment>indexeddb.reason.transfer_only</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>it exists only in a same-process clone (shared memory), never in stored data</source>
+        <comment>indexeddb.reason.same_process_only</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the browser marks this tag as never written to disk</source>
+        <comment>indexeddb.reason.not_stored</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>

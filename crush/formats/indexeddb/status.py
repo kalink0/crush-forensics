@@ -13,7 +13,9 @@ Decoding a value
     decode.unsupported_tag      {format, tag, name, offset, reason}  a tag the
                                 source defines but this decoder doesn't decode;
                                 reason "transfer_only" for tags the writer
-                                produces only for postMessage, never for storage
+                                produces only for postMessage, never for storage;
+                                "same_process_only" (SpiderMonkey shared memory);
+                                "not_stored" (tags Gecko never writes to disk)
     decode.version_unsupported  {format, version, supported}
     decode.invalid              {format, what, offset}  the bytes break a rule of
                                 the format (e.g. a count that doesn't match)
@@ -44,6 +46,15 @@ Compression and external data
 Values
     value.invalid_date          {}  a Date holding NaN (JS "Invalid Date")
     value.date_out_of_range     {ms}  outside what a calendar date can show here
+    value.date_not_time_clipped {}  a Date whose stored double isn't a clipped
+                                time value (SpiderMonkey refuses to read it)
+
+Firefox
+    firefox.database_rows       {rows}  the database table doesn't hold one row
+    firefox.value_in_file_not_read {index}  object_data.data names a file
+                                holding the value; not read yet
+    firefox.locale_sort_key     {}  value_locale (an ICU collation key) is
+                                shown raw
 
 Detecting a SQLite backend (detect.py)
     detect.partial              {backend, missing, extra}  tables of a

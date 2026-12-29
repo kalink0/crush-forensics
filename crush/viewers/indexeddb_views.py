@@ -807,6 +807,13 @@ class RecordDetail(QTabWidget):
             lines.append(f"external object {ext.position}: {ext.object_type} {ext.mime_type or ''} "
                          f"{ext.size if ext.size is not None else ''} {ext.path or ''} "
                          f"({gen_text(FILE_STATUS_TEXT.get(ext.file_status, ext.file_status))})")
+        index_values = rec.source.get("indexDataValues")
+        if index_values is not None:
+            # Firefox object_data.index_data_values, entry by entry as stored
+            lines.append(translate("IndexedDbViews", "index_data_values ({n} entries, as stored):").format(
+                n=len(index_values)))
+            for entry in index_values:
+                lines.append("  " + safe(json.dumps(_plain(entry), ensure_ascii=False)))
         self.facts.setPlainText("\n".join(lines))
 
 

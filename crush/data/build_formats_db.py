@@ -4189,6 +4189,68 @@ FORMATS: list[dict[str, Any]] = [
         "last_reviewed": "2026-12-28",
     },
     {
+        "name": "IndexedDB (Firefox)",
+        "short_name": "IndexedDB (Firefox)",
+        "category": "database",
+        #: Format knowledge: optional, doesn't count towards the 90 % for View → Language
+        "forensic_relevance": QT_TRANSLATE_NOOP(
+            "FormatKnowledge",
+            "Firefox and other Gecko-based browsers (including Firefox for Android) keep each "
+            "IndexedDB database in its own SQLite file '<hash><name>.sqlite' under "
+            "storage/default/<origin>/idb/ in the profile, recognised by its tables: database, "
+            "object_store, object_store_index, object_data, index_data, unique_index_data and "
+            "file. The database table stores the name, the origin, the version and the times "
+            "of the last vacuum and analyze (microseconds since 1970). Keys are in an "
+            "order-preserving encoding (type byte 0x10 number, 0x20 date, 0x30 string, 0x40 "
+            "binary, 0x50 array); values are SpiderMonkey structured clones compressed with "
+            "Snappy, or, above a size threshold, a file in the '<name>.files' folder. Blob and "
+            "File contents are files in that folder, named by number and listed per record in "
+            "object_data.file_ids. object_data.index_data_values repeats the record's index "
+            "entries. object_data, index_data, unique_index_data and database are WITHOUT ROWID "
+            "tables; Firefox turns secure delete off, so freed pages and freeblocks keep their "
+            "bytes. An SQLite database, so everything about SQLite applies too.",
+            "IndexedDB (Firefox)",
+        ),
+        "platforms": ALL_PLATFORMS,
+        # Read by the SQLite parser, which reports this format when the
+        # tables match. No offset: the bytes alone never single it out.
+        "parser_class": "SQLiteParser",
+        "magic": [
+            {
+                "offset": None,
+                "value": b"\x53\x51\x4c\x69\x74\x65\x20\x66\x6f\x72\x6d\x61\x74\x20\x33\x00",
+                #: Format knowledge: optional, doesn't count towards the 90 % for View → Language
+                "description": QT_TRANSLATE_NOOP(
+                    "FormatKnowledge",
+                    "SQLite magic string at offset 0, shared with every SQLite database; the "
+                    "backend is recognised by its tables",
+                    "IndexedDB (Firefox)",
+                ),
+            }
+        ],
+        "extensions": [".sqlite"],
+        "links": [
+            ("Indexed Database API 3.0 (W3C)", "https://www.w3.org/TR/IndexedDB/"),
+            (
+                "DBSchema.cpp: tables (Firefox source)",
+                "https://github.com/mozilla-firefox/firefox/blob/75dd3802a34c6708624dc36b508ed5899d22d790/"
+                "dom/indexedDB/DBSchema.cpp",
+            ),
+            (
+                "Key.cpp: key encoding (Firefox source)",
+                "https://github.com/mozilla-firefox/firefox/blob/75dd3802a34c6708624dc36b508ed5899d22d790/"
+                "dom/indexedDB/Key.cpp",
+            ),
+            (
+                "StructuredClone.cpp: structured clone format (Firefox source)",
+                "https://github.com/mozilla-firefox/firefox/blob/75dd3802a34c6708624dc36b508ed5899d22d790/"
+                "js/src/vm/StructuredClone.cpp",
+            ),
+        ],
+        "status": "reviewed",
+        "last_reviewed": "2026-12-29",
+    },
+    {
         "name": "Core Data Model",
         "short_name": "Core Data Model",
         "category": "database",

@@ -24,19 +24,24 @@ DECODER_ONLY = frozenset({
 })
 # Stored fields a JS program can't read back, so the page can't describe
 # them; the decoder shows them. Any other field the decoder adds is a diff.
+# A field the page did describe is compared, never dropped.
 STORED_ONLY: dict[str, frozenset[str]] = {
     "RegExp": frozenset({"flagBits"}),
-    "Error": frozenset({"stack"}),
-    "DOMException": frozenset({"stack"}),
-    "CryptoKey": frozenset({"subTag", "usageBits", "keyData"}),
-    "ImageData": frozenset({"pixelFormat"}),
+    # Firefox also stores where the error was made and its stack frames
+    "Error": frozenset({"stack", "fileName", "lineNumber", "columnNumber", "hasCause"}),
+    "DOMException": frozenset({"stack", "code", "result", "reserved"}),
+    # Firefox: attribute bits, the three key buffers, KeyAlgorithmProxy type
+    "CryptoKey": frozenset({"subTag", "usageBits", "keyData", "attributeBits", "symKey", "privateKey",
+                            "publicKey", "algorithmProxyType"}),
+    "ImageData": frozenset({"pixelFormat", "colorSpace"}),
     "ImageBitmap": frozenset({
         "parametricColorSpace", "canvasPixelFormat", "opacityMode", "originClean", "isPremultiplied",
         "orientation", "pixels",
     }),
-    "FileSystemFileHandle": frozenset({"tokenIndex"}),
-    "FileSystemDirectoryHandle": frozenset({"tokenIndex"}),
-    "RTCCertificate": frozenset({"pemPrivateKey", "pemCertificate"}),
+    "FileSystemFileHandle": frozenset({"tokenIndex", "entryId", "storageKey"}),
+    "FileSystemDirectoryHandle": frozenset({"tokenIndex", "entryId", "storageKey"}),
+    "RTCCertificate": frozenset({"pemPrivateKey", "pemCertificate", "authType", "certificate", "expires",
+                                 "expiresIso", "privateKeyJwk"}),
 }
 # Values the page read through the JS API that aren't stored as such: the
 # browser derives RTCCertificate.expires from the certificate.
@@ -132,14 +137,21 @@ class _Walk:
         kind = d.get("t")
         if (e.get("t"), kind) in KIND_ALIASES:
             e["t"] = kind
-        for k in STORED_ONLY.get(kind, ()):
-            d.pop(k, None)
         for k in JS_ONLY.get(kind, ()):
             e.pop(k, None)
+        for k in STORED_ONLY.get(kind, ()):
+            if k not in e:
+                d.pop(k, None)
         if kind in HANDLE_KINDS and "kind" in e:
             self._eq(path + ".kind", HANDLE_KINDS[kind], e.pop("kind"))
         if kind == "CryptoKey" and "exported" in e:
-            self._eq(path + ".exported", full.get("keyData"), e.pop("exported").get("hex"))
+            # Blink stores one keyData; Firefox the secret key raw, a private
+            # key as PKCS#8 and a public key as SPKI (what export() returns)
+            stored = full.get("keyData")
+            if stored is None:
+                stored = {"secret": full.get("symKey"), "private": full.get("privateKey"),
+                          "public": full.get("publicKey")}.get(str(full.get("type")))
+            self._eq(path + ".exported", stored, e.pop("exported").get("hex"))
         if kind == "ImageData" and "dataHex" in e:
             e["data"] = e.pop("dataHex")
         if "sha256_utf16le" in e:  # a long string, described by digest

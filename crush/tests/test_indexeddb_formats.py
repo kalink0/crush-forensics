@@ -412,6 +412,203 @@ def test_chromium_sqlite_reproducible() -> None:
     assert dump(_parse_sqlite()) == dump(_parse_sqlite())
 
 
+FIREFOX_FIXTURE = FIX / "firefox153esr.tar.gz"
+FIREFOX_FOLDER = "/storage/default/http+++127.0.0.1+8765/idb"
+
+
+def _parse_firefox() -> tuple[dict[str, IndexedDBSource], dict[str, Any]]:
+    """Every Firefox IndexedDB file of the fixture through Crush's SQLite
+    parser, by database name, with its files-folder store."""
+    from crush.parsers.sqlite_parser import SQLiteParser
+
+    vfs = TarVFS(str(FIREFOX_FIXTURE))
+    folder = find_node(vfs, FIREFOX_FOLDER)
+    assert folder is not None
+    sources, stores = {}, {}
+    for node in folder.children:
+        if node.is_dir or not node.name.endswith(".sqlite"):
+            continue
+        data = SQLiteParser().parse(node, vfs).data
+        source = data["__indexeddb"]
+        sources[str(source.databases[0].name)] = source
+        stores[str(source.databases[0].name)] = data["__indexeddb_blob_store"]
+    return sources, stores
+
+
+@pytest.fixture(scope="module")
+def firefox() -> tuple[dict[str, IndexedDBSource], dict[str, Any], dict[str, Any]]:
+    expected = json.loads((FIX / "firefox153esr.expected.json").read_text(encoding="utf-8"))
+    sources, stores = _parse_firefox()
+    return sources, stores, expected
+
+
+@pytest.mark.forensic(
+    category="Known-output Verification",
+    subject="IndexedDB",
+    desc="Every value and key Firefox 153 ESR wrote must decode to what the page described, with no status",
+)
+def test_firefox_known_output(firefox: Any) -> None:
+    sources, stores, expected = firefox
+    assert sorted(sources) == ["crush_bulk", "crush_states", "crush_types"]
+    current: dict[tuple[Any, Any, str], Any] = {}
+    for source in sources.values():
+        for r in source.records:
+            if r.state == "current" and r.key is not None:
+                current[(r.database, r.store, ie.key_id(r.key.to_json()))] = r
+    want = ie.final_state(expected)
+    assert set(want) <= set(current)
+    assert {k[:2] for k in current if k not in want} == {("crush_bulk", "bulk")}
+
+    diffs = {}
+    for k, op in want.items():
+        rec = current[k]
+        assert rec.value is not None and rec.value.root is not None, op["label"]
+
+        def read_blob(node: dict[str, Any], db: str = k[0]) -> bytes | None:
+            path = node.get("path")
+            return stores[db].read(path) if stores[db] is not None and path else None
+
+        decoded = rec.value.root.to_json(decoder_facts=False)
+        store = next(s for s in sources[k[0]].databases[0].stores if s.name == k[1])
+        if store.auto_increment and store.key_path is not None and store.key_path.kind == "string":
+            # Firefox writes a generated key into the stored value
+            # (IDBObjectStore.cpp, offsetToKeyProp); the page wrote it without.
+            written = {name for name, _ in op["value"].get("props", [])}
+            if store.key_path.value not in written:
+                added = [p for p in decoded["props"] if p[0] == store.key_path.value]
+                assert added == [[store.key_path.value, rec.key.to_json() | {"t": "number"}]], op["label"]
+                decoded["props"] = [p for p in decoded["props"] if p[0] != store.key_path.value]
+        found = ie.compare(op["value"], decoded, read_blob)
+        found += [f"status {s.code}" for s in [*rec.value.statuses, *rec.statuses]]
+        if found:
+            diffs[op["label"]] = found
+    assert diffs == {}
+
+
+def test_firefox_schema(firefox: Any) -> None:
+    sources, _, expected = firefox
+    types = sources["crush_types"].databases[0]
+    assert types.origin == expected["origin"]  # stored in the database table
+    assert types.facts["schema"].endswith("(user_version 26.0)")  # Firefox 153 ESR
+    assert types.facts["lastVacuumTime"] in (0, None) or "usSince1970" in types.facts["lastVacuumTime"]
+    states = sources["crush_states"].databases[0]
+    assert states.version == 3
+    stores = {s.name: s for s in states.stores}
+    assert "doomed" not in stores and "renamed_after" in stores  # Firefox rewrites the tables
+    assert [i.name for i in stores["added_v3"].indexes] == ["idx"]
+    tstores = {s.name: s for s in types.stores}
+    idx = {i.name: i for i in tstores["inline"].indexes}
+    assert idx["by_email"].unique and not idx["by_email"].multi_entry
+    assert idx["by_tag"].multi_entry
+    assert idx["by_ab"].key_path.to_json() == ["a", "b"]
+    assert idx["by_nested"].key_path.to_json() == "meta.score"
+    assert tstores["auto"].auto_increment and tstores["auto"].key_path.kind == "none"
+    assert tstores["auto_inline"].key_path.to_json() == "id"
+    assert tstores["auto_inline"].key_generator_current_number == 102
+    assert tstores["compound"].key_path.to_json() == ["a", "b"]
+
+
+def test_firefox_index_entries_and_index_data_values(firefox: Any) -> None:
+    """index_data / unique_index_data rows are index entries pointing at
+    their record; each record's index_data_values lists the same entries
+    as stored."""
+    sources, _, expected = firefox
+    source = sources["crush_types"]
+    entries = [e for e in source.index_entries if e.store == "index_keys"]
+    by_primary = {ie.key_id(e.primary_key.to_json()): e for e in entries}
+    for op in expected["operations"]:
+        if op.get("db") == "crush_types" and op.get("store") == "index_keys" and op.get("op") == "put":
+            entry = by_primary[ie.key_id(op["key"])]
+            assert entry.record_state == "present" and entry.statuses == []
+            assert ie.key_id(entry.key.to_json()) == ie.key_id(_value_as_key(dict(op["value"]["props"])["v"]))
+    assert {e.source["table"] for e in source.index_entries} == {"index_data", "unique_index_data"}
+    rec = next(r for r in source.records if r.store == "index_keys")
+    values = rec.source["indexDataValues"]
+    mine = [e for e in entries if e.raw_value == rec.raw_key]
+    assert sorted(v["keyRaw"] for v in values) == sorted(e.raw_key.hex() for e in mine)
+    assert all(v["sortKeyRaw"] is None and "status" not in v for v in values)
+
+
+def test_firefox_external_objects(firefox: Any) -> None:
+    sources, stores, _ = firefox
+    source = sources["crush_types"]
+    assert source.facts["blob_folder"]["status"] == "blob_folder_found"
+    files = [e for e in source.external_objects if e.object_type in ("Blob", "File")]
+    assert files and {e.file_status for e in files} == {"found"}
+    assert all(e.source["refcount"] and stores["crush_types"].read(e.path) is not None for e in files)
+    named = {e.path for e in source.external_objects}
+    assert all(f["path"] not in named for f in source.other_blob_files)
+
+
+@pytest.mark.parametrize(("data", "expected"), [
+    (b"\x10\xbf\xf0", {"t": "number", "v": "1"}),  # trailing zero bytes cut off the stored key
+    (b"\x30\x62", {"t": "string", "v": "a"}),  # last terminator cut off
+    (b"\x60\xbf\xf0\x00\x00\x00\x00\x00\x00\x30\x62\x00", {"t": "array", "items": [{"t": "number", "v": "1"},
+                                                                                    {"t": "string", "v": "a"}]}),
+    (b"\xf0\x10\xbf\xf0", {"t": "array", "items": [{"t": "array", "items": [{"t": "array", "items": [
+        {"t": "number", "v": "1"}]}]}]}),  # three arrays collapse into one byte
+    (b"\x50", {"t": "array", "items": []}),
+    (b"\x40\x01\x80\x00", {"t": "binary", "hex": "007f"}),  # 2-byte form; its 0 byte is no terminator
+])
+def test_gecko_key_decodes(data: bytes, expected: dict[str, Any]) -> None:
+    from crush.formats.indexeddb.gecko_keys import decode_gecko_key
+
+    key, st = decode_gecko_key(data)
+    assert st is None and key is not None and key.to_json() == expected
+
+
+def test_gecko_key_unknown_type_and_empty_are_statuses() -> None:
+    from crush.formats.indexeddb.gecko_keys import decode_gecko_key
+
+    assert decode_gecko_key(b"\x05")[1].code == "decode.unknown_tag"
+    assert decode_gecko_key(b"")[1].code == "decode.invalid"
+
+
+def _sm(*words: int) -> bytes:
+    import struct as _struct
+
+    return b"".join(_struct.pack("<Q", w) for w in words)
+
+
+def _pair(tag: int, data: int = 0) -> int:
+    return (tag << 32) | data
+
+
+def test_spidermonkey_version_and_shared_memory_are_statuses() -> None:
+    from crush.formats.indexeddb.spidermonkey import SCTAG_HEADER, T_SAB, decode_clone
+
+    res = decode_clone(_sm(_pair(SCTAG_HEADER, 10 << 16)))
+    assert _codes(res.statuses) == ["decode.version_unsupported"]
+    res = decode_clone(_sm(_pair(SCTAG_HEADER, 9 << 16), _pair(T_SAB)))
+    assert _codes(res.statuses) == ["decode.unsupported_tag"]
+    assert res.statuses[0].params["reason"] == "same_process_only"
+
+
+def test_spidermonkey_bad_reference_and_truncation_keep_what_was_read() -> None:
+    from crush.formats.indexeddb.spidermonkey import SCTAG_HEADER, T_BACKREF, T_INT32, T_OBJECT, T_STRING, decode_clone
+
+    # {"a": 1, "b": <reference to object 5>}
+    res = decode_clone(_sm(_pair(SCTAG_HEADER, 9 << 16), _pair(T_OBJECT), _pair(T_STRING, (1 << 31) | 1),
+                           ord("a"), _pair(T_INT32, 1), _pair(T_STRING, (1 << 31) | 1), ord("b"),
+                           _pair(T_BACKREF, 5)))
+    assert _codes(res.statuses) == ["decode.invalid_reference"]
+    assert res.value.kind == "Object" and res.value.props[0][0] == "a"
+    assert res.value.status.code == "decode.stopped_inside"
+    res = decode_clone(_sm(_pair(SCTAG_HEADER, 9 << 16), _pair(T_OBJECT)))
+    assert _codes(res.statuses) == ["decode.truncated"]
+
+
+def test_spidermonkey_int32_is_signed_and_date_must_be_time_clipped() -> None:
+    import struct as _struct
+
+    from crush.formats.indexeddb.spidermonkey import SCTAG_HEADER, T_DATE, T_INT32, decode_clone
+
+    assert decode_clone(_sm(_pair(SCTAG_HEADER, 9 << 16), _pair(T_INT32, 0xFFFFFFFF))).value.value == -1.0
+    half = _struct.unpack("<Q", _struct.pack("<d", 0.5))[0]
+    date = decode_clone(_sm(_pair(SCTAG_HEADER, 9 << 16), _pair(T_DATE), half)).value
+    assert date.kind == "Date" and date.status.code == "value.date_not_time_clipped"
+
+
 def test_carved_row_is_read_as_every_fitting_table(chromium_sqlite: Any) -> None:
     """A freelist row gets one reading per IndexedDB table its column count
     fits (records and object_stores both have 5); none is chosen."""

@@ -24,8 +24,9 @@ path) / the reference raised / the reference doesn't list it. Host objects
 The differences are expected ones where the coverage matrix in
 crush/tests/fixtures/indexeddb/README.md lists the reference as F or U.
 
-Backends: Chromium LevelDB (dfindexeddb and CCL), Chromium SQLite
-(dfindexeddb). Firefox and WebKit (dfindexeddb) are added with their decoders.
+Backends: Chromium LevelDB (dfindexeddb and CCL), Chromium SQLite and
+Firefox (dfindexeddb; every current record by file, object store and raw
+key). WebKit (dfindexeddb) is added with its decoder.
 """
 from __future__ import annotations
 
@@ -351,6 +352,69 @@ def dfindexeddb_sqlite_values(folder: Path) -> RefResult:
     return res
 
 
+def _is_firefox(path: Path) -> bool:
+    import sqlite3
+
+    with sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True) as conn:
+        names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    return {"object_data", "object_store_index", "unique_index_data"} <= names
+
+
+def crush_firefox_records(folder: Path) -> dict[Any, Any]:
+    """Every current record of every Firefox IndexedDB file in *folder*, by
+    (file name, object store id, raw key)."""
+    sys.path.insert(0, str(ROOT))
+    from crush.core.vfs import DirectoryVFS
+    from crush.parsers.sqlite_parser import SQLiteParser
+
+    vfs = DirectoryVFS(folder)
+    out: dict[Any, Any] = {}
+    for node in vfs.root().children:
+        if node.is_dir or not _is_sqlite(folder / node.name):
+            continue
+        source = SQLiteParser().parse(node, vfs).data.get("__indexeddb")
+        if source is None or source.backend != "firefox":
+            continue
+        for r in source.records:
+            if r.state == "current":
+                out[((node.name, r.store_id), r.raw_key)] = r
+    return out
+
+
+def dfindexeddb_firefox_values(folder: Path) -> RefResult:
+    import sqlite3
+
+    from dfindexeddb.indexeddb.firefox import record as ff_record  # type: ignore[import-not-found]
+
+    res = RefResult()
+    for path in sorted(folder.iterdir()):
+        if not path.is_file() or not _is_sqlite(path) or not _is_firefox(path):
+            continue
+        reader = ff_record.FileReader(str(path))
+        with sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True) as conn:
+            # dfindexeddb's FileReader calls .decode() on the store name, which
+            # Firefox stores as TEXT: its own query raises AttributeError on
+            # every record; the name is passed as bytes so its decoders run.
+            rows = conn.execute(
+                "SELECT od.key, od.data, od.object_store_id, od.file_ids, CAST(os.name AS BLOB) "
+                "FROM object_data od JOIN object_store os ON od.object_store_id = os.id").fetchall()
+        for row in rows:  # one row at a time: a failure stays that record's
+            err = io.StringIO()
+            try:
+                with contextlib.redirect_stderr(err):
+                    rec = next(reader._EnumerateCursor([row], load_blobs=False))
+            except Exception as exc:  # noqa: BLE001 -- every reference failure is a result
+                res.values[((path.name, row[2]), row[0])] = ("raised", f"{type(exc).__name__}: {exc}")
+                continue
+            if isinstance(row[1], bytes) and rec.value == row[1]:
+                # _ParseValue returns the stored bytes when its decoder fails
+                last = [ln for ln in err.getvalue().splitlines() if ln.strip()]
+                res.values[((path.name, row[2]), row[0])] = ("raised", last[-1] if last else "returned raw bytes")
+                continue
+            res.values[((path.name, row[2]), row[0])] = ("value", rec.value)
+    return res
+
+
 # -- CCL ------------------------------------------------------------------------------------
 
 
@@ -457,6 +521,12 @@ def main() -> int:
             leveldb = next(Path(tmp).rglob("*.indexeddb.leveldb"), None)
             folder = leveldb if leveldb is not None else next(
                 p.parent for p in Path(tmp).rglob("*") if p.is_file() and _is_sqlite(p))
+        if not folder.name.endswith(".leveldb") and any(
+                p.is_file() and _is_sqlite(p) and _is_firefox(p) for p in folder.iterdir()):
+            ff_crush = crush_firefox_records(folder.resolve())
+            print(f"# {args.source.name}: Crush decodes {len(ff_crush)} current records (Firefox)")
+            report("dfindexeddb", ff_crush, dfindexeddb_firefox_values(folder.resolve()))
+            return 0
         if not folder.name.endswith(".leveldb"):
             sqlite_crush = crush_sqlite_records(folder.resolve())
             print(f"# {args.source.name}: Crush decodes {len(sqlite_crush)} current records (Chromium SQLite)")

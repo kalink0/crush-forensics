@@ -47,6 +47,14 @@ def js_ms_to_iso(ms: float) -> tuple[str | None, Status | None]:
         return None, Status("value.date_out_of_range", {"ms": repr(ms)})
 
 
+def unix_us_to_iso(us: int) -> tuple[str | None, Status | None]:
+    """Microseconds since 1970-01-01 UTC (NSPR PRTime, e.g. PR_Now())."""
+    try:
+        return iso_utc(_UNIX_EPOCH + timedelta(microseconds=us)), None
+    except (OverflowError, ValueError):
+        return None, Status("value.date_out_of_range", {"us": us})
+
+
 def windows_us_to_iso(us: int) -> tuple[str | None, Status | None]:
     """Microseconds since 1601-01-01 UTC (Chromium base::Time internal value)."""
     try:

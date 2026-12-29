@@ -180,7 +180,10 @@ def _to_json(node: JSValue, facts: bool) -> dict[str, Any]:
         out.update(_plain(node.attrs))
         if k == "Error" and "cause" in node.attrs:
             out["cause"] = _to_json(node.attrs["cause"], facts)
-        if node.elements:
+        if k == "Error" and node.elements:
+            # SpiderMonkey: the stored stack, a SavedFrame chain
+            out["stack"] = [_to_json(v, facts) for v in node.elements]
+        elif node.elements:
             out["elements"] = [_to_json(v, facts) for v in node.elements]
     if facts:
         if node.wire:

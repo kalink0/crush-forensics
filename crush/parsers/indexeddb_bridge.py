@@ -41,6 +41,7 @@ from crush.formats.indexeddb.chromium_sqlite import (
 )
 from crush.formats.indexeddb.chromium_sqlite import build_source as build_chromium_sqlite
 from crush.formats.indexeddb.chromium_sqlite import freeblock as chromium_freeblock
+from crush.formats.indexeddb.firefox_sqlite import build_source as build_firefox_sqlite
 from crush.formats.indexeddb.model import Freeblock, IndexedDBSource
 from crush.formats.indexeddb.status import Status
 from crush.third_party.ccl_simplesnappy import ccl_simplesnappy
@@ -202,6 +203,19 @@ def chromium_blob_folder(node: VFSNode, vfs: VFS) -> tuple[VfsBlobStore | Absent
     return _sibling_folder(node, vfs, name[: -len(".leveldb")] + ".blob")
 
 
+def firefox_files_folder(node: VFSNode, vfs: VFS) -> tuple[VfsBlobStore | AbsentBlobStore | None, str, str]:
+    """Firefox's files folder for an IndexedDB database file: "<name>.files"
+    next to "<name>.sqlite" (dom/indexedDB/ActorsParent.cpp,
+    kFileManagerDirectoryNameSuffix / kSQLiteSuffix) -- in the source, or
+    next to the file on disk when it was opened on its own. A file whose
+    name doesn't end in ".sqlite" gets blob_folder_name_unknown; no folder
+    is looked for under another name."""
+    name = node.name
+    if not name.endswith(".sqlite"):
+        return None, "blob_folder_name_unknown", ""
+    return _sibling_folder(node, vfs, name[: -len(".sqlite")] + ".files")
+
+
 def _table_columns(conn: Any) -> dict[str, list[str]]:
     tables: dict[str, list[str]] = {}
     for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall():
@@ -231,8 +245,8 @@ def detect_sqlite(conn: Any) -> tuple[ParseIssue | None, detect.Detection | None
     vstatus = detect.version_status(backend, version)
     if vstatus is not None:
         return to_issue(Status(vstatus.code, {**vstatus.params, "backend": label})), None
-    if backend != "chromium_sqlite":
-        # Firefox and WebKit: detected; their values aren't decoded yet.
+    if backend == "webkit":
+        # WebKit: detected; its values aren't decoded yet.
         return ParseIssue("indexeddb.backend.decoding_not_supported_yet", {
             "backend": label, "layout": detection.layout}), None
     return None, detection
@@ -423,9 +437,11 @@ def _carve_layouts(
 def from_sqlite(
     conn: Any, db_path: str, detection: detect.Detection, node: VFSNode, vfs: VFS,
 ) -> tuple[IndexedDBSource, ParseIssue, VfsBlobStore | AbsentBlobStore | None]:
-    """The IndexedDB model of a Chromium SQLite IndexedDB file: *conn* reads
-    the state the grid shows; *db_path* is the working copy (with its -wal)
-    the WAL, freelist and freeblock scanners read."""
+    """The IndexedDB model of an SQLite IndexedDB file (Chromium or Firefox):
+    *conn* reads the state the grid shows; *db_path* is the working copy
+    (with its -wal) the WAL, freelist and freeblock scanners read."""
+    if detection.backend == "firefox":
+        return _from_firefox(conn, detection, node, vfs)
     tables = _table_columns(conn)
     layout = dict(next(t for label, t in detect.LAYOUTS["chromium_sqlite"] if label == detection.layout))
     layout_tables = {t for t in tables if t.lower() in {n.lower() for n in layout}}
@@ -450,6 +466,34 @@ def from_sqlite(
     source.freeblocks = freeblocks
     status = ParseIssue("indexeddb.detected", {
         "backend": BACKEND_LABELS["chromium_sqlite"],
+        "databases": len(source.databases),
+        "records": sum(1 for r in source.records if r.state == "current"),
+    })
+    return source, status, store
+
+
+def _from_firefox(
+    conn: Any, detection: detect.Detection, node: VFSNode, vfs: VFS,
+) -> tuple[IndexedDBSource, ParseIssue, VfsBlobStore | AbsentBlobStore | None]:
+    """A Firefox IndexedDB file in the state the grid shows, with its
+    "<name>.files" folder looked up in the source."""
+    tables = _table_columns(conn)
+    layout = dict(next(t for label, t in detect.LAYOUTS["firefox"] if label == detection.layout))
+    layout_tables = sorted(t for t in tables if t.lower() in {n.lower() for n in layout})
+    rows: list[SQLiteRow] = []
+    for table in layout_tables:
+        cols = tables[table]
+        for raw in conn.execute(f"SELECT * FROM {quote_ident(table)}").fetchall():  # noqa: S608
+            rows.append(SQLiteRow(table, dict(zip(cols, raw))))
+    version_row = conn.execute("PRAGMA user_version").fetchone()
+    version = int(version_row[0]) if version_row else 0
+    store, folder_status, folder_path = firefox_files_folder(node, vfs)
+    source = build_firefox_sqlite(
+        rows, f"{detection.layout} (user_version {version >> 4}.{version & 0xF})", store,
+        {"status": folder_status, "path": folder_path}, snappy=snappy_decompress,
+    )
+    status = ParseIssue("indexeddb.detected", {
+        "backend": BACKEND_LABELS["firefox"],
         "databases": len(source.databases),
         "records": sum(1 for r in source.records if r.state == "current"),
     })

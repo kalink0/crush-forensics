@@ -589,6 +589,21 @@ MESSAGES: dict[str, str] = {
         "No calendar date can be shown for this time value",
         "indexeddb.value.date_out_of_range",
     ),
+    "indexeddb.firefox.database_rows": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The database table holds {rows} rows; Firefox writes exactly one",
+        "indexeddb.firefox.database_rows",
+    ),
+    "indexeddb.firefox.value_in_file_not_read": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The value is stored in a file (file_ids entry {index}); values in files are not read yet",
+        "indexeddb.firefox.value_in_file_not_read",
+    ),
+    "indexeddb.firefox.locale_sort_key": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "value_locale holds an ICU collation key of a locale-aware index; shown raw, not decoded",
+        "indexeddb.firefox.locale_sort_key",
+    ),
     "indexeddb.value.date_not_time_clipped": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "The stored time value is not a clipped time value (integer milliseconds, +0 for zero); Firefox "

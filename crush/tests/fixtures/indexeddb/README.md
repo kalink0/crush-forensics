@@ -194,35 +194,66 @@ string key.
 | freelist rows | table-leaf cell read as every fitting rowid table, index b-tree cell as every fitting WITHOUT ROWID table and ordinary index (heuristic) | D | not read | none on Chromium data (secure delete zeroes the pages): gap; `crush_freed` has 25 zeroed freelist pages |
 | freeblocks | in IndexedDB table pages, raw | D | not read | `crush_states`, `crush_types`, `crush_freed` (all zeroed) |
 
-### Firefox values and keys — stage 3
+### Firefox values: SpiderMonkey structured clone (`spidermonkey.py`)
 
-Detected by its tables (`user_version` 26 and 27 = major << 4).
+Detected by its tables (`user_version` 26 and 27 = major << 4; Firefox 153 ESR writes
+26.0). `object_data.data` is undone with raw Snappy first. Checked on `firefox153esr` with
+`scripts/compare_indexeddb_decoders.py`: 277 records decode alike, 41 raise in dfindexeddb
+and 29 differ, all in rows marked F or U. dfindexeddb's own record reader raises on every
+record of this database (it calls `.decode()` on `object_store.name`, which Firefox stores
+as TEXT); the script passes the name as bytes so its value decoders run.
 
-| Tag | Name | dfindexeddb |
-|---|---|---|
-| `0xFFF10000` | header | D |
-| double, null, undefined, boolean | | D |
-| INT32 | | F (negative values) |
-| STRING | latin1 / two-byte | D (lone surrogate U) |
-| DATE_OBJECT, REGEXP_OBJECT | | D* / D (flags as bit field) |
-| ARRAY_OBJECT, OBJECT_OBJECT | | D (array property U) |
-| BOOLEAN/STRING/NUMBER_OBJECT | | D |
-| BIGINT, BIGINT_OBJECT | | F (negative values) |
-| BACK_REFERENCE_OBJECT | | D / F (after DOM objects) |
-| MAP_OBJECT, SET_OBJECT | | F |
-| ARRAY_BUFFER_OBJECT (V2, resizable) | | D |
-| IMMUTABLE_ARRAY_BUFFER_OBJECT | | U |
-| TYPED_ARRAY_OBJECT (V2, V1_*) | | F / U |
-| DATA_VIEW_OBJECT, ERROR_OBJECT | | U |
-| SCTAG_DOM_BLOB | | D |
-| SCTAG_DOM_FILE (+ legacy without date) | | F (padding) |
-| SCTAG_DOM_FILELIST | | U |
-| SCTAG_DOM_MUTABLEFILE, URLSEARCHPARAMS | legacy | F |
-| SCTAG_DOM_WASM_MODULE | legacy | D |
-| ImageData, DOMPoint/Rect/Quad/Matrix, CryptoKey, RTCCertificate, QuotaExceededError, file-system handles, ImageBitmap, DOMException | | U |
-| snappy, framed snappy in `.files` | | D |
-| keys `0x10` float, `0x20` Date, `0x50+` array | | D |
-| keys `0x30` string, `0x40` binary | | F |
+| Tag | Name | Crush | dfindexeddb | Case |
+|---|---|---|---|---|
+| `0xFFF10000` | header (version ≤ 9; none = old clone) | D | D | every value |
+| doubles, NULL, UNDEFINED, BOOLEAN | | D | D | `number_*`, `null`, `undefined`, `true`, `false` |
+| INT32 | | D (signed) | F (negative values) | `number_int32_min`, `number_minus_one` |
+| STRING | Latin-1 / two-byte | D (lone surrogates kept) | D (lone surrogate U) | `string_*` |
+| STRING with buffer flag | same-process only | status | U | n/a |
+| DATE_OBJECT | | D (stored double kept; Invalid Date, out-of-range and an unclipped value as status) | D* (raises on NaN/range) | `date*` |
+| REGEXP_OBJECT | | D (flags as letters) | D (flags as bit field) | `regexp*` |
+| ARRAY_OBJECT, OBJECT_OBJECT | | D (holes kept as absent indices) | D (holes as null; array property U) | `array_*`, `object_*` |
+| BOOLEAN/STRING/NUMBER_OBJECT | | D (wrapper kept) | D | `*_object*` |
+| BIGINT, BIGINT_OBJECT | | D (64-bit digits, named on each BigInt) | F (negative values) | `bigint_*`, `bigint_object` |
+| BACK_REFERENCE_OBJECT | | D (shared and cyclic, ids as SpiderMonkey counts them) | D / F (after DOM objects) | `object_shared_ref`, `object_cycle`, `blob_and_shared_ref` |
+| MAP_OBJECT, SET_OBJECT | | D (any key, insertion order) | F (Python-equal keys merged; object keys U) | `map_*`, `set_*` |
+| ARRAY_BUFFER_OBJECT (V2, current, resizable, immutable) | | D | D / U (immutable) | `arraybuffer*` |
+| TYPED_ARRAY_OBJECT (V1_*, V2, current), Float16Array | | D (type, offset, length, length-tracking) | F (whole buffer, view range ignored) | `typed_*` |
+| DATA_VIEW_OBJECT (V2, current) | | D | U | `dataview` |
+| ERROR_OBJECT + SAVED_FRAME_OBJECT | Error (message, cause, AggregateError errors, file, line, column, stack frames with principals) | D | U | `error`, `error_types`, `error_cause` |
+| SHARED_ARRAY_BUFFER, GROWABLE_SHARED_ARRAY_BUFFER, SHARED_WASM_MEMORY, transfer map | same-process only | status | U | n/a |
+
+### Firefox values: DOM objects in the clone (`spidermonkey.py`)
+
+| Tag | Name | Crush | dfindexeddb | Case |
+|---|---|---|---|---|
+| SCTAG_DOM_BLOB | Blob (file_ids index, size, type) | D (paired with its file in `<name>.files`) | D | `blob*` |
+| SCTAG_DOM_FILE, FILE_WITHOUT_LASTMODIFIEDDATE | File | D | F (padding) | `file*` |
+| SCTAG_DOM_FILELIST | | D | U | `filelist` |
+| SCTAG_DOM_MUTABLEFILE, WASM_MODULE, URLSEARCHPARAMS | legacy | D | F / D / F | none: gap (current Firefox can't write them) |
+| SCTAG_DOM_IMAGEDATA | | D (colour space when stored) | U | `imagedata` |
+| SCTAG_DOM_DOMPOINT/RECT/QUAD/MATRIX (+ read-only) | | D | U | `dompoint*`, `domrect*`, `domquad`, `dommatrix*` |
+| SCTAG_DOM_CRYPTOKEY | key buffers (raw / PKCS#8 / SPKI), algorithm | D | U | `cryptokey_*` |
+| SCTAG_DOM_RTCCERTIFICATE | private key (JWK), certificate, expiry | D | U | `rtccertificate` |
+| SCTAG_DOM_DOMEXCEPTION, QUOTAEXCEEDEDERROR | | D | U | `domexception` |
+| SCTAG_DOM_FILESYSTEM(FILE/DIRECTORY)HANDLE | entry id, name, storage key | D | U | `filesystem_*` |
+| SCTAG_DOM_*_PRINCIPAL | null, system, content, expanded | D | U | in every Error stack frame |
+| SCTAG_DOM_IMAGEBITMAP and later, STRUCTUREDCLONETESTER | never written to disk | status (not stored) | U | `imagebitmap` refused by Firefox |
+
+### Firefox keys and schema (`gecko_keys.py`, `firefox_sqlite.py`)
+
+| Type / column | Name | Crush | dfindexeddb | Case |
+|---|---|---|---|---|
+| `0x10` `0x20` | number, Date (sortable double, trailing zeros cut) | D | D | `key_number_*`, `key_date*` |
+| `0x30` | string | D (lone surrogates kept) | F | `key_string_*` |
+| `0x40` | binary | D | F | `key_binary*` |
+| `0x50+` | array (up to 3 nested arrays in one byte) | D | D | `key_array*` |
+| `database` | name, origin, version, vacuum/analyze time and size | D (origin as stored; times raw and UTC) | name, origin, version, times | every file |
+| `object_store`, `object_store_index` | key paths (string / `,`-array), auto increment, unique, multiEntry, locale | D | D | every store |
+| `object_data.index_data_values` | index entries as stored | D (record detail) | not read | `indexed_*`, `index_keys`, `inline` |
+| `index_data`, `unique_index_data` | index entries (record present / absent) | D (`value_locale` raw, status) | not read | `indexed_*`, `index_keys` |
+| `file_ids`, `file` | Blob/File files in `<name>.files`, refcount | D (found / not found / not available) | D | `blob*`, `file*` |
+| `object_data.data` as integer | value stored in a file | status (not read yet) | D | none yet |
 
 ### WebKit values and keys — stage 4
 

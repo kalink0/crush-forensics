@@ -182,13 +182,13 @@ def test_properties_format_row_names_the_backend(qapp, leveldb_root: Path, sqlit
 
 
 def test_detected_but_undecoded_backend_keeps_the_base_format(tmp_path: Path) -> None:
-    """Firefox (detected, not decoded yet) and a partial schema match keep
+    """WebKit (detected, not decoded yet) and a partial schema match keep
     the SQLite format."""
     from crush.formats.indexeddb import detect
 
-    root = _extract("firefox153esr.tar.gz", tmp_path)
+    root = _extract("webkitgtk254.tar.gz", tmp_path)
     vfs = DirectoryVFS(root)
-    path = next(p for p in root.rglob("*.sqlite") if _is_sqlite(p))
+    path = next(p for p in sorted(root.rglob("*")) if p.is_file() and _is_sqlite(p))
     result = SQLiteParser().parse(_child(vfs, path.relative_to(root).as_posix()), vfs)
     assert result.metadata["IndexedDB"].code == "indexeddb.backend.decoding_not_supported_yet"
     assert result.format_short_name is None and "__indexeddb" not in result.data
@@ -383,7 +383,6 @@ def test_sqlite_indexeddb_read_creates_no_files(sqlite_root: Path, tmp_path: Pat
 
 # Firefox and WebKit: detected; decoding follows in the next stages.
 SQLITE_FIXTURES = [
-    ("firefox153esr.tar.gz", BACKEND_LABELS["firefox"], 3),
     ("webkitgtk254.tar.gz", BACKEND_LABELS["webkit"], 3),
 ]
 
@@ -589,6 +588,25 @@ def test_sqlite_viewer_hosts_the_indexeddb_views(qapp, widgets, sqlite_root: Pat
     _select(viewer, "records")  # a table of the file: the grid again
     assert viewer._grid_splitter.isVisibleTo(viewer) and not view.isVisibleTo(viewer)
     assert viewer._source_model.rowCount() == 182
+
+
+def test_firefox_database_opens_with_the_indexeddb_views(qapp, widgets, tmp_path: Path) -> None:  # noqa: ANN001
+    """A Firefox IndexedDB file is decoded (no interim status): the views
+    are offered, the record detail shows index_data_values as stored."""
+    root = _extract("firefox153esr.tar.gz", tmp_path) / "storage/default/http+++127.0.0.1+8765/idb"
+    vfs = DirectoryVFS(root)
+    name = next(p.name for p in root.iterdir() if p.name.endswith(".sqlite")
+                and "csreupsyht" in p.name)  # crush_types
+    result = SQLiteParser().parse(_child(vfs, name), vfs)
+    assert result.metadata["IndexedDB"].code == "indexeddb.detected"
+    assert result.format_short_name == "IndexedDB (Firefox)"
+    viewer = _table_viewer(result, widgets)
+    _select(viewer, "IndexedDB Records (generated)")
+    view = viewer.findChild(views.RecordsView)
+    assert view is not None and view.proxy.rowCount() == 181
+    row = next(i for i, r in enumerate(view.records) if r.store == "index_keys")
+    view.detail.show_record(view.records[row])
+    assert "index_data_values (" in view.detail.facts.toPlainText()
 
 
 def test_plain_sqlite_viewer_has_no_indexeddb_views(qapp, widgets) -> None:  # noqa: ANN001
