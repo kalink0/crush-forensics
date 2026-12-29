@@ -246,15 +246,16 @@ class _Checks:
         _expect(seen["frames"] >= 5 if video else True, seen)
         return f"{player.duration()} ms, {seen['frames']} frames"
 
-    def pcm_audio(self, name: str) -> str:
-        """The audio the media viewer decodes itself (OGG, AMR)."""
+    def pcm_audio(self, name: str, samples: int) -> str:
+        """The audio the media viewer decodes itself (OGG, AMR); *samples*
+        is the length the file states."""
         from crush.viewers.media_viewer import _decode_audio_pcm
 
         result = _decode_audio_pcm((self.fixtures / "selftest" / name).read_bytes())
         if isinstance(result, str):
             raise AssertionError(result)
         pcm, rate, channels = result
-        _expect(len(pcm) > rate, (len(pcm), rate, channels))
+        _expect(len(pcm) == samples * channels * 2, (len(pcm), rate, channels))
         return f"{len(pcm)} bytes, {rate} Hz, {channels} ch"
 
 
@@ -287,9 +288,9 @@ def main(argv: list[str]) -> int:
             ("play H.264/AAC", lambda: c.play("h264.mp4", True)),
             ("play HEVC/AAC", lambda: c.play("hevc.mp4", True)),
             ("play MP3", lambda: c.play("audio.mp3", False)),
-            ("decode AMR", lambda: c.pcm_audio("audio.amr")),
-            ("decode OGG Vorbis", lambda: c.pcm_audio("vorbis.ogg")),
-            ("decode OGG Opus", lambda: c.pcm_audio("opus.ogg")),
+            ("decode AMR", lambda: c.pcm_audio("audio.amr", 16_160)),
+            ("decode OGG Vorbis", lambda: c.pcm_audio("vorbis.ogg", 88_200)),
+            ("decode OGG Opus", lambda: c.pcm_audio("opus.ogg", 96_000)),
         ]
         for name, check in checks:
             try:
