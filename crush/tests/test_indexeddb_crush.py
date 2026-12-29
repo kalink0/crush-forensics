@@ -411,6 +411,18 @@ def _is_sqlite(path: Path) -> bool:
         return fh.read(16) == b"SQLite format 3\x00"
 
 
+def test_virtual_table_of_an_unknown_module_doesnt_break_detection() -> None:
+    """An ordinary database with a virtual table whose module isn't loaded:
+    the virtual table is skipped, detection runs on the other tables -- no
+    "IndexedDB read failed", and the ordinary table is still read."""
+    fixtures = Path(__file__).parent / "fixtures"
+    vfs = DirectoryVFS(fixtures)
+    result = SQLiteParser().parse(_child(vfs, "sqlite_virtual_table_unknown_module.sqlite"), vfs)
+    assert "IndexedDB" not in result.metadata
+    assert "__indexeddb" not in result.data
+    assert len(result.data["notes"]["rows"]) == 2
+
+
 def test_plain_sqlite_has_no_indexeddb_status() -> None:
     fixtures = Path(__file__).parent / "fixtures"
     vfs = DirectoryVFS(fixtures)

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import io
 import logging
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -281,10 +282,24 @@ def webkit_origin_file(node: VFSNode, vfs: VFS) -> dict[str, Any]:
     return {"status": "not_found" if folder is not None and folder.is_dir else "not_available", "path": path}
 
 
+_CREATE_VIRTUAL = re.compile(r"\s*CREATE\s+VIRTUAL\s", re.IGNORECASE)
+
+
 def _table_columns(conn: Any) -> dict[str, list[str]]:
+    """Every ordinary table's columns. Virtual tables (rootpage 0, CREATE
+    VIRTUAL TABLE) are left out: no IndexedDB backend has one, and reading
+    one needs its module, which this process may not have. A table whose
+    columns can't be read is left out on its own; the others still count."""
     tables: dict[str, list[str]] = {}
-    for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall():
-        rows = conn.execute(f"PRAGMA table_info({quote_ident(str(name))})").fetchall()
+    for name, rootpage, sql in conn.execute(
+            "SELECT name, rootpage, sql FROM sqlite_master WHERE type='table'").fetchall():
+        if not rootpage or _CREATE_VIRTUAL.match(str(sql or "")):
+            continue
+        try:
+            rows = conn.execute(f"PRAGMA table_info({quote_ident(str(name))})").fetchall()
+        except Exception as exc:  # noqa: BLE001 -- one table never stops detection
+            _logger.debug("Columns of table %s not readable: %s", name, exc)
+            continue
         tables[str(name)] = [str(r[1]) for r in rows]
     return tables
 

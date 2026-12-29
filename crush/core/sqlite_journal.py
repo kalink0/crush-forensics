@@ -205,12 +205,21 @@ def parse_rollback_journal(data: bytes) -> JournalParseResult:
         segments.append(JournalSegment(
             index=seg_index, header=header, records=records, fully_valid=fully_valid,
         ))
-        # The next header starts at the next multiple of the header size (the
-        # writer's sector size) from the start of the file, not right after
-        # the last record (pager.c journalHdrOffset()).
-        header_size = header.records_start - header.offset
-        offset = ((pos - 1) // header_size + 1) * header_size if pos else 0
         seg_index += 1
+        # A following header starts at the next multiple of the header size
+        # (the writer's sector size) from the start of the file, not right
+        # after the last record (pager.c journalHdrOffset()). Only when one
+        # is there does reading move to it; otherwise the tail starts right
+        # after the last record (the bytes up to the boundary are part of it).
+        header_size = header.records_start - header.offset
+        boundary = ((pos - 1) // header_size + 1) * header_size if pos else 0
+        if data[pos:pos + 8] == JOURNAL_MAGIC:
+            offset = pos  # a header right after the records (found while reading them)
+        elif data[boundary:boundary + 8] == JOURNAL_MAGIC:
+            offset = boundary
+        else:
+            offset = pos
+            break
 
     trailing = data[offset:] if offset < len(data) else None
     page_size = segments[0].header.page_size if segments else 0

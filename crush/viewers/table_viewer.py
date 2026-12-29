@@ -1378,6 +1378,10 @@ class TableViewer(QWidget):
         self._freeblocks_problems: list[Any] = []
         self._unallocated_problems: list[Any] = []
         self._page_table_problems: list[Any] = []
+        # What wal_frame_tables() found in earlier database states (a WAL
+        # transaction's state): facts of those states, shown only by WAL
+        # history and WAL Frames; kept when the current page map is rebuilt.
+        self._wal_state_problems: list[Any] = []
         self._injection_problems: list[Any] = []
         self._structure_table_columns: dict[str, list[str]] = {}
         # Whether this viewer holds a foreground I/O claim (scrolling pauses
@@ -1915,6 +1919,11 @@ class TableViewer(QWidget):
         # Each view has its own search and export.
         self._search.setVisible(False)
         self._set_structure_view_visible(False)
+        # _set_structure_view_visible(False) shows the grid's companions; an
+        # IndexedDB view has neither a grid cell to detail nor SQL to run.
+        # A plain table shows them again (_load_table_impl).
+        self._cell_detail_panel.setVisible(False)
+        self._sql_bar.setVisible(False)
         self._row_count_label.setText("")
         self._set_source_status([])
         layout = self._idb_host.layout()
@@ -2270,7 +2279,7 @@ class TableViewer(QWidget):
         journal_row_count = len(journal_rows)
         if show_wal or show_journal:
             self._set_source_status(
-                (self._wal_problems + self._page_table_problems if show_wal else [])
+                (self._wal_problems + self._page_table_problems + self._wal_state_problems if show_wal else [])
                 + self._injection_problems
             )
 
@@ -2769,10 +2778,11 @@ class TableViewer(QWidget):
                 self._page_table_map = {}
         # Each frame's table as of the state its transaction wrote (a page
         # freed or reused later keeps the table it had then).
+        self._wal_state_problems = []
         try:
             self._wal_frame_tables = wal_frame_tables(
                 Path(self._db_path), data, raw, page_size, self._page_table_map,
-                self._page_table_problems,
+                self._wal_state_problems,
             )
         except Exception:  # noqa: BLE001 -- same fallback as the page map above
             self._wal_frame_tables = {
@@ -2950,7 +2960,8 @@ class TableViewer(QWidget):
                 )
 
         self._resize_and_cap()
-        self._set_source_status(self._wal_problems + self._page_table_problems + frame_problems)
+        self._set_source_status(
+            self._wal_problems + self._page_table_problems + self._wal_state_problems + frame_problems)
 
         # Rows are records, the status breakdown counts frames -- say both.
         counts = Counter(f["status"] for f in frames)
