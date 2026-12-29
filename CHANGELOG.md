@@ -36,6 +36,7 @@ All notable changes to Crush will be documented in this file.
 - Fixed the SQLite viewer's WAL history, WAL Frames, Freelist Recovery, Freeblocks, journal rows and Show Hex leaving out WITHOUT ROWID tables; they now cover them like rowid tables.
 - Fixed the SQLite viewer's WAL history, WAL Frames and pre-rollback state showing values of tables with generated columns under the wrong columns; such records, and any record that doesn't fit its table's columns, are now shown as stored.
 - Fixed loading a `.proto` schema in the Protobuf viewer and the BLOB Inspector failing in the release builds, and schemas that import `google/protobuf/*.proto` failing everywhere; a compiler that can't be loaded is now reported with its reason.
+- Fixed OGG, Opus and AMR audio playing with short silences between its frames, which also made it last longer than stored (an AMR recording by 20 %).
 
 ## v0.27.1 - 2026-12-23
 

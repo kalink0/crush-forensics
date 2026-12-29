@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import io
 import os
+from itertools import chain
 
 from PySide6.QtCore import QBuffer, QIODeviceBase, Qt, QTimer, QUrl
 from PySide6.QtGui import QCloseEvent
@@ -53,11 +54,10 @@ def _decode_audio_pcm(data: bytes) -> tuple[bytes, int, int] | str:
         layout = "mono" if channels == 1 else "stereo"
         resampler = av.AudioResampler(format="s16", layout=layout, rate=rate)
         chunks: list[bytes] = []
-        for frame in container.decode(stream):
+        for frame in chain(container.decode(stream), (None,)):  # None: flush
             for out in resampler.resample(frame):
-                chunks.append(bytes(out.planes[0]))
-        for out in resampler.resample(None):  # flush
-            chunks.append(bytes(out.planes[0]))
+                # A plane is padded for alignment past its last sample.
+                chunks.append(bytes(out.planes[0])[: out.samples * channels * 2])
         return b"".join(chunks), rate, channels
     except Exception as exc:
         return str(exc) or type(exc).__name__
