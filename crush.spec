@@ -8,12 +8,19 @@ nightly.yml:
 
 Needs the binaries of the scripts/download_*_binaries.py scripts and the
 icon steps of the workflows (crush_icon_256.png / crush.icns / crush.ico).
+The build stops when something it bundles has no license text or a license
+that doesn't fit the build's own (scripts/collect_licenses.py). dist/licenses
+holds the license documents; the build contains a copy.
 scripts/smoke_test_frozen_build.py checks the result.
 """
 import platform
 import sys
+from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_all, collect_data_files
+
+sys.path.insert(0, str(Path(SPECPATH, "scripts")))
+from collect_licenses import LicenseError, write_documents
 
 IS_WINDOWS = sys.platform == "win32"
 IS_MACOS = sys.platform == "darwin"
@@ -107,6 +114,23 @@ a = Analysis(
 # Before EXE/COLLECT/BUNDLE, so macOS signs the bundle without these files.
 a.binaries = [entry for entry in a.binaries if _keep(entry)]
 a.datas = [entry for entry in a.datas if _keep(entry)]
+
+# --- Licenses --------------------------------------------------------------
+
+licenses = Path(DISTPATH, "licenses")
+try:
+    write_documents(
+        [
+            (dest, source)
+            for dest, source, kind in [*a.scripts, *a.pure, *a.binaries, *a.datas]
+            # Symlinks point to entries of their own; "-" is a namespace package.
+            if kind != "SYMLINK" and source and source != "-"
+        ],
+        licenses,
+    )
+except LicenseError as exc:
+    raise SystemExit(f"crush.spec: {exc}") from None
+a.datas += [(f"licenses/{file.name}", str(file), "DATA") for file in licenses.iterdir()]
 
 pyz = PYZ(a.pure)
 

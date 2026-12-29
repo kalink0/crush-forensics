@@ -91,6 +91,30 @@ class _Checks:
         _expect(not present, present)
         return "none present"
 
+    def licenses(self) -> str:
+        """The build holds its license documents, and the list for the About
+        dialog refers to texts that are there."""
+        from crush.core import build_licenses
+
+        folder = build_licenses.licenses_folder()
+        if folder is None:
+            _expect(_bundle_root() is None, "no license documents")
+            return "skipped: not a packaged build"
+        starts = {
+            "LICENSE": "Apache License",
+            "GPL-3.0.txt": "GNU GENERAL PUBLIC LICENSE",
+            "README.txt": "Crush - licenses of this build",
+            "THIRD_PARTY_LICENSES.txt": "THIRD-PARTY LICENSES",
+        }
+        for name, start in starts.items():
+            text = (folder / name).read_text(encoding="utf-8")
+            _expect(text.lstrip().startswith(start), name)
+        components = build_licenses.load_components()
+        texts = build_licenses.LicenseTexts()
+        empty = [c.title for c in components if not texts.of(c).strip()]
+        _expect(not empty and len(components) > 100, empty or len(components))
+        return f"{len(components)} components"
+
     def import_all(self) -> str:
         """Every crush module the build holds imports."""
         import pkgutil
@@ -273,6 +297,7 @@ def main(argv: list[str]) -> int:
         checks: list[tuple[str, Callable[[], str]]] = [
             ("no forbidden files", c.bundle_files),
             ("excluded modules", c.excluded_modules),
+            ("license documents", c.licenses),
             ("import all modules", c.import_all),
             (".proto schema", c.proto_schema),
             ("PNG", lambda: c.image("image.png", "PNG")),

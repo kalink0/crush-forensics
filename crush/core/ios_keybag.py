@@ -12,10 +12,17 @@ additionally encrypted with their own per-file key, wrapped under one of the
 KeyBag's protection classes (`Files.file`'s `ProtectionClass`/`EncryptionKey`,
 an NSKeyedArchiver blob).
 
-Reference: `python_scripts/keystore/keybag.py` and
-`python_scripts/backups/backup10.py` in github.com/dinosec/iphone-dataprotection
-(verified against that source, and against a real password-protected iOS 14.3
-sample). Only the backup-keybag, passcode-unlock path is implemented here —
+_parse_backup_keybag follows python_scripts/keystore/keybag.py from
+iphone-dataprotection (https://code.google.com/archive/p/iphone-dataprotection/),
+published there under the New BSD License. The project states no copyright
+holder; its history names Jean Sigwald as the author of that file. The iOS 10.2
+key derivation follows the changes by Maxime Biette (2017) in
+https://github.com/dinosec/iphone-dataprotection. License text:
+licenses/texts/iphone-dataprotection.txt.
+
+`python_scripts/backups/backup10.py` there was a reference, too. Verified
+against that source and against a real password-protected iOS 14.3 sample.
+Only the backup-keybag, passcode-unlock path is implemented here —
 system/escrow keybags, Curve25519 class keys, HMAC signature checks and the
 device-key path are on-device-keybag concerns that don't apply to backups.
 """

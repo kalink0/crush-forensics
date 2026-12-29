@@ -24,8 +24,8 @@ in me, for motivating me, and for the inspiration.</source>
 an mich geglaubt hast, dafür, dass du mich motiviert hast, und für die Inspiration.</translation>
     </message>
     <message>
-        <source>Licensed under the &lt;b&gt;Apache License 2.0&lt;/b&gt;</source>
-        <translation>Lizenziert unter der &lt;b&gt;Apache Lizenz 2.0&lt;/b&gt;</translation>
+        <source>Source code: &lt;b&gt;Apache License 2.0&lt;/b&gt; &amp;nbsp;·&amp;nbsp; Release binaries: &lt;b&gt;GNU GPL 3.0 or later&lt;/b&gt;</source>
+        <translation>Quellcode: &lt;b&gt;Apache License 2.0&lt;/b&gt; &amp;nbsp;·&amp;nbsp; Release-Binaries: &lt;b&gt;GNU GPL 3.0 oder neuer&lt;/b&gt;</translation>
     </message>
     <message>
         <source>Report a bug or request a feature</source>
@@ -144,6 +144,26 @@ eure Unterstützung macht dieses Projekt erst möglich.</translation>
         <translation>Während der Entwicklung eingesetzter KI-Assistent</translation>
     </message>
     <message>
+        <source>The source code of Crush is licensed under the Apache License 2.0. The release binaries contain libraries under the GNU GPL and are distributed as a whole under the GNU GPL, version 3 or later, without any warranty. Each component keeps its own license.</source>
+        <translation>Der Quellcode von Crush steht unter der Apache License 2.0. Die Release-Binaries enthalten Bibliotheken unter der GNU GPL und werden als Ganzes unter der GNU GPL, Version 3 oder neuer, verbreitet, ohne jede Gewährleistung. Jede Komponente behält ihre eigene Lizenz.</translation>
+    </message>
+    <message>
+        <source>Crush runs from source and bundles nothing here. In a release or nightly build, this tab lists every bundled component with its license text.</source>
+        <translation>Crush läuft aus dem Quellcode und bringt hier nichts mit. In einem Release- oder Nightly-Build listet dieser Tab jede enthaltene Komponente mit ihrem Lizenztext auf.</translation>
+    </message>
+    <message>
+        <source>Component</source>
+        <translation>Komponente</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Version</translation>
+    </message>
+    <message>
+        <source>License</source>
+        <translation>Lizenz</translation>
+    </message>
+    <message>
         <source>About Crush</source>
         <translation>Über Crush</translation>
     </message>
@@ -154,6 +174,10 @@ eure Unterstützung macht dieses Projekt erst möglich.</translation>
     <message>
         <source>Acknowledgements</source>
         <translation>Danksagungen</translation>
+    </message>
+    <message>
+        <source>Licenses</source>
+        <translation>Lizenzen</translation>
     </message>
 </context>
 <context>

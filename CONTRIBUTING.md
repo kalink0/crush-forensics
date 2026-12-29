@@ -39,6 +39,10 @@ A parser can also be checked against real-world files kept outside this reposito
 
 Both build with [`crush.spec`](crush.spec), which says what goes into a build and what stays out. `scripts/smoke_test_frozen_build.py` runs the build's own self-test (`crush/self_test.py`); it fails when a feature doesn't load or a file that must not ship is inside.
 
+### Licenses of the builds
+
+The source code is Apache-2.0; the release and nightly builds are distributed under GPL-3.0-or-later, because they contain GPL libraries. While building, `scripts/collect_licenses.py` assigns every bundled file to an entry of [`licenses/components.toml`](licenses/components.toml) and stops the build when one has no license text or a license that doesn't fit GPL-3.0. What to do when a dependency is added or updated: [licenses/README.md](licenses/README.md).
+
 ## Adding a parser or viewer
 
 To add support for a new file format, see the [Developer Guide](crush/docs/developer-guide.md).
@@ -53,6 +57,12 @@ To translate Crush's user interface into another language, see [TRANSLATING.md](
 
 - Keep pull requests focused — one feature or fix per PR.
 - Follow the existing code style (line length 100, ruff-enforced).
+
+## Third-party code and licenses
+
+- Packages under the GPL may be dependencies, as long as their license is compatible with GPL-3.0 (not GPL-2.0-only, not non-commercial).
+- GPL code must not be copied into this repository, also not in parts or translated from another language: the source code stays Apache-2.0.
+- Code copied or ported from a project under a permissive license (MIT, BSD, Apache-2.0) names its source, author and license in the file header, and its license text is in the repository (`crush/third_party/<name>/LICENSE`, or `licenses/texts/` with an entry in `licenses/components.toml`).
 
 ## Forensic data
 

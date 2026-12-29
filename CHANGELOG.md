@@ -15,6 +15,7 @@ All notable changes to Crush will be documented in this file.
 
 ### Changed
 
+- The release binaries are now distributed under GPL-3.0-or-later, because they contain GPL libraries (x264, x265 and others); the source code stays Apache-2.0. Every build holds the license texts of everything it bundles, listed in **Help → About → Licenses**.
 - The Linux AppImage names its architecture: `crush-linux-x86_64-<version>.AppImage` and `crush-linux-aarch64-<version>.AppImage`.
 - Bundled [peach-forensics](https://github.com/kalink0/peach-forensics) updated to v0.12.0 (from v0.11.0).
 - The Linux AppImage is about half the size: it no longer bundles Qt modules Crush doesn't use (WebEngine, Designer, Charts, SQL drivers and others). No build bundles Qt's Virtual Keyboard anymore.

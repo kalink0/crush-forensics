@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 - now Marco Neumann (kalink0)
-"""About dialog — version info and third-party acknowledgements."""
+"""About dialog — version info, third-party acknowledgements and licenses."""
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
@@ -8,14 +8,20 @@ from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
+    QHeaderView,
     QLabel,
+    QPlainTextEdit,
+    QSplitter,
     QTabWidget,
     QTextBrowser,
+    QTreeWidget,
+    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
 
 import crush
+from crush.core import build_licenses
 from crush.core.format_db import FORMAT_REFERENCE_URL
 from crush.core.peach_launcher import get_bundled_peach_version
 from crush.parsers.flatbuffers_schema import get_bundled_flatc_version
@@ -37,7 +43,11 @@ def _about_html() -> str:
         "Thank you to someone special — for every word of encouragement, for believing\n"
         "in me, for motivating me, and for the inspiration.",
     )
-    license_line = translate("AboutDialog", "Licensed under the <b>Apache License 2.0</b>")
+    license_line = translate(
+        "AboutDialog",
+        "Source code: <b>Apache License 2.0</b> &nbsp;·&nbsp; Release binaries: "
+        "<b>GNU GPL 3.0 or later</b>",
+    )
     report = translate("AboutDialog", "Report a bug or request a feature")
     format_reference = translate(
         "AboutDialog", "Format reference online (latest Crush build)"
@@ -292,8 +302,78 @@ def _ack_html(browser: QTextBrowser) -> str:
 
 
 
+class LicensesTab(QWidget):
+    """What the build bundles, with the license text of the selected entry."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        layout = QVBoxLayout(self)
+        components = build_licenses.load_components()
+        intro = QLabel(translate(
+            "AboutDialog",
+            "The source code of Crush is licensed under the Apache License 2.0. The release "
+            "binaries contain libraries under the GNU GPL and are distributed as a whole under "
+            "the GNU GPL, version 3 or later, without any warranty. Each component keeps its "
+            "own license.",
+        ))
+        intro.setWordWrap(True)
+        layout.addWidget(intro)
+        if not components:
+            note = QLabel(translate(
+                "AboutDialog",
+                "Crush runs from source and bundles nothing here. In a release or nightly "
+                "build, this tab lists every bundled component with its license text.",
+            ))
+            note.setWordWrap(True)
+            layout.addWidget(note)
+            layout.addStretch()
+            return
+
+        self._texts = build_licenses.LicenseTexts()
+        self.tree = QTreeWidget()
+        self.tree.setHeaderLabels([
+            translate("AboutDialog", "Component"),
+            translate("AboutDialog", "Version"),
+            translate("AboutDialog", "License"),
+        ])
+        self.text = QPlainTextEdit()
+        self.text.setReadOnly(True)
+        self.tree.currentItemChanged.connect(self._show_text)
+
+        items: dict[str, QTreeWidgetItem] = {}
+        roots = []
+        for component in components:
+            item = QTreeWidgetItem([component.name, component.version, component.license])
+            item.setData(0, Qt.ItemDataRole.UserRole, component)
+            parent_item = items.get(component.part_of)
+            if parent_item is not None:
+                parent_item.addChild(item)
+            else:
+                roots.append(item)
+            items.setdefault(component.name, item)
+        self.tree.addTopLevelItems(roots)
+        header = self.tree.header()
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Interactive)
+
+        splitter = QSplitter(Qt.Orientation.Vertical)
+        splitter.addWidget(self.tree)
+        splitter.addWidget(self.text)
+        layout.addWidget(splitter)
+        self.tree.setCurrentItem(roots[0])
+
+    def _show_text(self, item: QTreeWidgetItem | None, _previous: object = None) -> None:
+        if item is None:
+            return
+        component = item.data(0, Qt.ItemDataRole.UserRole)
+        head = [component.title, component.license, component.url, component.copyright]
+        self.text.setPlainText(
+            "\n".join(line for line in head if line) + "\n\n" + self._texts.of(component)
+        )
+
+
 class AboutDialog(QDialog):
-    """Tabbed About dialog with version info and third-party acknowledgements."""
+    """Tabbed About dialog with version info, acknowledgements and licenses."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -324,6 +404,8 @@ class AboutDialog(QDialog):
         ack_browser.anchorClicked.connect(lambda url: _open_link(url.toString()))
         ack_browser.setHtml(_ack_html(ack_browser))
         tabs.addTab(ack_browser, translate("AboutDialog", "Acknowledgements"))
+
+        tabs.addTab(LicensesTab(), translate("AboutDialog", "Licenses"))
 
         layout.addWidget(tabs)
 

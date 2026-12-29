@@ -179,7 +179,7 @@ jobs:
 
       - name: Package artifact (Windows)
         if: runner.os == 'Windows'
-        run: Compress-Archive -Path dist\crush.exe -DestinationPath crush-windows-${{ github.ref_name }}.zip
+        run: Compress-Archive -Path dist\crush.exe, dist\licenses -DestinationPath crush-windows-${{ github.ref_name }}.zip
 
       # crush-analyze finds its vendored modules as .py files on disk; a
       # frozen build only has them if its PyInstaller hook bundled them.
@@ -333,11 +333,12 @@ jobs:
             crush-forensic-audit.html
             crush-forensic-audit.json
 
-      # The audit section sits between markers in the release body, so a
-      # re-run ("Re-run failed jobs") replaces it instead of adding another.
+      # The license note and the audit section sit between markers in the
+      # release body, so a re-run ("Re-run failed jobs") replaces them instead
+      # of adding others.
       # Body read and written as JSON, so the author's text outside the
       # markers stays byte-for-byte as it was.
-      - name: Put audit section into release notes
+      - name: Put license note and audit section into release notes
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -345,6 +346,8 @@ jobs:
         run: |
           gh api "repos/$REPO/releases/$RELEASE_ID" > release.json
           python scripts/release_notes_section.py --release-json release.json \
+            --marker license --section licenses/release-notes.md --out with-license.json
+          python scripts/release_notes_section.py --release-json with-license.json \
             --section forensic-audit-notes.md --out release-body.json
           gh api -X PATCH "repos/$REPO/releases/$RELEASE_ID" --input release-body.json > /dev/null
 

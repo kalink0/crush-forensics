@@ -238,7 +238,7 @@ jobs:
 
       - name: Package artifact (Windows)
         if: runner.os == 'Windows'
-        run: Compress-Archive -Path dist\\crush.exe -DestinationPath crush-windows-$env:BUILD_ID.zip
+        run: Compress-Archive -Path dist\\crush.exe, dist\\licenses -DestinationPath crush-windows-$env:BUILD_ID.zip
 
       # crush-analyze finds its vendored modules as .py files on disk; a
       # frozen build only has them if its PyInstaller hook bundled them.
@@ -293,9 +293,13 @@ jobs:
           path: crush-windows-${{ env.BUILD_ID }}.zip
           retention-days: 1
 
+  # Only on main: this job replaces the public nightly. A manual run on another
+  # branch builds, self-tests and uploads the workflow artifacts, nothing more.
   release:
     needs: [check, build]
-    if: github.event_name == 'workflow_dispatch' || needs.check.outputs.should_run == 'true'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || needs.check.outputs.should_run == 'true')
     runs-on: ubuntu-latest
 
     steps:
@@ -342,7 +346,7 @@ jobs:
           gh release create nightly \
             --repo ${{ github.repository }} \
             --title "Nightly Build (${DATE})" \
-            --notes "Automated nightly build from \`main\`. Not a stable release." \
+            --notes "Automated nightly build from \`main\`. Not a stable release. Source code: Apache-2.0; the builds contain GPL libraries and are distributed as a whole under GPL-3.0-or-later (license texts: Help → About → Licenses)." \
             --prerelease \
             crush-linux-x86_64-${BUILD_ID}.AppImage \
             crush-linux-aarch64-${BUILD_ID}.AppImage \
@@ -354,6 +358,7 @@ jobs:
   # state.
   pages:
     needs: release
+    if: github.ref == 'refs/heads/main'
     permissions:
       contents: read
       pages: write

@@ -99,3 +99,14 @@ def test_main_reads_release_json_and_writes_payload(tmp_path, capsys):
     assert rns.main(args) == 2
     assert "error:" in capsys.readouterr().err
     assert not out.exists()
+
+
+def test_license_note_and_audit_section_stay_apart() -> None:
+    body = rns.replace_marked_section("Notes", "License A", rns.LICENSE)
+    body = rns.replace_marked_section(body, "Audit A")
+    body = rns.replace_marked_section(body, "License B", rns.LICENSE)
+    body = rns.replace_marked_section(body, "Audit B")
+    assert body == (
+        "Notes\n\n<!-- license:start -->\nLicense B\n<!-- license:end -->"
+        "\n\n<!-- forensic-audit:start -->\nAudit B\n<!-- forensic-audit:end -->"
+    )

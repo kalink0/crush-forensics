@@ -184,3 +184,10 @@ Parts of this software were developed with assistance from [Claude AI / Claude C
 ## Bugs and feature requests
 
 [GitHub Issues](https://github.com/kalink0/crush-forensics/issues) — please include the Crush version (**Help → About**), your OS, and steps to reproduce.
+
+## License
+
+- **Source code:** [Apache License 2.0](LICENSE)
+- **Release binaries** (AppImage, Windows, macOS, nightly builds): GNU General Public License 3.0 or later, because they contain GPL libraries such as x264 and x265
+
+Every build holds the GPL text, Crush's own license and the license texts of everything it bundles: **Help → About → Licenses**. Third-party code in this repository keeps its own license, see [`licenses/`](licenses/README.md) and `crush/third_party/`.
