@@ -609,6 +609,22 @@ def test_firefox_database_opens_with_the_indexeddb_views(qapp, widgets, tmp_path
     assert "index_data_values (" in view.detail.facts.toPlainText()
 
 
+def test_firefox_files_folder_needs_the_sqlite_suffix(tmp_path: Path) -> None:
+    """The files folder is "<name>.files" next to "<name>.sqlite"; a file
+    without the suffix gets a status and no folder is looked for under
+    another name."""
+    from crush.parsers.indexeddb_bridge import firefox_files_folder
+
+    root = _extract("firefox153esr.tar.gz", tmp_path) / "storage/default/http+++127.0.0.1+8765/idb"
+    vfs = DirectoryVFS(root)
+    node = next(c for c in vfs.root().children if c.name.endswith("csreupsyht_.sqlite"))
+    store, status, path = firefox_files_folder(node, vfs)
+    assert status == "blob_folder_found" and path.endswith("csreupsyht_.files") and store is not None
+    renamed = _child(vfs, node.name)
+    renamed.name = "50264798csreupsyht_"  # as an export without extension would name it
+    assert firefox_files_folder(renamed, vfs) == (None, "files_folder_name_unknown", "")
+
+
 def test_plain_sqlite_viewer_has_no_indexeddb_views(qapp, widgets) -> None:  # noqa: ANN001
     fixtures = Path(__file__).parent / "fixtures"
     vfs = DirectoryVFS(fixtures)

@@ -51,8 +51,6 @@ Values
 
 Firefox
     firefox.database_rows       {rows}  the database table doesn't hold one row
-    firefox.value_in_file_not_read {index}  object_data.data names a file
-                                holding the value; not read yet
     firefox.locale_sort_key     {}  value_locale (an ICU collation key) is
                                 shown raw
 

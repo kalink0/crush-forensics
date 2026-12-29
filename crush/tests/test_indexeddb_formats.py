@@ -449,7 +449,8 @@ def firefox() -> tuple[dict[str, IndexedDBSource], dict[str, Any], dict[str, Any
 )
 def test_firefox_known_output(firefox: Any) -> None:
     sources, stores, expected = firefox
-    assert sorted(sources) == ["crush_bulk", "crush_states", "crush_types"]
+    # crush_deleted is gone: Firefox removes a deleted database's file.
+    assert sorted(sources) == ["crush_bulk", "crush_freed", "crush_states", "crush_types"]
     current: dict[tuple[Any, Any, str], Any] = {}
     for source in sources.values():
         for r in source.records:
@@ -457,7 +458,7 @@ def test_firefox_known_output(firefox: Any) -> None:
                 current[(r.database, r.store, ie.key_id(r.key.to_json()))] = r
     want = ie.final_state(expected)
     assert set(want) <= set(current)
-    assert {k[:2] for k in current if k not in want} == {("crush_bulk", "bulk")}
+    assert {k[:2] for k in current if k not in want} == {("crush_bulk", "bulk"), ("crush_freed", "freed")}
 
     diffs = {}
     for k, op in want.items():
@@ -538,6 +539,58 @@ def test_firefox_external_objects(firefox: Any) -> None:
     assert all(e.source["refcount"] and stores["crush_types"].read(e.path) is not None for e in files)
     named = {e.path for e in source.external_objects}
     assert all(f["path"] not in named for f in source.other_blob_files)
+
+
+def test_firefox_wal_history(firefox: Any) -> None:
+    """The transactions written right before the kill are in the -wal: the
+    overwritten and the deleted record come back as wal_superseded versions
+    with the values the page wrote."""
+    sources, _, expected = firefox
+    ops = {op["label"]: op for op in expected["operations"] if op.get("label", "").startswith("wal_tail")}
+    history = [r for r in sources["crush_states"].records if r.state != "current"]
+    by_key = {r.key.value: r for r in history}
+    assert set(by_key) == {"wal_tail", "wal_deleted"}
+    for key, label in (("wal_tail", "wal_tail_v1"), ("wal_deleted", "wal_tail_to_delete")):
+        rec = by_key[key]
+        assert rec.state == "wal_superseded" and rec.source["wal_frames"]
+        assert ie.compare(ops[label]["value"], rec.value.root.to_json(decoder_facts=False)) == []
+    assert sources["crush_states"].facts["walCopiesOfCurrent"]["object_data"] > 0
+
+
+def test_firefox_values_stored_in_files(firefox: Any) -> None:
+    """Values above dom.indexedDB.dataThreshold are files in <name>.files,
+    framed Snappy; object_data.data names them by their file_ids index."""
+    sources, _, _ = firefox
+    large = {r.key.value: r for r in sources["crush_types"].records if r.store == "large"}
+    for key in ("compressible_string", "incompressible_buffer"):
+        rec = large[key]
+        fact = rec.value.facts["valueInFile"]
+        assert fact["flags"] == 1 and rec.raw_value is None
+        ext = next(e for e in rec.external if e.position == fact["index"])
+        assert ext.object_type == "StructuredClone" and ext.file_status == "found" and fact["path"] == ext.path
+        assert rec.value.root is not None and rec.value.statuses == []
+        assert rec.value.facts["compression"] == "snappy (framed)"
+
+
+def test_firefox_freelist_candidates_and_freeblocks(firefox: Any) -> None:
+    """Firefox doesn't zero freed space: the deleted crush_freed records are
+    carved from the freelist (index b-tree cells, read as every WITHOUT ROWID
+    table with as many fields); freeblocks lie in IndexedDB table pages."""
+    sources, _, _ = firefox
+    source = sources["crush_freed"]
+    assert source.facts["freelist"]["carved"] > 0
+    as_records = [c for c in source.carved if c.table == "object_data" and c.value is not None]
+    assert as_records and all(c.value.root is not None and c.value.statuses == [] for c in as_records)
+    keys = {c.key.value for c in as_records}
+    current = {r.key.value for r in source.records}
+    deleted = {float(n) for n in range(100, 500)}
+    # deleted records, and older copies of records the b-tree moved when it shrank
+    assert keys & deleted and keys - deleted <= current
+    assert all(c.value.root.kind == "ArrayBuffer" for c in as_records)
+    others = [c for c in source.carved if c.carved_id in {a.carved_id for a in as_records} and c.table != "object_data"]
+    assert others and all(any(s.code == "sqlite.candidate_types" for s in c.statuses) for c in others)
+    assert all(c.to_json()["heuristic"] for c in source.carved)
+    assert source.freeblocks and {f.role for f in source.freeblocks} <= {"records", "index", "metadata", "blobs"}
 
 
 @pytest.mark.parametrize(("data", "expected"), [

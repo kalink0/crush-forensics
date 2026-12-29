@@ -33,8 +33,8 @@ def _chromium_sqlite(rel: str) -> bool:
 
 
 def _firefox(rel: str) -> bool:
-    return rel.startswith(f"storage/default/{ORIGIN_FIREFOX}/idb/") or rel == (
-        f"storage/default/{ORIGIN_FIREFOX}/.metadata-v2")
+    # The origin's .metadata-v2 belongs to the quota manager, not IndexedDB.
+    return rel.startswith(f"storage/default/{ORIGIN_FIREFOX}/idb/")
 
 
 def _webkit(rel: str) -> bool:

@@ -665,6 +665,19 @@ async function readback() {
   }
 }
 
+async function walTail() {
+  // Writes right before the report: with --kill the browser stops within
+  // milliseconds, before Firefox's idle maintenance (2 s after the last
+  // transaction) truncates the WAL, so these transactions stay in the -wal.
+  // The read-back above doesn't include them; the operations list does.
+  const db = await openDb("crush_states", 3, () => {});
+  await put(db, "live", "wal tail, first version", "wal_tail", "wal_tail_v1");
+  await put(db, "live", "wal tail, second version", "wal_tail", "wal_tail_v2");
+  await put(db, "live", "deleted in the wal tail", "wal_deleted", "wal_tail_to_delete");
+  await del(db, "live", "wal_deleted", "wal_tail_delete");
+  KEEPALIVE.push(db);
+}
+
 async function main() {
   try {
     log("bulk"); await bulkDb();
@@ -673,6 +686,7 @@ async function main() {
     log("states"); await statesDb();
     log("freed"); await freedDb();
     log("readback"); await readback();
+    log("wal tail"); await walTail();
     RESULT.status = "ok";
   } catch (e) {
     RESULT.status = `error: ${e && e.name}: ${e && e.message}\n${e && e.stack}`;

@@ -133,6 +133,10 @@ FOLDER_STATUS_TEXT = {
         "GeneratedView",
         "The blob folder's name follows from the LevelDB folder's name, which doesn't end in .leveldb here; "
         "no blob folder was looked for."),
+    "files_folder_name_unknown": QT_TRANSLATE_NOOP(
+        "GeneratedView",
+        "The files folder's name follows from the database file's name, which doesn't end in .sqlite here; "
+        "no files folder was looked for, under this or any other name."),
 }
 _STATE_COLORS = {
     "superseded": QColor("#8a6d00"),

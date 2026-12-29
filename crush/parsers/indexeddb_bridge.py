@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import io
 import logging
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -41,7 +42,10 @@ from crush.formats.indexeddb.chromium_sqlite import (
 )
 from crush.formats.indexeddb.chromium_sqlite import build_source as build_chromium_sqlite
 from crush.formats.indexeddb.chromium_sqlite import freeblock as chromium_freeblock
+from crush.formats.indexeddb.firefox_sqlite import ROWID_ALIAS as FIREFOX_ROWID_ALIAS
 from crush.formats.indexeddb.firefox_sqlite import build_source as build_firefox_sqlite
+from crush.formats.indexeddb.firefox_sqlite import carved_candidates as firefox_carved_candidates
+from crush.formats.indexeddb.firefox_sqlite import freeblock as firefox_freeblock
 from crush.formats.indexeddb.model import Freeblock, IndexedDBSource
 from crush.formats.indexeddb.status import Status
 from crush.third_party.ccl_simplesnappy import ccl_simplesnappy
@@ -208,11 +212,11 @@ def firefox_files_folder(node: VFSNode, vfs: VFS) -> tuple[VfsBlobStore | Absent
     next to "<name>.sqlite" (dom/indexedDB/ActorsParent.cpp,
     kFileManagerDirectoryNameSuffix / kSQLiteSuffix) -- in the source, or
     next to the file on disk when it was opened on its own. A file whose
-    name doesn't end in ".sqlite" gets blob_folder_name_unknown; no folder
+    name doesn't end in ".sqlite" gets files_folder_name_unknown; no folder
     is looked for under another name."""
     name = node.name
     if not name.endswith(".sqlite"):
-        return None, "blob_folder_name_unknown", ""
+        return None, "files_folder_name_unknown", ""
     return _sibling_folder(node, vfs, name[: -len(".sqlite")] + ".files")
 
 
@@ -324,6 +328,7 @@ def _sqlite_rows(
 
 def _wal_history(
     conn: Any, db_path: str, layout_tables: set[str], layouts: dict[str, TableRecordLayout],
+    rowid_alias: dict[str, str] = ROWID_ALIAS,
 ) -> tuple[list[SQLiteRow], dict[str, Any], list[ParseIssue]]:
     """The rows of every non-active WAL frame of an IndexedDB table, rowid
     or WITHOUT ROWID (the frames the SQLite viewer's WAL history shows),
@@ -356,7 +361,7 @@ def _wal_history(
             wal[start:start + page_size], layout, page_size=page_size,
             btree_offset=100 if f["page"] == 1 else 0, overflow_reader=read_page,
         )
-        alias = ROWID_ALIAS.get(layout.name)
+        alias = rowid_alias.get(layout.name)
         for decoded in parsed or []:
             if decoded.issue is not None:
                 # doesn't fit the table's columns (counted, see facts)
@@ -375,6 +380,7 @@ def _wal_history(
 
 def _recovery(
     conn: Any, db_path: str, tables: dict[str, list[str]], layout_tables: set[str],
+    make_freeblock: Callable[..., Freeblock] = chromium_freeblock,
 ) -> tuple[list[CarvedRow], list[Freeblock], dict[str, Any]]:
     """Freelist rows and freeblocks (the SQLite viewer's Freelist Recovery
     and Freeblocks scanners), the freeblocks of IndexedDB tables only."""
@@ -405,8 +411,8 @@ def _recovery(
         if table not in layout_tables:
             outside += 1
             continue
-        freeblocks.append(chromium_freeblock(str(table), fb["page"], fb["offset"], fb["size"], fb["data"],
-                                             {"in": "wal" if fb["page"] in overlay else "database"}))
+        freeblocks.append(make_freeblock(str(table), fb["page"], fb["offset"], fb["size"], fb["data"],
+                                         {"in": "wal" if fb["page"] in overlay else "database"}))
     if outside:
         facts["freeblocksOutsideIndexedDBTables"] = outside
     return carved, freeblocks, facts
@@ -441,7 +447,7 @@ def from_sqlite(
     *conn* reads the state the grid shows; *db_path* is the working copy
     (with its -wal) the WAL, freelist and freeblock scanners read."""
     if detection.backend == "firefox":
-        return _from_firefox(conn, detection, node, vfs)
+        return _from_firefox(conn, db_path, detection, node, vfs)
     tables = _table_columns(conn)
     layout = dict(next(t for label, t in detect.LAYOUTS["chromium_sqlite"] if label == detection.layout))
     layout_tables = {t for t in tables if t.lower() in {n.lower() for n in layout}}
@@ -472,26 +478,50 @@ def from_sqlite(
     return source, status, store
 
 
+def framed_snappy_decompress(data: bytes) -> bytes:
+    """Mozilla's framed Snappy (a Firefox IndexedDB value stored in a file)."""
+    out = io.BytesIO()
+    ccl_simplesnappy.decompress_framed(io.BytesIO(data), out, mozilla_mode=True)
+    return out.getvalue()
+
+
 def _from_firefox(
-    conn: Any, detection: detect.Detection, node: VFSNode, vfs: VFS,
+    conn: Any, db_path: str, detection: detect.Detection, node: VFSNode, vfs: VFS,
 ) -> tuple[IndexedDBSource, ParseIssue, VfsBlobStore | AbsentBlobStore | None]:
-    """A Firefox IndexedDB file in the state the grid shows, with its
+    """A Firefox IndexedDB file: the state the grid shows, its -wal history,
+    freelist and freeblocks (the working copy's raw pages), and its
     "<name>.files" folder looked up in the source."""
     tables = _table_columns(conn)
     layout = dict(next(t for label, t in detect.LAYOUTS["firefox"] if label == detection.layout))
-    layout_tables = sorted(t for t in tables if t.lower() in {n.lower() for n in layout})
+    layout_tables = {t for t in tables if t.lower() in {n.lower() for n in layout}}
+    schema_problems: list[ParseIssue] = []
+    layouts = read_table_layouts(conn, schema_problems)
     rows: list[SQLiteRow] = []
-    for table in layout_tables:
+    for table in sorted(layout_tables):
         cols = tables[table]
-        for raw in conn.execute(f"SELECT * FROM {quote_ident(table)}").fetchall():  # noqa: S608
-            rows.append(SQLiteRow(table, dict(zip(cols, raw))))
+        table_layout = layouts.get(table)
+        rowid_table = table_layout is not None and not table_layout.without_rowid
+        query = f"SELECT {'rowid, ' if rowid_table else 'NULL, '}* FROM {quote_ident(table)}"  # noqa: S608
+        for raw in conn.execute(query).fetchall():
+            values = dict(zip(cols, raw[1:]))
+            rows.append(SQLiteRow(table, values, raw[0], primary_key=_primary_key(table_layout, values)))
+    history, wal_facts, wal_problems = _wal_history(conn, db_path, layout_tables, layouts, FIREFOX_ROWID_ALIAS)
     version_row = conn.execute("PRAGMA user_version").fetchone()
     version = int(version_row[0]) if version_row else 0
     store, folder_status, folder_path = firefox_files_folder(node, vfs)
     source = build_firefox_sqlite(
-        rows, f"{detection.layout} (user_version {version >> 4}.{version & 0xF})", store,
+        [*rows, *history], f"{detection.layout} (user_version {version >> 4}.{version & 0xF})", store,
         {"status": folder_status, "path": folder_path}, snappy=snappy_decompress,
+        framed_snappy=framed_snappy_decompress,
     )
+    source.facts.update(wal_facts)
+    source.statuses.extend(_carried("sqlite.history_incomplete", p) for p in [*schema_problems, *wal_problems])
+    carved, freeblocks, recovery_facts = _recovery(conn, db_path, tables, layout_tables, firefox_freeblock)
+    source.facts.update(recovery_facts)
+    record_columns, index_fields = _carve_layouts(conn, layout_tables, layouts)
+    source.carved = firefox_carved_candidates(carved, {t: tables[t] for t in layout_tables}, record_columns,
+                                              index_fields, snappy=snappy_decompress)
+    source.freeblocks = freeblocks
     status = ParseIssue("indexeddb.detected", {
         "backend": BACKEND_LABELS["firefox"],
         "databases": len(source.databases),

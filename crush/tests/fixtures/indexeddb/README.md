@@ -8,14 +8,14 @@ no Qt) and `crush/tests/test_indexeddb_crush.py` (parsers and views).
 |---|---|---|---|
 | `chromium156_leveldb.tar.gz` | Chromium 156.0.8078.159 (headless) | Chromium LevelDB | `Default/IndexedDB/http_127.0.0.1_8765.indexeddb.leveldb/`, `….indexeddb.blob/` |
 | `chromium156_sqlite.tar.gz` | Chromium 156.0.8078.159, `--enable-features=IdbSqliteBackingStore` | Chromium SQLite | `Default/IndexedDB/http_127.0.0.1_8765/` |
-| `firefox153esr.tar.gz` | Firefox 153.9.0esr (headless) | Firefox SQLite | `storage/default/http+++127.0.0.1+8765/idb/`, `.metadata-v2` |
+| `firefox153esr.tar.gz` | Firefox 153.9.0esr (headless), `--kill`, `user.js`: `dom.indexedDB.dataThreshold` = 75000 | Firefox SQLite | `storage/default/http+++127.0.0.1+8765/idb/` (databases, `-wal` files, `<name>.files/`) |
 | `webkitgtk254.tar.gz` | WebKitGTK 2.54 (Epiphany 48.5 under Xvfb) | WebKit SQLite | `storage/<salt>/<origin>/IndexedDB/`, `origin` files |
 | `chromium156_local_storage.tar.gz` | Chromium 156.0.8078.159, same run as `chromium156_leveldb` | none: a LevelDB that isn't IndexedDB (comparator `leveldb.BytewiseComparator`) | `Default/Local Storage/leveldb/` |
 
 `<name>.expected.json` is what the page reported about what it wrote, before writing it:
 the user agent, every operation in order (database, store, key, value, operation), the
 cases the browser refused (`skipped`, with the browser's error), and a read-back of the
-final state. Values and keys use the same JSON form as the decoders' output (`{"t": kind,
+final state (taken before the WAL tail, see below, so it doesn't include it). Values and keys use the same JSON form as the decoders' output (`{"t": kind,
 …}`, object ids and references, numbers as ECMAScript `Number::toString`). Strings and
 buffers over 4096 units are described by their length and SHA-256 (strings over their
 UTF-16LE code units).
@@ -40,19 +40,32 @@ UTF-16LE code units).
   compound key path; unique, multi-entry, compound and nested-path indexes; an index added
   in an upgrade.
 - **Large values** (`crush_types/large`): a compressible string (Snappy on Chromium), an
-  incompressible buffer (stored in a blob file on Chromium), a large Blob.
+  incompressible buffer (stored in a blob file on Chromium; both in `<name>.files` on
+  Firefox, see below), a large Blob.
 - **States** (`crush_states`): an overwrite history, deletes, a cleared store, a store
   deleted and one renamed in a version upgrade (v1 → v3), an index entry left stale by an
   overwrite; and `crush_deleted`, a whole database deleted (run first). `crush_bulk` writes
   enough records that Chromium flushes `.ldb` tables. `crush_freed` writes 600 small
   incompressible records and deletes 400 of them in one transaction, so an SQLite backend
   puts pages on its freelist (connection kept open: no close-time vacuum).
+- **WAL tail** (`crush_states/live`, the page's last step, right before it reports): an
+  overwrite (`wal_tail`), a put and a delete (`wal_deleted`), each its own transaction.
 
-`crush_freed` was added after the first run: only `chromium156_sqlite` was regenerated with it;
-the other three fixtures were made before and don't contain it (their expected files say so).
+`crush_freed` and the WAL tail were added after the first run: `chromium156_sqlite` was
+regenerated with `crush_freed`, `firefox153esr` with both; `chromium156_leveldb` and
+`webkitgtk254` were made before and contain neither (their expected files say so).
 Chromium builds SQLite with secure delete: the freed pages and freeblocks in
 `chromium156_sqlite` are zeroed, so no row can be carved from them; the deleted records are in
-the WAL frames that still hold the pages' older versions.
+the WAL frames that still hold the pages' older versions. Firefox turns secure delete off: the
+freelist pages of `crush_freed` in `firefox153esr` still hold their cells, the deleted records
+and older copies of records the b-tree moved when it shrank.
+
+Firefox stores a value above `dom.indexedDB.dataThreshold` (compared with Snappy's
+worst-case compressed size, default 1 MiB) as a file in `<name>.files`; with the threshold at
+75000 bytes the incompressible buffer and the compressible string of `crush_types/large` are
+such files, the `crush_bulk` records (about 67 kB at worst) stay in the database. Firefox
+removes a deleted database as a whole (`crush_deleted` leaves no file). The origin's
+`.metadata-v2` (Firefox's quota manager, not IndexedDB) is not packed.
 
 Each browser leaves out what it can't store; `skipped` in the expected file says which and
 why: Firefox 153 refuses ImageBitmap (DataCloneError); WebKitGTK 2.54 has no
@@ -71,7 +84,7 @@ Dev-only, not run by the tests. Needs `chromium`, `firefox-esr`, `epiphany-brows
 ```
 python generator/run_generator.py chromium RUNS/chromium156_kill --kill
 python generator/run_generator.py chromium-sqlite RUNS/chromium156_sqlite --kill  # with crush_freed
-python generator/run_generator.py firefox RUNS/firefox153
+python generator/run_generator.py firefox RUNS/firefox153 --kill --pref dom.indexedDB.dataThreshold=75000
 python generator/run_generator.py webkitgtk RUNS/webkitgtk
 python generator/package_fixtures.py RUNS .
 ```
@@ -79,8 +92,10 @@ python generator/package_fixtures.py RUNS .
 `--kill` ends Chromium with SIGKILL as soon as the page has reported. Chromium compacts the
 LevelDB when the last connection closes and on `deleteDatabase`, which would leave the
 `.log` empty and drop every older record version; the page keeps one connection open until
-the kill for the same reason. Firefox checkpoints its WAL on a clean exit, so its fixture has
-no WAL content. The archives are reproducible (sorted entries, fixed owner and mode, mtimes
+the kill for the same reason. Firefox truncates a database's WAL 2 seconds after its last
+transaction (idle maintenance, `ActorsParent.cpp` `kConnectionIdleMaintenanceMS`) and on a
+clean exit; with `--kill` right after the report, only the WAL tail is still in a `-wal`
+(`crush_states`). The archives are reproducible (sorted entries, fixed owner and mode, mtimes
 from the run). After regenerating, update `checksums.json`.
 
 ## Coverage matrix
@@ -198,8 +213,9 @@ string key.
 
 Detected by its tables (`user_version` 26 and 27 = major << 4; Firefox 153 ESR writes
 26.0). `object_data.data` is undone with raw Snappy first. Checked on `firefox153esr` with
-`scripts/compare_indexeddb_decoders.py`: 277 records decode alike, 41 raise in dfindexeddb
-and 29 differ, all in rows marked F or U. dfindexeddb's own record reader raises on every
+`scripts/compare_indexeddb_decoders.py` (current records; dfindexeddb reads no WAL history):
+478 records decode alike (the two values in files among them), 41 raise in dfindexeddb and
+29 differ, all in rows marked F or U. dfindexeddb's own record reader raises on every
 record of this database (it calls `.decode()` on `object_store.name`, which Firefox stores
 as TEXT); the script passes the name as bytes so its value decoders run.
 
@@ -253,7 +269,11 @@ as TEXT); the script passes the name as bytes so its value decoders run.
 | `object_data.index_data_values` | index entries as stored | D (record detail) | not read | `indexed_*`, `index_keys`, `inline` |
 | `index_data`, `unique_index_data` | index entries (record present / absent) | D (`value_locale` raw, status) | not read | `indexed_*`, `index_keys` |
 | `file_ids`, `file` | Blob/File files in `<name>.files`, refcount | D (found / not found / not available) | D | `blob*`, `file*` |
-| `object_data.data` as integer | value stored in a file | status (not read yet) | D | none yet |
+| `<name>.files` lookup | next to `<name>.sqlite` (source first; on disk only for a file opened on its own) | D; a file without `.sqlite`: status, no search under another name | `with_suffix(".files")` | every file; missing suffix: unit test |
+| `object_data.data` as integer | value stored in a file (`.`-entry of `file_ids`, framed Snappy, Mozilla CRC) | D (flags, index and file named in the facts) | D | `large_compressible_string`, `large_incompressible_buffer` |
+| WAL history | record versions, index entries (stale / absent), deleted or renamed stores and indexes, older `database` rows (attributed by the frame's own transaction) | D | not read | `crush_states` (WAL tail: overwrite, delete); deleted/renamed store or index in the WAL: none, gap (Firefox truncates the WAL 2 s after a transaction) |
+| freelist rows | table-leaf cell read as every fitting rowid table, index b-tree cell as every fitting WITHOUT ROWID table and ordinary index (heuristic) | D (`object_data` readings with key and value) | not read | `crush_freed` |
+| freeblocks | in IndexedDB table pages, raw | D | not read | `crush_bulk`, `crush_freed`, `crush_states`, `crush_types` |
 
 ### WebKit values and keys — stage 4
 

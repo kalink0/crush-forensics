@@ -5603,6 +5603,10 @@ Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder n
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The files folder&apos;s name follows from the database file&apos;s name, which doesn&apos;t end in .sqlite here; no files folder was looked for, under this or any other name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Name</source>
         <translation type="unfinished">Name</translation>
     </message>
@@ -10864,11 +10868,6 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
     <message>
         <source>The database table holds {rows} rows; Firefox writes exactly one</source>
         <comment>indexeddb.firefox.database_rows</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The value is stored in a file (file_ids entry {index}); values in files are not read yet</source>
-        <comment>indexeddb.firefox.value_in_file_not_read</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>

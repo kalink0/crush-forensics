@@ -9,6 +9,10 @@ for the page to POST its description of what it wrote, then stops the browser
 and the description in the output folder:
 
     python run_generator.py chromium OUT_DIR [--port 8765] [--kill] [--extra-arg ARG ...]
+    python run_generator.py firefox OUT_DIR --kill --pref dom.indexedDB.dataThreshold=75000
+
+--pref NAME=VALUE (Firefox, repeatable) goes into the fresh profile's user.js
+as an integer, boolean or string preference.
 
 The origin includes the port, so the same port gives the same folder names.
 Which files of the profile become the committed fixture is documented in
@@ -81,6 +85,8 @@ def main() -> int:
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--extra-arg", action="append", default=[])
     ap.add_argument("--timeout", type=int, default=600)
+    ap.add_argument("--pref", action="append", default=[], metavar="NAME=VALUE",
+                    help="Firefox: a preference written to the profile's user.js")
     ap.add_argument(
         "--kill", action="store_true",
         help="SIGKILL the browser right after the page reported (an unclean exit: "
@@ -93,6 +99,15 @@ def main() -> int:
         shutil.rmtree(out)
     profile = out / "profile"
     profile.mkdir(parents=True)
+    if args.pref:
+        if args.browser != "firefox":
+            ap.error("--pref is for Firefox")
+        lines = []
+        for item in args.pref:
+            name, _, value = item.partition("=")
+            literal = value if value.lstrip("-").isdigit() or value in ("true", "false") else json.dumps(value)
+            lines.append(f"user_pref({json.dumps(name)}, {literal});\n")
+        (profile / "user.js").write_text("".join(lines), encoding="utf-8")
     result_path = out / "result.json"
     got = threading.Event()
     server = _serve(args.port, result_path, got)

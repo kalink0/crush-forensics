@@ -6015,6 +6015,10 @@ Il file potrebbe essere proprietario, cifrato o non ancora catalogato.</translat
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The files folder&apos;s name follows from the database file&apos;s name, which doesn&apos;t end in .sqlite here; no files folder was looked for, under this or any other name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Name</source>
         <translation type="unfinished">Nome</translation>
     </message>
@@ -10894,11 +10898,6 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
     <message>
         <source>The database table holds {rows} rows; Firefox writes exactly one</source>
         <comment>indexeddb.firefox.database_rows</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The value is stored in a file (file_ids entry {index}); values in files are not read yet</source>
-        <comment>indexeddb.firefox.value_in_file_not_read</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>

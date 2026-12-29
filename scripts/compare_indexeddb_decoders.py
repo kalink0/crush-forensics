@@ -402,16 +402,28 @@ def dfindexeddb_firefox_values(folder: Path) -> RefResult:
             err = io.StringIO()
             try:
                 with contextlib.redirect_stderr(err):
-                    rec = next(reader._EnumerateCursor([row], load_blobs=False))
+                    rec = next(reader._EnumerateCursor([row], load_blobs=True))
             except Exception as exc:  # noqa: BLE001 -- every reference failure is a result
                 res.values[((path.name, row[2]), row[0])] = ("raised", f"{type(exc).__name__}: {exc}")
                 continue
             if isinstance(row[1], bytes) and rec.value == row[1]:
-                # _ParseValue returns the stored bytes when its decoder fails
-                last = [ln for ln in err.getvalue().splitlines() if ln.strip()]
+                # _ParseValue returns the stored bytes when its decoder fails;
+                # its notes on Blob files (not clones) are no value error
+                last = [ln for ln in err.getvalue().splitlines()
+                        if ln.strip() and not ln.startswith("Failed to parse blob")]
                 res.values[((path.name, row[2]), row[0])] = ("raised", last[-1] if last else "returned raw bytes")
                 continue
-            res.values[((path.name, row[2]), row[0])] = ("value", rec.value)
+            value = rec.value
+            if isinstance(row[1], int):
+                # object_data.data as an integer: the value is the file of the
+                # file_ids entry it names
+                index = row[1] & 0xFFFFFFFF
+                blobs = rec.blobs or []
+                if index >= len(blobs) or blobs[index].blob_data is None:
+                    res.values[((path.name, row[2]), row[0])] = ("raised", f"value file {index} not read")
+                    continue
+                value = blobs[index].blob_data
+            res.values[((path.name, row[2]), row[0])] = ("value", value)
     return res
 
 

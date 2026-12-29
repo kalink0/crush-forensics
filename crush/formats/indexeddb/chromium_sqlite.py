@@ -189,6 +189,44 @@ def _content(row: SQLiteRow) -> tuple[Any, ...]:
     return tuple(sorted(row.values.items(), key=lambda kv: kv[0]))
 
 
+def split_history(rows: Iterable[SQLiteRow]) -> tuple[
+        dict[str, list[SQLiteRow]], dict[str, list[SQLiteRow]], dict[str, int]]:
+    """(current rows, history rows, copies of current rows) by table. A
+    history row equal to the current row of the same identity is only
+    counted; identical history rows are one version listing every frame."""
+    current: dict[str, list[SQLiteRow]] = defaultdict(list)
+    history: dict[str, list[SQLiteRow]] = defaultdict(list)
+    current_content: dict[tuple[Any, ...], tuple[Any, ...]] = {}
+    pending: list[SQLiteRow] = []
+    for row in rows:
+        if row.state == "current":
+            current[row.table].append(row)
+            identity = _identity(row)
+            if identity is not None:
+                current_content[identity] = _content(row)
+        else:
+            pending.append(row)
+    copies: dict[str, int] = defaultdict(int)
+    merged: dict[tuple[Any, ...], SQLiteRow] = {}
+    for row in pending:
+        identity = _identity(row)
+        if identity is not None and current_content.get(identity) == _content(row):
+            copies[row.table] += 1
+            continue
+        key = _dedupe_key(row)
+        seen = merged.get(key)
+        if seen is None:
+            merged[key] = SQLiteRow(row.table, row.values, row.rowid, row.state, dict(row.source),
+                                    row.primary_key)
+            merged[key].source["wal_frames"] = list(row.source.get("wal_frames", []))
+        else:
+            seen.source["wal_frames"] += [f for f in row.source.get("wal_frames", [])
+                                          if f not in seen.source["wal_frames"]]
+    for row in merged.values():
+        history[row.table].append(row)
+    return current, history, dict(copies)
+
+
 class _Builder:
     def __init__(self, rows: Iterable[SQLiteRow], layout: str, legacy: FileStore | None,
                  legacy_status: dict[str, Any] | None, zstd: Decompressor | None,
@@ -213,34 +251,9 @@ class _Builder:
     # -- input ------------------------------------------------------------------
 
     def _split(self, rows: Iterable[SQLiteRow]) -> None:
-        current_content: dict[tuple[Any, ...], tuple[Any, ...]] = {}
-        pending: list[SQLiteRow] = []
-        for row in rows:
-            if row.state == "current":
-                self.current[row.table].append(row)
-                identity = _identity(row)
-                if identity is not None:
-                    current_content[identity] = _content(row)
-            else:
-                pending.append(row)
-        copies: dict[str, int] = defaultdict(int)
-        merged: dict[tuple[Any, ...], SQLiteRow] = {}
-        for row in pending:
-            identity = _identity(row)
-            if identity is not None and current_content.get(identity) == _content(row):
-                copies[row.table] += 1
-                continue
-            key = _dedupe_key(row)
-            seen = merged.get(key)
-            if seen is None:
-                merged[key] = SQLiteRow(row.table, row.values, row.rowid, row.state, dict(row.source),
-                                        row.primary_key)
-                merged[key].source["wal_frames"] = list(row.source.get("wal_frames", []))
-            else:
-                seen.source["wal_frames"] += [f for f in row.source.get("wal_frames", [])
-                                              if f not in seen.source["wal_frames"]]
-        for row in merged.values():
-            self.history[row.table].append(row)
+        current, history, copies = split_history(rows)
+        self.current.update(current)
+        self.history.update(history)
         if copies:
             self.src.facts["walCopiesOfCurrent"] = dict(sorted(copies.items()))
 
