@@ -658,6 +658,56 @@ def test_sqlite_external_blob_in_database_opens(qapp, widgets, sqlite_root: Path
     assert opened[0][0] == source.external_objects[row].content and len(opened[0][0]) == 12
 
 
+_NO_BLOBS = "This database references no blobs or files"
+_BACKEND_FOLDERS = {  # fixture -> folder holding its database files
+    "chromium156_sqlite.tar.gz": SQLITE_DIR,
+    "firefox153esr.tar.gz": "storage/default/http+++127.0.0.1+8765/idb",
+    "webkitgtk254.tar.gz": "storage",
+}
+
+
+def _databases_by_name(fixture: str, tmp_path: Path) -> dict[str, Any]:
+    """Every IndexedDB SQLite file of *fixture* through the SQLite parser,
+    by its database name."""
+    root = _extract(fixture, tmp_path) / _BACKEND_FOLDERS[fixture]
+    vfs = DirectoryVFS(root)
+    out = {}
+    for p in sorted(p for p in root.rglob("*") if p.is_file() and _is_sqlite(p)):
+        result = SQLiteParser().parse(_child(vfs, p.relative_to(root).as_posix()), vfs)
+        source = result.data.get("__indexeddb")
+        if source is not None:
+            out[source.databases[0].name] = source
+    return out
+
+
+@pytest.mark.parametrize("fixture", sorted(_BACKEND_FOLDERS))
+def test_external_blobs_view_says_when_nothing_is_referenced(qapp, widgets, fixture: str,  # noqa: ANN001
+                                                             tmp_path: Path) -> None:
+    """crush_states stores no Blob or File: the view says so in words, next
+    to the blob folder note, instead of only showing an empty list;
+    crush_types (with blobs) doesn't say it."""
+    sources = _databases_by_name(fixture, tmp_path)
+    states = sources["crush_states"]
+    assert states.external_objects == []
+    view = widgets(views.ExternalBlobsView(states))
+    note = " ".join(label.text() for label in view.findChildren(views.QLabel))
+    assert view.model.rowCount() == len(states.other_blob_files)
+    assert _NO_BLOBS in note
+    types = widgets(views.ExternalBlobsView(sources["crush_types"]))
+    assert _NO_BLOBS not in " ".join(label.text() for label in types.findChildren(views.QLabel))
+
+
+def test_external_blobs_view_says_it_for_several_databases(qapp, widgets) -> None:  # noqa: ANN001
+    """A LevelDB source holds several databases: the sentence names them all."""
+    from crush.formats.indexeddb.model import Database, IndexedDBSource
+
+    source = IndexedDBSource("chromium_leveldb")
+    source.databases = [Database(1, "a"), Database(2, "b")]
+    view = widgets(views.ExternalBlobsView(source))
+    note = " ".join(label.text() for label in view.findChildren(views.QLabel))
+    assert "These databases reference no blobs or files" in note
+
+
 def test_sqlite_freelist_and_freeblocks_views_say_what_is_there(qapp, widgets, freed_result: Any) -> None:  # noqa: ANN001
     source = freed_result.data["__indexeddb"]
     candidates = widgets(views.FreelistCandidatesView(source))

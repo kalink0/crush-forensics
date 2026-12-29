@@ -998,6 +998,14 @@ class ExternalBlobsView(_Grid):
             "blob_folder_found", "blob_folder_found_on_disk") else ""
         note = gen_text(FOLDER_STATUS_TEXT.get(folder.get("status", ""), "")).format(
             path=folder.get("path", "")) if folder.get("status") else ""
+        if not source.external_objects:
+            # said in words: an empty list could also read as "not looked at"
+            none = (translate("IndexedDbViews", "This database references no blobs or files: no record version "
+                              "this source holds has a blob or file reference.")
+                    if len(source.databases) == 1 else
+                    translate("IndexedDbViews", "These databases reference no blobs or files: no record version "
+                              "this source holds has a blob or file reference."))
+            note = f"{none} {note}".strip()
         self.STATES = _states_present([s for s in states if s]) or self.STATES
         super().__init__(self.HEADERS, rows, states, None, parent, note=note)
         self.table.doubleClicked.connect(self._open)

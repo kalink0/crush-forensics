@@ -7682,6 +7682,14 @@ Il file potrebbe essere proprietario, cifrato o non ancora catalogato.</translat
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>This database references no blobs or files: no record version this source holds has a blob or file reference.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>These databases reference no blobs or files: no record version this source holds has a blob or file reference.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Open blob file</source>
         <translation type="unfinished"></translation>
     </message>
