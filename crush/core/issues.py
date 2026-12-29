@@ -4350,7 +4350,7 @@ MESSAGES: dict[str, str] = {
     ),
     "sqlite_btree.state_wal_base": QT_TRANSLATE_NOOP(
         "ParseIssue",
-        "the database file without the WAL's frames",
+        "the database file",
         "sqlite_btree.state_wal_base",
     ),
     "sqlite_btree.state_wal_tx": QT_TRANSLATE_NOOP(

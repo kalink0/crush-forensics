@@ -13751,6 +13751,11 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>the database file</source>
+        <comment>sqlite_btree.state_wal_base</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>after WAL transactions {txs}</source>
         <comment>sqlite_btree.state_wal_txs</comment>
         <translation type="unfinished"></translation>
@@ -14704,11 +14709,6 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>Table attribution incomplete: the database file could not be read ({detail}); only pages in the -wal file were attributed</source>
         <comment>sqlite_wal.table_map_no_file</comment>
         <translation>Tabellenzuordnung unvollständig: Die Datenbankdatei konnte nicht gelesen werden ({detail}); nur Pages in der -wal-Datei wurden zugeordnet</translation>
-    </message>
-    <message>
-        <source>the database file without the WAL&apos;s frames</source>
-        <comment>sqlite_btree.state_wal_base</comment>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>after WAL transaction {tx}</source>

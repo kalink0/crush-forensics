@@ -14453,6 +14453,11 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>the database file</source>
+        <comment>sqlite_btree.state_wal_base</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>after WAL transactions {txs}</source>
         <comment>sqlite_btree.state_wal_txs</comment>
         <translation type="unfinished"></translation>
@@ -14490,11 +14495,6 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
     <message>
         <source>Read as an entry of the index {index} on {table}: an index entry, not table data</source>
         <comment>indexeddb.sqlite.candidate_index_entry</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>the database file without the WAL&apos;s frames</source>
-        <comment>sqlite_btree.state_wal_base</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>

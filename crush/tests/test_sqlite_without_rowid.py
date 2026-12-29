@@ -327,7 +327,7 @@ def test_earlier_states_are_listed_compactly() -> None:
     states = [_State("uncommitted", 61), _State("tx", 60), _State("base"),
               *(_State("tx", t) for t in range(57, 2, -1))]
     assert render_value(_state_labels(states)) == (
-        "the database file without the WAL's frames; after WAL transactions 3–57, 60; "
+        "the database file; after WAL transactions 3–57, 60; "
         "with the uncommitted WAL frames of transaction 61")
 
 
