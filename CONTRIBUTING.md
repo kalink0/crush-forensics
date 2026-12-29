@@ -41,7 +41,7 @@ Both build with [`crush.spec`](crush.spec), which says what goes into a build an
 
 ### Licenses of the builds
 
-The source code is Apache-2.0; the release and nightly builds are distributed under GPL-3.0-or-later, because they contain GPL libraries. While building, `scripts/collect_licenses.py` assigns every bundled file to an entry of [`licenses/components.toml`](licenses/components.toml) and stops the build when one has no license text or a license that doesn't fit GPL-3.0. What to do when a dependency is added or updated: [licenses/README.md](licenses/README.md).
+The source code is Apache-2.0; the release and nightly builds are distributed under GPL-3.0-or-later, because they contain GPL libraries. Every package or tool the builds bundle directly needs an entry in [`licenses/components.toml`](licenses/components.toml); the build stops when one is missing or its license doesn't fit GPL-3.0. Details: [licenses/README.md](licenses/README.md).
 
 ## Adding a parser or viewer
 

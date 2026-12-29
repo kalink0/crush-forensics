@@ -142,19 +142,11 @@ your support makes this project possible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Crush runs from source and bundles nothing here. In a release or nightly build, this tab lists every bundled component with its license text.</source>
+        <source>Crush runs from source and bundles nothing here. In a release or nightly build, this tab lists every bundled package.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Component</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Version</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>License</source>
+        <source>Open the file with all license texts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

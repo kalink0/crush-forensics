@@ -1,52 +1,27 @@
-# What the Crush builds bundle, and under which license.
+# The packages and tools Crush bundles directly, with their licenses.
 #
-# scripts/collect_licenses.py (called by crush.spec) assigns every file of a
-# build to an entry here and fails the build when a file has none, a text is
-# missing, a version differs or a license is not compatible with GPL-3.0.
-# Licenses here are checked by hand against the sources: the metadata of the
-# Python packages leaves out the libraries inside them (av and pillow-heif
-# state BSD, their wheels hold x264 and x265 under the GPL).
+# scripts/collect_licenses.py stops the build when one is missing here or its
+# license is not compatible with GPL-3.0. Libraries inside the packages are
+# not listed; `contains` links the upstream files that name them.
 #
-# After updating a package: check what its new version bundles, change
-# `versions` and the libraries it includes, and run
-# scripts/gen_license_texts.py if it holds Rust code or is PySide6.
-#
-# [packages.<name>]   a Python package
-#   license           of its own code (SPDX expression)
-#   versions          the versions checked; only where `includes` is given
-#   includes          [libraries.<id>] compiled into it or shipped with it
-#   files             its own shared libraries (extension modules need none)
-#   texts             instead of the license files the package ships
-# [libraries.<id>]
-#   files             shared libraries it is found as: patterns on the file
-#                     name or, with a "/", on the path in the package
-#   texts             files in licenses/texts, or generated/<file>
-#   text_in_package   the license file of the including package holds the text
-#   listing           file with an overview of further components (Rust
-#                     crates, Qt's third-party code)
-#   platforms         only in the builds for these (sys.platform)
-#   exception         why a license that is not GPL-compatible is accepted
-#
-# [tools.<name>.accept]  licenses accepted inside that program though they are
-#   not GPL-compatible. Only for tools: Crush starts them as separate
-#   programs, so they are an aggregate with Crush (GPL-3.0, section 5) and
-#   not part of one work.
+#   license    SPDX expression. Where a package's wheels hold GPL libraries,
+#              it says so, although the package's metadata does not.
+#   url        project page (packages: default is PyPI)
+#   source     source of the exact version (packages: default is PyPI)
+#   contains   upstream files that list the libraries inside
+#   texts      files of this folder, instead of the license files the package
+#              ships
+# In links, {version} stands for the version bundled, {series} for its first two
+# parts.
 
-# --- Crush itself ----------------------------------------------------------
+# --- Copied into Crush ------------------------------------------------------
+# The source is Crush's own; the texts of the third_party folders are the
+# LICENSE files in them.
 
-[crush.ios_ktx2png]
-name = "ios_ktx2png.py (iLEAPP)"
-license = "MIT"
-url = "https://github.com/abrignoni/iLEAPP"
-texts = ["ios_ktx2png.txt"]
+[code]
+"ios_ktx2png.py (iLEAPP)" = { license = "MIT", url = "https://github.com/abrignoni/iLEAPP", texts = ["texts/ios_ktx2png.txt"], path = "crush/parsers/apple_ktx.py" }
+iphone-dataprotection = { license = "BSD-3-Clause", url = "https://code.google.com/archive/p/iphone-dataprotection/", texts = ["texts/iphone-dataprotection.txt"], path = "crush/core/ios_keybag.py" }
 
-[crush.iphone-dataprotection]
-name = "iphone-dataprotection"
-license = "BSD-3-Clause"
-url = "https://code.google.com/archive/p/iphone-dataprotection/"
-texts = ["iphone-dataprotection.txt"]
-
-# Folders of crush/third_party; the text is the LICENSE file in each.
 [third_party]
 ccl_bplist = { license = "BSD-3-Clause", url = "https://github.com/cclgroupltd/ccl-bplist" }
 ccl_leveldb = { license = "MIT", url = "https://github.com/cclgroupltd/ccl_chromium_reader" }
@@ -56,1175 +31,167 @@ ewfprobe = { license = "MIT", url = "https://github.com/abrignoni/ewfprobe" }
 mmkv_parser = { license = "MIT", url = "https://github.com/abrignoni/mmkv-parser" }
 qnxprobe = { license = "MIT", url = "https://github.com/abrignoni/qnxprobe" }
 
-# Folders of crush/bin; `version` is compared with VERSION.txt there.
+# --- Programs ---------------------------------------------------------------
+# `pinned_in`: the script whose VERSION is the version bundled.
+
 [tools.flatc]
-version = "25.12.19"
 license = "Apache-2.0"
 url = "https://github.com/google/flatbuffers"
-texts = ["Apache-2.0.txt"]
+source = "https://github.com/google/flatbuffers/tree/v{version}"
+texts = ["texts/Apache-2.0.txt"]
+pinned_in = "scripts/download_flatc_binaries.py"
 
+# Once a Peach release ships its own license file, take that one.
 [tools.peach]
-version = "0.12.0"
 license = "Apache-2.0"
 url = "https://github.com/kalink0/peach-forensics"
-texts = ["Apache-2.0.txt", "../peach-0.12.0.txt"]
-listing = "../peach-0.12.0.txt"
-
-[tools.peach.accept]
-"OFL-1.1" = "fonts inside Peach, a program of its own"
-"Ubuntu-font-1.0" = "fonts inside Peach, a program of its own"
+source = "https://github.com/kalink0/peach-forensics/tree/v{version}"
+contains = ["https://github.com/kalink0/peach-forensics/blob/v{version}/Cargo.lock"]
+texts = ["texts/Apache-2.0.txt", "peach-0.12.0.txt"]
+pinned_in = "scripts/download_peach_binaries.py"
 
 [tools.unifiedlog_iterator]
-version = "0.7.0"
 license = "Apache-2.0"
 url = "https://github.com/mandiant/macos-UnifiedLogs"
-texts = ["Apache-2.0.txt", "generated/rust-unifiedlog_iterator-0.7.0.txt", "rust-std.txt"]
-listing = "generated/rust-unifiedlog_iterator-0.7.0.txt"
+source = "https://github.com/mandiant/macos-UnifiedLogs/tree/v{version}"
+contains = ["https://github.com/mandiant/macos-UnifiedLogs/blob/v{version}/Cargo.toml"]
+texts = ["texts/Apache-2.0.txt"]
+pinned_in = "scripts/download_unifiedlog_binaries.py"
 
-# --- Always part of a build ------------------------------------------------
-
-[build.pyinstaller]
-name = "PyInstaller bootloader"
-package = "pyinstaller"
-license = "GPL-2.0-or-later WITH Bootloader-exception"
-url = "https://pyinstaller.org"
-texts = ["pyinstaller.txt"]
-
-# scripts/package_appimage.py puts this in front of the AppImage. Version:
-# RUNTIME_VERSION there.
-[build.appimage-runtime]
-name = "AppImage type 2 runtime"
-version = "20251108"
+[tools."AppImage runtime"]
 license = "MIT"
 url = "https://github.com/AppImage/type2-runtime"
-texts = ["appimage-runtime.txt"]
-platforms = ["linux"]
+source = "https://github.com/AppImage/type2-runtime/tree/{version}"
+texts = ["texts/appimage-runtime.txt"]
+pinned_in = "scripts/package_appimage.py"
+platform = "linux"
 
-[build.squashfuse]
-name = "squashfuse (AppImage runtime)"
-license = "BSD-2-Clause"
-url = "https://github.com/vasi/squashfuse"
-texts = ["squashfuse.txt"]
-platforms = ["linux"]
-
-[build.libfuse]
-name = "libfuse (AppImage runtime)"
-license = "LGPL-2.1-only"
-url = "https://github.com/libfuse/libfuse"
-texts = ["LGPL-2.1.txt"]
-platforms = ["linux"]
-
-[build.musl]
-name = "musl (AppImage runtime)"
-license = "MIT"
-url = "https://musl.libc.org"
-texts = ["musl.txt"]
-platforms = ["linux"]
-
-[build.runtime-zlib]
-name = "zlib (AppImage runtime)"
-license = "Zlib"
-url = "https://zlib.net"
-texts = ["zlib.txt"]
-platforms = ["linux"]
-
-[build.runtime-zstd]
-name = "Zstandard (AppImage runtime)"
-license = "BSD-3-Clause OR GPL-2.0-only"
-url = "https://github.com/facebook/zstd"
-texts = ["zstd.txt"]
-platforms = ["linux"]
-
-# --- Python ----------------------------------------------------------------
+# --- Python -----------------------------------------------------------------
 
 [python]
 license = "PSF-2.0"
 url = "https://www.python.org"
-texts = ["python.txt", "python-incorporated.txt"]
-includes = [
-    "python-openssl", "python-sqlite", "python-libffi", "python-bzip2",
-    "python-xz-win", "python-xz-mac", "python-zlib", "python-ncurses", "python-expat",
-]
-# python.org's installers bring these libraries; on Linux Python uses the
-# system's. A new Python version brings other versions of them.
-versions = { win32 = ["3.11.9"], darwin = ["3.11.9"] }
+source = "https://www.python.org/ftp/python/{version}/"
+contains = ["https://github.com/python/cpython/blob/v{version}/PCbuild/get_externals.bat"]
+texts = ["texts/python.txt"]
+# The last 3.11 with python.org installers, which the Windows and macOS
+# builds use.
+installer = "3.11.9"
 
-[libraries.python-openssl]
-name = "OpenSSL (Python)"
-version = "3.0.13"
-license = "Apache-2.0"
-url = "https://www.openssl.org"
-texts = ["Apache-2.0.txt"]
-files = ["libcrypto-3.dll", "libssl-3.dll", "libcrypto.3.dylib", "libssl.3.dylib"]
-platforms = ["win32", "darwin"]
+# --- Python packages --------------------------------------------------------
 
-[libraries.python-sqlite]
-name = "SQLite (Python)"
-version = "3.45.1"
-license = "blessing"
-url = "https://sqlite.org"
-texts = ["sqlite.txt"]
-files = ["sqlite3.dll", "libsqlite3*.dylib"]
-platforms = ["win32", "darwin"]
-
-[libraries.python-libffi]
-name = "libffi (Python)"
-version = "3.4.4"
-license = "MIT"
-url = "https://sourceware.org/libffi/"
-texts = ["libffi.txt"]
-files = ["libffi-8.dll"]
-platforms = ["win32"]
-
-[libraries.python-bzip2]
-name = "bzip2 (Python)"
-version = "1.0.8"
-license = "bzip2-1.0.6"
-url = "https://sourceware.org/bzip2/"
-texts = ["bzip2.txt"]
-platforms = ["win32"]
-
-[libraries.python-xz-win]
-name = "XZ Utils (Python)"
-version = "5.2.5"
-license = "LicenseRef-Public-Domain"
-url = "https://tukaani.org/xz/"
-texts = ["xz.txt"]
-platforms = ["win32"]
-
-[libraries.python-xz-mac]
-name = "XZ Utils (Python)"
-version = "5.2.3"
-license = "LicenseRef-Public-Domain"
-url = "https://tukaani.org/xz/"
-texts = ["xz.txt"]
-platforms = ["darwin"]
-
-[libraries.python-zlib]
-name = "zlib (Python)"
-version = "1.3.1"
-license = "Zlib"
-url = "https://zlib.net"
-texts = ["zlib.txt"]
-platforms = ["win32"]
-
-[libraries.python-ncurses]
-name = "ncurses (Python)"
-version = "5.9"
-license = "X11-distribute-modifications-variant"
-url = "https://invisible-island.net/ncurses/"
-texts = ["ncurses.txt"]
-files = ["libncursesw.*", "libformw.*", "libmenuw.*", "libpanelw.*"]
-platforms = ["darwin"]
-
-[libraries.python-expat]
-name = "Expat (Python)"
-license = "MIT"
-url = "https://libexpat.github.io"
-texts = ["expat.txt"]
-
-# --- Libraries of the build machine ----------------------------------------
-
-# Shared libraries PyInstaller takes from the machine it runs on. Linux needs
-# no entry here: [debian] covers what belongs to an Ubuntu package.
-[system]
-includes = ["microsoft-runtime", "windows-openssl"]
-
-[libraries.microsoft-runtime]
-name = "Microsoft Visual C++ and Universal C runtime"
-license = "LicenseRef-Microsoft-Distributable-Code"
-url = "https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files"
-texts = ["microsoft-distributable-code.txt"]
-files = [
-    "vcruntime140*.dll", "msvcp140*.dll", "concrt140.dll", "vcomp140.dll",
-    "ucrtbase.dll", "api-ms-win-*.dll",
-]
-platforms = ["win32"]
-exception = "not GPL-compatible; whether the build may ship these files is an open decision"
-
-[libraries.windows-openssl]
-name = "OpenSSL (Qt's TLS plugin)"
-license = "Apache-2.0"
-url = "https://www.openssl.org"
-texts = ["Apache-2.0.txt"]
-files = ["libcrypto-3-x64.dll", "libssl-3-x64.dll"]
-platforms = ["win32"]
-
-# --- Python packages -------------------------------------------------------
-
-[packages.argon2-cffi]
-license = "MIT"
-
-[packages.argon2-cffi-bindings]
-license = "MIT"
-versions = ["26.2.0"]
-includes = ["argon2"]
-
-[packages.astc-decomp-faster]
-# The decoder comes from the drawElements Quality Program (Apache-2.0).
-license = "Zlib AND Apache-2.0"
-versions = ["1.1.5"]
-includes = ["deqp-astc"]
+[packages]
+argon2-cffi = { license = "MIT" }
+argon2-cffi-bindings = { license = "MIT" }
+astc-decomp-faster = { license = "Zlib AND Apache-2.0" }
+backports-zstd = { license = "PSF-2.0" }
+biplist = { license = "BSD-3-Clause" }
+brotli = { license = "MIT" }
+cffi = { license = "MIT-0" }
+filetype = { license = "MIT" }
+inflate64 = { license = "LGPL-2.1-or-later" }
+multivolumefile = { license = "LGPL-2.1-or-later" }
+nska-deserialize = { license = "MIT" }
+packaging = { license = "Apache-2.0 OR BSD-2-Clause" }
+pgdumplib = { license = "BSD-3-Clause" }
+protobuf = { license = "BSD-3-Clause" }
+psutil = { license = "BSD-3-Clause" }
+py7zr = { license = "LGPL-2.1-or-later" }
+pybcj = { license = "LGPL-2.1-or-later" }
+pycparser = { license = "BSD-3-Clause" }
+pycryptodomex = { license = "BSD-2-Clause AND LicenseRef-Public-Domain" }
+pyinstaller = { license = "GPL-2.0-or-later WITH Bootloader-exception" }
+pyinstaller-hooks-contrib = { license = "Apache-2.0" }
+pyliblzfse = { license = "MIT" }
+pypdf = { license = "BSD-3-Clause" }
+pyppmd = { license = "LGPL-2.1-or-later" }
+python-dateutil = { license = "Apache-2.0 AND BSD-3-Clause" }
+python-magic = { license = "MIT" }
+pyzipper = { license = "MIT" }
+texture2ddecoder = { license = "MIT" }
+toposort = { license = "Apache-2.0" }
+typing-extensions = { license = "PSF-2.0" }
+tzdata = { license = "Apache-2.0" }
+xmltodict = { license = "MIT" }
 
 [packages.av]
-license = "BSD-3-Clause"
-versions = ["18.1.1"]
-includes = [
-    "av-ffmpeg", "av-x264", "av-x265", "av-lame", "av-dav1d", "av-svt-av1",
-    "av-libvpx", "av-libwebp", "av-opus", "av-vmaf", "av-gmp", "av-nettle",
-    "av-libunistring", "av-gnutls", "av-alsa", "av-libdrm", "av-libxcb",
-    "av-libxau", "av-libvpl", "av-nv-codec-headers", "av-amf", "av-libiconv",
-    "av-zlib", "mingw-gcc", "mingw-winpthreads",
+license = "BSD-3-Clause AND GPL-3.0-or-later"
+contains = [
+    # Names the pyav-ffmpeg release; its pkg.py lists the libraries.
+    "https://github.com/PyAV-Org/PyAV/blob/v{version}/scripts/ffmpeg-latest.json",
+    "https://github.com/PyAV-Org/pyav-ffmpeg/blob/8.1.3-1/scripts/pkg.py",
 ]
 
-[packages.backports-zstd]
-license = "PSF-2.0"
-versions = ["1.8.1"]
-includes = ["zstd"]
-
-[packages.biplist]
-license = "BSD-3-Clause"
-
-[packages.brotli]
-license = "MIT"
-
-[packages.cffi]
-license = "MIT-0"
-versions = ["2.1.1"]
-includes = ["libffi"]
-
-[packages.construct]
-license = "MIT"
-
+# Pinned by commit in pyproject.toml.
 [packages.crush-analyze]
 license = "Apache-2.0"
 url = "https://github.com/kalink0/crush-analyze"
-versions = ["0.1.0"]
-includes = ["leapp"]
 
 [packages.cryptography]
 license = "Apache-2.0 OR BSD-3-Clause"
-versions = ["51.0.1", "48.0.1"]
-includes = ["cryptography-openssl", "cryptography-rust"]
-
-# The last version with wheels for Intel Macs.
-[packages.cryptography.by_version."48.0.1"]
-includes = ["cryptography-openssl-intel", "cryptography-rust-intel"]
-
-[packages.filetype]
-license = "MIT"
-
-[packages.grpcio]
-license = "Apache-2.0"
+contains = ["https://github.com/pyca/cryptography/blob/{version}/Cargo.lock"]
 
 [packages.grpcio-tools]
 license = "Apache-2.0"
-texts = ["Apache-2.0.txt", "grpc-NOTICE.txt"]
-versions = ["1.86.0"]
-includes = ["protobuf", "abseil"]
-
-[packages.inflate64]
-license = "LGPL-2.1-or-later"
+contains = ["https://github.com/grpc/grpc/tree/v{version}/third_party"]
+texts = ["texts/Apache-2.0.txt", "texts/grpc-NOTICE.txt"]
 
 [packages.lxml]
 license = "BSD-3-Clause"
-versions = ["6.2.1"]
-includes = ["libxml2", "libxslt", "lxml-libiconv", "lxml-zlib"]
-
-[packages.multivolumefile]
-license = "LGPL-2.1-or-later"
-
-[packages.nska-deserialize]
-license = "MIT"
-
-[packages.packaging]
-license = "Apache-2.0 OR BSD-2-Clause"
+contains = ["https://github.com/lxml/lxml/blob/lxml-{version}/pyproject.toml"]
 
 [packages.pendulum]
 license = "MIT"
-versions = ["3.3.0"]
-includes = ["pendulum-rust"]
-
-[packages.pgdumplib]
-license = "BSD-3-Clause"
+contains = ["https://github.com/python-pendulum/pendulum/blob/{version}/rust/Cargo.lock"]
 
 [packages.pillow]
-license = "MIT-CMU"
-versions = ["13.0.0"]
-includes = [
-    "pillow-aom", "pillow-brotli", "pillow-bzip2", "pillow-dav1d", "pillow-freetype",
-    "pillow-harfbuzz", "pillow-fribidi", "pillow-lcms2", "pillow-libavif",
-    "pillow-libimagequant", "pillow-libjpeg-turbo", "pillow-libpng",
-    "pillow-libtiff", "pillow-libwebp", "pillow-libyuv", "pillow-openjpeg",
-    "pillow-raqm", "pillow-xz", "pillow-zlib-ng", "pillow-zstd", "pillow-libxau",
-    "pillow-libxcb", "pillow-libxdmcp",
+license = "MIT-CMU AND GPL-3.0-or-later"
+contains = [
+    "https://github.com/python-pillow/Pillow/blob/{version}/.github/dependencies.json",
+    "https://github.com/python-pillow/Pillow/blob/{version}/.github/workflows/wheels-dependencies.sh",
 ]
 
 [packages.pillow-heif]
-license = "BSD-3-Clause"
-versions = ["1.9.0"]
-includes = ["heif-libheif", "heif-libde265", "heif-x265", "mingw-gcc", "mingw-winpthreads"]
+license = "BSD-3-Clause AND LGPL-3.0-or-later AND GPL-2.0-or-later"
+contains = ["https://github.com/bigcat88/pillow_heif/blob/v{version}/libheif/build_libs.py"]
 
 [packages.pillow-jxl-plugin]
 license = "GPL-3.0-or-later"
-versions = ["1.3.8"]
-includes = [
-    "jxl-libjxl", "jxl-brotli", "jxl-highway", "jxl-lcms2", "jxl-rust",
-    "mingw-gcc", "mingw-winpthreads",
-]
-
-[packages.protobuf]
-license = "BSD-3-Clause"
-
-[packages.psutil]
-license = "BSD-3-Clause"
-
-[packages.py7zr]
-license = "LGPL-2.1-or-later"
-
-[packages.pybcj]
-license = "LGPL-2.1-or-later"
-
-[packages.pycparser]
-license = "BSD-3-Clause"
-
-[packages.pycryptodomex]
-license = "BSD-2-Clause AND LicenseRef-Public-Domain"
-
-[packages.pyinstaller]
-license = "GPL-2.0-or-later WITH Bootloader-exception"
-
-[packages.pyinstaller-hooks-contrib]
-license = "Apache-2.0"
-
-[packages.pyliblzfse]
-license = "MIT"
-versions = ["0.4.1"]
-includes = ["lzfse"]
-
-[packages.pypdf]
-license = "BSD-3-Clause"
+contains = ["https://github.com/Isotr0py/pillow-jpegxl-plugin/blob/v{version}/Cargo.toml"]
 
 [packages.pypdfium2]
-# The wheel brings the texts of PDFium and of what PDFium contains.
 license = "(Apache-2.0 OR BSD-3-Clause) AND CC-BY-4.0"
-versions = ["5.15.2"]
-includes = ["pdfium"]
+contains = ["https://github.com/pypdfium2-team/pypdfium2/blob/{version}/autorelease/record.json"]
 
-[packages.pyppmd]
-license = "LGPL-2.1-or-later"
-
+# The Windows wheels of the four Qt packages ship only a reference to Qt's
+# commercial license.
 [packages.pyside6]
 license = "LGPL-3.0-only"
-url = "https://doc.qt.io/qtforpython/"
-texts = ["LGPL-3.0.txt", "GPL-3.0.txt"]
-versions = ["6.10.3"]
-files = ["*pyside6*"]
-includes = ["qt", "qt-ffmpeg", "qt-icu", "qt-mesa"]
+source = "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-{version}-src/"
+texts = ["texts/LGPL-3.0.txt", "texts/GPL-3.0.txt"]
 
 [packages.pyside6-addons]
 license = "LGPL-3.0-only"
-url = "https://doc.qt.io/qtforpython/"
-texts = ["LGPL-3.0.txt", "GPL-3.0.txt"]
-versions = ["6.10.3"]
-files = ["*pyside6*"]
-includes = ["qt", "qt-ffmpeg", "qt-icu", "qt-mesa"]
+source = "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-{version}-src/"
+contains = ["https://download.qt.io/archive/qt/{series}/{version}/submodules/", "https://doc.qt.io/qt-{series}/licenses-used-in-qt.html"]
+texts = ["texts/LGPL-3.0.txt", "texts/GPL-3.0.txt"]
 
 [packages.pyside6-essentials]
 license = "LGPL-3.0-only"
-url = "https://doc.qt.io/qtforpython/"
-texts = ["LGPL-3.0.txt", "GPL-3.0.txt"]
-versions = ["6.10.3"]
-files = ["*pyside6*"]
-includes = ["qt", "qt-ffmpeg", "qt-icu", "qt-mesa"]
+source = "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-{version}-src/"
+contains = ["https://download.qt.io/archive/qt/{series}/{version}/submodules/", "https://doc.qt.io/qt-{series}/licenses-used-in-qt.html"]
+texts = ["texts/LGPL-3.0.txt", "texts/GPL-3.0.txt"]
 
 [packages.shiboken6]
 license = "LGPL-3.0-only"
-url = "https://doc.qt.io/qtforpython/"
-texts = ["LGPL-3.0.txt", "GPL-3.0.txt"]
-files = ["*shiboken6*"]
-
-[packages.python-dateutil]
-license = "Apache-2.0 AND BSD-3-Clause"
-
-[packages.python-magic]
-license = "MIT"
+source = "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-{version}-src/"
+texts = ["texts/LGPL-3.0.txt", "texts/GPL-3.0.txt"]
 
 [packages.python-magic-bin]
 license = "MIT"
-versions = ["0.4.14"]
-texts = ["python-magic.txt"]
-includes = ["magic-libmagic", "magic-libgnurx"]
-
-[packages.pyzipper]
-license = "MIT"
+source = "https://github.com/julian-r/python-magic"
+texts = ["texts/python-magic.txt"]
 
 [packages.sqlcipher3]
 license = "Zlib"
-versions = ["0.6.5"]
-includes = ["sqlcipher", "sqlcipher-sqlite", "sqlcipher-openssl"]
-
-[packages.texttable]
-license = "MIT"
-
-[packages.texture2ddecoder]
-license = "MIT"
-versions = ["1.0.6"]
-includes = ["crunch"]
-
-[packages.toposort]
-license = "Apache-2.0"
-
-[packages.typing-extensions]
-license = "PSF-2.0"
-
-[packages.tzdata]
-license = "Apache-2.0"
-
-[packages.xmltodict]
-license = "MIT"
-
-# --- Libraries inside the Python packages ----------------------------------
-
-[libraries.argon2]
-name = "Argon2 reference implementation"
-license = "CC0-1.0 OR Apache-2.0"
-url = "https://github.com/P-H-C/phc-winner-argon2"
-texts = ["argon2.txt"]
-
-[libraries.deqp-astc]
-name = "drawElements Quality Program (ASTC decoder)"
-license = "Apache-2.0"
-url = "https://android.googlesource.com/platform/external/deqp"
-copyright = "Copyright 2016 The Android Open Source Project"
-texts = ["Apache-2.0.txt"]
-
-[libraries.av-ffmpeg]
-name = "FFmpeg (av)"
-version = "8.1.3"
-license = "GPL-3.0-or-later"
-url = "https://ffmpeg.org"
-texts = ["ffmpeg.txt", "LGPL-3.0.txt", "LGPL-2.1.txt", "GPL-3.0.txt"]
-files = [
-    "libavcodec*", "libavdevice*", "libavfilter*", "libavformat*", "libavutil*",
-    "libswresample*", "libswscale*",
-    "avcodec-*", "avdevice-*", "avfilter-*", "avformat-*", "avutil-*",
-    "swresample-*", "swscale-*",
-]
-
-[libraries.av-x264]
-name = "x264 (av)"
-version = "commit b35605ace3ddf7c1a5d67a2eb553f034aef41d55"
-license = "GPL-2.0-or-later"
-url = "https://code.videolan.org/videolan/x264"
-texts = ["GPL-2.0.txt", "x264-AUTHORS.txt"]
-files = ["libx264*"]
-
-[libraries.av-x265]
-name = "x265 (av)"
-version = "4.3"
-license = "GPL-2.0-or-later"
-url = "https://bitbucket.org/multicoreware/x265_git"
-copyright = "Copyright (C) 2013-2025 MulticoreWare, Inc"
-texts = ["GPL-2.0.txt"]
-files = ["libx265*"]
-
-[libraries.av-lame]
-name = "bwlame, a fork of LAME (av)"
-version = "4.1.0"
-license = "LGPL-2.0-or-later"
-url = "https://lame.sourceforge.io"
-texts = ["lame.txt", "LGPL-2.0.txt"]
-
-[libraries.av-dav1d]
-name = "dav1d (av)"
-version = "1.5.4"
-license = "BSD-2-Clause"
-url = "https://code.videolan.org/videolan/dav1d"
-texts = ["dav1d.txt"]
-files = ["libdav1d*"]
-
-[libraries.av-svt-av1]
-name = "SVT-AV1 (av)"
-version = "4.3.0"
-license = "BSD-3-Clause-Clear"
-url = "https://gitlab.com/AOMediaCodec/SVT-AV1"
-texts = ["svt-av1.txt", "svt-av1-PATENTS.txt"]
-files = ["libSvtAv1Enc*"]
-
-[libraries.av-libvpx]
-name = "libvpx (av)"
-version = "1.17.0"
-license = "BSD-3-Clause"
-url = "https://chromium.googlesource.com/webm/libvpx"
-texts = ["libvpx.txt", "webm-PATENTS.txt"]
-files = ["libvpx*"]
-
-[libraries.av-libwebp]
-name = "libwebp (av)"
-version = "1.6.0"
-license = "BSD-3-Clause"
-url = "https://chromium.googlesource.com/webm/libwebp"
-texts = ["libwebp.txt", "webm-PATENTS.txt"]
-files = ["libwebp*", "libsharpyuv*"]
-
-[libraries.av-opus]
-name = "Opus (av)"
-version = "1.6.1"
-license = "BSD-3-Clause"
-url = "https://opus-codec.org"
-texts = ["opus.txt"]
-files = ["libopus*"]
-
-[libraries.av-vmaf]
-name = "VMAF (av)"
-version = "3.2.1"
-license = "BSD-2-Clause-Patent"
-url = "https://github.com/Netflix/vmaf"
-texts = ["vmaf.txt"]
-files = ["libvmaf*"]
-
-[libraries.av-gmp]
-name = "GMP (av)"
-version = "6.3.0"
-license = "LGPL-3.0-or-later OR GPL-2.0-or-later"
-url = "https://gmplib.org"
-copyright = "Copyright (C) Free Software Foundation, Inc."
-texts = ["LGPL-3.0.txt", "GPL-3.0.txt"]
-files = ["libgmp*"]
-platforms = ["linux"]
-
-[libraries.av-nettle]
-name = "Nettle (av)"
-version = "4.0"
-license = "LGPL-3.0-or-later OR GPL-2.0-or-later"
-url = "https://www.lysator.liu.se/~nisse/nettle/"
-copyright = "Copyright (C) Niels Möller and contributors"
-texts = ["LGPL-3.0.txt", "GPL-3.0.txt"]
-files = ["libnettle*", "libhogweed*"]
-platforms = ["linux"]
-
-[libraries.av-libunistring]
-name = "GNU libunistring (av)"
-version = "1.5"
-license = "LGPL-3.0-or-later OR GPL-2.0-or-later"
-url = "https://www.gnu.org/software/libunistring/"
-copyright = "Copyright (C) Free Software Foundation, Inc."
-texts = ["LGPL-3.0.txt", "GPL-3.0.txt"]
-files = ["libunistring*"]
-platforms = ["linux"]
-
-[libraries.av-gnutls]
-name = "GnuTLS (av)"
-version = "3.8.13"
-license = "LGPL-2.1-or-later"
-url = "https://www.gnutls.org"
-copyright = "Copyright (C) Free Software Foundation, Inc., Nikos Mavrogiannopoulos, Red Hat, Inc. and others"
-texts = ["LGPL-2.1.txt"]
-files = ["libgnutls*"]
-platforms = ["linux"]
-
-[libraries.av-alsa]
-name = "alsa-lib (av)"
-version = "1.2.16.1"
-license = "LGPL-2.1-or-later"
-url = "https://www.alsa-project.org"
-texts = ["LGPL-2.1.txt"]
-files = ["libasound*"]
-platforms = ["linux"]
-
-[libraries.av-libdrm]
-name = "libdrm (av)"
-version = "2.4.115"
-license = "MIT"
-url = "https://gitlab.freedesktop.org/mesa/libdrm"
-texts = ["libdrm.txt"]
-files = ["libdrm*"]
-platforms = ["linux"]
-
-[libraries.av-libxcb]
-name = "libxcb (av)"
-version = "1.13.1"
-license = "X11"
-url = "https://xcb.freedesktop.org"
-texts = ["libxcb.txt"]
-files = ["libxcb*"]
-platforms = ["linux"]
-
-[libraries.av-libxau]
-name = "libXau (av)"
-version = "1.0.9"
-license = "MIT-open-group"
-url = "https://gitlab.freedesktop.org/xorg/lib/libxau"
-texts = ["libxau.txt"]
-files = ["libXau*"]
-platforms = ["linux"]
-
-[libraries.av-libvpl]
-name = "Intel VPL dispatcher (av)"
-version = "2.17.0"
-license = "MIT"
-url = "https://github.com/intel/libvpl"
-texts = ["libvpl.txt", "libvpl-third-party.txt"]
-files = ["libvpl*"]
-platforms = ["linux", "win32"]
-
-[libraries.av-nv-codec-headers]
-name = "nv-codec-headers (av)"
-version = "13.0.19.1"
-license = "MIT"
-url = "https://git.videolan.org/?p=ffmpeg/nv-codec-headers.git"
-texts = ["nv-codec-headers.txt"]
-platforms = ["linux", "win32"]
-
-[libraries.av-amf]
-name = "AMD Advanced Media Framework headers (av)"
-version = "1.5.3"
-license = "MIT"
-url = "https://github.com/GPUOpen-LibrariesAndSDKs/AMF"
-texts = ["amf.txt"]
-platforms = ["linux", "win32"]
-
-[libraries.av-libiconv]
-name = "GNU libiconv (av)"
-license = "LGPL-2.1-or-later"
-url = "https://www.gnu.org/software/libiconv/"
-copyright = "Copyright (C) Free Software Foundation, Inc."
-texts = ["LGPL-2.1.txt"]
-files = ["libiconv*"]
-platforms = ["win32"]
-
-[libraries.av-zlib]
-name = "zlib (av)"
-license = "Zlib"
-url = "https://zlib.net"
-texts = ["zlib.txt"]
-files = ["zlib1*"]
-platforms = ["win32"]
-
-[libraries.mingw-gcc]
-name = "GCC runtime libraries (libgcc, libstdc++)"
-license = "GPL-3.0-or-later WITH GCC-exception-3.1"
-url = "https://gcc.gnu.org"
-copyright = "Copyright (C) Free Software Foundation, Inc."
-texts = ["GPL-3.0.txt", "GCC-exception-3.1.txt"]
-files = ["libgcc_s*", "libstdc++*"]
-platforms = ["win32"]
-
-[libraries.mingw-winpthreads]
-name = "winpthreads (MinGW-w64)"
-license = "MIT AND BSD-3-Clause"
-url = "https://www.mingw-w64.org"
-texts = ["winpthreads.txt"]
-files = ["libwinpthread*"]
-platforms = ["win32"]
-
-[libraries.zstd]
-name = "Zstandard (backports.zstd)"
-license = "BSD-3-Clause OR GPL-2.0-only"
-url = "https://github.com/facebook/zstd"
-text_in_package = "Zstandard"
-
-[libraries.libffi]
-name = "libffi (cffi)"
-license = "MIT"
-url = "https://sourceware.org/libffi/"
-texts = ["libffi.txt"]
-
-[libraries.leapp]
-name = "iLEAPP and aLEAPP artifact scripts (crush-analyze)"
-license = "MIT"
-url = "https://github.com/abrignoni/iLEAPP"
-texts = ["leapp.txt"]
-
-[libraries.cryptography-openssl]
-name = "OpenSSL (cryptography)"
-version = "4.1.1"
-license = "Apache-2.0"
-url = "https://www.openssl.org"
-texts = ["Apache-2.0.txt"]
-
-[libraries.cryptography-openssl-intel]
-name = "OpenSSL (cryptography)"
-version = "4.0.1"
-license = "Apache-2.0"
-url = "https://www.openssl.org"
-texts = ["Apache-2.0.txt"]
-
-[libraries.cryptography-rust]
-name = "Rust standard library (cryptography)"
-license = "MIT OR Apache-2.0"
-url = "https://github.com/rust-lang/rust"
-texts = ["generated/rust-cryptography-51.0.1.txt", "rust-std.txt"]
-listing = "generated/rust-cryptography-51.0.1.txt"
-
-[libraries.cryptography-rust-intel]
-name = "Rust standard library (cryptography)"
-license = "MIT OR Apache-2.0"
-url = "https://github.com/rust-lang/rust"
-texts = ["generated/rust-cryptography-48.0.1.txt", "rust-std.txt"]
-listing = "generated/rust-cryptography-48.0.1.txt"
-
-[libraries.pendulum-rust]
-name = "Rust standard library (pendulum)"
-license = "MIT OR Apache-2.0"
-url = "https://github.com/rust-lang/rust"
-texts = ["generated/rust-pendulum-3.3.0.txt", "rust-std.txt"]
-listing = "generated/rust-pendulum-3.3.0.txt"
-
-[libraries.jxl-rust]
-name = "Rust standard library (pillow-jxl-plugin)"
-license = "MIT OR Apache-2.0"
-url = "https://github.com/rust-lang/rust"
-texts = ["generated/rust-pillow-jxl-plugin-1.3.8.txt", "rust-std.txt"]
-listing = "generated/rust-pillow-jxl-plugin-1.3.8.txt"
-
-[libraries.protobuf]
-name = "Protocol Buffers (grpcio-tools)"
-license = "BSD-3-Clause"
-url = "https://protobuf.dev"
-texts = ["protobuf.txt"]
-
-[libraries.abseil]
-name = "Abseil (grpcio-tools)"
-license = "Apache-2.0"
-url = "https://abseil.io"
-texts = ["Apache-2.0.txt"]
-
-[libraries.libxml2]
-name = "libxml2 (lxml)"
-version = "2.14.6"
-license = "MIT"
-url = "https://gitlab.gnome.org/GNOME/libxml2"
-texts = ["libxml2.txt"]
-
-[libraries.libxslt]
-name = "libxslt (lxml)"
-version = "1.1.43"
-license = "MIT"
-url = "https://gitlab.gnome.org/GNOME/libxslt"
-texts = ["libxslt.txt"]
-
-[libraries.lxml-libiconv]
-name = "GNU libiconv (lxml)"
-license = "LGPL-2.1-or-later"
-url = "https://www.gnu.org/software/libiconv/"
-copyright = "Copyright (C) Free Software Foundation, Inc."
-texts = ["LGPL-2.1.txt"]
-
-[libraries.lxml-zlib]
-name = "zlib (lxml)"
-license = "Zlib"
-url = "https://zlib.net"
-texts = ["zlib.txt"]
-
-# Pillow's license file holds the texts of what its wheels contain; the names
-# are its headings. Its Windows file leaves out what other builds link.
-[libraries.pillow-aom]
-name = "libaom (Pillow)"
-license = "BSD-2-Clause"
-url = "https://aomedia.googlesource.com/aom/"
-texts = ["libaom.txt", "libaom-PATENTS.txt"]
-
-[libraries.pillow-brotli]
-name = "Brotli (Pillow)"
-version = "1.2.0"
-license = "MIT"
-url = "https://github.com/google/brotli"
-texts = ["brotli.txt"]
-files = ["libbrotli*"]
-
-[libraries.pillow-bzip2]
-name = "bzip2 (Pillow)"
-version = "1.0.8"
-license = "bzip2-1.0.6"
-url = "https://sourceware.org/bzip2/"
-texts = ["bzip2.txt"]
-
-[libraries.pillow-dav1d]
-name = "dav1d (Pillow)"
-license = "BSD-2-Clause"
-url = "https://code.videolan.org/videolan/dav1d"
-texts = ["dav1d.txt"]
-
-[libraries.pillow-freetype]
-name = "FreeType (Pillow)"
-version = "2.14.3"
-license = "FTL OR GPL-2.0-only"
-url = "https://freetype.org"
-text_in_package = "FreeType"
-files = ["libfreetype*"]
-
-[libraries.pillow-harfbuzz]
-name = "HarfBuzz (Pillow)"
-version = "14.5.0"
-license = "MIT-Modern-Variant"
-url = "https://harfbuzz.github.io"
-text_in_package = "HarfBuzz"
-files = ["libharfbuzz*"]
-
-[libraries.pillow-fribidi]
-name = "GNU FriBidi (Pillow)"
-version = "1.0.17"
-license = "LGPL-2.1-or-later"
-url = "https://github.com/fribidi/fribidi"
-copyright = "Copyright (C) Behdad Esfahbod, Dov Grobgeld, Free Software Foundation, Inc. and others"
-texts = ["LGPL-2.1.txt"]
-files = ["libfribidi*"]
-
-[libraries.pillow-lcms2]
-name = "Little CMS (Pillow)"
-version = "2.19.1"
-license = "MIT"
-url = "https://www.littlecms.com"
-texts = ["lcms2.txt"]
-files = ["liblcms2*"]
-
-[libraries.pillow-libavif]
-name = "libavif (Pillow)"
-version = "1.4.2"
-license = "BSD-2-Clause AND IJG AND Apache-2.0"
-url = "https://github.com/AOMediaCodec/libavif"
-text_in_package = "avif"
-files = ["libavif*"]
-
-[libraries.pillow-libimagequant]
-name = "libimagequant (Pillow)"
-version = "4.4.1"
-license = "GPL-3.0-or-later"
-url = "https://pngquant.org/lib/"
-texts = ["libimagequant.txt", "GPL-3.0.txt"]
-
-[libraries.pillow-libjpeg-turbo]
-name = "libjpeg-turbo (Pillow)"
-version = "3.2.0"
-license = "IJG AND BSD-3-Clause AND Zlib"
-url = "https://libjpeg-turbo.org"
-text_in_package = "Independent JPEG Group"
-files = ["libjpeg*"]
-
-[libraries.pillow-libpng]
-name = "libpng (Pillow)"
-version = "1.6.58"
-license = "libpng-2.0"
-url = "http://www.libpng.org/pub/png/libpng.html"
-texts = ["libpng.txt"]
-files = ["libpng*"]
-
-[libraries.pillow-libtiff]
-name = "LibTIFF (Pillow)"
-version = "4.7.2"
-license = "libtiff"
-url = "https://libtiff.gitlab.io/libtiff/"
-text_in_package = "Sam Leffler"
-files = ["libtiff*"]
-
-[libraries.pillow-libwebp]
-name = "libwebp (Pillow)"
-version = "1.6.0"
-license = "BSD-3-Clause"
-url = "https://chromium.googlesource.com/webm/libwebp"
-texts = ["libwebp.txt", "webm-PATENTS.txt"]
-files = ["libwebp*", "libsharpyuv*"]
-
-[libraries.pillow-libyuv]
-name = "libyuv (Pillow)"
-license = "BSD-3-Clause"
-url = "https://chromium.googlesource.com/libyuv/libyuv"
-text_in_package = "LibYuv"
-
-[libraries.pillow-openjpeg]
-name = "OpenJPEG (Pillow)"
-version = "2.5.4"
-license = "BSD-2-Clause"
-url = "https://www.openjpeg.org"
-text_in_package = "OpenJPEG"
-files = ["libopenjp2*"]
-
-[libraries.pillow-raqm]
-name = "Raqm (Pillow)"
-version = "0.11.0"
-license = "MIT"
-url = "https://github.com/HOST-Oman/libraqm"
-texts = ["raqm.txt"]
-
-[libraries.pillow-xz]
-name = "XZ Utils (Pillow)"
-version = "5.8.4"
-license = "0BSD"
-url = "https://tukaani.org/xz/"
-texts = ["xz.txt", "xz-0BSD.txt"]
-files = ["liblzma*"]
-
-[libraries.pillow-zlib-ng]
-name = "zlib-ng (Pillow)"
-version = "2.3.3"
-license = "Zlib"
-url = "https://github.com/zlib-ng/zlib-ng"
-texts = ["zlib-ng.txt"]
-files = ["libz.*"]
-
-[libraries.pillow-zstd]
-name = "Zstandard (Pillow)"
-version = "1.5.7"
-license = "BSD-3-Clause OR GPL-2.0-only"
-url = "https://github.com/facebook/zstd"
-texts = ["zstd.txt"]
-files = ["libzstd*"]
-
-[libraries.pillow-libxau]
-name = "libXau (Pillow)"
-license = "MIT-open-group"
-url = "https://gitlab.freedesktop.org/xorg/lib/libxau"
-texts = ["libxau.txt"]
-files = ["libXau*"]
-platforms = ["linux", "darwin"]
-
-[libraries.pillow-libxcb]
-name = "libxcb (Pillow)"
-version = "1.17.0"
-license = "X11"
-url = "https://xcb.freedesktop.org"
-texts = ["libxcb.txt"]
-files = ["libxcb*"]
-platforms = ["linux", "darwin"]
-
-[libraries.pillow-libxdmcp]
-name = "libXdmcp (Pillow)"
-license = "MIT-open-group"
-url = "https://gitlab.freedesktop.org/xorg/lib/libxdmcp"
-text_in_package = "XDMCP"
-platforms = ["linux", "darwin"]
-
-[libraries.heif-libheif]
-name = "libheif (pillow-heif)"
-version = "1.23.7"
-license = "LGPL-3.0-or-later"
-url = "https://github.com/strukturag/libheif"
-copyright = "Copyright (c) 2017-2026 Dirk Farin and struktur AG"
-texts = ["libheif.txt", "GPL-3.0.txt"]
-files = ["libheif*"]
-
-[libraries.heif-libde265]
-name = "libde265 (pillow-heif)"
-version = "1.1.3"
-license = "LGPL-3.0-or-later"
-url = "https://github.com/strukturag/libde265"
-copyright = "Copyright (c) 2013-2026 Dirk Farin and struktur AG"
-texts = ["libde265.txt", "GPL-3.0.txt"]
-files = ["libde265*"]
-
-[libraries.heif-x265]
-name = "x265 (pillow-heif)"
-version = "4.3"
-license = "GPL-2.0-or-later"
-url = "https://bitbucket.org/multicoreware/x265_git"
-copyright = "Copyright (C) 2013-2025 MulticoreWare, Inc"
-texts = ["GPL-2.0.txt"]
-files = ["libx265*"]
-
-[libraries.jxl-libjxl]
-name = "libjxl (pillow-jxl-plugin)"
-version = "0.12.0"
-license = "BSD-3-Clause"
-url = "https://github.com/libjxl/libjxl"
-texts = ["libjxl.txt", "libjxl-PATENTS.txt"]
-files = ["libjxl*"]
-
-[libraries.jxl-brotli]
-name = "Brotli (pillow-jxl-plugin)"
-license = "MIT"
-url = "https://github.com/google/brotli"
-texts = ["brotli.txt"]
-files = ["libbrotli*"]
-
-[libraries.jxl-highway]
-name = "Highway (pillow-jxl-plugin)"
-license = "Apache-2.0 OR BSD-3-Clause"
-url = "https://github.com/google/highway"
-texts = ["highway-BSD.txt", "Apache-2.0.txt"]
-files = ["libhwy*"]
-
-[libraries.jxl-lcms2]
-name = "Little CMS (pillow-jxl-plugin)"
-license = "MIT"
-url = "https://www.littlecms.com"
-texts = ["lcms2.txt"]
-files = ["liblcms2*"]
-
-[libraries.lzfse]
-name = "LZFSE (pyliblzfse)"
-license = "BSD-3-Clause"
-url = "https://github.com/lzfse/lzfse"
-texts = ["lzfse.txt"]
-
-[libraries.pdfium]
-name = "PDFium (pypdfium2)"
-license = "BSD-3-Clause AND Apache-2.0"
-url = "https://pdfium.googlesource.com/pdfium/"
-text_in_package = "PDFium"
-files = ["*pdfium*"]
-
-[libraries.qt-ffmpeg]
-name = "FFmpeg (Qt)"
-version = "7.1.3"
-license = "LGPL-2.1-or-later"
-url = "https://ffmpeg.org"
-texts = ["LGPL-2.1.txt", "ffmpeg.txt"]
-files = [
-    "libavcodec*", "libavformat*", "libavutil*", "libswresample*", "libswscale*",
-    "avcodec-*", "avformat-*", "avutil-*", "swresample-*", "swscale-*",
-]
-
-[libraries.qt-icu]
-name = "ICU (Qt)"
-version = "73.2"
-license = "ICU"
-url = "https://icu.unicode.org"
-texts = ["icu.txt"]
-files = ["libicu*"]
-platforms = ["linux"]
-
-[libraries.qt-mesa]
-name = "Mesa llvmpipe with LLVM (Qt)"
-version = "11.2.2"
-license = "MIT AND NCSA"
-url = "https://www.mesa3d.org"
-texts = ["mesa.txt", "llvm.txt"]
-files = ["opengl32sw.dll"]
-platforms = ["win32"]
-
-[libraries.qt]
-name = "Qt"
-version = "6.10.3"
-license = "LGPL-3.0-only"
-url = "https://www.qt.io"
-copyright = "Copyright (C) The Qt Company Ltd. and other contributors"
-texts = ["LGPL-3.0.txt", "GPL-3.0.txt", "generated/qt-6.10.3.txt"]
-listing = "generated/qt-6.10.3.txt"
-files = [
-    "libQt6*", "Qt6*.dll", "PySide6/Qt/plugins/*", "PySide6/plugins/*",
-    "PySide6/Qt/lib/Qt*.framework/*",
-]
-
-[libraries.magic-libmagic]
-name = "libmagic (python-magic-bin)"
-license = "BSD-2-Clause"
-url = "https://www.darwinsys.com/file/"
-texts = ["libmagic.txt"]
-files = ["libmagic*"]
-platforms = ["win32"]
-
-[libraries.magic-libgnurx]
-name = "GNU regex, libgnurx (python-magic-bin)"
-license = "LGPL-2.1-or-later"
-url = "https://mingw.sourceforge.io"
-copyright = "Copyright (C) Free Software Foundation, Inc."
-texts = ["LGPL-2.1.txt"]
-platforms = ["win32"]
-
-[libraries.sqlcipher]
-name = "SQLCipher (sqlcipher3)"
-version = "4.20.0"
-license = "BSD-3-Clause"
-url = "https://www.zetetic.net/sqlcipher/"
-texts = ["sqlcipher.txt"]
-
-[libraries.sqlcipher-sqlite]
-name = "SQLite (sqlcipher3)"
-license = "blessing"
-url = "https://sqlite.org"
-texts = ["sqlite.txt"]
-
-[libraries.sqlcipher-openssl]
-name = "OpenSSL (sqlcipher3)"
-version = "3.6.0"
-license = "Apache-2.0"
-url = "https://www.openssl.org"
-texts = ["Apache-2.0.txt"]
-
-[libraries.crunch]
-name = "Crunch (texture2ddecoder)"
-license = "zlib-acknowledgement AND Zlib"
-url = "https://github.com/BinomialLLC/crunch"
-copyright = "Crunch Library Copyright (c) 2010-2016 Richard Geldreich, Jr."
-texts = ["crunch.txt"]
-
-# --- Ubuntu source packages ------------------------------------------------
-
-# Linux builds take these libraries from the build machine. Version and text
-# come from the installed package; the license is that of the library, not of
-# the programs and documentation in the same source package.
-[debian]
-apparmor = "LGPL-2.1-or-later"
-at-spi2-core = "LGPL-2.1-or-later"
-brotli = "MIT"
-bzip2 = "bzip2-1.0.6"
-cairo = "LGPL-2.1-only OR MPL-1.1"
-dbus = "AFL-2.1 OR GPL-2.0-or-later"
-e2fsprogs = "MIT"
-expat = "MIT"
-file = "BSD-2-Clause"
-flac = "BSD-3-Clause"
-fontconfig = "HPND-sell-variant"
-freetype = "FTL OR GPL-2.0-or-later"
-fribidi = "LGPL-2.1-or-later"
-gcc-14 = "GPL-3.0-or-later WITH GCC-exception-3.1"
-gdk-pixbuf = "LGPL-2.1-or-later"
-"glib2.0" = "LGPL-2.1-or-later"
-glibc = "LGPL-2.1-or-later"
-graphite2 = "LGPL-2.1-or-later OR MPL-2.0 OR GPL-2.0-or-later"
-"gtk+3.0" = "LGPL-2.1-or-later"
-harfbuzz = "MIT-Modern-Variant"
-keyutils = "LGPL-2.1-or-later"
-krb5 = "MIT AND BSD-3-Clause AND BSD-2-Clause"
-lame = "LGPL-2.0-or-later"
-libasyncns = "LGPL-2.1-or-later"
-libbsd = "BSD-3-Clause AND BSD-2-Clause AND ISC AND MIT"
-libcap2 = "BSD-3-Clause OR GPL-2.0-only"
-libdatrie = "LGPL-2.1-or-later"
-libepoxy = "MIT"
-libffi = "MIT"
-libgcrypt20 = "LGPL-2.1-or-later"
-libgpg-error = "LGPL-2.1-or-later"
-libjpeg-turbo = "IJG AND BSD-3-Clause AND Zlib"
-libmd = "BSD-3-Clause AND BSD-2-Clause AND ISC AND LicenseRef-Public-Domain"
-libogg = "BSD-3-Clause"
-"libpng1.6" = "libpng-2.0"
-libselinux = "LicenseRef-Public-Domain"
-libsndfile = "LGPL-2.1-or-later"
-libthai = "LGPL-2.1-or-later"
-libvorbis = "BSD-3-Clause"
-libx11 = "MIT AND X11"
-libxau = "MIT-open-group"
-libxcb = "X11"
-libxcomposite = "MIT AND HPND-sell-variant"
-libxcursor = "HPND-sell-variant"
-libxdamage = "HPND-sell-variant"
-libxdmcp = "MIT-open-group"
-libxext = "MIT-open-group AND HPND"
-libxfixes = "HPND-sell-variant AND MIT"
-libxi = "MIT-open-group AND HPND"
-libxinerama = "MIT AND MIT-open-group"
-libxkbcommon = "MIT"
-libxrandr = "HPND-sell-variant"
-libxrender = "HPND-sell-variant"
-libzstd = "BSD-3-Clause OR GPL-2.0-only"
-lz4 = "BSD-2-Clause"
-mpg123 = "LGPL-2.1-only"
-openssl = "Apache-2.0"
-opus = "BSD-3-Clause"
-"pango1.0" = "LGPL-2.0-or-later"
-pcre2 = "BSD-3-Clause"
-pixman = "MIT"
-pulseaudio = "LGPL-2.1-or-later"
-systemd = "LGPL-2.1-or-later"
-util-linux = "LGPL-2.1-or-later"
-xcb-util = "X11"
-xcb-util-cursor = "X11"
-xcb-util-image = "X11"
-xcb-util-keysyms = "X11"
-xcb-util-renderutil = "X11"
-xcb-util-wm = "X11"
-xz-utils = "0BSD"
-zlib = "Zlib"
+contains = ["https://github.com/coleifer/sqlcipher3/blob/{version}/conanfile.py"]

@@ -190,4 +190,4 @@ Parts of this software were developed with assistance from [Claude AI / Claude C
 - **Source code:** [Apache License 2.0](LICENSE)
 - **Release binaries** (AppImage, Windows, macOS, nightly builds): GNU General Public License 3.0 or later, because they contain GPL libraries such as x264 and x265
 
-Every build holds the GPL text, Crush's own license and the license texts of everything it bundles: **Help → About → Licenses**. Third-party code in this repository keeps its own license, see [`licenses/`](licenses/README.md) and `crush/third_party/`.
+Every build holds the GPL text, Crush's own license and the license texts of the packages it bundles: **Help → About → Licenses**. `SOURCES.md`, attached to every release, links their source code. Third-party code in this repository keeps its own license, see [`licenses/`](licenses/README.md) and `crush/third_party/`.

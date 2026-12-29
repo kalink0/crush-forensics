@@ -22,6 +22,12 @@ from crush.self_test import forbidden_files
         "libreadline.so.8",
         "python3.11/lib-dynload/readline.cpython-311-x86_64-linux-gnu.so",
         "libmysqlclient.so.21",
+        "PySide6/Qt/lib/libQt6Pdf.so.6",
+        "PySide6\\Qt6Pdf.dll",
+        "Contents/Frameworks/QtPdf",
+        "PySide6/Qt/plugins/imageformats/libqpdf.so",
+        "ucrtbase.dll",
+        "api-ms-win-crt-heap-l1-1-0.dll",
     ],
 )
 def test_forbidden_file_is_reported(name: str) -> None:
@@ -35,4 +41,7 @@ def test_allowed_files_pass() -> None:
         "PySide6/Qt/plugins/platforminputcontexts/libcomposeplatforminputcontextplugin.so",
         "libQt6Quick.so.6",
         "libQt6Qml.so.6",
+        "pypdfium2_raw/libpdfium.so",
+        "pypdfium2_raw\\pdfium.dll",
+        "VCRUNTIME140.dll",
     ]) == []

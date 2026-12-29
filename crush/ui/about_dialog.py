@@ -3,19 +3,16 @@
 """About dialog — version info, third-party acknowledgements and licenses."""
 from __future__ import annotations
 
+from html import escape
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
-    QHeaderView,
     QLabel,
-    QPlainTextEdit,
-    QSplitter,
     QTabWidget,
     QTextBrowser,
-    QTreeWidget,
-    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -302,74 +299,31 @@ def _ack_html(browser: QTextBrowser) -> str:
 
 
 
-class LicensesTab(QWidget):
-    """What the build bundles, with the license text of the selected entry."""
-
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        layout = QVBoxLayout(self)
-        components = build_licenses.load_components()
-        intro = QLabel(translate(
+def _licenses_body() -> str:
+    """The packages the build bundles, and the link to all license texts."""
+    intro = translate(
+        "AboutDialog",
+        "The source code of Crush is licensed under the Apache License 2.0. The release "
+        "binaries contain libraries under the GNU GPL and are distributed as a whole under "
+        "the GNU GPL, version 3 or later, without any warranty. Each component keeps its "
+        "own license.",
+    )
+    folder = build_licenses.licenses_folder()
+    if folder is None:
+        note = translate(
             "AboutDialog",
-            "The source code of Crush is licensed under the Apache License 2.0. The release "
-            "binaries contain libraries under the GNU GPL and are distributed as a whole under "
-            "the GNU GPL, version 3 or later, without any warranty. Each component keeps its "
-            "own license.",
-        ))
-        intro.setWordWrap(True)
-        layout.addWidget(intro)
-        if not components:
-            note = QLabel(translate(
-                "AboutDialog",
-                "Crush runs from source and bundles nothing here. In a release or nightly "
-                "build, this tab lists every bundled component with its license text.",
-            ))
-            note.setWordWrap(True)
-            layout.addWidget(note)
-            layout.addStretch()
-            return
-
-        self._texts = build_licenses.LicenseTexts()
-        self.tree = QTreeWidget()
-        self.tree.setHeaderLabels([
-            translate("AboutDialog", "Component"),
-            translate("AboutDialog", "Version"),
-            translate("AboutDialog", "License"),
-        ])
-        self.text = QPlainTextEdit()
-        self.text.setReadOnly(True)
-        self.tree.currentItemChanged.connect(self._show_text)
-
-        items: dict[str, QTreeWidgetItem] = {}
-        roots = []
-        for component in components:
-            item = QTreeWidgetItem([component.name, component.version, component.license])
-            item.setData(0, Qt.ItemDataRole.UserRole, component)
-            parent_item = items.get(component.part_of)
-            if parent_item is not None:
-                parent_item.addChild(item)
-            else:
-                roots.append(item)
-            items.setdefault(component.name, item)
-        self.tree.addTopLevelItems(roots)
-        header = self.tree.header()
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Interactive)
-
-        splitter = QSplitter(Qt.Orientation.Vertical)
-        splitter.addWidget(self.tree)
-        splitter.addWidget(self.text)
-        layout.addWidget(splitter)
-        self.tree.setCurrentItem(roots[0])
-
-    def _show_text(self, item: QTreeWidgetItem | None, _previous: object = None) -> None:
-        if item is None:
-            return
-        component = item.data(0, Qt.ItemDataRole.UserRole)
-        head = [component.title, component.license, component.url, component.copyright]
-        self.text.setPlainText(
-            "\n".join(line for line in head if line) + "\n\n" + self._texts.of(component)
+            "Crush runs from source and bundles nothing here. In a release or nightly "
+            "build, this tab lists every bundled package.",
         )
+        return f"<p>{intro}</p><p>{note}</p>"
+    link = (folder / "THIRD_PARTY_LICENSES.txt").as_uri()
+    all_texts = translate("AboutDialog", "Open the file with all license texts")
+    rows = "".join(
+        f'<tr{" class=alt" if i % 2 else ""}><td><a href="{escape(c["url"])}">{escape(c["name"])}</a></td>'
+        f'<td>{escape(c["version"])}</td><td>{escape(c["license"])}</td></tr>'
+        for i, c in enumerate(build_licenses.load_components(folder))
+    )
+    return f'<p>{intro}</p><p><a href="{link}">{all_texts}</a></p><table>{rows}</table>'
 
 
 class AboutDialog(QDialog):
@@ -405,7 +359,13 @@ class AboutDialog(QDialog):
         ack_browser.setHtml(_ack_html(ack_browser))
         tabs.addTab(ack_browser, translate("AboutDialog", "Acknowledgements"))
 
-        tabs.addTab(LicensesTab(), translate("AboutDialog", "Licenses"))
+        # --- Licenses tab ---
+        licenses_browser = QTextBrowser()
+        licenses_browser.setOpenExternalLinks(False)
+        licenses_browser.setOpenLinks(False)
+        licenses_browser.anchorClicked.connect(lambda url: _open_link(url.toString()))
+        licenses_browser.setHtml(_styled_html(licenses_browser, _licenses_body()))
+        tabs.addTab(licenses_browser, translate("AboutDialog", "Licenses"))
 
         layout.addWidget(tabs)
 

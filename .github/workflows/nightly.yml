@@ -274,7 +274,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ${{ env.LINUX_ARTIFACT_NAME }}
-          path: ${{ env.LINUX_ARTIFACT_NAME }}-${{ env.BUILD_ID }}.AppImage
+          path: |
+            ${{ env.LINUX_ARTIFACT_NAME }}-${{ env.BUILD_ID }}.AppImage
+            dist/licenses/SOURCES.md
           retention-days: 1
 
       - name: Upload artifact (macOS)
@@ -346,13 +348,14 @@ jobs:
           gh release create nightly \
             --repo ${{ github.repository }} \
             --title "Nightly Build (${DATE})" \
-            --notes "Automated nightly build from \`main\`. Not a stable release. Source code: Apache-2.0; the builds contain GPL libraries and are distributed as a whole under GPL-3.0-or-later (license texts: Help → About → Licenses)." \
+            --notes "Automated nightly build from \`main\`. Not a stable release. Source code: Apache-2.0; the builds contain GPL libraries and are distributed as a whole under GPL-3.0-or-later (license texts: Help → About → Licenses; source code: [SOURCES.md](https://github.com/${{ github.repository }}/releases/download/nightly/SOURCES.md))." \
             --prerelease \
             crush-linux-x86_64-${BUILD_ID}.AppImage \
             crush-linux-aarch64-${BUILD_ID}.AppImage \
             crush-macos-${BUILD_ID}.zip \
             crush-macos-intel-${BUILD_ID}.zip \
-            crush-windows-${BUILD_ID}.zip
+            crush-windows-${BUILD_ID}.zip \
+            dist/licenses/SOURCES.md
 
   # Rebuild the GitHub Pages site; its format reference shows this nightly's
   # state.

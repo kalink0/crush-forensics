@@ -148,20 +148,12 @@ eure Unterstützung macht dieses Projekt erst möglich.</translation>
         <translation>Der Quellcode von Crush steht unter der Apache License 2.0. Die Release-Binaries enthalten Bibliotheken unter der GNU GPL und werden als Ganzes unter der GNU GPL, Version 3 oder neuer, verbreitet, ohne jede Gewährleistung. Jede Komponente behält ihre eigene Lizenz.</translation>
     </message>
     <message>
-        <source>Crush runs from source and bundles nothing here. In a release or nightly build, this tab lists every bundled component with its license text.</source>
-        <translation>Crush läuft aus dem Quellcode und bringt hier nichts mit. In einem Release- oder Nightly-Build listet dieser Tab jede enthaltene Komponente mit ihrem Lizenztext auf.</translation>
+        <source>Crush runs from source and bundles nothing here. In a release or nightly build, this tab lists every bundled package.</source>
+        <translation>Crush läuft aus dem Quellcode und bringt hier nichts mit. In einem Release- oder Nightly-Build listet dieser Tab jedes mitgelieferte Paket auf.</translation>
     </message>
     <message>
-        <source>Component</source>
-        <translation>Komponente</translation>
-    </message>
-    <message>
-        <source>Version</source>
-        <translation>Version</translation>
-    </message>
-    <message>
-        <source>License</source>
-        <translation>Lizenz</translation>
+        <source>Open the file with all license texts</source>
+        <translation>Datei mit allen Lizenztexten öffnen</translation>
     </message>
     <message>
         <source>About Crush</source>

@@ -148,20 +148,12 @@ il vostro supporto rende possibile questo progetto.</translation>
         <translation>Il codice sorgente di Crush è distribuito con licenza Apache License 2.0. I binari delle release contengono librerie con licenza GNU GPL e sono distribuiti nel loro insieme secondo la GNU GPL, versione 3 o successiva, senza alcuna garanzia. Ogni componente mantiene la propria licenza.</translation>
     </message>
     <message>
-        <source>Crush runs from source and bundles nothing here. In a release or nightly build, this tab lists every bundled component with its license text.</source>
-        <translation>Crush è in esecuzione dal codice sorgente e qui non include nulla. In una build release o nightly, questa scheda elenca ogni componente incluso con il testo della sua licenza.</translation>
+        <source>Crush runs from source and bundles nothing here. In a release or nightly build, this tab lists every bundled package.</source>
+        <translation>Crush è in esecuzione dal codice sorgente e qui non include nulla. In una build release o nightly, questa scheda elenca ogni pacchetto incluso.</translation>
     </message>
     <message>
-        <source>Component</source>
-        <translation>Componente</translation>
-    </message>
-    <message>
-        <source>Version</source>
-        <translation>Versione</translation>
-    </message>
-    <message>
-        <source>License</source>
-        <translation>Licenza</translation>
+        <source>Open the file with all license texts</source>
+        <translation>Apri il file con tutti i testi delle licenze</translation>
     </message>
     <message>
         <source>About Crush</source>
