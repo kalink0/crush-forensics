@@ -25,6 +25,17 @@
 
 Running from source: see [Development setup](#development-setup).
 
+## Usage
+
+Start Crush from the menu, or from a terminal with the evidence to open:
+
+```bash
+crush /path/to/evidence.zip /path/to/case_folder
+crush --open /path/to/evidence.zip --open /path/to/case_folder
+```
+
+Positional paths and `--open PATH` (repeatable) are equivalent; each invocation opens a new window.
+
 ## What Crush opens
 
 | Source | Details |
@@ -37,27 +48,27 @@ Running from source: see [Development setup](#development-setup).
 | Cellebrite UFDR (10.x) | File system and derived files (e.g. decrypted app databases) — browsed under their device paths, recorded hashes verifiable; protected (password) and split exports included |
 | Folders & files | Any folder or single file |
 
-Not a full disk-forensics suite: no carving, no journal analysis, no snapshots, no RAID arrays (LVM2 logical volumes are read). Exact formats, filesystems and limitations: [Format Support & Parser Limitations](crush/docs/format-support.md).
+Not a full disk-forensics suite: no carving of files from unallocated disk space, no filesystem journal analysis, no snapshots, no RAID arrays (LVM2 logical volumes are read). Deleted content inside a file format is shown where the format keeps it (e.g. SQLite WAL, freelist and freeblocks, LevelDB, Hive and MMKV write history). Exact formats, filesystems and limitations: [Format Support & Parser Limitations](crush/docs/format-support.md).
 
 ## Viewers
 
 | Category | Viewers |
 |----------|---------|
-| Databases | SQLite (incl. WAL, free blocks/pages, SQLCipher¹, Core Data stores), ESE / JET Blue (SRUM, Windows Search, WebCache, ntds.dit), LevelDB, Realm (incl. encrypted¹), MMKV |
+| Databases | SQLite (incl. WAL and its earlier database states, free blocks/pages, SQLCipher¹, Core Data stores), ESE / JET Blue (SRUM, Windows Search, WebCache, ntds.dit), LevelDB, IndexedDB (Chromium, Firefox, WebKit), Realm (incl. encrypted¹), MMKV, Hive (Dart/Flutter, incl. encrypted¹) |
 | Browser & app caches | Chromium Disk Cache (Simple, Blockfile) — HTTP, WebView, Cronet, CacheStorage, Code Cache |
 | Structured data | JSON, XML, Plist/BPlist, ABX, SEGB, Protobuf and FlatBuffers (schema-less or with schema) |
 | Raw & text | Hex, Text |
-| Media & documents | Image and Audio/Video (incl. C2PA / AI-provenance metadata, no signature validation), PDF (incl. revision history) |
+| Media & documents | Image (incl. EXIF in JPEG, PNG, WebP and JPEG XL) and Audio/Video (incl. C2PA / AI-provenance metadata, no signature validation), PDF (incl. revision history) |
 | Logs | Multi-Log Studio; **Send to → Peach** hands sources to the bundled [peach-forensics](https://github.com/kalink0/peach-forensics) log viewer |
 
 ¹ Key must be supplied by the user; Crush does not recover keys.
 
 ## Analysis tools
 
-- **File format database** — magic-byte/extension identification with platform, forensic relevance and spec link, also for formats without a viewer.
+- **File format database** — identification by content (magic bytes and structure, not the file name) with platform, forensic relevance and spec link, also for formats without a viewer. Where the content isn't recognised and only the extension decides, Crush says so.
 - **Value Inspector** — every plausible interpretation of a value at once: integers, floats, timestamp epochs, UUIDs, network addresses, sizes.
 - **BLOB Inspector** — chain decode/decompress steps (Base64, hex, zlib, gzip, lzfse) and render as hex, text, JSON, XML, plist, ABX, Protobuf, FlatBuffers or image. Open the result as a new tab, or export it with a sidecar recording source, steps and SHA-256 hashes. Available on any BLOB cell or pasted value (Tools → BLOB Inspector).
-- **Hex provenance** — with the hex view open, selecting an entry in the SQLite, ESE, SEGB, Protobuf, FlatBuffers, MMKV, Realm, ABX or Chromium Disk Cache viewer shows exactly where its bytes are.
+- **Hex provenance** — with the hex view open, selecting an entry in the SQLite, ESE, LevelDB, SEGB, Protobuf, FlatBuffers, MMKV, Hive, Realm, ABX, binary plist or Chromium Disk Cache viewer shows exactly where its bytes are.
 - **Run Analyzer** — run curated modules ported from iLEAPP/ALEAPP against a directory; results as a sortable, searchable table.
 - **External tools** — send selected files and folders to programs you set up (Tools → External Tools…); entries from archives and images are copied first.
 
@@ -65,7 +76,9 @@ Details for all features: [Feature Reference](crush/docs/feature-reference.md)
 
 ## Forensic integrity
 
-**Integrity mode** — file, ZIP and TAR sources hashed on open, exports get a hash manifest.
+**Integrity mode** — file, ZIP, TAR and 7z sources are hashed (SHA-256) on open, and so are files copied for an external tool; exports get a hash list and a list of the times the evidence stores for each file.
+
+**Read-only by design** — evidence is read in place, nothing is written next to it; working copies (e.g. a SQLite database with its `-wal`) go to Crush's temp folder and are removed when their tab or source closes.
 
 **Forensic test suite** — runs on Linux, macOS and Windows:
 
@@ -130,15 +143,6 @@ Integrity Mode (Linux)
 | SEGB / Biome | [Beyond the C](https://bebinary4n6.blogspot.com/2026/05/beyond-c-segb-and-biome-forensics-with.html) |
 | Protobuf | [Reading the Wire](https://bebinary4n6.blogspot.com/2026/06/reading-wire-protobuf-without-map.html) |
 
-## Usage
-
-```bash
-crush /path/to/evidence.zip /path/to/case_folder
-crush --open /path/to/evidence.zip --open /path/to/case_folder
-```
-
-Positional paths and `--open PATH` (repeatable) are equivalent; each invocation opens a new window.
-
 ## Development setup
 
 ```bash
@@ -147,6 +151,7 @@ python -m pip install --upgrade pip
 python -m pip install -e .
 python scripts/download_unifiedlog_binaries.py   # Apple Unified Log support
 python scripts/download_peach_binaries.py        # "Send to Peach"
+python scripts/download_flatc_binaries.py        # FlatBuffers text schemas (.fbs)
 crush                                             # or: python -m crush
 ```
 
@@ -180,6 +185,10 @@ Special thanks to [@dugeonlady](https://github.com/dugeonlady) for suggesting th
 ![Rainbow theme](crush/docs/pictures/rainbow_theme.gif)
 
 Parts of this software were developed with assistance from [Claude AI / Claude Code](https://claude.ai) by Anthropic.
+
+## Contributing
+
+Pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup, the checks a pull request passes and how tests and test data are made, and [TRANSLATING.md](TRANSLATING.md) to translate Crush.
 
 ## Bugs and feature requests
 

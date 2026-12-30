@@ -2,6 +2,8 @@
 
 Opens LevelDB database directories (used by Chrome, Android apps, and iOS apps) in a tabbed viewer.
 
+A Chromium IndexedDB database (its MANIFEST names the comparator `idb_cmp1`) gets the [IndexedDB views](indexeddb-views.md) as extra tabs: databases, object stores and indexes, records with decoded keys and values, index entries and blobs. The tabs below still show the LevelDB records as stored.
+
 **RocksDB** (a fork of LevelDB) uses the same file names but other table, log and MANIFEST formats. A directory is recognised as RocksDB by its contents — an `OPTIONS-…` file naming a RocksDB version, a table file ending in a RocksDB table magic, or a MANIFEST tag only RocksDB writes, in a record whose stored checksum matches (a damaged record can hold any number) — and is then not read: the Overview says so, lists what showed it is RocksDB, and lists every file. A MANIFEST tag that neither defines stops reading that MANIFEST at that point, with its offset and whether its record's checksum matches.
 
 **Overview tab** — MANIFEST metadata for the database:

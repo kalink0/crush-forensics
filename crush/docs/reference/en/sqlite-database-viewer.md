@@ -1,6 +1,6 @@
 ### SQLite / Database Viewer
 
-The table dropdown at the top switches between database tables, views, and seven always-shown generated analysis pages (plus WAL Frames, an eighth, when a `-wal` companion file is present, and the Core Data views for a [Core Data store](#core-data-stores)). All generated entries are labelled `(generated)` to make clear they are computed by Crush rather than read directly from the database.
+The table dropdown at the top switches between database tables, views, and seven always-shown generated analysis pages (plus WAL Frames, an eighth, when a `-wal` companion file is present, the Core Data views for a [Core Data store](#core-data-stores), and the [IndexedDB views](indexeddb-views.md) for an IndexedDB database of Chromium, Firefox or WebKit). All generated entries are labelled `(generated)` to make clear they are computed by Crush rather than read directly from the database.
 
 #### Generated views
 
@@ -26,7 +26,7 @@ The table dropdown at the top switches between database tables, views, and seven
 | **Uncommitted** | Blue | Frames beyond the last commit marker, written during an incomplete transaction |
 | **WAL slack** | Grey | Salt-mismatch frames from a previous WAL generation cycle (Sanderson's term); these pages predate the current WAL cycle and are not read by SQLite |
 
-The **Table** column shows which database table owned each frame's page when the frame was written, resolved by tracing the B-tree structure from `sqlite_master` (rowid and [WITHOUT ROWID](#without-rowid-tables) tables) in the database state of the frame's own transaction (the base file plus every frame up to that commit; for uncommitted frames, the whole log). A page that was freed or reused later keeps the table it had then. Invalid and WAL-slack frames belong to no state that can be rebuilt from the files, so they are attributed by the current state. Double-click any frame row to open its raw page bytes in the hex viewer, labelled `WAL frame N — page M`.
+The **Table** column shows which database table owned each frame's page when the frame was written, resolved by tracing the B-tree structure from `sqlite_master` (rowid and [WITHOUT ROWID](#without-rowid-tables) tables) in the database state of the frame's own transaction (the base file plus every frame up to that commit; for uncommitted frames, the whole log). A page that was freed or reused later keeps the table it had then. After a checkpoint, a page that state needs can be overwritten in the base file (the `-shm` file tells how far the checkpoint got): a frame that can only be reached through such a page gets the table its page has now, marked on its row (`b (from the current state)`; in the WAL history `WAL Superseded (frame 12; table from the current state)`), and the status line names the overwritten pages per state. Invalid and WAL-slack frames belong to no state that can be rebuilt from the files, so they are attributed by the current state. Double-click any frame row to open its raw page bytes in the hex viewer, labelled `WAL frame N — page M`.
 
 #### WAL forensic analysis
 

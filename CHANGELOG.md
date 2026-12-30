@@ -6,55 +6,49 @@ All notable changes to Crush will be documented in this file.
 
 ### New Features
 
+- Added to the LevelDB and SQLite viewers -> Support for IndexedDB databases of Chromium (LevelDB and SQLite), Firefox and WebKit: databases, stores, indexes and records with decoded keys and values, blobs and files, and older versions from the WAL and freed space.
+- Added to parsers and viewers -> Support for Hive boxes (Dart/Flutter): every frame with its state, values by their declared type, encrypted boxes with the key, and frames after a damaged spot listed as recovered.
+- Added to the SQLite viewer -> Support for stepping through the database states a WAL gives and querying them, with tables a checkpoint made unrecoverable refused.
+- Added to the context menu -> Support for sending selected files and folders to programs the analyst sets up (**Tools → External Tools…**, **Send to**), with tool setups to import and export; entries from archives and images are copied first, a tool can collect only files of given names from a selected folder, and each run's exit code is logged. An example setup for Corrobora is included. ([@Gear-I](https://github.com/Gear-I), [#251](https://github.com/kalink0/crush-forensics/pull/251), [#266](https://github.com/kalink0/crush-forensics/pull/266))
+- Added to the release builds -> Support for Linux aarch64 (ARM64) as an AppImage. ([@Lazza](https://github.com/Lazza), [#267](https://github.com/kalink0/crush-forensics/issues/267))
 - Added to images -> Support for EXIF in PNG, WebP and JPEG XL and for PNG `zTXt`/`iTXt` text; the `EXIF` row counts several EXIF blocks and names where a file's structure ends early. ([@Gear-I](https://github.com/Gear-I), [#240](https://github.com/kalink0/crush-forensics/pull/240), [#241](https://github.com/kalink0/crush-forensics/pull/241))
-- Added to the release builds -> Support for Linux aarch64 (ARM64) as an AppImage.
-- Added to the context menu -> Support for sending selected files and folders to programs the analyst sets up (**Tools → External Tools…**, **Send to**), with tool setups to import and export; entries from archives and images are copied first, a tool can collect only files of given names from a selected folder, and each run's exit code is logged.
+- Added to the Media viewer -> Support for AIFF/AIFF-C and CAF audio, recognised by content.
 - Added to text views and the **Value:** bar of tree views -> Support for word wrap, switched on with **Wrap lines** in the text view's toolbar or **Wrap** next to the Value field. ([@charpy4n6](https://github.com/charpy4n6), [#254](https://github.com/kalink0/crush-forensics/pull/254))
 - Added to the Properties panel -> Support for narrow docks: long values such as paths and hashes wrap, a value that doesn't fit beside its label goes under it and the **Open Format Info…** / **Compute Hash…** buttons stack; copying gives the value as stored. ([@charpy4n6](https://github.com/charpy4n6), [#255](https://github.com/kalink0/crush-forensics/pull/255))
-- Added to parsers and viewers -> Support for Hive boxes (Dart/Flutter): every frame with its state, values by their declared type, encrypted boxes with the key, and frames after a damaged spot listed as recovered.
-- Added to the LevelDB and SQLite viewers -> Support for IndexedDB databases of Chromium (LevelDB and SQLite), Firefox and WebKit: databases, stores, indexes and records with decoded keys and values, blobs and files, and older versions from the WAL and freed space.
 - Added to the Properties panel and status bar -> Support for saying when a file was opened by its extension alone because its content was not recognised.
-- Added to the Media viewer -> Support for AIFF/AIFF-C and CAF audio, recognised by content.
-- Added to the SQLite viewer -> Support for stepping through the database states a WAL gives and querying them, with tables a checkpoint made unrecoverable refused.
+- Added to the format database -> Support for naming Nano (XNO) node `data.ldb`/`wallets.ldb` files as LMDB environments. ([@dhyabi2](https://github.com/dhyabi2), [#264](https://github.com/kalink0/crush-forensics/pull/264))
 
 ### Changed
 
 - The release binaries are now distributed under GPL-3.0-or-later, because they contain GPL libraries (x264, x265 and others); the source code stays Apache-2.0. Every build holds the license texts of the packages it bundles (**Help → About → Licenses**), and `SOURCES.md` links their source code.
 - The Linux AppImage names its architecture: `crush-linux-x86_64-<version>.AppImage` and `crush-linux-aarch64-<version>.AppImage`.
-- Bundled [peach-forensics](https://github.com/kalink0/peach-forensics) updated to v0.12.0 (from v0.11.0).
 - The Linux AppImage is about half the size: it no longer bundles Qt modules Crush doesn't use (WebEngine, Designer, Charts, SQL drivers and others). No build bundles Qt's Virtual Keyboard anymore.
 - The tree's context menu groups hand-offs in submenus: **Send to** (Peach and external tools), **Open With** (was **Open External**) and, for a file, **Multi-Log Studio**.
+- Bundled [peach-forensics](https://github.com/kalink0/peach-forensics) updated to v0.12.0 (from v0.11.0).
 
 ### Bug Fixes
 
-- Fixed the `C2PA` row of a JPEG, PNG or GIF and the `EXIF` row of a JPEG saying "Not present" when the file ends before its end marker; they now name the offset where the scan stopped.
-- Fixed EXIF in a JPEG not being found when fill bytes stand before a marker.
-- Fixed the Properties panel showing names, paths and metadata values that look like HTML as formatted text; they are shown as stored. ([@Gear-I](https://github.com/Gear-I), [#242](https://github.com/kalink0/crush-forensics/pull/242))
-- Fixed names, values and messages from the evidence that look like HTML being shown as formatted text in dialogs, message boxes, tooltips and viewer status lines; they are shown as stored.
-- Fixed **Open External (Choose App…)** in the Linux AppImage starting the chosen app with Crush's bundled libraries, which could make it fail to start.
-- Fixed nullable Boolean and OldDateTime columns in Realm files of file format 9 and earlier showing an extra first value, which shifted every row's value by one and showed nulls as values. ([@jsibitoye](https://github.com/jsibitoye), [#248](https://github.com/kalink0/crush-forensics/pull/248))
-- Fixed a ticked checkbox or radio button looking unticked when it is disabled. ([@Gear-I](https://github.com/Gear-I), [#252](https://github.com/kalink0/crush-forensics/issues/252))
-- Fixed a PDF with the extension of an image, audio, video or other known format opening as that format; it opens in the PDF viewer.
-- Fixed a file named like an image, audio, video, JSON, SEGB or Realm file opening in that viewer whatever its content (e.g. an ESE database or an MP4 named `.jpg`); the content decides.
-- Fixed an XML document named `.plist` not opening as XML.
+- Fixed a file opening in the viewer its name suggests whatever its content: an ESE database or an MP4 named `.jpg`, a PDF named like an image, audio or video file, an XML document named `.plist`; the content decides.
 - Fixed JSON starting with a UTF-8 byte order mark not being recognised and not being read.
-- Fixed the window freezing for seconds or minutes when a selected row, cell or value of tens of KB has its bytes highlighted in the hex pane.
-- Fixed copying from text views, the **Value:** field and other text panes changing Windows line endings, lone CRs, non-breaking spaces and line separators; the copy is now the shown text, character for character. ([#257](https://github.com/kalink0/crush-forensics/issues/257))
-- Fixed **Ctrl+C** in lists, tables and trees copying a shortened preview instead of the value. In the SQLite viewer's Core Data pane it copied the grid's selected rows. ([#257](https://github.com/kalink0/crush-forensics/issues/257))
+- Fixed names, paths, values and messages from the evidence that look like HTML being shown as formatted text in the Properties panel, dialogs, message boxes, tooltips and viewer status lines; they are shown as stored. ([@Gear-I](https://github.com/Gear-I), [#242](https://github.com/kalink0/crush-forensics/pull/242))
+- Fixed copying changing what is shown: text views, the **Value:** field and other text panes changed Windows line endings, lone CRs, non-breaking spaces and line separators, and **Ctrl+C** in lists, tables and trees copied a shortened preview (in the SQLite viewer's Core Data pane, the grid's selected rows). The copy is now the value as shown, character for character. ([#257](https://github.com/kalink0/crush-forensics/issues/257))
 - Fixed **Copy Hex**, **Copy ASCII** and **Copy All** in the hex viewer copying only the shown page of a larger file; **Copy Hex** and **Copy ASCII** now copy the selection, and **Copy All** is removed. ([#256](https://github.com/kalink0/crush-forensics/issues/256))
-- Fixed the SQLite viewer's WAL history, WAL Frames, Freelist Recovery, Freeblocks, journal rows and Show Hex leaving out WITHOUT ROWID tables; they now cover them like rowid tables.
-- Fixed the SQLite viewer's WAL history, WAL Frames and pre-rollback state showing values of tables with generated columns under the wrong columns; such records, and any record that doesn't fit its table's columns, are now shown as stored.
-- Fixed loading a `.proto` schema in the Protobuf viewer and the BLOB Inspector failing in the release builds, and schemas that import `google/protobuf/*.proto` failing everywhere; a compiler that can't be loaded is now reported with its reason.
-- Fixed OGG, Opus and AMR audio playing with short silences between its frames, which also made it last longer than stored (an AMR recording by 20 %).
+- Fixed the window freezing for seconds or minutes when a selected row, cell or value of tens of KB has its bytes highlighted in the hex pane.
+- Fixed temporary copies of evidence staying in the temp directory; they are removed when their tab or source closes, and at the latest when Crush exits.
 - Fixed the SQLite viewer's WAL Frames, WAL history and rollback journal rows showing a record under the table its page belongs to now; a page freed or reused since keeps the table it belonged to when the record was written.
 - Fixed the SQLite viewer reading only the first segment of a rollback journal that holds several, so its pre-rollback state mixed pages from before and after the interrupted transaction and its journal rows missed records.
+- Fixed the SQLite viewer's WAL history, WAL Frames, Freelist Recovery, Freeblocks, journal rows and Show Hex leaving out WITHOUT ROWID tables; they now cover them like rowid tables.
+- Fixed the SQLite viewer's WAL history, WAL Frames and pre-rollback state showing values of tables with generated columns under the wrong columns; such records, and any record that doesn't fit its table's columns, are now shown as stored.
 - Fixed text that isn't valid UTF-8 showing with replacement characters (�) in the SQLite viewer's WAL Frames, WAL history, Freelist Recovery and rollback journal rows; it is shown as its stored bytes, as in the table grid.
-- Fixed long tab titles in the LevelDB, Realm, Hive, MMKV and Chromium Cache viewers being cut off; the tab bar scrolls instead.
-- Fixed temporary copies of evidence staying in the temp directory; they are removed when their tab or source closes, and at the latest when Crush exits.
-- Fixed the Pause button of the Media viewer not pausing OGG, Opus and AMR audio, and seeking in them stopping playback.
-- Fixed Format Info saying a file's format is unknown when the Properties panel names it (e.g. JSON, Hive).
-- Fixed the SQLite viewer's WAL history and WAL Frames and the IndexedDB views attributing frames of earlier transactions to a table by pages written later, when the WAL was already checkpointed.
 - Fixed the SQL bar, views, Summary and DB Info failing for an SQLCipher database opened with its password or key.
+- Fixed nullable Boolean and OldDateTime columns in Realm files of file format 9 and earlier showing an extra first value, which shifted every row's value by one and showed nulls as values. ([@jsibitoye](https://github.com/jsibitoye), [#248](https://github.com/kalink0/crush-forensics/pull/248))
+- Fixed the `C2PA` row of a JPEG, PNG or GIF and the `EXIF` row of a JPEG saying "Not present" when the file ends before its end marker (they now name the offset where the scan stopped), and EXIF in a JPEG not being found when fill bytes stand before a marker.
+- Fixed OGG, Opus and AMR audio in the Media viewer playing with short silences between its frames (an AMR recording lasted 20 % longer than stored), the Pause button not pausing it, and seeking in it stopping playback.
+- Fixed loading a `.proto` schema in the Protobuf viewer and the BLOB Inspector failing in the release builds, and schemas that import `google/protobuf/*.proto` failing everywhere; a compiler that can't be loaded is now reported with its reason.
+- Fixed Format Info saying a file's format is unknown when the Properties panel names it (e.g. JSON).
+- Fixed long tab titles in the LevelDB, Realm, MMKV and Chromium Cache viewers being cut off; the tab bar scrolls instead.
+- Fixed **Open With → Choose App…** (was **Open External (Choose App…)**) in the Linux AppImage starting the chosen app with Crush's bundled libraries, which could make it fail to start.
+- Fixed a ticked checkbox or radio button looking unticked when it is disabled. ([@Gear-I](https://github.com/Gear-I), [#252](https://github.com/kalink0/crush-forensics/issues/252))
 
 ## v0.27.1 - 2026-12-23
 
