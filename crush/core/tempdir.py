@@ -11,19 +11,37 @@ memory instead.
 The configured root is never silently replaced by another location: if it
 cannot be created, callers get the OSError. Falling back to /tmp would move
 multi-GB extractions into RAM behind the user's back.
+
+Every entry is created inside one session folder per process
+(``crush-session-<random>`` in the root). The folder is removed with all it
+holds when the application quits (``cleanup_session``, also run via
+``atexit``), so copies of evidence never stay on the examiner's machine
+after a normal exit. A process that is killed leaves its folder behind.
 """
 from __future__ import annotations
 
+import atexit
+import logging
 import shutil
 import sys
 import tempfile
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import IO
 
 from crush.core.sysmem import available_memory
 
+_logger = logging.getLogger(__name__)
+
 _configured_root: Path | None = None
+
+# Root -> this process's session folder in it. A root changed mid-session
+# gets a folder of its own; every one ever made is removed at exit.
+_session_dirs: dict[Path, Path] = {}
+_all_session_dirs: list[Path] = []
+_session_lock = threading.Lock()
+_atexit_registered = False
 
 # Head-room kept free on top of the bytes about to be written.
 _SPACE_MARGIN = 64 * 1024 * 1024
@@ -57,29 +75,90 @@ def _ensure_root() -> Path:
     return r
 
 
-def mkdtemp(prefix: str = "crush-") -> Path:
-    return Path(tempfile.mkdtemp(prefix=prefix, dir=_ensure_root()))
+def session_dir() -> Path:
+    """This process's session folder in the current root, created on first
+    use (and again if something outside Crush removed it)."""
+    global _atexit_registered
+    r = _ensure_root()
+    with _session_lock:
+        current = _session_dirs.get(r)
+        if current is None or not current.is_dir():
+            current = Path(tempfile.mkdtemp(prefix="crush-session-", dir=r))
+            _session_dirs[r] = current
+            _all_session_dirs.append(current)
+            if not _atexit_registered:
+                atexit.register(cleanup_session)
+                _atexit_registered = True
+        return current
 
 
-def mkstemp(prefix: str = "crush-", suffix: str = "") -> tuple[int, str]:
-    return tempfile.mkstemp(prefix=prefix, suffix=suffix, dir=_ensure_root())
+def cleanup_session() -> None:
+    """Remove every session folder this process created, with all it holds.
+    What can't be removed (a file another program still holds open, on
+    Windows) is logged and left."""
+    with _session_lock:
+        dirs = list(_all_session_dirs)
+        _all_session_dirs.clear()
+        _session_dirs.clear()
+    for d in dirs:
+        remove(d)
+
+
+def remove(path: str | Path) -> bool:
+    """Remove the temp file or folder *path*. True when it is gone (or was
+    never there); every part that can't be removed is logged with its path
+    and reason, and False is returned."""
+    p = Path(path)
+    errors: list[str] = []
+    try:
+        if p.is_dir() and not p.is_symlink():
+            if sys.version_info >= (3, 12):
+                shutil.rmtree(p, onexc=lambda _f, sub, exc: errors.append(f"{sub}: {exc}"))
+            else:  # onexc is new in 3.12; onerror is deprecated there
+                shutil.rmtree(p, onerror=lambda _f, sub, info: errors.append(f"{sub}: {info[1]}"))
+        else:
+            p.unlink(missing_ok=True)
+    except OSError as exc:
+        errors.append(f"{p}: {exc}")
+    if errors:
+        _logger.warning("Temp path not fully removed: %s (%s)", p, "; ".join(errors))
+        return False
+    return True
+
+
+def _parent(kept: bool) -> Path:
+    return _ensure_root() if kept else session_dir()
+
+
+def mkdtemp(prefix: str = "crush-", *, kept: bool = False) -> Path:
+    """A new temp folder in the session folder. *kept*: in the root itself
+    instead, not removed at exit -- only for what another program removes
+    once done with it, which may be after Crush has exited."""
+    return Path(tempfile.mkdtemp(prefix=prefix, dir=_parent(kept)))
+
+
+def mkstemp(prefix: str = "crush-", suffix: str = "", *, kept: bool = False) -> tuple[int, str]:
+    """A new temp file in the session folder. *kept*: in the root itself
+    instead, not removed at exit -- only for a file the log points the
+    examiner to (an external tool's output)."""
+    return tempfile.mkstemp(prefix=prefix, suffix=suffix, dir=_parent(kept))
 
 
 def named_temporary_file(
     *, prefix: str = "crush-", suffix: str = "", delete: bool = False
 ) -> "tempfile._TemporaryFileWrapper[bytes]":
     return tempfile.NamedTemporaryFile(
-        prefix=prefix, suffix=suffix, delete=delete, dir=_ensure_root()
+        prefix=prefix, suffix=suffix, delete=delete, dir=session_dir()
     )
 
 
 def temporary_directory(prefix: str = "crush-") -> "tempfile.TemporaryDirectory[str]":
-    return tempfile.TemporaryDirectory(prefix=prefix, dir=_ensure_root())
+    return tempfile.TemporaryDirectory(prefix=prefix, dir=session_dir())
 
 
 def spool_file(prefix: str = "crush-spool-") -> IO[bytes]:
     """An unlinked read/write temp file that disappears once closed."""
-    return tempfile.TemporaryFile(prefix=prefix, dir=_ensure_root())
+    return tempfile.TemporaryFile(prefix=prefix, dir=session_dir())
 
 
 # ---------------------------------------------------------------------------

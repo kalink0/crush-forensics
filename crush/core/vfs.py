@@ -1451,7 +1451,8 @@ class ITunesBackupVFS(VFS):
 
     def close(self) -> None:
         if self._cleanup_dir is not None:
-            shutil.rmtree(self._cleanup_dir, ignore_errors=True)
+            tempdir.remove(self._cleanup_dir)  # logs what it can't remove
+            self._cleanup_dir = None
 
     def _build_tree(self) -> VFSNode:
         root = VFSNode(name=self._backup_path.name, path="/", is_dir=True)
@@ -3691,7 +3692,7 @@ def open_itunes_backup_from_zip(
             for info in members:
                 zf.extract(info, tmp_dir)
         except Exception:
-            shutil.rmtree(tmp_dir, ignore_errors=True)
+            tempdir.remove(tmp_dir)
             raise
     try:
         try:
@@ -3701,7 +3702,7 @@ def open_itunes_backup_from_zip(
                 raise
             return ITunesBackupVFS(tmp_dir / prefix, password=fallback_password, _cleanup_dir=tmp_dir)
     except Exception:
-        shutil.rmtree(tmp_dir, ignore_errors=True)
+        tempdir.remove(tmp_dir)
         raise
 
 

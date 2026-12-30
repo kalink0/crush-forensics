@@ -34,12 +34,17 @@ def test_root_defaults_to_os_temp_and_honours_configuration(tmp_path: Path) -> N
     tempdir.configure(tmp_path / "custom")
     assert tempdir.root() == tmp_path / "custom"
     made = tempdir.mkdtemp(prefix="t-")
-    assert made.parent == tmp_path / "custom" and made.is_dir()
+    session = made.parent
+    assert session.parent == tmp_path / "custom" and session.name.startswith("crush-session-")
+    assert made.is_dir()
     fd, name = tempdir.mkstemp(prefix="t-", suffix=".db")
     import os
 
     os.close(fd)
-    assert Path(name).parent == tmp_path / "custom"
+    assert Path(name).parent == session
+    fd, kept = tempdir.mkstemp(prefix="t-", suffix=".txt", kept=True)
+    os.close(fd)
+    assert Path(kept).parent == tmp_path / "custom"  # outside the session folder
     with tempdir.spool_file() as spool:
         spool.write(b"x")
     tempdir.configure("   ")

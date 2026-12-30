@@ -367,10 +367,32 @@ class SQLiteParser(AbstractParser):
         cipher_params: SQLCipherParams | None = None,
     ) -> ParseResult:
         raw = vfs.read(node)
+        # Every working copy of this parse (the database, its -wal/-shm, the
+        # journal copy, the recovered image) sits in this one folder; the
+        # result names it in data["__temp_dir"] and the viewer removes it as a
+        # whole. A parse that raises (a wrong password, a cancel) removes it.
+        work_dir = tempdir.mkdtemp(prefix="crush-sqlite-")
+        try:
+            return self._parse_copy(
+                node, vfs, raw, work_dir, password, raw_key, cipher_params,
+            )
+        except BaseException:
+            tempdir.remove(work_dir)
+            raise
 
-        with tempdir.named_temporary_file(prefix="crush-sqlite-", suffix=".db") as tmp:
+    def _parse_copy(
+        self,
+        node: VFSNode,
+        vfs: VFS,
+        raw: bytes,
+        work_dir: Path,
+        password: str | None,
+        raw_key: bool,
+        cipher_params: SQLCipherParams | None,
+    ) -> ParseResult:
+        tmp_path = str(work_dir / "database.db")
+        with open(tmp_path, "wb") as tmp:
             tmp.write(raw)
-            tmp_path = tmp.name
 
         # Copy WAL and SHM companion files if present
         companions: list[str] = []
@@ -572,6 +594,7 @@ class SQLiteParser(AbstractParser):
 
             data: dict[str, Any] = {
                 "__db_path": tmp_path,
+                "__temp_dir": str(work_dir),
                 "__wal_diag": _wal_diag_lines,
             }
             if journal_copy_path:
@@ -750,6 +773,13 @@ class SQLiteParser(AbstractParser):
             conn.close()
         except Exception as exc:
             _logger.warning("SQLite parse error for %s: %s", node.path, exc)
+            # Shown as hex from the bytes read: the working copies go now.
+            try:
+                if conn is not None:
+                    conn.close()
+            except Exception as close_exc:  # noqa: BLE001 -- the removal below says if it matters
+                _logger.debug("Closing the working copy failed: %s", close_exc)
+            tempdir.remove(work_dir)
             return ParseResult(
                 viewer_type="hex",
                 data=raw,

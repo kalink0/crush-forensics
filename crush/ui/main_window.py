@@ -4928,14 +4928,15 @@ class MainWindow(QMainWindow):
 
         vfs = BytesVFS(b"", name=title)
         node = vfs.root()
-        # __db_path (if the caller backed this table with a temp SQLite
-        # file, e.g. the Realm Views tab does) has to sit at the top level
-        # of `data`, alongside the table entry, not nested inside it --
-        # TableViewer only ever reads data.get("__db_path").
+        # __db_path and __temp_dir (if the caller backed this table with a
+        # temp SQLite file, e.g. the Realm Views tab does) have to sit at the
+        # top level of `data`, alongside the table entry, not nested inside
+        # it -- TableViewer only reads them there.
         data: dict = {title: viewer_data}
-        db_path = viewer_data.pop("__db_path", None)
-        if db_path:
-            data["__db_path"] = db_path
+        for key in ("__db_path", "__temp_dir"):
+            value = viewer_data.pop(key, None)
+            if value:
+                data[key] = value
         result = ParseResult(
             viewer_type="table", data=data, viewer_hints={"show_db_tabs": False}
         )
@@ -4985,7 +4986,7 @@ class MainWindow(QMainWindow):
             )
             if outcome.status == "cancelled":
                 self._materialize_cancelled = True
-                shutil.rmtree(tmp_dir, ignore_errors=True)
+                tempdir.remove(tmp_dir)
                 return None
             if outcome.status != "ok":
                 raise OSError(outcome.message or "copy failed")
@@ -5001,7 +5002,7 @@ class MainWindow(QMainWindow):
             return tmp_path
         except Exception as exc:
             if tmp_dir is not None:
-                shutil.rmtree(tmp_dir, ignore_errors=True)
+                tempdir.remove(tmp_dir)
             if hasattr(self, "_logger"):
                 self._logger.error("Open external failed: %s", exc)
             return None
@@ -5010,7 +5011,7 @@ class MainWindow(QMainWindow):
 
     def _hand_over(
         self, jobs: list[handover.HandoverJob], *, tool: str, prefix: str,
-        what: str | None = None,
+        what: str | None = None, kept: bool = False,
     ) -> Path | None:
         """Copy *jobs* into a new temp folder for the external *tool* and
         return that folder; the one way every folder hand-off copies.
@@ -5024,7 +5025,9 @@ class MainWindow(QMainWindow):
         returned (self._materialize_cancelled says which; on failure
         self._hand_over_error holds the reason, for the caller's message).
         *what* names the copy in the space check; by default the job's
-        entry, or the number of sources.
+        entry, or the number of sources. *kept*: the folder is made outside
+        the session folder and not removed when Crush exits -- for a tool
+        that removes it itself once done (Peach, --cleanup-dir).
         """
         self._materialize_cancelled = False
         self._hand_over_error = ""
@@ -5067,7 +5070,7 @@ class MainWindow(QMainWindow):
             # Inside the try: a temp directory that can't be written (read-
             # only, full) is a failed hand-off the caller reports, not an
             # uncaught error that ends a multi-source send.
-            tmp_dir = tempdir.mkdtemp(prefix=prefix)
+            tmp_dir = tempdir.mkdtemp(prefix=prefix, kept=kept)
             root = tmp_dir
             files = busy_call(
                 self, translate("MainWindow", "Copying for {tool}…").format(tool=tool),
@@ -5075,13 +5078,13 @@ class MainWindow(QMainWindow):
             )
         except LoadCancelled:
             if tmp_dir is not None:
-                shutil.rmtree(tmp_dir, ignore_errors=True)
+                tempdir.remove(tmp_dir)
             self._materialize_cancelled = True
             self._logger.warning("Hand-off to %s cancelled by the analyst: %s", tool, what)
             return None
         except BaseException as exc:
             if tmp_dir is not None:
-                shutil.rmtree(tmp_dir, ignore_errors=True)
+                tempdir.remove(tmp_dir)
             self._logger.error("Hand-off to %s failed: %s", tool, exc)
             if not isinstance(exc, Exception):
                 raise
@@ -5141,7 +5144,7 @@ class MainWindow(QMainWindow):
         # against a full OS image).
         name = _safe_name(node.name or "export")[0]
         tmp_dir = self._hand_over(
-            [handover.HandoverJob(node, vfs, name)], tool=tool, prefix="crush-open-",
+            [handover.HandoverJob(node, vfs, name)], tool=tool, prefix="crush-open-", kept=True,
         )
         return None if tmp_dir is None else (tmp_dir / name, tmp_dir)
 
@@ -5223,7 +5226,7 @@ class MainWindow(QMainWindow):
                     "Send to Peach: no uuidtext sibling found for %s — "
                     "message strings will not resolve", node.path
                 )
-            tmp_dir = self._hand_over(jobs, tool="Peach", prefix="crush-open-")
+            tmp_dir = self._hand_over(jobs, tool="Peach", prefix="crush-open-", kept=True)
             return None if tmp_dir is None else (tmp_dir, tmp_dir)
 
         return self._materialize_directory_node_for_external(node, vfs)
@@ -5489,7 +5492,7 @@ class MainWindow(QMainWindow):
                 return run_analyzer(source_path, module_id=module_id)
             finally:
                 if cleanup_dir is not None:
-                    shutil.rmtree(cleanup_dir, ignore_errors=True)
+                    tempdir.remove(cleanup_dir)
 
         def _on_done(result: dict) -> None:
             self._open_analyzer_result_tab(node, result, module_id)
@@ -5532,7 +5535,7 @@ class MainWindow(QMainWindow):
             resolved = self._resolve_peach_source(node, vfs)
             if resolved is None and self._materialize_cancelled:
                 for made in cleanup_dirs:
-                    shutil.rmtree(made, ignore_errors=True)
+                    tempdir.remove(made)
                 self._logger.info(
                     "Send to Peach cancelled at %s: nothing sent, %d copied source(s) removed",
                     node.path, len(cleanup_dirs),
@@ -5729,8 +5732,11 @@ class MainWindow(QMainWindow):
         commands = external_tools.build_commands(tool, program, host_paths)
         for command in commands:
             # Everything the tool prints goes to a file of its own that is
-            # kept: the log gets its exit code, not its output.
-            fd, output_name = tempdir.mkstemp(prefix="crush-tool-output-", suffix=".txt")
+            # kept, also after Crush exits: the log gets its exit code, not
+            # its output, and names the file.
+            fd, output_name = tempdir.mkstemp(
+                prefix="crush-tool-output-", suffix=".txt", kept=True
+            )
             os.close(fd)
             output = Path(output_name)
             try:
@@ -5913,7 +5919,7 @@ class MainWindow(QMainWindow):
         picked = {id(n) for n in selected}
         tmp_root = self._hand_over(
             [handover.HandoverJob(root, vfs, "biome/streams", include=lambda n: id(n) in picked)],
-            tool="Peach", prefix="crush-biome-",
+            tool="Peach", prefix="crush-biome-", kept=True,
             what=translate("MainWindow", "{count} Biome file(s) from '{name}'").format(
                 count=len(selected), name=root.name
             ),
@@ -6205,6 +6211,8 @@ class MainWindow(QMainWindow):
                 existing_idx = i
                 break
         if existing_idx >= 0:
+            # The viewer just built (with its own temp copy) is not needed.
+            self._release_tab_widget(widget)
             self._viewer_tabs.setCurrentIndex(existing_idx)
             return
         widget.setProperty("crush_path", node.path)
@@ -6226,8 +6234,30 @@ class MainWindow(QMainWindow):
         self._viewer_tabs.setCurrentIndex(idx)
         self._refresh_tab_labels()
 
-    def _close_tab(self, index: int) -> None:
+    @staticmethod
+    def _release_tab_widget(widget: QWidget | None) -> None:
+        """Release a viewer that leaves the tabs: close it and every widget
+        inside it, then delete it. QTabWidget.removeTab()/clear() only take
+        it out of the tab bar, and close() alone reaches only the outermost
+        widget -- a viewer under a banner, in the Always-Hex wrapper or
+        embedded in another viewer would never run its closeEvent, which
+        closes its connections and players and removes its temp copies."""
+        if widget is None:
+            return
+        for child in [widget, *widget.findChildren(QWidget)]:
+            try:
+                child.close()
+            except RuntimeError:  # already deleted on the C++ side
+                continue
+        widget.deleteLater()
+
+    def _remove_tab(self, index: int) -> None:
+        widget = self._viewer_tabs.widget(index)
         self._viewer_tabs.removeTab(index)
+        self._release_tab_widget(widget)
+
+    def _close_tab(self, index: int) -> None:
+        self._remove_tab(index)
         self._props_panel.clear()
         self._refresh_tab_labels()
 
@@ -6255,7 +6285,8 @@ class MainWindow(QMainWindow):
             self.close()
 
     def _close_all_tabs(self) -> None:
-        self._viewer_tabs.clear()
+        for i in range(self._viewer_tabs.count() - 1, -1, -1):
+            self._remove_tab(i)
         self._props_panel.clear()
         self._refresh_tab_labels()
 
@@ -6263,7 +6294,7 @@ class MainWindow(QMainWindow):
         keep_widget = self._viewer_tabs.widget(keep_index)
         for i in range(self._viewer_tabs.count() - 1, -1, -1):
             if self._viewer_tabs.widget(i) is not keep_widget:
-                self._viewer_tabs.removeTab(i)
+                self._remove_tab(i)
         self._props_panel.clear()
         self._refresh_tab_labels()
 
@@ -6376,7 +6407,7 @@ class MainWindow(QMainWindow):
             if w is None:
                 continue
             if w.property("crush_vfs") is vfs:
-                self._viewer_tabs.removeTab(i)
+                self._remove_tab(i)
                 closed += 1
         if closed:
             self._refresh_tab_labels()
@@ -6677,21 +6708,22 @@ class MainWindow(QMainWindow):
             self._export_thread.quit()
             self._export_thread.wait(2000)
 
+        # The viewers first: they close their connections and players and
+        # remove their temp copies, before the sources they read go.
+        for i in range(self._viewer_tabs.count() - 1, -1, -1):
+            self._remove_tab(i)
+
         try:
             self.session.close()
         except Exception as exc:
             if hasattr(self, "_logger"):
                 self._logger.error("Error during shutdown: %s", exc)
 
-        # Best-effort cleanup for temp files created for external open.
+        # The copies made for Open External / Open in New Window: each is
+        # alone in its own temp folder.
         for tmp_path in getattr(self, "_external_temp_paths", []):
-            try:
-                if tmp_path.exists():
-                    tmp_path.unlink()
-                if tmp_path.parent.exists():
-                    tmp_path.parent.rmdir()
-            except Exception:
-                pass
+            tempdir.remove(tmp_path.parent)
+        self._external_temp_paths = []
         self._close_external_tool_log()
         self._remove_external_tool_copies()
 
@@ -6702,20 +6734,7 @@ class MainWindow(QMainWindow):
         wrote into them. One that can't be removed (a tool still has a file
         open, on Windows) is logged and left."""
         for tmp_dir in self._external_tool_dirs:
-            errors: list[str] = []
-            if sys.version_info >= (3, 12):
-                shutil.rmtree(
-                    tmp_dir, onexc=lambda _f, path, exc: errors.append(f"{path}: {exc}")
-                )
-            else:  # onexc is new in 3.12; onerror is deprecated there
-                shutil.rmtree(
-                    tmp_dir, onerror=lambda _f, path, info: errors.append(f"{path}: {info[1]}")
-                )
-            if errors and hasattr(self, "_logger"):
-                self._logger.warning(
-                    "Copy for an external tool not fully removed: %s (%s)",
-                    tmp_dir, "; ".join(errors),
-                )
+            tempdir.remove(tmp_dir)  # logs what it can't remove
         self._external_tool_dirs = []
 
     def _reset_panel_layout(self) -> None:

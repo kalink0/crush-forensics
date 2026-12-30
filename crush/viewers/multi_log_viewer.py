@@ -54,10 +54,12 @@ from PySide6.QtCore import (
     QAbstractTableModel,
     QDateTime,
     QModelIndex,
+    QObject,
     Qt,
     QThread,
     QTimer,
     Signal,
+    Slot,
 )
 from PySide6.QtGui import QColor, QFont, QTextCharFormat
 from PySide6.QtWidgets import (
@@ -87,7 +89,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from crush.core import tempdir
 from crush.core.issues import render_value
 from crush.core.log_db import _INSERT_SQL, FilterSpec, LogDatabase, _unix_to_ts, entry_rows
 from crush.core.log_ts import TS_NO_YEAR, TS_NO_ZONE, TS_UNPARSED
@@ -678,7 +679,6 @@ class LogLoaderWorker(QThread):
         db_path:   str,
         profile:   Any = None,
         parent:    QWidget | None = None,
-        temp_dir:  str | None = None,
         window_id: str | None = None,
         log_format: str | None = None,
     ) -> None:
@@ -688,7 +688,6 @@ class LogLoaderWorker(QThread):
         self._vfs         = vfs
         self._source_id   = source_id
         self._db_path     = db_path
-        self._temp_dir    = temp_dir
         self._profile     = profile
         self._cancel_flag = False
         self._converter: Any = None
@@ -770,7 +769,8 @@ class LogLoaderWorker(QThread):
 
             elif _is_ios_diag:
                 from crush.parsers.unified_log_parser import UnifiedLogConverter
-                converter = UnifiedLogConverter(temp_dir=self._temp_dir)
+                # Its working folders: through crush.core.tempdir.
+                converter = UnifiedLogConverter()
                 self._converter = converter
                 self.status_update.emit(self._source_id, "Converting binary log — may take several minutes…")
                 gen = converter.stream_entries_from_diagnostics(self._node, self._vfs)
@@ -784,7 +784,8 @@ class LogLoaderWorker(QThread):
 
             elif is_unified:
                 from crush.parsers.unified_log_parser import UnifiedLogConverter
-                converter = UnifiedLogConverter(temp_dir=self._temp_dir)
+                # Its working folders: through crush.core.tempdir.
+                converter = UnifiedLogConverter()
                 self._converter = converter
                 self.status_update.emit(self._source_id, "Converting binary log — may take several minutes…")
                 gen = converter.stream_entries(self._node, self._vfs)
@@ -1271,15 +1272,13 @@ class MultiLogModel(QAbstractTableModel):
         self.sort_started.emit()
         worker.start()
 
-    def shutdown_sorting(self, timeout_ms: int) -> None:
+    def retire_sorting(self) -> list[QThread]:
         """Before the database closes: discard any sort result still on its
-        way (queued results are dropped as stale) and block until every
-        running sort worker has finished (each at most *timeout_ms*), so
-        nothing touches the database after it's closed."""
+        way (queued results are dropped as stale) and return every sort
+        worker still running -- the database must stay open until each of
+        them has finished."""
         self._sort_generation += 1
-        for worker in list(self._sort_workers):
-            if worker.isRunning():
-                worker.wait(timeout_ms)
+        return [w for w in self._sort_workers if w.isRunning()]
 
     def _on_sort_done(self, generation: int, rowids: "_array.array[int]") -> None:
         if generation != self._sort_generation:
@@ -1307,6 +1306,84 @@ class MultiLogModel(QAbstractTableModel):
         if len(self._page_cache) > _PAGE_COUNT:
             self._page_cache.popitem(last=False)
         return rows
+
+
+# ---------------------------------------------------------------------------
+# Release of a closed viewer
+# ---------------------------------------------------------------------------
+
+# Closed viewers whose threads still run: kept here until the last one has
+# ended, then their database is closed and its temp folder removed.
+_PENDING_RELEASES: set["_Release"] = set()
+
+
+class _Release(QObject):
+    """Closes a closed viewer's database once every thread still using it
+    has finished, without the UI waiting for them. The threads lose their
+    parent, so deleting the viewer doesn't destroy a running QThread."""
+
+    def __init__(self, threads: list[QThread], db: LogDatabase) -> None:
+        super().__init__()  # no parent: outlives the viewer
+        self._threads = threads
+        self._db = db
+        _PENDING_RELEASES.add(self)
+        for thread in threads:
+            thread.setParent(None)
+            thread.finished.connect(self._on_thread_finished)
+        self._finish_if_done()  # one may have ended before it was connected
+
+    @Slot()
+    def _on_thread_finished(self) -> None:
+        sender = self.sender()
+        if isinstance(sender, QThread):
+            # finished is sent just before the thread ends: let it end.
+            sender.wait()
+        self._finish_if_done()
+
+    def _finish_if_done(self) -> None:
+        if self not in _PENDING_RELEASES or any(t.isRunning() for t in self._threads):
+            return
+        _PENDING_RELEASES.discard(self)
+        self._db.close()
+        for thread in self._threads:
+            thread.deleteLater()
+        self.deleteLater()
+
+    @property
+    def db_path(self) -> str:
+        return self._db.path
+
+    def wait(self, deadline: float) -> None:
+        """Wait for the threads until *deadline* (time.monotonic()), then
+        close the database if they have all ended."""
+        for thread in self._threads:
+            remaining_ms = int((deadline - time.monotonic()) * 1000)
+            if remaining_ms <= 0:
+                break
+            thread.wait(remaining_ms)
+        self._finish_if_done()
+
+
+# How long the exit waits in total for the threads of closed viewers.
+_EXIT_WAIT_MS = 10_000
+
+
+def finish_pending_releases(timeout_ms: int = _EXIT_WAIT_MS) -> None:
+    """At exit, before the session's temp folder goes: wait at most
+    *timeout_ms* in total for the threads of closed viewers, closing each
+    database whose threads have ended. A load still running then is logged;
+    its database is left to the session cleanup, which logs what it can't
+    remove. The exit never waits longer: a process left running unseen
+    would be killed, and then nothing at all would be removed."""
+    deadline = time.monotonic() + timeout_ms / 1000
+    for release in list(_PENDING_RELEASES):
+        release.wait(deadline)
+    for release in _PENDING_RELEASES:
+        _log.warning(
+            "Multi-Log: a load was still running at exit after %d ms; "
+            "its database %s is left to the temp cleanup",
+            timeout_ms, release.db_path,
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -1338,6 +1415,7 @@ class MultiLogViewer(QWidget):
         # doesn't show its loading/error messages in window B's log pane too.
         self._logger              = logging.LoggerAdapter(_log, {"window_id": window_id})
         self._db                 = LogDatabase()
+        self._released           = False  # closeEvent handed the database on
         self._model              = MultiLogModel(self._db, self)
         self._display_tz: tzinfo = timezone.utc
         self._workers: dict[int, LogLoaderWorker] = {}
@@ -1369,22 +1447,25 @@ class MultiLogViewer(QWidget):
     # Lifecycle
     # ------------------------------------------------------------------
 
-    @staticmethod
-    def _log_temp_dir() -> str | None:
-        """Configured Tools -> Temp Directory..., or None for the OS default
-        (the converter then resolves it through crush.core.tempdir itself)."""
-        configured = tempdir.configured_root()
-        return str(configured) if configured is not None else None
-
     def closeEvent(self, event: Any) -> None:
+        # The loads are told to stop, but the UI does not wait for them: a
+        # text log is only checked for a cancel once it is parsed, which can
+        # take many seconds. The database (and its temp folder) goes once the
+        # last thread using it has ended (_Release).
+        if self._released:
+            super().closeEvent(event)
+            return
+        self._released = True
+        running: list[QThread] = []
         for w in self._workers.values():
             if w.isRunning():
                 w.cancel()
-        for w in self._workers.values():
-            if w.isRunning():
-                w.wait(10_000)
-        self._model.shutdown_sorting(10_000)
-        self._db.close()
+                running.append(w)
+        running.extend(self._model.retire_sorting())
+        if running:
+            _Release(running, self._db)
+        else:
+            self._db.close()
         super().closeEvent(event)
 
     # ------------------------------------------------------------------
@@ -1404,8 +1485,7 @@ class MultiLogViewer(QWidget):
         self._logger.info("[Multi-Log] Loading: %s", node.name)
 
         worker = LogLoaderWorker(
-            node, vfs, sid, self._db.path, parent=self, temp_dir=self._log_temp_dir(),
-            window_id=self._window_id,
+            node, vfs, sid, self._db.path, parent=self, window_id=self._window_id,
         )
         worker.progress.connect(self._on_progress)
         worker.load_finished.connect(self._on_load_finished)
@@ -1960,7 +2040,7 @@ class MultiLogViewer(QWidget):
         # Launch a fresh worker with the custom profile
         worker = LogLoaderWorker(
             node, vfs, source_id, self._db.path, profile=profile, parent=self,
-            temp_dir=self._log_temp_dir(), window_id=self._window_id,
+            window_id=self._window_id,
             log_format=log_format,
         )
         self._load_start_times[source_id] = time.monotonic()

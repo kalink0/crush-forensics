@@ -712,9 +712,10 @@ def test_sqlite_parse_is_reproducible(sqlite_fixture: Path) -> None:
     r1 = parser.parse(node, vfs)
     r2 = parser.parse(node, vfs)
 
-    # __db_path is a temp-file path that legitimately differs between calls;
-    # __all_rows is a reader (a new function each time): what it reads is compared.
-    skip = {"__db_path", "__all_rows"}
+    # __db_path and __temp_dir are temp paths that legitimately differ between
+    # calls; __all_rows is a reader (a new function each time): what it reads
+    # is compared.
+    skip = {"__db_path", "__temp_dir", "__all_rows"}
     d1 = {k: v for k, v in r1.data.items() if k not in skip}
     d2 = {k: v for k, v in r2.data.items() if k not in skip}
     assert d1 == d2

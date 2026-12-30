@@ -30,13 +30,16 @@ from __future__ import annotations
 
 import array
 import json
-import os
+import logging
 import sqlite3
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from crush.core import tempdir
 from crush.core.ts_decode import unix_to_utc
+
+_logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # FilterSpec — immutable snapshot of active filter state
@@ -211,8 +214,9 @@ def entry_rows(source_id: int, entries: list[dict[str, Any]]) -> list[tuple[Any,
 class LogDatabase:
     """Temporary SQLite database that backs one MultiLogViewer session.
 
-    The database lives in a temp file that is deleted when ``close()`` is
-    called (or the object is garbage-collected).
+    The database lives in a temp folder of its own (with its -wal and -shm)
+    that is removed when ``close()`` is called (or the object is
+    garbage-collected).
 
     Worker threads open their own connection to ``self.path`` using
     ``open_worker_connection()`` — WAL mode allows one writer per time slot
@@ -221,8 +225,8 @@ class LogDatabase:
     """
 
     def __init__(self) -> None:
-        fd, self._path = tempdir.mkstemp(prefix="crush-log-", suffix=".db")
-        os.close(fd)
+        self._dir: Path | None = tempdir.mkdtemp(prefix="crush-log-")
+        self._path = str(self._dir / "log.db")
         self._con = sqlite3.connect(self._path, check_same_thread=False)
         self._con.executescript(_SCHEMA)
         self._con.commit()
@@ -398,13 +402,13 @@ class LogDatabase:
     # ------------------------------------------------------------------
 
     def close(self) -> None:
-        """Close the connection and delete the temp file."""
+        """Close the connection and remove the temp folder (the database
+        with its -wal and -shm). Worker connections must be closed first."""
+        if self._dir is None:
+            return
         try:
             self._con.close()
-        except Exception:
-            pass
-        try:
-            if os.path.exists(self._path):
-                os.unlink(self._path)
-        except Exception:
-            pass
+        except sqlite3.Error as exc:
+            _logger.warning("Multi-Log database %s not closed cleanly: %s", self._path, exc)
+        tempdir.remove(self._dir)  # logs what it can't remove
+        self._dir = None
