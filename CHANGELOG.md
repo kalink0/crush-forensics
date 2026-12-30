@@ -14,6 +14,7 @@ All notable changes to Crush will be documented in this file.
 - Added to parsers and viewers -> Support for Hive boxes (Dart/Flutter): every frame with its state, values by their declared type, encrypted boxes with the key, and frames after a damaged spot listed as recovered.
 - Added to the LevelDB and SQLite viewers -> Support for IndexedDB databases of Chromium (LevelDB and SQLite), Firefox and WebKit: databases, stores, indexes and records with decoded keys and values, blobs and files, and older versions from the WAL and freed space.
 - Added to the Properties panel and status bar -> Support for saying when a file was opened by its extension alone because its content was not recognised.
+- Added to the Media viewer -> Support for AIFF/AIFF-C and CAF audio, recognised by content.
 
 ### Changed
 

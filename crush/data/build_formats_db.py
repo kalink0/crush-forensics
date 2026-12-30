@@ -10815,7 +10815,7 @@ FORMATS: list[dict[str, Any]] = [
             "Apple Core Audio Format (CAF)",
         ),
         "platforms": ["macOS", "iOS"],
-        "parser_class": None,
+        "parser_class": "MediaParser",
         "magic": [
             {
                 "offset": 0,

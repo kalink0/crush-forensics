@@ -71,7 +71,7 @@ def test_can_parse_amr_wb_magic_renamed_to_bin(tmp_path: Path) -> None:
     subject="Audio/video",
     desc="Audio and video files renamed without their extension are recognised by their "
     "content: ISO base media (MP4/MOV/M4A/3GP), QuickTime without ftyp, WAV (RIFF, RF64), AVI, "
-    "FLAC, Matroska/WebM, ASF, AAC in ADIF, MP3 with ID3v2",
+    "AIFF/AIFF-C, CAF, FLAC, Matroska/WebM, ASF, AAC in ADIF, MP3 with ID3v2",
 )
 @pytest.mark.parametrize(("label", "head"), [
     ("MP4", b"\x00\x00\x00\x20ftypisom\x00\x00\x02\x00"),
@@ -87,6 +87,9 @@ def test_can_parse_amr_wb_magic_renamed_to_bin(tmp_path: Path) -> None:
     ("QuickTime without ftyp", b"\x00\x00\x00\x08wide\x00\x01\x00\x00mdat"),
     ("RF64 WAVE", b"RF64\xff\xff\xff\xffWAVEds64"),
     ("AAC in ADIF", b"ADIF\x00\x00\x00\x00\x00\x00\x00\x00"),
+    ("AIFF", b"FORM\x00\x00\x00\x2eAIFFCOMM"),
+    ("AIFF-C", b"FORM\x00\x00\x00\x3aAIFCFVER"),
+    ("CAF", b"caff\x00\x01\x00\x00desc"),
 ])
 def test_can_parse_media_by_content(tmp_path: Path, label: str, head: bytes) -> None:
     from crush.core.registry import ParserRegistry

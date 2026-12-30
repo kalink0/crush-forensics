@@ -51,8 +51,9 @@ def looks_like_media(peek: bytes) -> bool:
     format's spec: an ISO base media file (MP4, MOV, M4A, 3GP ...) by its
     ftyp box unless the brand is an image's (HEIC, HEIF, AVIF), a QuickTime
     movie without ftyp by its first atom (moov, mdat, wide), RIFF/RF64 WAVE
-    and RIFF AVI, FLAC, EBML (Matroska, WebM), ASF (WMA, WMV), Ogg, AMR, AAC
-    in ADIF, and MP3 with an ID3v2 tag. MPEG audio without ID3v2 and AAC in
+    and RIFF AVI, AIFF/AIFF-C (IFF FORM of type AIFF or AIFC), Apple Core
+    Audio Format (file type "caff", version 1), FLAC, EBML (Matroska, WebM),
+    ASF (WMA, WMV), Ogg, AMR, AAC in ADIF, and MP3 with an ID3v2 tag. MPEG audio without ID3v2 and AAC in
     ADTS begin with a bare frame sync of 11/12 bits that much other data
     matches too, so they are left to the file name (the registry's
     NAME_ONLY_EXTENSIONS)."""
@@ -67,6 +68,10 @@ def looks_like_media(peek: bytes) -> bool:
     if len(peek) >= 12 and peek[:4] == b"RIFF" and peek[8:12] in (b"WAVE", b"AVI "):
         return True
     if len(peek) >= 12 and peek[:4] == b"RF64" and peek[8:12] == b"WAVE":  # EBU Tech 3306
+        return True
+    if len(peek) >= 12 and peek[:4] == b"FORM" and peek[8:12] in (b"AIFF", b"AIFC"):  # EA IFF 85
+        return True
+    if peek[:6] == b"caff\x00\x01":  # CAF file header: type, version 1
         return True
     if peek[:4] in (b"fLaC", b"\x1a\x45\xdf\xa3", b"ADIF"):  # FLAC, EBML (RFC 8794), ADIF
         return True
