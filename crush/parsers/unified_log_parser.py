@@ -1154,7 +1154,7 @@ class UnifiedLogConverter:
                 yield from _stream_mandiant_csv(out_file)
 
         finally:
-            shutil.rmtree(tmp_in, ignore_errors=True)
+            tempdir.remove(tmp_in)  # logs what it can't remove
 
     def stream_entries_from_diagnostics(
         self,
@@ -1188,4 +1188,4 @@ class UnifiedLogConverter:
             logarchive_path = build_logarchive_from_acquisition(diag_node, vfs, tmp_root)
             yield from self._stream_logarchive_from_path(bin_path, logarchive_path, tmp_root, n_workers)
         finally:
-            shutil.rmtree(tmp_root, ignore_errors=True)
+            tempdir.remove(tmp_root)  # logs what it can't remove

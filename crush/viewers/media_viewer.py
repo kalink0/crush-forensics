@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import io
-import os
 from itertools import chain
 
 from PySide6.QtCore import QBuffer, QIODeviceBase, Qt, QTimer, QUrl
@@ -263,8 +262,12 @@ class MediaViewer(QWidget):
         if self._sink is not None:
             self._sink.stop()
         self._player.stop()
-        if self._tmp_path and os.path.exists(self._tmp_path):
-            os.unlink(self._tmp_path)
+        if self._tmp_path:
+            # The player lets go of the file first: Windows can't remove an
+            # open one.
+            self._player.setSource(QUrl())
+            tempdir.remove(self._tmp_path)  # logs what it can't remove
+            self._tmp_path = None
         super().closeEvent(event)
 
 

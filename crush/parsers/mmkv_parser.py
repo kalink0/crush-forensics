@@ -14,7 +14,6 @@ reason (the underlying library needs a real path).
 """
 from __future__ import annotations
 
-import os
 import struct
 from pathlib import Path
 from typing import Any, cast
@@ -359,15 +358,7 @@ class MMKVParser(AbstractParser):
                         },
                     )
             finally:
-                for p in (tmp_path, tmp_path + ".crc"):
-                    try:
-                        os.remove(p)
-                    except OSError:
-                        pass
-                try:
-                    os.rmdir(tmp_dir)
-                except OSError:
-                    pass
+                tempdir.remove(tmp_dir)  # logs what it can't remove
 
         records = _classify_entries(entries)
 

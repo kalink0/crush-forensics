@@ -420,24 +420,29 @@ def compile_fbs(path: Path) -> tuple[bytes, str]:
 
     binary = flatc_path()
     out_dir = tempdir.mkdtemp(prefix="crush-fbs-")
-    args = [
-        str(binary), "-b", "--schema", "--bfbs-builtins",
-        "-I", str(path.parent), "-o", str(out_dir), str(path),
-    ]
-    kwargs: dict[str, Any] = {}
-    if sys.platform == "win32":
-        kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
     try:
-        proc = subprocess.run(args, capture_output=True, text=True, check=False, **kwargs)
-    except OSError as exc:
-        raise SchemaLoadError(ParseIssue("flatbuffers.schema.flatc_failed", detail=str(exc))) from exc
-    messages = "\n".join(s.strip() for s in (proc.stdout, proc.stderr) if s.strip())
-    out = out_dir / (path.stem + ".bfbs")
-    if proc.returncode != 0 or not out.is_file():
-        raise SchemaLoadError(ParseIssue(
-            "flatbuffers.schema.fbs_compile_failed", {"code": proc.returncode}, detail=messages,
-        ))
-    return out.read_bytes(), messages
+        args = [
+            str(binary), "-b", "--schema", "--bfbs-builtins",
+            "-I", str(path.parent), "-o", str(out_dir), str(path),
+        ]
+        kwargs: dict[str, Any] = {}
+        if sys.platform == "win32":
+            kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+        try:
+            proc = subprocess.run(args, capture_output=True, text=True, check=False, **kwargs)
+        except OSError as exc:
+            raise SchemaLoadError(
+                ParseIssue("flatbuffers.schema.flatc_failed", detail=str(exc))
+            ) from exc
+        messages = "\n".join(s.strip() for s in (proc.stdout, proc.stderr) if s.strip())
+        out = out_dir / (path.stem + ".bfbs")
+        if proc.returncode != 0 or not out.is_file():
+            raise SchemaLoadError(ParseIssue(
+                "flatbuffers.schema.fbs_compile_failed", {"code": proc.returncode}, detail=messages,
+            ))
+        return out.read_bytes(), messages
+    finally:
+        tempdir.remove(out_dir)
 
 
 def load_schema(path: Path) -> Schema:

@@ -62,6 +62,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from crush.core import tempdir
 from crush.core.byte_strings import DEFAULT_MIN_CHARS
 from crush.core.cell_locator import CellLocator
 from crush.core.cell_values import DecodedValue, RenderedBytes
@@ -1237,6 +1238,13 @@ class TableViewer(QWidget):
             self._db_path = candidate if candidate.is_file() else None
         else:
             self._db_path = None
+        # The folder holding the parse's working copies (the database and
+        # everything derived from it), removed as a whole on close. Only this
+        # folder is ever removed: a __db_path on its own stays untouched.
+        temp_dir_value = data.get("__temp_dir") if isinstance(data, dict) else None
+        self._temp_dir: Path | None = (
+            Path(temp_dir_value) if isinstance(temp_dir_value, str) and temp_dir_value else None
+        )
         # Set only when SQLiteParser found a valid/hot rollback journal and
         # reconstructed the post-rollback "current" state -- _ensure_db()
         # opens this instead of __db_path so the main table grid, SQL bar,
@@ -7048,14 +7056,9 @@ class TableViewer(QWidget):
         if self._raw_db_conn is not None:
             self._raw_db_conn.close()
             self._raw_db_conn = None
-        if self._db_path:
-            for suffix in ("", "-wal", "-shm"):
-                companion = Path(str(self._db_path) + suffix)
-                if companion.exists():
-                    try:
-                        companion.unlink()
-                    except Exception:
-                        pass
+        if self._temp_dir is not None:
+            tempdir.remove(self._temp_dir)  # logs what it can't remove
+            self._temp_dir = None
         super().closeEvent(event)  # type: ignore[arg-type]
 
 

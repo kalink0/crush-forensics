@@ -104,6 +104,17 @@ def main() -> None:
     # destroys Qt objects off the GUI thread and crashes (crush/ui/gc_guard.py).
     from crush.ui.gc_guard import install_gui_thread_gc
     install_gui_thread_gc(app)
+    # Every temp copy goes with the session folder once the last window has
+    # closed (atexit in crush.core.tempdir is the fallback); first the
+    # threads of closed Multi-Log viewers end, which still use their database.
+    from crush.core import tempdir
+    from crush.viewers.multi_log_viewer import finish_pending_releases
+
+    def _end_session() -> None:
+        finish_pending_releases()
+        tempdir.cleanup_session()
+
+    app.aboutToQuit.connect(_end_session)
     # The native style on Windows and macOS partially ignores QPalette, causing
     # tab backgrounds, close buttons, and tree branch arrows to ignore the app
     # theme.  Fusion is Qt's cross-platform style that honours QPalette fully.

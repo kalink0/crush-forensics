@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import sqlite3
 from collections import Counter
 from collections.abc import Iterator
@@ -79,16 +78,35 @@ class EseParser(AbstractParser):
         return len(peek_bytes) >= 8 and peek_bytes[4:8] == ESE_SIGNATURE
 
     def parse(self, node: VFSNode, vfs: VFS) -> ParseResult:
+        # The SQL copy sits in this folder; the result names it in
+        # data["__temp_dir"] and the viewer removes it. A parse that fails
+        # or is cancelled removes it here.
+        work_dir = tempdir.mkdtemp(prefix="crush_ese_")
+        sql_path = str(work_dir / "ese.db")
+        conn: sqlite3.Connection | None = None
+
+        def _discard() -> None:
+            if conn is not None:
+                conn.close()  # first: Windows can't remove an open file
+            tempdir.remove(work_dir)
+
         try:
+            conn = sqlite3.connect(sql_path)
             with vfs.open(node) as stream:
-                result = _parse(node, stream, _file_reader(node, vfs))
+                result = _parse(node, stream, _file_reader(node, vfs), conn, sql_path)
+            result.data["__temp_dir"] = str(work_dir)
             result.data["__all_rows"] = _all_rows_reader(node, vfs)
             return result
         except EseError as exc:
+            _discard()
             return _failed(node, vfs, exc.issue)
         except Exception as exc:  # noqa: BLE001 -- one bad file must not stop the app
+            _discard()
             _logger.warning("ESE parse error for %s: %s", node.path, exc, exc_info=True)
             return _failed(node, vfs, ParseIssue("ese.parse_failed", detail=str(exc)))
+        except BaseException:
+            _discard()
+            raise
 
 
 def _failed(node: VFSNode, vfs: VFS, issue: ParseIssue) -> ParseResult:
@@ -118,7 +136,11 @@ def _file_reader(node: VFSNode, vfs: VFS) -> Any:
     return read
 
 
-def _parse(node: VFSNode, stream: Any, read_file: Any) -> ParseResult:
+def _parse(
+    node: VFSNode, stream: Any, read_file: Any, conn: sqlite3.Connection, sql_path: str,
+) -> ParseResult:
+    """The parse of the open *stream*; the tables are also written to the
+    SQL copy at *sql_path* through *conn*, which this closes."""
     db = EseDatabase(stream, node.size)
     # Where each shown row's record is, for the Table Viewer's Hex pane.
     locator = EseCellLocator(read_file)
@@ -142,9 +164,6 @@ def _parse(node: VFSNode, stream: Any, read_file: Any) -> ParseResult:
             ParseIssue("ese.old_format", {"revision": hdr.format_revision}),
         ]
 
-    fd, sql_path = tempdir.mkstemp(suffix=".db", prefix="crush_ese_")
-    os.close(fd)
-    conn = sqlite3.connect(sql_path)
     data: dict[str, Any] = {}
     text_parts: list[str] = []
     text_len = 0

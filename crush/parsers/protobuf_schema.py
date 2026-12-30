@@ -35,19 +35,23 @@ def compile_proto(path: Path) -> bytes:
 
     from crush.core import tempdir
 
-    out_path = tempdir.mkdtemp(prefix="crush-proto-") / "descriptor.fds"
-    args = [
-        "protoc",
-        f"-I{path.parent}",
-        f"-I{Path(protoc.__file__).parent / '_proto'}",
-        f"--descriptor_set_out={out_path}",
-        "--include_imports",
-        str(path),
-    ]
-    rc = protoc.main(args)
-    if rc != 0 or not out_path.exists():
-        raise SchemaLoadError("Failed to compile .proto file")
-    return out_path.read_bytes()
+    out_dir = tempdir.mkdtemp(prefix="crush-proto-")
+    try:
+        out_path = out_dir / "descriptor.fds"
+        args = [
+            "protoc",
+            f"-I{path.parent}",
+            f"-I{Path(protoc.__file__).parent / '_proto'}",
+            f"--descriptor_set_out={out_path}",
+            "--include_imports",
+            str(path),
+        ]
+        rc = protoc.main(args)
+        if rc != 0 or not out_path.exists():
+            raise SchemaLoadError("Failed to compile .proto file")
+        return out_path.read_bytes()
+    finally:
+        tempdir.remove(out_dir)
 
 
 def collect_message_names(fds: Any) -> list[str]:

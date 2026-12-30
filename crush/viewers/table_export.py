@@ -183,10 +183,7 @@ def write_csv(
                     f"# export incomplete: read error after {read:,} rows: {error}"
                 ) + "\r\n")
     finally:
-        try:
-            os.unlink(body_path)
-        except OSError:
-            pass
+        tempdir.remove(body_path)  # logs what it can't remove
     return ExportResult(read, written, error)
 
 

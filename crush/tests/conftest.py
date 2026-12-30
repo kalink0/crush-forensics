@@ -15,6 +15,7 @@ import hashlib
 import json
 import os
 import struct
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -336,6 +337,36 @@ def pytest_runtest_teardown(item: pytest.Item, nextitem: pytest.Item | None) -> 
 # ---------------------------------------------------------------------------
 # Shared fixtures
 # ---------------------------------------------------------------------------
+
+@pytest.fixture(autouse=True)
+def _remove_kept_temp_entries(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Temp entries a test made outside the session folder (kept=True: the
+    copies Peach removes itself, an external tool's output file) are removed
+    after the test; the app leaves them for the tool or the examiner, and
+    the session folder (everything else) goes when the run exits."""
+    from crush.core import tempdir
+
+    made: list[Path] = []
+    real_mkdtemp, real_mkstemp = tempdir.mkdtemp, tempdir.mkstemp
+
+    def mkdtemp(prefix: str = "crush-", *, kept: bool = False) -> Path:
+        path = real_mkdtemp(prefix, kept=kept)
+        if kept:
+            made.append(path)
+        return path
+
+    def mkstemp(prefix: str = "crush-", suffix: str = "", *, kept: bool = False) -> tuple[int, str]:
+        fd, name = real_mkstemp(prefix, suffix, kept=kept)
+        if kept:
+            made.append(Path(name))
+        return fd, name
+
+    monkeypatch.setattr(tempdir, "mkdtemp", mkdtemp)
+    monkeypatch.setattr(tempdir, "mkstemp", mkstemp)
+    yield
+    for path in made:
+        tempdir.remove(path)
+
 
 @pytest.fixture
 def widgets():  # noqa: ANN201

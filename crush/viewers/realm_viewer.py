@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import json
-import os
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -365,9 +364,13 @@ def _create_realm_sqlite(
             except sqlite3.Error:
                 pass  # view is a convenience; the base table remains queryable either way
 
+    # Alone in a folder of its own: the TableViewer it backs removes the
+    # folder (__temp_dir) with whatever SQLite wrote next to the file.
+    work_dir: Path | None = None
+    conn: sqlite3.Connection | None = None
     try:
-        fd, path_str = tempdir.mkstemp(suffix=".db", prefix="crush_realm_")
-        os.close(fd)
+        work_dir = tempdir.mkdtemp(prefix="crush_realm_")
+        path_str = str(work_dir / "realm.db")
         conn = sqlite3.connect(path_str)
         _insert_tables(conn, table_data, "")
         if inactive_table_data:
@@ -379,6 +382,10 @@ def _create_realm_sqlite(
         conn.close()
         return Path(path_str)
     except Exception:
+        if conn is not None:
+            conn.close()  # first: Windows can't remove an open file
+        if work_dir is not None:
+            tempdir.remove(work_dir)
         return None
 
 
@@ -873,6 +880,7 @@ class RealmViewer(QWidget):
         tmp = _create_realm_sqlite(table_data, inactive_table_data or None)
         if tmp:
             viewer_data["__db_path"] = str(tmp)
+            viewer_data["__temp_dir"] = str(tmp.parent)
         if cell_locator is not None:
             viewer_data["__cell_locator"] = cell_locator
         return TableViewer(viewer_data, parent, show_db_tabs=False, summary_nav_table="Summary")
@@ -1135,6 +1143,7 @@ class RealmViewer(QWidget):
             tmp = _create_realm_sqlite({table_item.text(): resolved})
             if tmp:
                 resolved["__db_path"] = str(tmp)
+                resolved["__temp_dir"] = str(tmp.parent)
             self.open_table_requested.emit(title, resolved)
 
         table_list.currentItemChanged.connect(lambda *_args: _populate_tree())

@@ -44,6 +44,7 @@ All notable changes to Crush will be documented in this file.
 - Fixed the SQLite viewer reading only the first segment of a rollback journal that holds several, so its pre-rollback state mixed pages from before and after the interrupted transaction and its journal rows missed records.
 - Fixed text that isn't valid UTF-8 showing with replacement characters (�) in the SQLite viewer's WAL Frames, WAL history, Freelist Recovery and rollback journal rows; it is shown as its stored bytes, as in the table grid.
 - Fixed long tab titles in the LevelDB, Realm, Hive, MMKV and Chromium Cache viewers being cut off; the tab bar scrolls instead.
+- Fixed temporary copies of evidence staying in the temp directory; they are removed when their tab or source closes, and at the latest when Crush exits.
 
 ## v0.27.1 - 2026-12-23
 

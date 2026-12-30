@@ -277,13 +277,14 @@ def test_copy_message_and_tsv_carry_the_full_multiline_message(
     viewer.close()
 
 
-def test_closing_the_studio_waits_for_every_sort_worker(
+def test_closing_the_studio_keeps_the_database_for_every_sort_worker(
     qapp, tmp_path: Path,  # type: ignore[no-untyped-def]
 ) -> None:
     """Superseded sort workers keep querying the log database; closing the
-    studio must wait for all of them, not just the latest, or one opens the
-    database after it has been closed ("disk I/O error" in the thread)."""
-    from crush.viewers.multi_log_viewer import MultiLogViewer
+    studio must keep it until all of them, not just the latest, have ended,
+    or one opens the database after it has been closed ("disk I/O error" in
+    the thread). The UI does not wait for them."""
+    from crush.viewers.multi_log_viewer import MultiLogViewer, finish_pending_releases
 
     (tmp_path / "x.log").write_bytes(b"2024-07-16 18:35:04 hello\n2024-07-16 18:35:05 b\n")
     vfs = DirectoryVFS(tmp_path)
@@ -296,6 +297,11 @@ def test_closing_the_studio_waits_for_every_sort_worker(
         viewer._model._invalidate()
     started = list(viewer._model._sort_workers)
     assert len(started) >= 1
+    db_dir = Path(viewer._db.path).parent
     viewer.close()
+    if any(w.isRunning() for w in started):
+        assert db_dir.exists()  # still in use: not closed under a worker
+    finish_pending_releases()
     assert not any(w.isRunning() for w in started)
+    assert not db_dir.exists()
     qapp.processEvents()  # late sort results must be dropped, not applied to the closed DB

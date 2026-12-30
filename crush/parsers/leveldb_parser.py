@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import logging
 import re
-import shutil
 import struct
 from collections.abc import Callable
 from pathlib import Path
@@ -209,10 +208,7 @@ class LeveldbParser(AbstractParser):
             copy_tree(node, vfs, tmp_dir)
             return self._parse_tmp(node, vfs, tmp_dir)
         finally:
-            try:
-                shutil.rmtree(tmp_dir, ignore_errors=True)
-            except Exception:
-                pass
+            tempdir.remove(tmp_dir)  # logs what it can't remove
 
     def _parse_tmp(self, node: VFSNode, vfs: VFS, tmp_dir: Path) -> ParseResult:
         manifests_display: dict[str, Any] = {}

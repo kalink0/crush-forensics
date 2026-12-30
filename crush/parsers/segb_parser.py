@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import sqlite3
 import struct
 from io import BytesIO
@@ -211,6 +210,7 @@ class SegbParser(AbstractParser):
             tmp, sql_issue = _create_segb_sqlite(columns, rows)
             if tmp:
                 data["__db_path"] = str(tmp)
+                data["__temp_dir"] = str(tmp.parent)
             if sql_issue is not None:
                 meta["SQL"] = sql_issue
             locator = SegbCellLocator(file_bytes=raw, version=version, rows=rows, columns=columns)
@@ -324,9 +324,13 @@ def _create_segb_sqlite(
                 out.append(_sql_val(v, is_json_col=True))
         return out
 
+    # Alone in a folder of its own: the viewer removes the folder
+    # (__temp_dir) with whatever SQLite wrote next to the file.
+    work_dir: Path | None = None
+    conn: sqlite3.Connection | None = None
     try:
-        fd, path_str = tempdir.mkstemp(suffix=".db", prefix="crush_segb_")
-        os.close(fd)
+        work_dir = tempdir.mkdtemp(prefix="crush_segb_")
+        path_str = str(work_dir / "segb.db")
         conn = sqlite3.connect(path_str)
         col_defs = ", ".join(f'"{c}"' for c in ext_cols)
         conn.execute(f'CREATE TABLE "SEGB" ({col_defs})')  # noqa: S608
@@ -339,6 +343,10 @@ def _create_segb_sqlite(
         conn.close()
         return Path(path_str), None
     except Exception as exc:
+        if conn is not None:
+            conn.close()  # first: Windows can't remove an open file
+        if work_dir is not None:
+            tempdir.remove(work_dir)
         return None, ParseIssue("segb.sql_failed", detail=exception_detail(exc))
 
 

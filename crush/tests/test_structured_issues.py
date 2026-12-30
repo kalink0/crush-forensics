@@ -822,7 +822,7 @@ def test_segb_sql_failure_has_reason(monkeypatch: pytest.MonkeyPatch) -> None:
     def _boom(**_kwargs: Any) -> Any:
         raise OSError("disk full")
 
-    monkeypatch.setattr(segb_parser.tempdir, "mkstemp", _boom)
+    monkeypatch.setattr(segb_parser.tempdir, "mkdtemp", _boom)
     path, issue = _create_segb_sqlite(["Payload"], [])
     assert path is None
     assert issue == ParseIssue("segb.sql_failed", detail="disk full")
