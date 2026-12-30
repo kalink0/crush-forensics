@@ -546,6 +546,12 @@ MESSAGES: dict[str, str] = {
         "-shm: mxFrame {mx_frame:,}, WAL: last commit frame {last_commit:,}",
         "sqlite_wal.shm_mx_frame_mismatch",
     ),
+    "sqlite_wal.states_failed": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Earlier database states could not be rebuilt ({detail}); Superseded and Uncommitted WAL frames "
+        "carry the table their page has in the current state, marked as such on their rows",
+        "sqlite_wal.states_failed",
+    ),
     "sqlite_wal.states_unverified": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "The database file may already hold pages of later WAL transactions ({reason}); the tables "

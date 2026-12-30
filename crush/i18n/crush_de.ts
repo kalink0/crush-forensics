@@ -10875,6 +10875,11 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Earlier database states could not be rebuilt ({detail}); Superseded and Uncommitted WAL frames carry the table their page has in the current state, marked as such on their rows</source>
+        <comment>sqlite_wal.states_failed</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The database file may already hold pages of later WAL transactions ({reason}); the tables of earlier database states are not verified</source>
         <comment>sqlite_wal.states_unverified</comment>
         <translation type="unfinished"></translation>
@@ -16572,6 +16577,10 @@ der Plattform), sodass der KDF zur Verlängerung der Passphrase für sie nur unn
         <translation>({total:,} Zeilen)</translation>
     </message>
     <message>
+        <source>The database state this frame belongs to could not be rebuilt from the files (the status line says why); the table shown is the one its page has in the current state.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Table:</source>
         <translation>Tabelle:</translation>
     </message>
@@ -16894,10 +16903,6 @@ der Plattform), sodass der KDF zur Verlängerung der Passphrase für sie nur unn
     <message>
         <source>({visible:,} of {total:,} rows)</source>
         <translation>({visible:,} von {total:,} Zeilen)</translation>
-    </message>
-    <message>
-        <source>The database state this frame belongs to was overwritten in the database file by a checkpoint; the table shown is the one its page has in the current state.</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>{name} (index)</source>

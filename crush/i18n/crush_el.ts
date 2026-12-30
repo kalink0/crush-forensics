@@ -10817,6 +10817,11 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Earlier database states could not be rebuilt ({detail}); Superseded and Uncommitted WAL frames carry the table their page has in the current state, marked as such on their rows</source>
+        <comment>sqlite_wal.states_failed</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The database file may already hold pages of later WAL transactions ({reason}); the tables of earlier database states are not verified</source>
         <comment>sqlite_wal.states_unverified</comment>
         <translation type="unfinished"></translation>
@@ -16480,7 +16485,7 @@ passphrase-stretching KDF is pointless overhead for them.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>The database state this frame belongs to was overwritten in the database file by a checkpoint; the table shown is the one its page has in the current state.</source>
+        <source>The database state this frame belongs to could not be rebuilt from the files (the status line says why); the table shown is the one its page has in the current state.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

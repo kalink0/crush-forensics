@@ -284,3 +284,27 @@ def test_viewer_marks_tables_from_the_current_state_on_the_row(  # noqa: ANN001
     a_rows_in_b = [r for r in rows if str(r["row_data"][1]).startswith("A-row")]
     assert a_rows_in_b
     assert all("table from the current state" in r["source_label"].pair()[0] for r in a_rows_in_b)
+
+
+def test_viewer_marks_every_earlier_frame_when_states_cant_be_rebuilt(  # noqa: ANN001
+    qapp, widgets, unpacked: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """If rebuilding the earlier states fails, Superseded and Uncommitted
+    frames get the current table marked as such, and the status says why."""
+    from crush.viewers import table_viewer
+
+    def fail(*_args: Any, **_kwargs: Any) -> dict[int, str]:
+        raise ValueError("rebuild failed")
+
+    monkeypatch.setattr(table_viewer, "wal_frame_tables", fail)
+    folder = _folder(unpacked, tmp_path, "ckpt_none.db", "ckpt_none.db-shm")
+    vfs = DirectoryVFS(folder)
+    node = next(c for c in vfs.root().children if c.name == "ckpt_none.db")
+    viewer = widgets(table_viewer.TableViewer(SQLiteParser().parse(node, vfs).data))
+    frames = viewer._get_wal_frames()
+    assert frames
+    earlier = {f["frame"] for f in frames if f["status"] in ("Superseded", "Uncommitted")
+               and f["frame"] in viewer._wal_frame_tables}
+    assert earlier and viewer._wal_tables_from_current == earlier
+    assert [(p.code, p.detail) for p in viewer._wal_state_problems] == [
+        ("sqlite_wal.states_failed", "rebuild failed")]

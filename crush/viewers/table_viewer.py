@@ -8,6 +8,7 @@ from typing import Any, NamedTuple
 
 import bisect
 import html
+import logging
 import re
 import sqlite3
 import zlib
@@ -156,6 +157,8 @@ from crush.viewers.generated_text import (
     set_headers as _set_headers,
 )
 
+
+_logger = logging.getLogger(__name__)
 
 _MAX_COL_WIDTH = 400
 _QUERY_ROW_LIMIT = 10_000
@@ -796,8 +799,8 @@ def _table_from_current_tip() -> str:
     """Why a WAL frame's table is the one its page has now."""
     return translate(
         "TableViewer",
-        "The database state this frame belongs to was overwritten in the database file by a checkpoint; "
-        "the table shown is the one its page has in the current state.",
+        "The database state this frame belongs to could not be rebuilt from the files (the status line "
+        "says why); the table shown is the one its page has in the current state.",
     )
 
 
@@ -2812,10 +2815,17 @@ class TableViewer(QWidget):
                 Path(self._db_path), data, raw, page_size, self._page_table_map,
                 self._wal_state_problems, checkpoint, self._wal_tables_from_current,
             )
-        except Exception:  # noqa: BLE001 -- same fallback as the page map above
-            self._wal_tables_from_current = set()
+        except Exception as exc:  # noqa: BLE001 -- the frames keep the current map, marked
+            # No earlier state could be rebuilt: every frame gets the table
+            # its page has now; a Superseded/Uncommitted frame's row says so.
+            _logger.warning("Earlier WAL states of %s could not be rebuilt: %s", self._db_path, exc, exc_info=True)
+            self._wal_state_problems = [ParseIssue("sqlite_wal.states_failed", detail=str(exc))]
             self._wal_frame_tables = {
                 f["frame"]: self._page_table_map[f["page"]] for f in raw if f["page"] in self._page_table_map
+            }
+            self._wal_tables_from_current = {
+                f["frame"] for f in raw
+                if f["status"] in ("Superseded", "Uncommitted") and f["frame"] in self._wal_frame_tables
             }
 
         return raw
