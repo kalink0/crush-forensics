@@ -386,8 +386,10 @@ class StateCopy:
         the tables it reads (directly, through views, subqueries) that
         aren't available, PRAGMAs and virtual tables that may read any
         page. Found while SQLite prepares the statement (EXPLAIN: nothing is
-        read but the schema). Empty when it can run -- or when it doesn't
-        prepare, which running it then reports."""
+        read but the schema). A statement that fails to prepare still gets
+        what was found before the failure. Empty when it can run -- or when
+        it fails to prepare before anything was found, which running it
+        then reports."""
         if self.complete:
             return []
         reads: dict[str, None] = {}
@@ -403,8 +405,10 @@ class StateCopy:
         conn.set_authorizer(collect)
         try:
             conn.execute("EXPLAIN " + sql)
-        except Exception:  # noqa: BLE001 -- running it reports why it doesn't prepare
-            return []
+        except Exception:  # noqa: BLE001 -- what was collected up to the failure still counts
+            # Nothing collected: running it reports why it doesn't prepare.
+            if not reads and not pragmas:
+                return []
         finally:
             self.install_guard(conn)
         found = [issue for name in reads for issue in self._read_refusals(name)]

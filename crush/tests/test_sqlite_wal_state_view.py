@@ -222,6 +222,12 @@ def test_refused_table_and_query_after_checkpoint(  # noqa: ANN001
                                         "missing from this state."),
         ("PRAGMA integrity_check", "PRAGMA integrity_check is not available in this state: it may read pages "
                                    "missing from this state."),
+        # statements that fail to prepare after the refused PRAGMA / table was seen: the
+        # refusal is reported, not SQLite's "not authorized"
+        ("PRAGMA integrity_check(nosuch)", "PRAGMA integrity_check is not available in this state: it may "
+                                           "read pages missing from this state."),
+        ("SELECT txt FROM a WHERE nosuch = 1", "a is not available in this state: a checkpoint overwrote "
+                                               "page(s) 2 of this table or its indexes."),
     ):
         viewer._run_sql_text(sql)
         assert viewer._sql_status.text().splitlines()[1] == line
