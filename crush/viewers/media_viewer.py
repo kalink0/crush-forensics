@@ -9,12 +9,12 @@ from itertools import chain
 from PySide6.QtCore import QBuffer, QIODeviceBase, Qt, QTimer, QUrl
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtMultimedia import (
-    QAudio,
     QAudioFormat,
     QAudioOutput,
     QAudioSink,
     QMediaDevices,
     QMediaPlayer,
+    QtAudio,
 )
 from PySide6.QtMultimediaWidgets import QVideoWidget
 from PySide6.QtWidgets import (
@@ -185,7 +185,7 @@ class MediaViewer(QWidget):
         if self._using_pcm:
             if self._sink is None:
                 return
-            if self._sink.state() == QAudio.State.ActiveState:
+            if self._sink.state() == QtAudio.State.ActiveState:
                 self._sink.suspend()
                 self._pcm_timer.stop()
                 self._play_btn.setText(translate("MediaViewer", "Play"))
@@ -203,7 +203,7 @@ class MediaViewer(QWidget):
 
     def _seek(self, position_ms: int) -> None:
         if self._using_pcm and self._sink and self._buf:
-            was_active = self._sink.state() == QAudio.State.ActiveState
+            was_active = self._sink.state() == QtAudio.State.ActiveState
             self._sink.suspend()
             self._buf.seek(position_ms * self._pcm_bpm)
             if was_active:

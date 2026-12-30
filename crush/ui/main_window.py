@@ -15,7 +15,7 @@ from pathlib import Path
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Callable, Literal, cast
+from typing import TYPE_CHECKING, Any, Callable, Literal, NamedTuple, cast
 import logging
 import shutil
 import tempfile
@@ -2020,6 +2020,52 @@ def _folder_formats(parser: object) -> list[Any]:
         if fmt is not None:
             return [fmt]
     return db.for_parser(type(parser).__name__, b"")
+
+
+class _EntryFormat(NamedTuple):
+    """The formats.db entries of a file or folder (_entry_format)."""
+
+    # The format shown; None when there is none or the bytes don't single
+    # one out (then *candidates*).
+    fmt: Any
+    # The formats tied for the file when the bytes don't single one out.
+    candidates: list[Any]
+    # The parser's / bytes' own format when the parse found a more specific
+    # one (a Core Data store in an SQLite file).
+    base: Any
+    # The specific format the parse named but formats.db has no entry for.
+    missing_specific: str
+
+
+def _entry_format(
+    parser: object, node: VFSNode, vfs: VFS, specific_name: str | None,
+) -> _EntryFormat:
+    """The formats.db entries of *node*, for every place that shows its
+    format (Properties panel, Format Info). A folder's is its parser's
+    (_folder_formats). A file's is the entry of the parser that takes it,
+    picked among several by the file's bytes, else what the bytes match.
+    *specific_name* is the more specific format the parse found
+    (ParseResult.format_short_name); when formats.db knows it, it is shown,
+    with the other one kept as the base format."""
+    from crush.core.format_db import FormatDatabase
+
+    db = FormatDatabase.get()
+    if node.is_dir:
+        matches = _folder_formats(parser)
+    else:
+        peek = _format_peek(vfs, node)
+        matches = db.for_parser(type(parser).__name__, peek) if parser else []
+        if not matches:
+            matches = db.top_matches(peek)
+    fmt = matches[0] if len(matches) == 1 else None
+    candidates = matches if len(matches) > 1 else []
+    if not specific_name:
+        return _EntryFormat(fmt, candidates, None, "")
+    specific = db.by_short_name(specific_name)
+    if specific is None:
+        return _EntryFormat(fmt, candidates, None, specific_name)
+    base = fmt if fmt is not None and fmt.short_name != specific.short_name else None
+    return _EntryFormat(specific, [], base, "")
 
 
 def _format_peek(vfs: VFS, node: VFSNode) -> bytes:
@@ -6512,7 +6558,6 @@ class MainWindow(QMainWindow):
     def _enrich_with_format_info(self, parser: object, node: VFSNode, vfs: VFS, result: object) -> object:
         """Prepend format knowledge-base metadata to a ParseResult without overriding parser data."""
         try:
-            from crush.core.format_db import FormatDatabase
             from crush.core.vfs import LogicalEvidenceVFS, RawImageVFS, UFDRVFS
             from crush.parsers.base import ParseResult
 
@@ -6560,39 +6605,27 @@ class MainWindow(QMainWindow):
             # A parser that reads several formats (images, media, ...) has an
             # entry per format: the file's bytes pick among them, and when
             # they don't single one out, that is said -- never another
-            # format's knowledge in its place.
-            db = FormatDatabase.get()
-            if node.is_dir:
-                matches = _folder_formats(parser)
-            else:
-                peek = _format_peek(vfs, node)
-                matches = db.for_parser(type(parser).__name__, peek) if parser else []
-                if not matches:
-                    matches = db.top_matches(peek)
+            # format's knowledge in its place. A more specific format the
+            # parse found (a Core Data store in an SQLite file) comes first,
+            # the parser's format kept as the base format.
+            specific_name = getattr(result, "format_short_name", None)
+            entry = _entry_format(parser, node, vfs, specific_name)
+            if not node.is_dir:
                 fmt_meta.update(_name_notices(parser, node, vfs))
-            fmt = matches[0] if len(matches) == 1 else None
-            if len(matches) > 1:
+            if entry.candidates:
                 fmt_meta["Format (identified)"] = ParseIssue(
                     "entry.format_not_singled_out",
-                    {"candidates": ", ".join(m.name for m in matches)},
+                    {"candidates": ", ".join(m.name for m in entry.candidates)},
                 )
-            # The parser found a more specific format than its own and the
-            # bytes give (a Core Data store in an SQLite file): that one's
-            # knowledge first, the parser's format kept as the base format.
-            specific_name = getattr(result, "format_short_name", None)
-            if specific_name:
-                specific = db.by_short_name(specific_name)
-                if specific is None:
-                    fmt_meta["Format (specific)"] = ParseIssue(
-                        "entry.format_entry_missing", {"name": specific_name},
-                    )
-                else:
-                    if fmt is not None and fmt.short_name != specific.short_name:
-                        fmt_meta["Base format"] = fmt.name
-                        if fmt.forensic_relevance:
-                            fmt_meta["Base format relevance"] = fmt.relevance_text()
-                    fmt_meta.pop("Format (identified)", None)
-                    fmt = specific
+            if entry.missing_specific:
+                fmt_meta["Format (specific)"] = ParseIssue(
+                    "entry.format_entry_missing", {"name": entry.missing_specific},
+                )
+            if entry.base is not None:
+                fmt_meta["Base format"] = entry.base.name
+                if entry.base.forensic_relevance:
+                    fmt_meta["Base format relevance"] = entry.base.relevance_text()
+            fmt = entry.fmt
             if fmt is not None:
                 fmt_meta["Format"] = fmt.name
                 if fmt.platforms:
@@ -6623,37 +6656,29 @@ class MainWindow(QMainWindow):
         """Show a format info popup and also update the Properties panel."""
         self._prepare_entry(node, vfs)
         try:
+            import crush.parsers  # noqa: F401 — triggers parser registration
             from crush.core.format_db import FormatDatabase
+            from crush.core.name_check import name_notices
+            from crush.core.registry import ParserRegistry
             from crush.ui.format_info_dialog import FormatInfoDialog
-            if node.is_dir:
-                import crush.parsers  # noqa: F401 — triggers parser registration
-                from crush.core.registry import ParserRegistry
 
-                matches = _folder_formats(ParserRegistry.best(node, vfs))
-                peek = b""
-            else:
-                peek = _format_peek(vfs, node)
-                matches = FormatDatabase.get().top_matches(peek)
-            fmt = matches[0] if len(matches) == 1 else None
-            # Already open: the format its parse found (a Core Data store,
-            # not only "SQLite"). Not open: the bytes alone, without opening
-            # the file -- a true but less specific answer.
-            specific_name = self._open_format_short_name(node, vfs)
-            if specific_name:
-                specific = FormatDatabase.get().by_short_name(specific_name)
-                if specific is not None:
-                    fmt, matches = specific, [specific]
-            if not matches and not node.is_dir:
-                from crush.core.magic import detect_fast_label
-                label = detect_fast_label(peek, node.path or node.name)
-                if label:
-                    fmt = FormatDatabase.get().by_short_name(label)
-            candidates = matches if len(matches) > 1 else []
-            dlg = FormatInfoDialog(node, fmt, self, candidates)
+            # The parser the file would open with, chosen from its first
+            # bytes without opening it, and the format the Properties panel
+            # derives from it. Already open: also the format its parse found
+            # (a Core Data store, not only "SQLite"); not open, the answer is
+            # true but can be less specific. A parser chosen by the file's
+            # extension alone is said, as in the Properties panel.
+            choice = ParserRegistry.choose(node, vfs)
+            notices = name_notices(choice, FormatDatabase.get())
+            entry = _entry_format(
+                choice.parser, node, vfs, self._open_format_short_name(node, vfs),
+            )
+            fmt = entry.fmt
+            dlg = FormatInfoDialog(node, fmt, self, entry.candidates, notices)
             dlg.exec()
             # Also update the Properties panel
             if fmt:
-                meta: dict = {"Format": fmt.name}
+                meta: dict = {**notices, "Format": fmt.name}
                 if fmt.category:
                     meta["Category"] = fmt.category_text()
                 if fmt.platforms:
