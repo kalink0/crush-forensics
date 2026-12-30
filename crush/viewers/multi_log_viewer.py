@@ -1349,17 +1349,41 @@ class _Release(QObject):
             thread.deleteLater()
         self.deleteLater()
 
-    def wait(self) -> None:
+    @property
+    def db_path(self) -> str:
+        return self._db.path
+
+    def wait(self, deadline: float) -> None:
+        """Wait for the threads until *deadline* (time.monotonic()), then
+        close the database if they have all ended."""
         for thread in self._threads:
-            thread.wait()
+            remaining_ms = int((deadline - time.monotonic()) * 1000)
+            if remaining_ms <= 0:
+                break
+            thread.wait(remaining_ms)
         self._finish_if_done()
 
 
-def finish_pending_releases() -> None:
-    """At exit, before the session's temp folder goes: wait for the threads
-    of closed viewers, then close their databases."""
+# How long the exit waits in total for the threads of closed viewers.
+_EXIT_WAIT_MS = 10_000
+
+
+def finish_pending_releases(timeout_ms: int = _EXIT_WAIT_MS) -> None:
+    """At exit, before the session's temp folder goes: wait at most
+    *timeout_ms* in total for the threads of closed viewers, closing each
+    database whose threads have ended. A load still running then is logged;
+    its database is left to the session cleanup, which logs what it can't
+    remove. The exit never waits longer: a process left running unseen
+    would be killed, and then nothing at all would be removed."""
+    deadline = time.monotonic() + timeout_ms / 1000
     for release in list(_PENDING_RELEASES):
-        release.wait()
+        release.wait(deadline)
+    for release in _PENDING_RELEASES:
+        _log.warning(
+            "Multi-Log: a load was still running at exit after %d ms; "
+            "its database %s is left to the temp cleanup",
+            timeout_ms, release.db_path,
+        )
 
 
 # ---------------------------------------------------------------------------
