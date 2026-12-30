@@ -13,6 +13,7 @@ Implements:
 """
 from __future__ import annotations
 
+import bisect
 import sqlite3
 import struct
 from dataclasses import dataclass
@@ -794,6 +795,113 @@ def wal_log_end(data: bytes) -> ParseIssue | None:
     return ParseIssue("sqlite_wal.log_end_file")
 
 
+# The WAL-index header at the start of a -shm file (SQLite's wal.c, not part
+# of the documented file format): WalIndexHdr (48 bytes) twice, at 0 and 48,
+# then WalCkptInfo at 96. Every field is in the byte order of the device that
+# wrote it.
+_WALINDEX_VERSION = 3007000
+_WALINDEX_HDR_SIZE = 48
+_WALINDEX_CKPT_OFFSET = 96
+_WALINDEX_MIN_SIZE = 132  # through WalCkptInfo.nBackfillAttempted
+
+
+@dataclass(frozen=True)
+class WalCheckpoint:
+    """What a -shm file's WAL-index header says about the WAL read with it.
+
+    *usable*: the header passed every check SQLite makes before using it
+    (both copies identical, isInit set, version 3007000, header checksum),
+    its salts are the WAL header's (same WAL generation), nBackfill doesn't
+    exceed mxFrame and mxFrame is the last commit frame of the log SQLite
+    reads from the WAL. Otherwise *reason* says which check failed. The
+    header values are kept whenever the header could be decoded (also when
+    it belongs to another WAL generation): they are bytes of the artifact.
+
+    nBackfill: frames 1..nBackfill of the WAL are already copied into the
+    database file by a checkpoint. Frames are counted from the start of the
+    WAL file, 1-based -- the numbering classify_wal_frames() uses.
+    """
+    usable: bool
+    reason: ParseIssue | None = None
+    mx_frame: int | None = None
+    n_backfill: int | None = None
+    n_backfill_attempted: int | None = None
+    big_endian: bool | None = None
+
+    @property
+    def backfilled(self) -> int:
+        """The frames known to be in the database file (0 when not known)."""
+        return (self.n_backfill or 0) if self.usable else 0
+
+    def status(self) -> ParseIssue:
+        """One sentence for the analyst."""
+        if not self.usable:
+            return ParseIssue("sqlite_wal.checkpoint_unknown", {"reason": self.reason})
+        if self.backfilled:
+            return ParseIssue("sqlite_wal.checkpoint_frames", {"frames": self.backfilled})
+        return ParseIssue("sqlite_wal.checkpoint_none")
+
+    def header_values(self) -> ParseIssue | None:
+        """The decoded header values, None if the header couldn't be decoded."""
+        if self.mx_frame is None:
+            return None
+        return ParseIssue("sqlite_wal.shm_header_values", {
+            "mx_frame": self.mx_frame, "n_backfill": self.n_backfill,
+            "attempted": self.n_backfill_attempted,
+            "order": "big-endian" if self.big_endian else "little-endian",
+        })
+
+
+def read_wal_index(shm: bytes | None, wal: bytes) -> WalCheckpoint:
+    """Decode the WAL-index header of *shm* (a -shm file's bytes as
+    acquired, None if there is none) and check it against *wal* (the -wal
+    file's bytes), as SQLite's walIndexTryHdr() and walIndexReadHdr() do.
+    Read it before any sqlite3 connection opens a copy: SQLite's WAL-index
+    recovery rewrites the -shm (and resets nBackfill)."""
+    def unusable(code: str, params: dict[str, Any] | None = None, **values: Any) -> WalCheckpoint:
+        return WalCheckpoint(False, ParseIssue(code, params or {}), **values)
+
+    if shm is None:
+        return unusable("sqlite_wal.shm_missing")
+    if len(shm) < _WALINDEX_MIN_SIZE:
+        return unusable("sqlite_wal.shm_too_short", {"size": len(shm), "needed": _WALINDEX_MIN_SIZE})
+    if shm[:_WALINDEX_HDR_SIZE] != shm[_WALINDEX_HDR_SIZE:2 * _WALINDEX_HDR_SIZE]:
+        return unusable("sqlite_wal.shm_copies_differ")
+    if shm[12] == 0:
+        return unusable("sqlite_wal.shm_not_init")
+    if struct.unpack_from("<I", shm, 0)[0] == _WALINDEX_VERSION:
+        order = "<"
+    elif struct.unpack_from(">I", shm, 0)[0] == _WALINDEX_VERSION:
+        order = ">"
+    else:
+        return unusable("sqlite_wal.shm_version", {"version": struct.unpack_from("<I", shm, 0)[0]})
+    # walChecksumBytes() with nativeCksum: words in the writer's byte order
+    if _wal_checksum(shm[:40], 0, 0, order + "II") != struct.unpack_from(order + "II", shm, 40):
+        return unusable("sqlite_wal.shm_checksum")
+    mx_frame = struct.unpack_from(order + "I", shm, 16)[0]
+    n_backfill = struct.unpack_from(order + "I", shm, _WALINDEX_CKPT_OFFSET)[0]
+    attempted = struct.unpack_from(order + "I", shm, _WALINDEX_CKPT_OFFSET + 32)[0]
+    values: dict[str, Any] = {
+        "mx_frame": mx_frame, "n_backfill": n_backfill, "n_backfill_attempted": attempted,
+        "big_endian": order == ">",
+    }
+    # aSalt holds the WAL header's bytes 16..24 as they are (no byte swap)
+    if len(wal) < _WAL_HEADER_SIZE or shm[32:40] != wal[16:24]:
+        return unusable("sqlite_wal.shm_other_generation", **values)
+    if n_backfill > mx_frame:
+        return unusable("sqlite_wal.shm_backfill_beyond", {"n_backfill": n_backfill, "mx_frame": mx_frame},
+                        **values)
+    classified = classify_wal_frames(wal)
+    last_commit = max(
+        (f["frame"] for f in (classified[1] if classified else []) if f["tx"] is not None and f["is_commit"]),
+        default=0,
+    )
+    if mx_frame != last_commit:
+        return unusable("sqlite_wal.shm_mx_frame_mismatch", {"mx_frame": mx_frame, "last_commit": last_commit},
+                        **values)
+    return WalCheckpoint(True, None, **values)
+
+
 def build_wal_page_index(wal_data: bytes | None, page_size: int) -> dict[int, tuple[int, bytes]]:
     """Return {page_num: (data_offset, page bytes)} for every "Active"
     frame of classify_wal_frames() -- each page's latest version up to the
@@ -1350,9 +1458,12 @@ class _State:
     """One earlier database state: "base" (the database file without the
     WAL's frames), "tx" (after committed WAL transaction *tx*),
     "uncommitted" (with the uncommitted WAL frames of transaction *tx*) or
-    "journal" (as the rollback journal restores it)."""
+    "journal" (as the rollback journal restores it). *lost*: for the base
+    state, the pages a checkpoint overwrote in the database file (as
+    ranges, "" if none)."""
     kind: Literal["base", "tx", "uncommitted", "journal"]
     tx: int = 0
+    lost: str = ""
 
 
 def _tx_ranges(txs: list[int]) -> str:
@@ -1376,8 +1487,11 @@ def _state_labels(states: list[_State]) -> list[ParseIssue]:
     transactions as ranges, the uncommitted tail, the journal's state."""
     kinds = {s.kind for s in states}
     out: list[ParseIssue] = []
-    if "base" in kinds:
-        out.append(ParseIssue("sqlite_btree.state_wal_base"))
+    for base in sorted({s for s in states if s.kind == "base"}, key=lambda s: s.lost):
+        out.append(
+            ParseIssue("sqlite_btree.state_wal_base_checkpointed", {"pages": base.lost}) if base.lost
+            else ParseIssue("sqlite_btree.state_wal_base")
+        )
     txs = sorted({s.tx for s in states if s.kind == "tx"})
     if len(txs) == 1:
         out.append(ParseIssue("sqlite_btree.state_wal_tx", {"tx": txs[0]}))
@@ -1536,6 +1650,107 @@ def page_tables_of_state(
         findings.emit(problems)
 
 
+@dataclass(frozen=True)
+class DbState:
+    """One database state the WAL gives (see WalStates.state()): *read* a
+    page's bytes and *page_type* its b-tree page type byte as they are in
+    that state, None for a page not in the files or in *lost*. *lost*: the
+    pages whose content in this state no file holds any more -- a checkpoint
+    copied a later frame of the page into the database file, and the WAL
+    only holds that later version."""
+    end_frame: int
+    read: Callable[[int], bytes | None]
+    page_type: Callable[[int], int | None]
+    lost: frozenset[int]
+
+
+class WalStates:
+    """The pages of every database state a WAL gives: the database file
+    before the WAL, the state after each committed transaction, and the
+    state with the uncommitted frames at the end of the log.
+
+    For the state ending at log frame E, page p is:
+      1. the last log frame <= E that writes p, if any;
+      2. otherwise lost, if a log frame in (E, n_backfill] writes p: a
+         checkpoint copied that later frame into the database file, over the
+         version state E had, and the WAL doesn't hold the earlier one;
+      3. otherwise the database file's page.
+    With n_backfill 0 (nothing checkpointed, or not known) this is the
+    database file plus the log frames up to E.
+
+    *frames* is classify_wal_frames()'s list: frame numbers count from the
+    start of the WAL file, 1-based, as nBackfill in the -shm does (see
+    WalCheckpoint), so n_backfill compares with them directly. Only frames of
+    the log SQLite reads (tx not None) are used. Close the database file
+    with close()."""
+
+    def __init__(
+        self, db_path: Path, wal_data: bytes, frames: list[dict[str, Any]], page_size: int,
+        n_backfill: int = 0,
+    ) -> None:
+        self._wal = wal_data
+        self._page_size = page_size
+        self.n_backfill = n_backfill
+        self._writes: dict[int, list[int]] = {}
+        self._data_offset: dict[int, int] = {}
+        for f in frames:
+            if f["tx"] is not None:
+                self._writes.setdefault(f["page"], []).append(f["frame"])
+                self._data_offset[f["frame"]] = f["offset"] + _WAL_FRAME_HEADER_SIZE
+        try:
+            self._db_file: Any = open(db_path, "rb")
+            self._page_count = db_path.stat().st_size // page_size if page_size else 0
+        except OSError:
+            self._db_file, self._page_count = None, 0
+
+    def close(self) -> None:
+        if self._db_file is not None:
+            self._db_file.close()
+            self._db_file = None
+
+    def _file_bytes(self, num: int, offset: int, size: int) -> bytes | None:
+        if self._db_file is None or not (1 <= num <= self._page_count):
+            return None
+        self._db_file.seek((num - 1) * self._page_size + offset)
+        data = self._db_file.read(size)
+        return data if len(data) == size else None
+
+    def state(self, end_frame: int) -> DbState:
+        """The state after log frame *end_frame* (0: the database file
+        before the WAL; a commit frame: after its transaction)."""
+        latest: dict[int, int] = {}
+        lost: set[int] = set()
+        for page, writes in self._writes.items():
+            idx = bisect.bisect_right(writes, end_frame)
+            if idx:
+                latest[page] = writes[idx - 1]
+            elif writes[0] <= self.n_backfill:
+                lost.add(page)
+        page_size = self._page_size
+
+        def read(num: int) -> bytes | None:
+            frame = latest.get(num)
+            if frame is not None:
+                start = self._data_offset[frame]
+                return self._wal[start:start + page_size]
+            if num in lost:
+                return None
+            return self._file_bytes(num, 0, page_size)
+
+        def page_type(num: int) -> int | None:
+            offset = 100 if num == 1 else 0
+            frame = latest.get(num)
+            if frame is not None:
+                start = self._data_offset[frame] + offset
+                return self._wal[start] if start < len(self._wal) else None
+            if num in lost:
+                return None
+            byte = self._file_bytes(num, offset, 1)
+            return byte[0] if byte else None
+
+        return DbState(end_frame, read, page_type, frozenset(lost))
+
+
 def wal_frame_tables(
     db_path: Path,
     wal_data: bytes,
@@ -1543,6 +1758,8 @@ def wal_frame_tables(
     page_size: int,
     current_map: dict[int, str],
     problems: list[ParseIssue] | None = None,
+    checkpoint: WalCheckpoint | None = None,
+    from_current: set[int] | None = None,
 ) -> dict[int, str]:
     """The table each WAL frame's page belonged to when the frame was
     written: {frame number: table name}, for frames of a page of a table's
@@ -1550,38 +1767,52 @@ def wal_frame_tables(
     table). *problems* receives why attribution may be missing.
 
     A committed frame belongs to the database state its transaction
-    committed (the base file plus every log frame up to that commit); an
-    uncommitted frame to the state of the whole log SQLite reads. The table
-    is the one whose b-tree reaches the page in that state -- a page freed or
-    reused later keeps the table it had. Frames outside the log (Invalid,
-    WAL slack: no state they belong to can be rebuilt from the files) and
-    Active frames (the current state) get *current_map*. The map is rebuilt
-    only for a transaction that writes a structure page (see
-    _snapshot_tables); any other write leaves every table's pages as they
-    were."""
+    committed, an uncommitted frame to the state of the whole log SQLite
+    reads; each state's pages come from WalStates, with *checkpoint*'s
+    nBackfill (the -shm's WAL-index header; not usable or None: as if
+    nothing was checkpointed, and *problems* says the earlier states are not
+    verified). The table is the one whose b-tree reaches the page in that
+    state -- a page freed or reused later keeps the table it had. Frames
+    outside the log (Invalid, WAL slack: no state they belong to can be
+    rebuilt from the files) and Active frames (the current state) get
+    *current_map*. The map is rebuilt only for a transaction that writes a
+    structure page (see _snapshot_tables); any other write leaves every
+    table's pages as they were.
+
+    A state whose walk meets a page a checkpoint overwrote (WalStates' lost
+    pages) has an incomplete map: a frame whose page is reached through
+    known pages keeps its exact table; a frame whose page isn't reached gets
+    the table its page has in *current_map*, and its number goes to
+    *from_current*. That is a marked fallback, not a reconstruction: the
+    page's table in its own state can't be read from the files, the current
+    table is the only candidate there is, and the mark travels with the
+    frame so it is never shown as the earlier state's table. A page with no
+    table in *current_map* stays unattributed; the state's finding names the
+    lost pages."""
     out: dict[int, str] = {}
     if not frames or not page_size:
         return out
-    try:
-        db_file: Any = open(db_path, "rb")
-        page_count = db_path.stat().st_size // page_size
-    except OSError:
-        db_file, page_count = None, 0
-    overlay: dict[int, bytes] = {}
+    if checkpoint is None or not checkpoint.usable:
+        if problems is not None and any(f["status"] in ("Superseded", "Uncommitted") for f in frames):
+            reason = checkpoint.reason if checkpoint is not None else ParseIssue("sqlite_wal.shm_not_read")
+            problems.append(ParseIssue("sqlite_wal.states_unverified", {"reason": reason}))
+    n_backfill = checkpoint.backfilled if checkpoint is not None else 0
+    states = WalStates(db_path, wal_data, frames, page_size, n_backfill)
+    current = [states.state(0)]
+    # Lost pages the walk of the state last rebuilt met.
+    met_lost: set[int] = set()
 
     def read(num: int) -> bytes | None:
-        return _read_page(num, overlay, page_size, db_file, page_count)
+        if num in current[0].lost:
+            met_lost.add(num)
+            return None
+        return current[0].read(num)
 
     def page_type(num: int) -> int | None:
-        offset = 100 if num == 1 else 0
-        page = overlay.get(num)
-        if page is not None:
-            return page[offset] if len(page) > offset else None
-        if db_file is None or not (1 <= num <= page_count):
+        if num in current[0].lost:
+            met_lost.add(num)
             return None
-        db_file.seek((num - 1) * page_size + offset)
-        byte = db_file.read(1)
-        return byte[0] if byte else None
+        return current[0].page_type(num)
 
     schema_cache: SchemaCache = {}
     findings = _StateFindings()
@@ -1591,7 +1822,15 @@ def wal_frame_tables(
 
     def rebuild() -> tuple[dict[int, str], set[int], bool]:
         state_found.clear()
-        return _snapshot_tables(read, page_size, page_type, schema_cache, state_found)
+        met_lost.clear()
+        snapshot, structure, index_too = _snapshot_tables(read, page_size, page_type, schema_cache, state_found)
+        # A lost page met may be a structure page: when a frame writes it,
+        # the map is rebuilt. Lost pages only become known by being written.
+        structure |= met_lost
+        if met_lost:
+            state_found.append(("sqlite_btree.pages_lost_checkpoint_state",
+                                {"pages": _tx_ranges(sorted(met_lost))}, ""))
+        return snapshot, structure, index_too
 
     def record(state: _State) -> None:
         for code, params, detail in state_found:
@@ -1603,27 +1842,33 @@ def wal_frame_tables(
         # page always, an index-interior page when the state has WITHOUT
         # ROWID tables (ordinary indexes are not in the map).
         snapshot, structure, index_too = rebuild()
-        record(_wal_state(None, True))
+        incomplete = bool(met_lost)
+        base_lost = current[0].lost
+        record(_State("base", lost=_tx_ranges(sorted(base_lost)) if base_lost else ""))
         log = [f for f in frames if f["tx"] is not None]
         pending: list[dict[str, Any]] = []
         for f in log:
-            start = f["offset"] + _WAL_FRAME_HEADER_SIZE
-            data = wal_data[start:start + page_size]
-            overlay[f["page"]] = data
             pending.append(f)
             if not (f["is_commit"] or f is log[-1]):
                 continue
-            if any(p["page"] in structure or _is_interior(p["page"], overlay[p["page"]], index_too)
+            current[0] = states.state(f["frame"])
+            if any(p["page"] in structure or _is_interior(p["page"], current[0].read(p["page"]) or b"", index_too)
                    for p in pending):
                 snapshot, structure, index_too = rebuild()
+                incomplete = bool(met_lost)
             record(_wal_state(f["tx"], f["is_commit"]))
             for p in pending:
-                if p["status"] in ("Superseded", "Uncommitted") and p["page"] in snapshot:
+                if p["status"] not in ("Superseded", "Uncommitted"):
+                    continue
+                if p["page"] in snapshot:
                     out[p["frame"]] = snapshot[p["page"]]
+                elif incomplete and p["page"] in current_map:
+                    out[p["frame"]] = current_map[p["page"]]
+                    if from_current is not None:
+                        from_current.add(p["frame"])
             pending = []
     finally:
-        if db_file is not None:
-            db_file.close()
+        states.close()
         findings.emit(problems)
     for f in frames:
         if f["frame"] not in out and f["status"] not in ("Superseded", "Uncommitted"):

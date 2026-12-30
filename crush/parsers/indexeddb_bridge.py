@@ -23,6 +23,7 @@ from crush.core.sqlite_freeblocks import scan_database_freeblocks
 from crush.core.sqlite_freelist import carve_freelist_rows, carve_targets, walk_freelist_pages
 from crush.core.sqlite_wal import (
     TableRecordLayout,
+    WalCheckpoint,
     build_page_table_map,
     build_wal_page_index,
     build_wal_page_overlay,
@@ -37,6 +38,7 @@ from crush.formats.indexeddb import detect
 from crush.formats.indexeddb.chromium_leveldb import LevelDBRecord, build_source
 from crush.formats.indexeddb.chromium_sqlite import (
     ROWID_ALIAS,
+    TABLE_FROM_CURRENT,
     CarvedRow,
     SQLiteRow,
     carved_candidates,
@@ -400,12 +402,15 @@ def _sqlite_rows(
 
 def _wal_history(
     conn: Any, db_path: str, layout_tables: set[str], layouts: dict[str, TableRecordLayout],
-    rowid_alias: dict[str, str] = ROWID_ALIAS,
+    rowid_alias: dict[str, str] = ROWID_ALIAS, checkpoint: WalCheckpoint | None = None,
 ) -> tuple[list[SQLiteRow], dict[str, Any], list[ParseIssue]]:
     """The rows of every non-active WAL frame of an IndexedDB table, rowid
     or WITHOUT ROWID (the frames the SQLite viewer's WAL history shows),
-    with the WAL status as state. Returns (rows, facts, problems: why
-    attribution or decoding may be incomplete)."""
+    with the WAL status as state. *checkpoint*: the -shm's WAL-index header
+    as the parser read it (see wal_frame_tables()); a row whose frame's
+    table comes from the current state lists the frame under
+    TABLE_FROM_CURRENT. Returns (rows, facts, problems: why attribution or
+    decoding may be incomplete)."""
     wal_path = Path(db_path + "-wal")
     if not wal_path.is_file():
         return [], {}, []
@@ -415,8 +420,10 @@ def _wal_history(
         return [], {}, []
     page_size, frames = classified
     problems: list[ParseIssue] = []
+    from_current: set[int] = set()
     frame_tables = wal_frame_tables(Path(db_path), wal, frames, page_size,
-                                    build_page_table_map(conn, wal, page_size, problems), problems)
+                                    build_page_table_map(conn, wal, page_size, problems), problems,
+                                    checkpoint, from_current)
     _locator, read_page = page_accessors(Path(db_path), page_size, build_wal_page_index(wal, page_size))
     rows: list[SQLiteRow] = []
     other_layout = 0
@@ -442,8 +449,10 @@ def _wal_history(
             mapped = dict(zip(layout.columns, decoded.values))
             if alias is not None and mapped.get(alias) is None:
                 mapped[alias] = decoded.rowid
-            rows.append(SQLiteRow(layout.name, mapped, decoded.rowid, state, {
-                "wal_frames": [f["frame"]], "wal_status": f["status"]}, _primary_key(layout, mapped)))
+            source: dict[str, Any] = {"wal_frames": [f["frame"]], "wal_status": f["status"]}
+            if f["frame"] in from_current:
+                source[TABLE_FROM_CURRENT] = [f["frame"]]
+            rows.append(SQLiteRow(layout.name, mapped, decoded.rowid, state, source, _primary_key(layout, mapped)))
     facts: dict[str, Any] = {"wal_frames": len(frames)}
     if other_layout:
         facts["walRowsOtherLayout"] = other_layout
@@ -514,21 +523,24 @@ def _carve_layouts(
 
 def from_sqlite(
     conn: Any, db_path: str, detection: detect.Detection, node: VFSNode, vfs: VFS,
+    checkpoint: WalCheckpoint | None = None,
 ) -> tuple[IndexedDBSource, ParseIssue, VfsBlobStore | AbsentBlobStore | None]:
     """The IndexedDB model of an SQLite IndexedDB file (Chromium, Firefox, WebKit):
     *conn* reads the state the grid shows; *db_path* is the working copy
-    (with its -wal) the WAL, freelist and freeblock scanners read."""
+    (with its -wal) the WAL, freelist and freeblock scanners read;
+    *checkpoint* the -shm's WAL-index header as the parser read it."""
     if detection.backend == "firefox":
-        return _from_firefox(conn, db_path, detection, node, vfs)
+        return _from_firefox(conn, db_path, detection, node, vfs, checkpoint)
     if detection.backend == "webkit":
-        return _from_webkit(conn, db_path, detection, node, vfs)
+        return _from_webkit(conn, db_path, detection, node, vfs, checkpoint)
     tables = _table_columns(conn)
     layout = dict(next(t for label, t in detect.LAYOUTS["chromium_sqlite"] if label == detection.layout))
     layout_tables = {t for t in tables if t.lower() in {n.lower() for n in layout}}
     schema_problems: list[ParseIssue] = []
     layouts = read_table_layouts(conn, schema_problems)
     rows = _sqlite_rows(conn, tables, layout_tables, layouts)
-    history, wal_facts, wal_problems = _wal_history(conn, db_path, layout_tables, layouts)
+    history, wal_facts, wal_problems = _wal_history(conn, db_path, layout_tables, layouts,
+                                                    checkpoint=checkpoint)
     wal_statuses = [_carried("sqlite.history_incomplete", p) for p in [*schema_problems, *wal_problems]]
     store, folder_status, folder_path = chromium_sqlite_legacy_folder(node, vfs)
     source = build_chromium_sqlite(
@@ -561,6 +573,7 @@ def framed_snappy_decompress(data: bytes) -> bytes:
 
 def _from_firefox(
     conn: Any, db_path: str, detection: detect.Detection, node: VFSNode, vfs: VFS,
+    checkpoint: WalCheckpoint | None = None,
 ) -> tuple[IndexedDBSource, ParseIssue, VfsBlobStore | AbsentBlobStore | None]:
     """A Firefox IndexedDB file: the state the grid shows, its -wal history,
     freelist and freeblocks (the working copy's raw pages), and its
@@ -579,7 +592,8 @@ def _from_firefox(
         for raw in conn.execute(query).fetchall():
             values = dict(zip(cols, raw[1:]))
             rows.append(SQLiteRow(table, values, raw[0], primary_key=_primary_key(table_layout, values)))
-    history, wal_facts, wal_problems = _wal_history(conn, db_path, layout_tables, layouts, FIREFOX_ROWID_ALIAS)
+    history, wal_facts, wal_problems = _wal_history(conn, db_path, layout_tables, layouts, FIREFOX_ROWID_ALIAS,
+                                                    checkpoint)
     version_row = conn.execute("PRAGMA user_version").fetchone()
     version = int(version_row[0]) if version_row else 0
     store, folder_status, folder_path = firefox_files_folder(node, vfs)
@@ -664,6 +678,7 @@ def _webkit_history_row(row: SQLiteRow) -> SQLiteRow:
 
 def _from_webkit(
     conn: Any, db_path: str, detection: detect.Detection, node: VFSNode, vfs: VFS,
+    checkpoint: WalCheckpoint | None = None,
 ) -> tuple[IndexedDBSource, ParseIssue, VfsBlobStore | AbsentBlobStore | None]:
     """A WebKit IndexedDB.sqlite3: the state the grid shows, its -wal
     history, freelist and freeblocks (the working copy's raw pages), the
@@ -675,7 +690,8 @@ def _from_webkit(
     schema_problems: list[ParseIssue] = []
     layouts = read_table_layouts(conn, schema_problems)
     rows = _webkit_rows(conn, tables, layout_tables, layouts)
-    history, wal_facts, wal_problems = _wal_history(conn, db_path, layout_tables, layouts, WEBKIT_ROWID_ALIAS)
+    history, wal_facts, wal_problems = _wal_history(conn, db_path, layout_tables, layouts, WEBKIT_ROWID_ALIAS,
+                                                    checkpoint)
     store, folder_status, folder_path = webkit_database_folder(node, vfs)
     own = {node.name, f"{node.name}-wal", f"{node.name}-shm", f"{node.name}-journal"}
     source = build_webkit_sqlite([*rows, *(_webkit_history_row(r) for r in history)], str(detection.layout), store,

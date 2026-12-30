@@ -737,6 +737,15 @@ def _source_text(source: dict[str, Any]) -> str:
     if frames:
         parts.append(translate("IndexedDbViews", "WAL frames {frames}").format(
             frames=", ".join(str(f) for f in frames)))
+    from_current = source.get("wal_frames_table_current")
+    if from_current:
+        # The table these frames were decoded as is the one their page has
+        # now: the state they belong to was overwritten by a checkpoint.
+        parts.append(translate(
+            "IndexedDbViews",
+            "table of WAL frames {frames} taken from the current state (their own state was overwritten "
+            "by a checkpoint)",
+        ).format(frames=", ".join(str(f) for f in from_current)))
     if source.get("page") is not None:
         parts.append(f"page {source['page']}")
     if source.get("freelist_page"):

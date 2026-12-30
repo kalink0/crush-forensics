@@ -59,7 +59,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from typing import Any
 
-from crush.formats.indexeddb.chromium_sqlite import CarvedRow, FileStore, SQLiteRow, split_history
+from crush.formats.indexeddb.chromium_sqlite import CarvedRow, FileStore, SQLiteRow, split_history, wal_origin
 from crush.formats.indexeddb.dates import unix_us_to_iso
 from crush.formats.indexeddb.gecko_keys import decode_gecko_key
 from crush.formats.indexeddb.jsvalue import JSValue, walk
@@ -224,7 +224,7 @@ class _Builder:
             db.origin = _text(v.get("origin"))
             db.version = _int(v.get("version"))
             db.facts.update(_database_facts(v))
-        older = [{"state": r.state, "frames": r.source.get("wal_frames", []), "name": _text(r.values.get("name")),
+        older = [{**wal_origin(r), "name": _text(r.values.get("name")),
                   "version": _int(r.values.get("version")), **_database_facts(r.values)}
                  for r in self.history.get("database", [])]
         if older:
@@ -240,7 +240,7 @@ class _Builder:
             known = stores.get(sid) if sid is not None else None
             if known is None:
                 store = self._store(row, "deleted" if row.state == "wal_superseded" else row.state)
-                store.facts["wal"] = {"state": row.state, "frames": row.source.get("wal_frames", [])}
+                store.facts["wal"] = wal_origin(row)
                 stores[store.id] = store
                 db.stores.append(store)
             elif name is not None and name != known.name and name not in known.former_names:
@@ -269,7 +269,7 @@ class _Builder:
             if known_index is None:
                 idx = self._index(row)
                 idx.state = "deleted" if row.state == "wal_superseded" else row.state
-                idx.facts["wal"] = {"state": row.state, "frames": row.source.get("wal_frames", [])}
+                idx.facts["wal"] = wal_origin(row)
                 owner_of(_int(row.values.get("object_store_id"))).indexes.append(idx)
                 indexes[idx.id] = idx
             elif name is not None and name != known_index.name and name not in known_index.former_names:

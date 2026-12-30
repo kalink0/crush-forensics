@@ -82,7 +82,14 @@ import struct
 from collections.abc import Iterable
 from typing import Any
 
-from crush.formats.indexeddb.chromium_sqlite import CarvedRow, FileStore, SQLiteRow, split_history
+from crush.formats.indexeddb.chromium_sqlite import (
+    TABLE_FROM_CURRENT,
+    CarvedRow,
+    FileStore,
+    SQLiteRow,
+    split_history,
+    wal_origin,
+)
 from crush.formats.indexeddb.jsvalue import JSValue, walk
 from crush.formats.indexeddb.model import (
     CarvedCandidate,
@@ -381,7 +388,7 @@ class _Builder:
             known = stores.get(sid) if sid is not None else None
             if known is None:
                 store = self._store(row, {}, "deleted" if row.state == "wal_superseded" else row.state)
-                store.facts["wal"] = {"state": row.state, "frames": row.source.get("wal_frames", [])}
+                store.facts["wal"] = wal_origin(row)
                 stores[store.id] = store
                 db.stores.append(store)
             elif name is not None and name != known.name and name not in known.former_names:
@@ -400,8 +407,7 @@ class _Builder:
 
         for row in self.history.get("KeyGenerators", []):
             owner_of(_int(row.values.get("objectStoreID"))).facts.setdefault("walKeyGenerators", []).append({
-                "currentKey": _int(row.values.get("currentKey")), "state": row.state,
-                "frames": row.source.get("wal_frames", [])})
+                "currentKey": _int(row.values.get("currentKey")), **wal_origin(row)})
         indexes: dict[int, Index] = {}
         for row in self.current.get("IndexInfo", []):
             idx = self._index(row)
@@ -414,7 +420,7 @@ class _Builder:
             if known_index is None:
                 idx = self._index(row)
                 idx.state = "deleted" if row.state == "wal_superseded" else row.state
-                idx.facts["wal"] = {"state": row.state, "frames": row.source.get("wal_frames", [])}
+                idx.facts["wal"] = wal_origin(row)
                 owner_of(_int(row.values.get("objectStoreID"))).indexes.append(idx)
                 indexes[idx.id] = idx
             elif name is not None and name != known_index.name and name not in known_index.former_names:
@@ -434,7 +440,7 @@ class _Builder:
         for r in sorted(self.history.get("IDBDatabaseInfo", []),
                         key=lambda r: min(r.source.get("wal_frames") or [0])):
             key = _text(r.values.get("key"))
-            entry: dict[str, Any] = {"key": key, "state": r.state, "frames": r.source.get("wal_frames", [])}
+            entry: dict[str, Any] = {"key": key, **wal_origin(r)}
             if key == "DatabaseName":
                 name, sts = database_name(r.values.get("raw", r.values.get("value")), r.values.get("storage"),
                                           metadata_version)
@@ -606,6 +612,8 @@ class _Builder:
                 name, old = self.old_blob_files[url]
                 self.old_urls_used.add(url)
                 source.update({"rowState": old.state, "wal_frames": old.source.get("wal_frames", [])})
+                if old.source.get(TABLE_FROM_CURRENT):
+                    source[TABLE_FROM_CURRENT] = list(old.source[TABLE_FROM_CURRENT])
             ext = ExternalObject(rec.database_id, rec.store_id, rec.key, len(rec.external), "Blob", state=rec.state,
                                  source=source)
             if name is None:

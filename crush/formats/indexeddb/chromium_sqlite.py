@@ -106,6 +106,11 @@ ROWID_ALIAS = {
 
 Decompressor = Callable[[bytes], bytes]
 _WAL_STATES = ("wal_superseded", "wal_uncommitted", "wal_invalid", "wal_slack")
+# Source key of a history row: those of its WAL frames ("wal_frames") whose
+# table is the one their page has in the current state, because the state the
+# frame belongs to was overwritten in the database file by a checkpoint (the
+# caller that attributes the frames says which).
+TABLE_FROM_CURRENT = "wal_frames_table_current"
 
 
 class FileStore(Protocol):
@@ -171,6 +176,15 @@ def _unrecoverable(value: Any) -> bool:
     return isinstance(value, str) and value in ("<OVERFLOW>", "<TRUNCATED>")
 
 
+def wal_origin(row: SQLiteRow) -> dict[str, Any]:
+    """A history row's WAL origin as facts: its state, its frames, and the
+    frames whose table comes from the current state (TABLE_FROM_CURRENT)."""
+    out: dict[str, Any] = {"state": row.state, "frames": row.source.get("wal_frames", [])}
+    if row.source.get(TABLE_FROM_CURRENT):
+        out["framesTableFromCurrentState"] = list(row.source[TABLE_FROM_CURRENT])
+    return out
+
+
 def _identity(row: SQLiteRow) -> tuple[Any, ...] | None:
     """Which row of its table *row* is a version of: the row id, or a
     WITHOUT ROWID table's PRIMARY KEY values; None if neither is known."""
@@ -219,9 +233,14 @@ def split_history(rows: Iterable[SQLiteRow]) -> tuple[
             merged[key] = SQLiteRow(row.table, row.values, row.rowid, row.state, dict(row.source),
                                     row.primary_key)
             merged[key].source["wal_frames"] = list(row.source.get("wal_frames", []))
+            if row.source.get(TABLE_FROM_CURRENT):
+                merged[key].source[TABLE_FROM_CURRENT] = list(row.source[TABLE_FROM_CURRENT])
         else:
-            seen.source["wal_frames"] += [f for f in row.source.get("wal_frames", [])
-                                          if f not in seen.source["wal_frames"]]
+            for field_name in ("wal_frames", TABLE_FROM_CURRENT):
+                frames = row.source.get(field_name) or []
+                if frames:
+                    known = seen.source.setdefault(field_name, [])
+                    known += [f for f in frames if f not in known]
     for row in merged.values():
         history[row.table].append(row)
     return current, history, dict(copies)
@@ -321,7 +340,7 @@ class _Builder:
             known = names_by_id.get(store_id) if store_id is not None else None
             if known is None:
                 store = self._store(row, "deleted" if row.state == "wal_superseded" else row.state)
-                store.facts["wal"] = {"state": row.state, "frames": row.source.get("wal_frames", [])}
+                store.facts["wal"] = wal_origin(row)
                 db.stores.append(store)
                 if store_id is not None:
                     names_by_id[store_id] = store
@@ -353,7 +372,7 @@ class _Builder:
             if known_index is None:
                 idx = self._index(row)
                 idx.state = "deleted" if row.state == "wal_superseded" else row.state
-                idx.facts["wal"] = {"state": row.state, "frames": row.source.get("wal_frames", [])}
+                idx.facts["wal"] = wal_origin(row)
                 owner_of(store_id).indexes.append(idx)
                 indexes[index_key] = idx
             elif name is not None and name != known_index.name and name not in known_index.former_names:

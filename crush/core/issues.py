@@ -471,6 +471,87 @@ MESSAGES: dict[str, str] = {
         "Before frame 1: the WAL header is not valid, so SQLite reads no frame",
         "sqlite_wal.log_end_header",
     ),
+    "sqlite_wal.checkpoint_frames": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Frames 1–{frames:,} of the WAL are already in the database file (checkpoint)",
+        "sqlite_wal.checkpoint_frames",
+    ),
+    "sqlite_wal.checkpoint_none": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "No frame of the WAL is in the database file yet",
+        "sqlite_wal.checkpoint_none",
+    ),
+    "sqlite_wal.checkpoint_unknown": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Not known which frames of the WAL are already in the database file: {reason}",
+        "sqlite_wal.checkpoint_unknown",
+    ),
+    "sqlite_wal.shm_header_values": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "mxFrame {mx_frame:,}, nBackfill {n_backfill:,}, nBackfillAttempted {attempted:,} ({order})",
+        "sqlite_wal.shm_header_values",
+    ),
+    "sqlite_wal.shm_missing": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "there is no -shm file",
+        "sqlite_wal.shm_missing",
+    ),
+    "sqlite_wal.shm_unreadable": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "the -shm file could not be read ({reason})",
+        "sqlite_wal.shm_unreadable",
+    ),
+    "sqlite_wal.shm_not_read": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "the -shm file was not read",
+        "sqlite_wal.shm_not_read",
+    ),
+    "sqlite_wal.shm_too_short": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "the -shm file holds {size:,} B, its WAL-index header needs {needed:,} B",
+        "sqlite_wal.shm_too_short",
+    ),
+    "sqlite_wal.shm_copies_differ": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "the two copies of the -shm's WAL-index header differ",
+        "sqlite_wal.shm_copies_differ",
+    ),
+    "sqlite_wal.shm_not_init": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "the -shm's WAL-index header is not marked as initialised",
+        "sqlite_wal.shm_not_init",
+    ),
+    "sqlite_wal.shm_version": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "the -shm's WAL-index header has version {version}, not 3007000",
+        "sqlite_wal.shm_version",
+    ),
+    "sqlite_wal.shm_checksum": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "the -shm's WAL-index header checksum does not match",
+        "sqlite_wal.shm_checksum",
+    ),
+    "sqlite_wal.shm_other_generation": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "the -shm belongs to another WAL generation (its salts differ from the WAL header's)",
+        "sqlite_wal.shm_other_generation",
+    ),
+    "sqlite_wal.shm_backfill_beyond": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "-shm: nBackfill {n_backfill:,} is beyond its mxFrame {mx_frame:,}",
+        "sqlite_wal.shm_backfill_beyond",
+    ),
+    "sqlite_wal.shm_mx_frame_mismatch": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "-shm: mxFrame {mx_frame:,}, WAL: last commit frame {last_commit:,}",
+        "sqlite_wal.shm_mx_frame_mismatch",
+    ),
+    "sqlite_wal.states_unverified": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The database file may already hold pages of later WAL transactions ({reason}); the tables "
+        "of earlier database states are not verified",
+        "sqlite_wal.states_unverified",
+    ),
     # -- IndexedDB (crush/formats/indexeddb; codes "indexeddb." + status) --
     "indexeddb.detected": QT_TRANSLATE_NOOP(
         "ParseIssue",
@@ -4348,10 +4429,22 @@ MESSAGES: dict[str, str] = {
         "were not attributed in these states",
         "sqlite_btree.page_type_unexpected_state",
     ),
+    "sqlite_btree.pages_lost_checkpoint_state": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Earlier database states ({states}): a checkpoint overwrote their version of page(s) {pages} in "
+        "the database file; frames whose page isn't reached without them carry the table their page has "
+        "in the current state, marked as such, or no table if their page has none now",
+        "sqlite_btree.pages_lost_checkpoint_state",
+    ),
     "sqlite_btree.state_wal_base": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "the database file",
         "sqlite_btree.state_wal_base",
+    ),
+    "sqlite_btree.state_wal_base_checkpointed": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "the database file before the WAL (page(s) {pages} overwritten by a checkpoint)",
+        "sqlite_btree.state_wal_base_checkpointed",
     ),
     "sqlite_btree.state_wal_tx": QT_TRANSLATE_NOOP(
         "ParseIssue",

@@ -18,7 +18,7 @@ In the tables, a number is how many checks exist; **not tested** means there is 
 
 ## Overview
 
-372 checks in total.
+374 checks in total.
 
 ### Sources
 
@@ -80,7 +80,7 @@ In the tables, a number is how many checks exist; **not tested** means there is 
 
 | | Source Immutability | No Side Effects | Read-only Media | Known-output Verification | Completeness | Reproducibility |
 |---|---|---|---|---|---|---|
-| [SQLite database](#sqlite-database) | 2 | 3 | 1 | 1 | not tested | 2 |
+| [SQLite database](#sqlite-database) | 2 | 3 | 1 | 3 | not tested | 2 |
 | [SQLite WAL](#sqlite-wal) | not tested | not tested | not tested | not tested | not tested | not tested |
 | [SQLite rollback journal](#sqlite-rollback-journal) | not tested | 1 | not tested | not tested | not tested | not tested |
 | [Realm database](#realm-database) | 2 | 1 | 1 | 9 | 1 | 1 |
@@ -466,6 +466,8 @@ No forensic checks.
 - **No Side Effects** — SQLiteParser must not create -wal, -journal, or any sibling file next to the evidence ([test_forensic.py](../../crush/tests/test_forensic.py), `test_sqlite_parse_creates_no_sibling_files`)
 - **Read-only Media** — SQLiteParser must succeed when the evidence directory is 0o555 and file is 0o444 ([test_forensic.py](../../crush/tests/test_forensic.py), `test_sqlite_parser_works_on_readonly_media`)
 - **Known-output Verification** — minimal.sqlite must parse to exactly: table 'evidence', columns [id, note], row (1, 'test_entry') ([test_forensic.py](../../crush/tests/test_forensic.py), `test_sqlite_fixture_known_output`)
+- **Known-output Verification** — After a checkpoint of every WAL frame, an earlier transaction's frame on a page another table holds now never carries that table unmarked: it keeps its own table, or the current one marked as taken from the current state ([test_sqlite_wal_checkpoint.py](../../crush/tests/test_sqlite_wal_checkpoint.py), `test_full_checkpoint_never_gives_a_later_table_unmarked`)
+- **Known-output Verification** — SQLiteParser reports the -shm's WAL-index header as acquired (frames already checkpointed into the database file), not as SQLite rewrites it when it opens the working copy ([test_sqlite_wal_checkpoint.py](../../crush/tests/test_sqlite_wal_checkpoint.py), `test_parser_reads_the_shm_as_acquired`)
 - **Reproducibility** — Reading the same Core Data store twice gives the same records, history, keys and external-data rows ([test_coredata_store.py](../../crush/tests/test_coredata_store.py), `test_coredata_reads_reproducible`)
 - **Reproducibility** — Parsing the same SQLite file twice must produce structurally identical results ([test_forensic.py](../../crush/tests/test_forensic.py), `test_sqlite_parse_is_reproducible`)
 - *Not tested:* Completeness

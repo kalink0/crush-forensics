@@ -383,7 +383,9 @@ def test_chromium_sqlite_index_entries(chromium_sqlite: Any) -> None:
                      if e.state != "current")
     # record 1 has a newer version ("sent", written as a new row); record 2 is deleted
     assert history == [("draft", 1.0, "wal_superseded", "stale"), ("draft", 2.0, "wal_superseded", "absent")]
-    assert not [s for s in sources["crush_states"].statuses if s.code.startswith("sqlite.history")]
+    # The fixture has no -shm: only the notice that earlier states aren't verified.
+    assert [s.params["issue"]["code"] for s in sources["crush_states"].statuses
+            if s.code.startswith("sqlite.history")] == ["sqlite_wal.states_unverified"]
 
 
 def test_chromium_sqlite_external_objects(chromium_sqlite: Any) -> None:

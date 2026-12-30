@@ -11,7 +11,7 @@ from typing import Any
 from crush.core import sqlite_journal, tempdir
 from crush.core.issues import ParseIssue
 from crush.core.sql_ident import quote_ident
-from crush.core.sqlite_wal import read_table_layouts
+from crush.core.sqlite_wal import WalCheckpoint, read_table_layouts, read_wal_index
 from crush.core.vfs import VFS, DirectoryVFS, FileVFS, VFSNode, find_node, find_sibling
 from crush.parsers.base import AbstractParser, ParseResult
 from crush.parsers import indexeddb_bridge
@@ -400,6 +400,11 @@ class SQLiteParser(AbstractParser):
         # Companions that exist but couldn't be read -- without this the
         # database would silently open without its WAL/journal layer.
         companion_failures: list[ParseIssue] = []
+        # The -wal and -shm bytes as acquired: the -shm's WAL-index header is
+        # read from these, before sqlite3 opens the working copy (SQLite's
+        # WAL-index recovery rewrites the copy's -shm).
+        companion_bytes: dict[str, bytes] = {}
+        shm_failure: ParseIssue | None = None
         for suffix in ("-wal", "-shm"):
             sibling = find_sibling(node, vfs, suffix)
             if sibling is not None:
@@ -413,10 +418,13 @@ class SQLiteParser(AbstractParser):
                         _logger.warning("%s", issue)
                         if suffix == "-wal":
                             _wal_diag_lines.append(issue)
+                        else:
+                            companion_bytes[suffix] = b""  # an empty -shm holds no header
                     else:
                         sib_path = tmp_path + suffix
                         with open(sib_path, "wb") as f:
                             f.write(sib_bytes)
+                        companion_bytes[suffix] = sib_bytes
                         companions.append(sibling.name)
                         _logger.debug("Copied companion file: %s (%d B)", sibling.name, len(sib_bytes))
                         if suffix == "-wal":
@@ -432,6 +440,8 @@ class SQLiteParser(AbstractParser):
                     companion_failures.append(issue)
                     if suffix == "-wal":
                         _wal_diag_lines.append(issue)
+                    else:
+                        shm_failure = issue
             else:
                 if suffix == "-wal":
                     _wal_diag_lines.append(
@@ -449,6 +459,7 @@ class SQLiteParser(AbstractParser):
                         fs_bytes = fs_companion.read_bytes()
                         with open(sib_path, "wb") as f:
                             f.write(fs_bytes)
+                        companion_bytes[suffix] = fs_bytes
                         companions.append(fs_companion.name)
                         _logger.debug("Loaded filesystem companion: %s", fs_companion.name)
                         if suffix == "-wal":
@@ -462,6 +473,22 @@ class SQLiteParser(AbstractParser):
                         )
                         _logger.warning("%s", issue)
                         companion_failures.append(issue)
+                        if suffix == "-shm":
+                            shm_failure = issue
+
+        # Which WAL frames a checkpoint already copied into the database file,
+        # per the -shm's WAL-index header (see read_wal_index()).
+        wal_checkpoint: WalCheckpoint | None = None
+        if "-wal" in companion_bytes:
+            wal_checkpoint = (
+                WalCheckpoint(False, ParseIssue("sqlite_wal.shm_unreadable", {"reason": shm_failure}))
+                if shm_failure is not None
+                else read_wal_index(companion_bytes.get("-shm"), companion_bytes["-wal"])
+            )
+            header_values = wal_checkpoint.header_values()
+            if header_values is not None:
+                _wal_diag_lines.append(header_values)
+            _wal_diag_lines.append(wal_checkpoint.status())
 
         # Copy a rollback-journal (-journal) companion if present, for
         # provenance/analysis only (crush.core.sqlite_journal + table_viewer's
@@ -597,6 +624,8 @@ class SQLiteParser(AbstractParser):
                 "__temp_dir": str(work_dir),
                 "__wal_diag": _wal_diag_lines,
             }
+            if wal_checkpoint is not None:
+                data["__wal_checkpoint"] = wal_checkpoint
             if journal_copy_path:
                 data["__journal_path"] = journal_copy_path
             if recovered_db_path:
@@ -701,7 +730,7 @@ class SQLiteParser(AbstractParser):
                 idb_status, detection = indexeddb_bridge.detect_sqlite(conn)
                 if detection is not None:
                     idb_source, idb_status, idb_store = indexeddb_bridge.from_sqlite(
-                        conn, tmp_path, detection, node, vfs,
+                        conn, tmp_path, detection, node, vfs, wal_checkpoint,
                     )
                     data["__indexeddb"] = idb_source
                     data["__indexeddb_blob_store"] = idb_store
@@ -736,6 +765,10 @@ class SQLiteParser(AbstractParser):
                 meta["Companion files"] = ", ".join(companions)
             if companion_failures:
                 meta["Companion files not loaded"] = companion_failures
+            if wal_checkpoint is not None:
+                meta["WAL checkpoint"] = wal_checkpoint.status()
+                if wal_checkpoint.header_values() is not None:
+                    meta["WAL-index header (-shm)"] = wal_checkpoint.header_values()
             if journal_result is not None:
                 n_records = sum(len(s.records) for s in journal_result.segments)
                 counts = {"segments": len(journal_result.segments), "records": n_records}

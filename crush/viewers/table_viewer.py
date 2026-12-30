@@ -792,6 +792,15 @@ def _cap_columns(view: QTableView) -> None:
             header.resizeSection(col, _MAX_COL_WIDTH)
 
 
+def _table_from_current_tip() -> str:
+    """Why a WAL frame's table is the one its page has now."""
+    return translate(
+        "TableViewer",
+        "The database state this frame belongs to was overwritten in the database file by a checkpoint; "
+        "the table shown is the one its page has in the current state.",
+    )
+
+
 def _wal_diag(db_path: "str | None", parser_diag: "_Localized | None" = None) -> _Gen:
     """A short diagnostic explaining why WAL parsing failed."""
     if db_path is None:
@@ -1366,6 +1375,10 @@ class TableViewer(QWidget):
         self._journal_result_loaded = False
         self._wal_frames_cache: list[dict] | None = None
         self._wal_frame_tables: dict[int, str] = {}
+        # Frames whose table is the one their page has in the current state:
+        # the state they belong to was overwritten by a checkpoint (see
+        # wal_frame_tables()). Shown on every row that names their table.
+        self._wal_tables_from_current: set[int] = set()
         # Why no frame is part of the current state (header checksum), if so.
         self._wal_problems: list[Any] = []
         self._wal_page_size: int = 0
@@ -2369,14 +2382,19 @@ class TableViewer(QWidget):
                 continue
 
             color = _status_color.get(f["status"])
+            from_current = f["frame"] in self._wal_tables_from_current
             label = _Gen(
-                QT_TRANSLATE_NOOP("GeneratedView", "WAL {status} (frame {frame})"),
+                QT_TRANSLATE_NOOP("GeneratedView", "WAL {status} (frame {frame}; table from the current state)")
+                if from_current
+                else QT_TRANSLATE_NOOP("GeneratedView", "WAL {status} (frame {frame})"),
                 status=_Gen(f["status"]),
                 frame=f["frame"],
             )
             reason_tip = (
                 render_value(f["reason"], localized=True) if f["reason"] is not None else None
             )
+            if from_current:
+                reason_tip = "\n".join(t for t in (reason_tip, _table_from_current_tip()) if t)
             n_cols = len(columns)
             byte_range = (f["offset"], f["offset"] + 24 + self._wal_page_size)
             for row in parsed:
@@ -2787,12 +2805,15 @@ class TableViewer(QWidget):
         # Each frame's table as of the state its transaction wrote (a page
         # freed or reused later keeps the table it had then).
         self._wal_state_problems = []
+        self._wal_tables_from_current = set()
+        checkpoint = self._data.get("__wal_checkpoint") if isinstance(self._data, dict) else None
         try:
             self._wal_frame_tables = wal_frame_tables(
                 Path(self._db_path), data, raw, page_size, self._page_table_map,
-                self._wal_state_problems,
+                self._wal_state_problems, checkpoint, self._wal_tables_from_current,
             )
         except Exception:  # noqa: BLE001 -- same fallback as the page map above
+            self._wal_tables_from_current = set()
             self._wal_frame_tables = {
                 f["frame"]: self._page_table_map[f["page"]] for f in raw if f["page"] in self._page_table_map
             }
@@ -2937,12 +2958,20 @@ class TableViewer(QWidget):
                     # Shown as stored: why it isn't placed into the columns.
                     content_item.setToolTip(plain_tooltip(render_value(issue, localized=True)))
 
+                if f["frame"] in self._wal_tables_from_current:
+                    table_item = _item(_Gen(
+                        QT_TRANSLATE_NOOP("GeneratedView", "{table} (from the current state)"), table=table_name,
+                    ))
+                    table_item.setToolTip(plain_tooltip(_table_from_current_tip()))
+                else:
+                    table_item = _item(table_name)
+
                 self._source_model.appendRow([
                     frame_item,
                     _item(str(f["page"]),                    f["page"]),
                     _item(str(f["tx"]) if f["tx"] else "—",  f["tx"] or 0),
                     status_item,
-                    _item(table_name),
+                    table_item,
                     _item(
                         str(rowid) if rowid is not None
                         else no_rowid if no_rowid is not None and is_record
