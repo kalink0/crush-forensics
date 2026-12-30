@@ -3,12 +3,29 @@
 
 ## What is Crush?
 
-Crush is a Digital Forensic Analysis Workbench for examining iOS and Android acquisitions. It lets you open archives (ZIP, TAR, 7z), folders, and individual files, then navigate and inspect their contents using format-aware viewers — without extracting anything to disk first.
+Crush is a digital forensic analysis workbench. It opens archives (ZIP, TAR, 7z), iOS and Android backups, raw and forensic disk images (E01 and others), logical evidence (L01, AD1), Cellebrite UFD/UFDX and UFDR extractions, folders and single files, and lets you look inside them with format-aware viewers, without extracting anything first. It is built for examiners who need to look inside a specific file or source, from the archive down to the hex, not run a full processing pipeline.
 
-Crush includes a built-in **file format database** covering forensically relevant formats across iOS and Android. For every file you select or open, Crush identifies the format by magic bytes (not by extension), then shows its name, platform, forensic relevance, and a link to the format specification — even for formats that have no dedicated viewer yet. The database is a work in progress — more formats and references will be added over time.
+Its viewers cover the formats found on phones, computers and in browsers: SQLite (with WAL history, earlier database states, freed space, SQLCipher, Core Data), ESE (SRUM, Windows Search, WebCache), LevelDB and IndexedDB, Realm, MMKV, Hive, plists, ABX, SEGB, Protobuf, FlatBuffers, JSON, XML, the Chromium disk cache, logs, images, audio and video, PDF, and hex and text for everything else.
+
+### How Crush treats evidence
+
+- **Recognised by content.** A file's format is identified by its bytes, not its name. When the content isn't recognised and only the extension decides, the Properties panel says so. The built-in format database names the format, its platform, its forensic relevance and its specification, also for formats without a viewer.
+- **Read-only.** Evidence is read in place and nothing is written next to it. Working copies (e.g. a SQLite database with its `-wal`) go to Crush's temp folder and are removed when their tab or source closes.
+- **Unsupported is said.** A format, version or structure Crush can't decode is reported with the reason; an empty view is never the only signal.
+- **Raw stays raw.** Where Crush shows the raw bytes, they are the bytes as stored. Bytes derived from them (e.g. decompressed) are shown separately and labelled, and a reading that rests on a heuristic is marked as one, with every candidate.
+- **Checked every release.** Every release runs a forensic test suite on Linux, macOS and Windows (source immutability, no side-effect files, read-only media, known output, completeness, reproducibility) and attaches its result.
+
+### How this reference is organised
+
+1. **Opening evidence**: the sources Crush opens and how ([Opening Evidence](#opening-evidence), disk images, logical evidence, Cellebrite exports).
+2. **The interface**: the window, themes, the [Filesystem Panel](#filesystem-panel) and its context menu.
+3. **Viewers**: one section per viewer under [Viewer Tabs](#viewer-tabs).
+4. **Tools**: the [Properties Panel](#properties-panel), [Format Reference](#format-reference), [Value Inspector](#value-inspector), BLOB Inspector, [External Tools](#external-tools) and Run Analyzer.
+5. **Getting data out**: [Exporting Files](#exporting-files) and [Integrity Mode](#integrity-mode).
+
+What each parser decodes and where its limits are: [Format Support & Parser Limitations](https://github.com/kalink0/crush-forensics/blob/main/crush/docs/format-support.md).
 
 ---
-
 ## Opening Evidence
 
 Use the **File** menu to load a source:
@@ -395,7 +412,7 @@ Each opened file gets its own tab. Tab text is capped in width and elided in the
 
 ### SQLite / Database Viewer
 
-The table dropdown at the top switches between database tables, views, and seven always-shown generated analysis pages (plus WAL Frames, an eighth, when a `-wal` companion file is present, and the Core Data views for a [Core Data store](#core-data-stores)). All generated entries are labelled `(generated)` to make clear they are computed by Crush rather than read directly from the database.
+The table dropdown at the top switches between database tables, views, and seven always-shown generated analysis pages (plus WAL Frames, an eighth, when a `-wal` companion file is present, the Core Data views for a [Core Data store](#core-data-stores), and the [IndexedDB views](#indexeddb-views) for an IndexedDB database of Chromium, Firefox or WebKit). All generated entries are labelled `(generated)` to make clear they are computed by Crush rather than read directly from the database.
 
 #### Generated views
 
@@ -421,7 +438,7 @@ The table dropdown at the top switches between database tables, views, and seven
 | **Uncommitted** | Blue | Frames beyond the last commit marker, written during an incomplete transaction |
 | **WAL slack** | Grey | Salt-mismatch frames from a previous WAL generation cycle (Sanderson's term); these pages predate the current WAL cycle and are not read by SQLite |
 
-The **Table** column shows which database table owned each frame's page when the frame was written, resolved by tracing the B-tree structure from `sqlite_master` (rowid and [WITHOUT ROWID](#without-rowid-tables) tables) in the database state of the frame's own transaction (the base file plus every frame up to that commit; for uncommitted frames, the whole log). A page that was freed or reused later keeps the table it had then. Invalid and WAL-slack frames belong to no state that can be rebuilt from the files, so they are attributed by the current state. Double-click any frame row to open its raw page bytes in the hex viewer, labelled `WAL frame N — page M`.
+The **Table** column shows which database table owned each frame's page when the frame was written, resolved by tracing the B-tree structure from `sqlite_master` (rowid and [WITHOUT ROWID](#without-rowid-tables) tables) in the database state of the frame's own transaction (the base file plus every frame up to that commit; for uncommitted frames, the whole log). A page that was freed or reused later keeps the table it had then. After a checkpoint, a page that state needs can be overwritten in the base file (the `-shm` file tells how far the checkpoint got): a frame that can only be reached through such a page gets the table its page has now, marked on its row (`b (from the current state)`; in the WAL history `WAL Superseded (frame 12; table from the current state)`), and the status line names the overwritten pages per state. Invalid and WAL-slack frames belong to no state that can be rebuilt from the files, so they are attributed by the current state. Double-click any frame row to open its raw page bytes in the hex viewer, labelled `WAL frame N — page M`.
 
 #### WAL forensic analysis
 
@@ -717,6 +734,8 @@ If the PDF was saved more than once without a full rewrite (an "incremental upda
 
 Opens LevelDB database directories (used by Chrome, Android apps, and iOS apps) in a tabbed viewer.
 
+A Chromium IndexedDB database (its MANIFEST names the comparator `idb_cmp1`) gets the [IndexedDB views](#indexeddb-views) as extra tabs: databases, object stores and indexes, records with decoded keys and values, index entries and blobs. The tabs below still show the LevelDB records as stored.
+
 **RocksDB** (a fork of LevelDB) uses the same file names but other table, log and MANIFEST formats. A directory is recognised as RocksDB by its contents — an `OPTIONS-…` file naming a RocksDB version, a table file ending in a RocksDB table magic, or a MANIFEST tag only RocksDB writes, in a record whose stored checksum matches (a damaged record can hold any number) — and is then not read: the Overview says so, lists what showed it is RocksDB, and lists every file. A MANIFEST tag that neither defines stops reading that MANIFEST at that point, with its offset and whether its record's checksum matches.
 
 **Overview tab** — MANIFEST metadata for the database:
@@ -771,6 +790,67 @@ Right-click any record row to open the [BLOB Inspector](#blob-inspector) for the
 
 **LOG tabs** — if `LOG` or `LOG.old` files exist in the directory, each gets a dedicated read-only tab showing the complete file content with a *Find* toolbar.
 
+### IndexedDB Views
+
+IndexedDB is the database browsers and WebViews give to web pages and web apps. Crush reads four storage backends of it and shows them all the same way:
+
+| Backend | Opened in | Recognised by |
+|---|---|---|
+| Chromium (Chrome, Edge, Android WebView, Electron, …), LevelDB | [LevelDB Viewer](#leveldb-viewer), as extra tabs | the comparator `idb_cmp1` its MANIFEST names |
+| Chromium, SQLite (newer versions) | [SQLite / Database Viewer](#sqlite--database-viewer), as generated views in the table dropdown | its schema |
+| Firefox | SQLite / Database Viewer | its schema and `user_version` |
+| WebKit (Safari, iOS and macOS WebViews) | SQLite / Database Viewer | its schema |
+
+A database is recognised by its content, never by a file or folder name. A SQLite database is taken as IndexedDB only when every table of one backend's layout is there with exactly its columns. When only part of a layout is there, or the schema version is one Crush doesn't read, the database opens as plain SQLite and the Properties panel's **IndexedDB** row says what is missing, extra or not supported.
+
+Every view lists every row it has, with no row limit. The list views (all but Databases) have a **Show** filter by state (each button with its count), **Search** across all columns and **Export CSV…** (the visible rows). Statuses are shown in words; a key, value or field that couldn't be decoded says why instead of staying empty.
+
+**IndexedDB Databases (generated)** — a tree: database → object stores → indexes. Columns: Name, Kind, State, Version, Key path, Auto increment, Key generator (current number), Unique, Multi-entry, Id, Origin (as stored), Former names (earlier names a rename left behind), Stored facts and Status. Above the tree: the backend and the facts read from the store (e.g. its schema version).
+
+**IndexedDB Records (generated)** — every stored version of every record:
+
+| Column | Content |
+|---|---|
+| Database / Object store | Where the record belongs |
+| Key / Key type | The record's key, decoded |
+| Value | A summary of the decoded value |
+| State | See *States* below |
+| Source | Where the version is stored: file and offset, LevelDB sequence number and state, SQLite table and row, WAL frames, page |
+| Raw key (hex) / Raw value (hex) | The bytes as stored |
+| Status | Everything the analyst must know about this version (e.g. where decoding stopped) |
+
+Selecting a record fills the tabs below:
+
+| Tab | Content |
+|---|---|
+| **Value** | The value as a tree (objects, arrays, Maps, Sets, Dates, typed arrays, Blobs and Files, …) with each part's type, value and, where the format has them, wire tag and offset |
+| **Raw value** | The stored value bytes, untouched |
+| **Decompressed value (derived)** | The value after decompression (Snappy or zstd, as the backend stores it), labelled as derived; for a value that wasn't compressed it says so |
+| **Raw key** | The stored key bytes |
+| **Facts** | The record's location, statuses and the backend's own fields (e.g. the index values a Firefox record stores with it) |
+
+Values are decoded from each browser's own serialization format: V8 with Blink's envelope (Chromium), SpiderMonkey's structured clone (Firefox) and WebKit's SerializedScriptValue. Right-click a record for **Inspect Raw Key…**, **Inspect Raw Value…** and, for a compressed value, **Inspect Decompressed Value…**, which open the [BLOB Inspector](#blob-inspector) with the record's location as provenance.
+
+**IndexedDB Index Entries (generated)** — every index entry: Database, Object store, Index, Index key, Primary key, Record (*present (same version)*, *stale (the record has another version)* or *absent from the current state*), State, Source, Raw key (hex) and Status.
+
+**IndexedDB External Blobs (generated)** — every Blob and File a record refers to, and every other file in the blob folder: Database, Object store, Record key, Position, Type, MIME type, Size, File name, Last modified (UTC and as stored), Blob number, Handle token, Path, File (*found*, *not found*, *not available in this source*, *in the database*, …), File size, State and Source. A note above the list says whether the blob folder was found in the source, next to the opened item on disk (not part of the opened source), or not at all, and when no record refers to any blob. Double-click a row whose file was found, or whose bytes are held in the database, to open it in the viewer its content calls for.
+
+**SQLite backends only:**
+
+- **IndexedDB Freelist Candidates (generated)** — rows carved from freelist pages. A freed page doesn't say which table it belonged to, so each carved row is shown once for every IndexedDB table whose layout it fits, all marked *heuristic*, side by side. Selecting one shows its decoded value and its fields.
+- **IndexedDB Freeblocks (generated)** — freed space in the pages of IndexedDB tables, raw (the freeblock's own header overwrote the start of the old row, so it isn't decoded). Double-click opens the bytes in the BLOB Inspector. The SQLite viewer's own **Freeblocks** view lists every freeblock of the file.
+
+#### States
+
+| State | Backend | Meaning |
+|---|---|---|
+| **current** | all | The version the browser reads now |
+| **superseded** | LevelDB | An older version of the same key, still in a `.log` or table file |
+| **deletion marker** | LevelDB | A delete record: the key was deleted at that point, no value |
+| **WAL history (superseded / uncommitted / invalid frame, WAL slack)** | SQLite | A version that differs from the current one, found in the WAL frames of that status ([WAL forensic analysis](#wal-forensic-analysis)) |
+| **active reference (no record)** | External Blobs | A blob reference whose record isn't held |
+
+The IndexedDB views always show the database as it is now (and its history as listed above). While an earlier [database state of the WAL](#database-states-of-the-wal) is chosen in the SQLite viewer, they say so.
 ### Chromium Disk Cache Viewer
 
 Opens a Chromium disk cache folder — browser HTTP caches, app WebView caches, Cronet, Service Worker CacheStorage and script caches, Code Cache, GPU/shader caches — in both on-disk formats (Simple, Blockfile). Right-click the folder → **Open**; the folder is recognised by its files' bytes, not their names. A Simple entry file or `the-real-index` double-clicked on its own opens here too and says what it can't show without its folder. What is decoded and how: `crush/docs/format-support.md`, section *Chromium Disk Cache*.
@@ -1320,10 +1400,9 @@ Currently available modules:
 
 ## Parsers & Viewers
 
-Crush includes a growing set of parsers and viewers, with documented limitations for transparency. For the full, detailed list of what is supported and where the current gaps are, see `crush/docs/format-support.md`.
+Crush includes a growing set of parsers and viewers, with documented limitations for transparency. For the full, detailed list of what is supported and where the current gaps are, see [Format Support & Parser Limitations](https://github.com/kalink0/crush-forensics/blob/main/crush/docs/format-support.md).
 
 ---
-
 ## Properties Panel
 
 The right panel updates whenever you select or open a file. It shows:

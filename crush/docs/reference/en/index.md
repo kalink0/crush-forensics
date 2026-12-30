@@ -20,6 +20,7 @@
   - [XML Viewer](xml-viewer.md)
   - [PDF Viewer](pdf-viewer.md)
   - [LevelDB Viewer](leveldb-viewer.md)
+  - [IndexedDB Views](indexeddb-views.md)
   - [Chromium Disk Cache Viewer](chromium-cache-viewer.md)
   - [MMKV Viewer](mmkv-viewer.md)
   - [Hive Viewer](hive-viewer.md)

@@ -11,9 +11,11 @@ python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 python scripts/download_unifiedlog_binaries.py
+python scripts/download_peach_binaries.py
+python scripts/download_flatc_binaries.py
 ```
 
-System dependencies (Qt, libmagic, GStreamer) are listed in the [README](README.md#system-dependencies).
+System dependencies (Qt, libmagic, GStreamer) are listed in the [README](README.md#development-setup).
 
 ## Running the checks
 
@@ -27,7 +29,7 @@ CI runs all three on every push. A pull request should pass all three before rev
 
 ## Tests
 
-Every change to a parser or core logic comes with tests on generated data, built in the test itself or by a script in `crush/tests/fixtures/`, so they run in CI.
+Every change to a parser or core logic comes with tests. A test whose input is a file reads a committed fixture in `crush/tests/fixtures/`; no test creates its input at runtime (no `sqlite3` writes, no byte builders such as `struct.pack`). Next to each fixture, a README or the script that made it says how it was made (tool and version, statements or spec construction), so its expected values can be traced. Expected values come from that known content or another tool, never from the code under test. Tests that build widgets check behaviour (what is shown, copied, exported or marked), not layout.
 
 A parser can also be checked against real-world files kept outside this repository. These tests are optional and don't run in CI; see [Real-world corpus tests](crush/docs/developer-guide.md#real-world-corpus-tests).
 

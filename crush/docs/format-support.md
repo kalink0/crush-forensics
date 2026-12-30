@@ -4,7 +4,7 @@ This page lists what Crush can parse and how each viewer behaves, plus the curre
 
 ## Contents
 
-**Parsers** — [SQLite Database](#sqlite-database) · [Property List (plist)](#property-list-plist) · [XML](#xml) · [JSON](#json) · [Protobuf](#protobuf-explicit-only) · [FlatBuffers](#flatbuffers-explicit-only) · [Android Binary XML (ABX)](#android-binary-xml-abx) · [SEGB (Biome)](#segb-biome) · [ESE Database](#ese-database-jet-blue) · [LevelDB](#leveldb) · [Chromium Disk Cache](#chromium-disk-cache) · [MMKV](#mmkv-explicit-only) · [Hive](#hive-dart--flutter) · [Realm Database](#realm-database) · [Images](#images) · [Media (Audio/Video)](#media-audiovideo) · [PDF](#pdf) · [Log Files](#log-files-explicit-only) · [Hex Fallback](#hex-fallback)
+**Parsers** — [SQLite Database](#sqlite-database) · [Property List (plist)](#property-list-plist) · [XML](#xml) · [JSON](#json) · [Protobuf](#protobuf-explicit-only) · [FlatBuffers](#flatbuffers-explicit-only) · [Android Binary XML (ABX)](#android-binary-xml-abx) · [SEGB (Biome)](#segb-biome) · [ESE Database](#ese-database-jet-blue) · [LevelDB](#leveldb) · [IndexedDB](#indexeddb) · [Chromium Disk Cache](#chromium-disk-cache) · [MMKV](#mmkv-explicit-only) · [Hive](#hive-dart--flutter) · [Realm Database](#realm-database) · [Images](#images) · [Media (Audio/Video)](#media-audiovideo) · [PDF](#pdf) · [Log Files](#log-files-explicit-only) · [Hex Fallback](#hex-fallback)
 
 **Viewers** — [Table](#table-viewer) · [Tree](#tree-viewer) · [Text](#text-viewer) · [Hex](#hex-viewer) · [Image](#image-viewer) · [Media](#media-viewer) · [ABX](#abx-viewer) · [LevelDB](#leveldb-viewer) · [Chromium Disk Cache](#chromium-disk-cache-viewer) · [MMKV](#mmkv-viewer) · [Hive](#hive-viewer) · [Multi-Log Studio](#multi-log-studio) · [Realm](#realm-viewer) · [Protobuf](#protobuf-viewer) · [FlatBuffers](#flatbuffers-viewer)
 
@@ -169,6 +169,20 @@ Limitations
 - Works on directories only, not single files.
 - No record-count cap — all records are loaded into the UI's item model, so a very large store (millions of records) can be slow to open and memory-heavy.
 - Deleted-state tracking only reflects what the on-disk files still contain a tombstone for; a delete marker that has itself already been compacted away leaves no trace either way.
+
+### IndexedDB
+- Decodes the IndexedDB databases of Chromium (LevelDB backend, and the newer SQLite backend), Firefox (SQLite) and WebKit (SQLite) into one set of views, in the LevelDB Viewer (extra tabs) or the SQLite viewer (generated views); see the Feature Reference, *IndexedDB Views*.
+- Recognised by content only: the LevelDB backend by the comparator `idb_cmp1` its MANIFEST names, each SQLite backend by its complete table layout (every table with exactly its columns) and schema version. A partial layout or an unsupported schema version opens as plain SQLite; the Properties panel's **IndexedDB** row names what is missing, extra or unsupported.
+- Databases, object stores and indexes with their stored metadata (versions, key paths, key generators, former names), every record version with its key and value decoded, every index entry with whether its record is present, stale or absent, and every Blob and File a record refers to, with whether its file is in the source.
+- Keys are decoded from each backend's key encoding; values from each browser's serialization format: V8 with Blink's envelope (Chromium), SpiderMonkey's structured clone (Firefox), WebKit's SerializedScriptValue. Compressed values (Snappy, zstd) are decompressed into a separately labelled derived form; the stored bytes stay as RAW.
+- Earlier versions: LevelDB's superseded records and deletion markers; for the SQLite backends, versions in WAL frames (attributed per [the WAL rules above](#sqlite-database)), rows carved from freelist pages (every table whose layout fits, marked heuristic) and freeblocks in IndexedDB tables (raw).
+
+Limitations
+- A tag, version or layout a decoder doesn't support stops decoding at that point with a status naming it; the value up to there and the RAW bytes are shown. Tags the browsers only write for `postMessage` (never to storage) are not decoded.
+- A WebKit `CryptoKey` wrapped with the device's key-encryption key is not decoded.
+- LevelDB scopes records (the backend's cleanup and undo journal) are kept raw, not decoded.
+- Firefox's `value_locale` (an ICU collation key) is shown raw.
+- A Blob or File stored outside the database is shown only when its file is in the opened source (or next to the opened item on disk, said as such); otherwise the row says whether its file was not found or the source doesn't reach the folder.
 
 ### Chromium Disk Cache
 - Reads both Chromium cache backends into the Chromium Disk Cache Viewer: **Simple** (one file per entry — `<hash>_0`, `_1`, `_s` — plus the backend marker `index` and `index-dir/the-real-index`) and **Blockfile** (`index`, `data_<n>` block files, `f_<hex>` external files). Written from the Chromium source (revision noted in `crush/parsers/chromium_cache_parser.py` and its sibling modules), not from a third-party reader.
