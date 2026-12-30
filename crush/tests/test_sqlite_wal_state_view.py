@@ -218,8 +218,10 @@ def test_refused_table_and_query_after_checkpoint(  # noqa: ANN001
         "Query not run in this state:",
         "a is not available in this state: a checkpoint overwrote page(s) 2 of this table or its indexes."]
     for sql, line in (
-        ("SELECT count(*) FROM dbstat", "dbstat is not available in this state: a virtual table may read pages "
-                                        "missing from this state."),
+        # a virtual table every SQLite build has (dbstat and sqlite_dbpage are compile options:
+        # missing e.g. in CPython's Windows build, where such a query fails as "no such table")
+        ("SELECT * FROM pragma_integrity_check", "pragma_integrity_check is not available in this state: a "
+                                                 "virtual table may read pages missing from this state."),
         ("PRAGMA integrity_check", "PRAGMA integrity_check is not available in this state: it may read pages "
                                    "missing from this state."),
         # statements that fail to prepare after the refused PRAGMA / table was seen: the
@@ -230,7 +232,7 @@ def test_refused_table_and_query_after_checkpoint(  # noqa: ANN001
                                                "page(s) 2 of this table or its indexes."),
     ):
         viewer._run_sql_text(sql)
-        assert viewer._sql_status.text().splitlines()[1] == line
+        assert viewer._sql_status.text().splitlines()[:2] == ["Query not run in this state:", line], sql
     viewer._run_sql_text("SELECT txt FROM b")
     assert viewer._query_results_active and viewer._query_model.rowCount() == 3
 
