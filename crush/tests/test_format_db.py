@@ -2,6 +2,8 @@
 """Tests for FormatDatabase and encoding detection."""
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from crush.core.format_db import FORMAT_CATEGORIES, FormatDatabase, FormatMatch
@@ -257,6 +259,48 @@ def test_properties_say_when_the_format_is_not_singled_out(tmp_path, qapp) -> No
     assert "Android logcat (text)" in status.params["candidates"]
     assert "Forensic relevance" not in meta
     assert "Format" not in meta
+
+
+_FIXTURES = Path(__file__).parent / "fixtures"
+
+
+# JSON and Hive have no signature in formats.db: their parser recognises them.
+@pytest.mark.parametrize("fixture", [
+    "raw_flash_efs.known.json", "hive/ce_keys.hive", "selftest/image.png",
+])
+def test_format_info_names_the_format_the_properties_panel_shows(
+    fixture: str, qapp, widgets, monkeypatch,  # type: ignore[no-untyped-def]
+) -> None:
+    import crush.parsers  # noqa: F401 — triggers parser registration
+    import crush.ui.format_info_dialog as fid
+    from crush.core.registry import ParserRegistry
+    from crush.core.vfs import FileVFS
+    from crush.ui.main_window import MainWindow
+
+    shown: list[FormatMatch | None] = []
+    shown_notices: list[object] = []
+
+    class _Dialog:
+        def __init__(self, node, fmt, parent, candidates, notices=None) -> None:  # type: ignore[no-untyped-def]
+            shown.append(fmt)
+            shown_notices.append(notices)
+
+        def exec(self) -> int:
+            return 0
+
+    monkeypatch.setattr(fid, "FormatInfoDialog", _Dialog)
+    vfs = FileVFS(_FIXTURES / fixture)
+    node = vfs.root()
+    parser = ParserRegistry.best(node, vfs)
+    win = widgets(MainWindow())
+    meta = win._enrich_with_format_info(parser, node, vfs, parser.parse(node, vfs)).metadata
+    win._show_format_info(node, vfs)
+    # The Properties panel's "Format" row is the parser's own; the format
+    # knowledge it shows is the formats.db entry's.
+    (fmt,) = shown
+    assert fmt is not None
+    assert str(meta["Forensic relevance"]) == str(fmt.relevance_text())
+    assert shown_notices == [{}]  # recognised by content: no "Opened by name"
 
 
 # ---------------------------------------------------------------------------

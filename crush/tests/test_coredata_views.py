@@ -514,7 +514,7 @@ def test_format_info_uses_the_open_parse_else_the_bytes(qapp, widgets, tmp_path:
     shown: list[str | None] = []
 
     class _Dialog:
-        def __init__(self, node, fmt, parent, candidates) -> None:
+        def __init__(self, node, fmt, parent, candidates, notices=None) -> None:
             shown.append(fmt.name if fmt is not None else None)
 
         def exec(self) -> int:

@@ -1782,9 +1782,9 @@ Cartella: {name}</translation>
     </message>
     <message>
         <source>No match found in the format knowledge base.
-The file may be proprietary, encrypted, or not yet catalogued.</source>
+The file may be in a proprietary format, encrypted, or not yet catalogued.</source>
         <translation>Nessuna corrispondenza trovata nella base di conoscenza dei formati.
-Il file potrebbe essere proprietario, cifrato o non ancora catalogato.</translation>
+Il file potrebbe essere in un formato proprietario, cifrato o non ancora catalogato.</translation>
     </message>
     <message>
         <source>{label}:</source>

@@ -1760,7 +1760,7 @@ Folder: {name}</source>
     </message>
     <message>
         <source>No match found in the format knowledge base.
-The file may be proprietary, encrypted, or not yet catalogued.</source>
+The file may be in a proprietary format, encrypted, or not yet catalogued.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

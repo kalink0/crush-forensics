@@ -49,6 +49,33 @@ def test_a_format_without_signature_opens_by_its_name_and_says_so() -> None:
     assert notice == "Content not recognised — opened as MP3 Audio because of the extension .mp3"
 
 
+def test_format_info_says_when_the_format_comes_from_the_name(
+    qapp: QApplication, widgets: Callable[[Any], Any], monkeypatch: Any,
+) -> None:
+    from PySide6.QtWidgets import QLabel
+
+    from crush.ui.main_window import MainWindow
+
+    vfs = BytesVFS((FIXTURES_DIR / "mp3_without_id3.mp3").read_bytes(), name="voice.mp3")
+    node = vfs.root()
+    notice = str(name_notices(ParserRegistry.choose(node, vfs), FormatDatabase.get())[OPENED_BY_NAME])
+    dialogs: list[Any] = []
+    monkeypatch.setattr(
+        "crush.ui.format_info_dialog.FormatInfoDialog.exec", lambda self: dialogs.append(self) or 0
+    )
+    win = widgets(MainWindow())
+    shown: list[dict[str, Any]] = []
+    update = win._props_panel.update_properties
+    win._props_panel.update_properties = lambda n, meta, v: (shown.append(meta), update(n, meta, v))
+
+    win._show_format_info(node, vfs)
+
+    (dialog,) = dialogs
+    assert any(label.text() == notice for label in dialog.findChildren(QLabel))
+    assert shown[-1]["Format"] == "MP3 Audio"
+    assert str(shown[-1][OPENED_BY_NAME]) == notice
+
+
 def test_json_with_a_utf8_bom_is_recognised_and_read() -> None:
     vfs = BytesVFS(b'\xef\xbb\xbf{"a": [1, 2]}', name="export")
     node = vfs.root()

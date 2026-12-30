@@ -1782,9 +1782,9 @@ Ordner: {name}</translation>
     </message>
     <message>
         <source>No match found in the format knowledge base.
-The file may be proprietary, encrypted, or not yet catalogued.</source>
+The file may be in a proprietary format, encrypted, or not yet catalogued.</source>
         <translation>In der Format-Wissensdatenbank wurde kein Treffer gefunden.
-Die Datei ist möglicherweise urheberrechtlich geschützt, verschlüsselt oder noch nicht katalogisiert.</translation>
+Die Datei hat möglicherweise ein proprietäres Format, ist verschlüsselt oder noch nicht katalogisiert.</translation>
     </message>
     <message>
         <source>{label}:</source>

@@ -3,7 +3,8 @@
 """Format Info dialog — popup showing format knowledge for a single file."""
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication
@@ -20,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from crush.core.format_db import FormatMatch
+from crush.core.issues import render_value
 from crush.core.vfs import VFSNode
 from crush.ui.fonts import MONOSPACE_CSS
 from crush.ui.i18n import translate
@@ -34,13 +36,16 @@ class FormatInfoDialog(QDialog):
         fmt: FormatMatch | None,
         parent: QWidget | None = None,
         candidates: Sequence[FormatMatch] = (),
+        notices: Mapping[str, Any] | None = None,
     ) -> None:
         """*candidates*: with no *fmt*, the formats the file's signature
-        bytes match equally (none of them singled out)."""
+        bytes match equally (none of them singled out). *notices*: how the
+        format was arrived at, by Properties label (the file's parser was
+        chosen by its extension alone), shown above the format."""
         super().__init__(parent)
         self.setWindowTitle(translate("FormatInfoDialog", "Format Info"))
         self.setMinimumWidth(420)
-        self._build_ui(node, fmt, candidates)
+        self._build_ui(node, fmt, candidates, notices or {})
         self._fit_to_content()
 
     def _fit_to_content(self) -> None:
@@ -61,7 +66,11 @@ class FormatInfoDialog(QDialog):
         self.resize(width, height)
 
     def _build_ui(
-        self, node: VFSNode | None, fmt: FormatMatch | None, candidates: Sequence[FormatMatch]
+        self,
+        node: VFSNode | None,
+        fmt: FormatMatch | None,
+        candidates: Sequence[FormatMatch],
+        notices: Mapping[str, Any],
     ) -> None:
         layout = QVBoxLayout(self)
         layout.setSpacing(12)
@@ -85,6 +94,13 @@ class FormatInfoDialog(QDialog):
         form.setContentsMargins(0, 0, 0, 0)
         form.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
         form.setSpacing(6)
+
+        for key, value in notices.items():
+            self._add_row(
+                form,
+                translate("MetadataLabel", key),  # i18n: keep -- marked in metadata_labels
+                render_value(value, localized=True),
+            )
 
         if fmt:
             self._add_row(form, translate("FormatInfoDialog", "Format"), fmt.name)
@@ -179,7 +195,7 @@ class FormatInfoDialog(QDialog):
                 translate(
                     "FormatInfoDialog",
                     "No match found in the format knowledge base.\n"
-                    "The file may be proprietary, encrypted, or not yet catalogued.",
+                    "The file may be in a proprietary format, encrypted, or not yet catalogued.",
                 )
             )
             note.setWordWrap(True)

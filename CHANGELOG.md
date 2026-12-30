@@ -50,6 +50,8 @@ All notable changes to Crush will be documented in this file.
 - Fixed text that isn't valid UTF-8 showing with replacement characters (�) in the SQLite viewer's WAL Frames, WAL history, Freelist Recovery and rollback journal rows; it is shown as its stored bytes, as in the table grid.
 - Fixed long tab titles in the LevelDB, Realm, Hive, MMKV and Chromium Cache viewers being cut off; the tab bar scrolls instead.
 - Fixed temporary copies of evidence staying in the temp directory; they are removed when their tab or source closes, and at the latest when Crush exits.
+- Fixed the Pause button of the Media viewer not pausing OGG, Opus and AMR audio, and seeking in them stopping playback.
+- Fixed Format Info saying a file's format is unknown when the Properties panel names it (e.g. JSON, Hive).
 
 ## v0.27.1 - 2026-12-23
 
