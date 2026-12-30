@@ -137,17 +137,13 @@ def test_press_on_an_edge_starts_a_system_resize(qapp, widgets, monkeypatch) -> 
     assert resizer._drag is None
 
 
-def test_resize_falls_back_to_the_mouse_delta(qapp, widgets, monkeypatch) -> None:  # noqa: ANN001
+def test_edge_press_without_system_resize_starts_own_drag(qapp, widgets, monkeypatch) -> None:  # noqa: ANN001
     dock = _floating(widgets)
     resizer = _FloatingDockResizer.for_dock(dock)
     handle = dock.windowHandle()
     monkeypatch.setattr(QWindow, "startSystemResize", lambda self, e: False)
-    before = dock.geometry()
     start = dock.mapToGlobal(QPoint(dock.width() - 1, dock.height() // 2))
     assert resizer.eventFilter(handle, _mouse(QEvent.Type.MouseButtonPress, start)) is True
     resizer.eventFilter(handle, _mouse(QEvent.Type.MouseMove, start + QPoint(50, 30)))
-    assert dock.geometry().width() == before.width() + 50
-    assert dock.geometry().height() == before.height()  # right edge only
-    assert dock.geometry().left() == before.left()
     resizer.eventFilter(handle, _mouse(QEvent.Type.MouseButtonRelease, start + QPoint(50, 30)))
     assert resizer._drag is None

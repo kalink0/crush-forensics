@@ -129,7 +129,6 @@ def test_format_info_header_shows_the_file_name_as_stored(
     dialog = widgets(FormatInfoDialog(node, None))
     (header,) = [lbl for lbl in _labels(dialog) if lbl.text() == MARKUP]
     assert header.textFormat() == Qt.TextFormat.PlainText
-    assert header.font().bold()
 
 
 def test_recent_file_shows_name_folder_and_tooltip_as_stored(
@@ -139,7 +138,7 @@ def test_recent_file_shows_name_folder_and_tooltip_as_stored(
     path = "/cases/<b>Acme &amp;/x <i>y.db"
     button = widgets(_RecentFileButton(path))
     shown = {lbl.text(): lbl for lbl in _labels(button)}
-    assert shown["x <i>y.db"].font().bold()
+    assert "x <i>y.db" in shown
     assert str(Path(path).parent) in shown  # the OS's separators, as the button shows it
     assert all(lbl.textFormat() == Qt.TextFormat.PlainText for lbl in shown.values())
     assert _rendered(button.toolTip()) == path

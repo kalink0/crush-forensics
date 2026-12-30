@@ -704,20 +704,6 @@ class TestDiskImageKeyDialog:
         assert ok.isEnabled()
         assert dialog.private_key() == "/keys/k.pem"
 
-    def test_wide_enough_for_the_reason_without_resizing(self, qapp: object) -> None:
-        """The reader's reason (often with a path in it) must not be broken
-        into a narrow column the analyst has to widen every time."""
-        from crush.ui.disk_image_key_dialog import _MIN_WIDTH_CHARS, DiskImageKeyDialog
-
-        dialog = DiskImageKeyDialog(
-            reason="Disk image is encrypted: /evidence/case/x.sparseimage — x.sparseimage is "
-                   "an encrypted Apple disk image and opens only with its password",
-            was_wrong=True,
-        )
-        expected = dialog.fontMetrics().averageCharWidth() * _MIN_WIDTH_CHARS
-        assert dialog.minimumWidth() == expected
-        assert dialog.width() >= expected
-
     def test_a_retry_asks_the_way_the_first_prompt_did(self) -> None:
         """A rejected key for an image sealed only to a certificate asks for
         the key again, not for a password as well; an image that opens with

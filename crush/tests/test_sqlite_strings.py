@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import shutil
 import sqlite3
+import tarfile
 from pathlib import Path
 
 from crush.core.sqlite_freeblocks import scan_database_freeblocks
@@ -159,25 +160,11 @@ def test_wal_frames_current_copy_walked_older_copy_by_type_byte(tmp_path: Path) 
 
 
 def test_journal_records_are_attributed(tmp_path: Path) -> None:
-    db = tmp_path / "crash.db"
-    conn = sqlite3.connect(str(db), isolation_level=None)
-    conn.execute("PRAGMA page_size=1024")
-    conn.execute("PRAGMA journal_mode=DELETE")
-    conn.execute("CREATE TABLE messages (id INTEGER PRIMARY KEY, body TEXT)")
-    conn.execute("INSERT INTO messages (body) VALUES ('before-crash')")
-    for i in range(400):
-        conn.execute("INSERT INTO messages (body) VALUES (?)", (f"pre-{i}" * 20,))
-    conn.commit()
-    conn.execute("PRAGMA cache_size=10")
-    conn.execute("BEGIN")
-    conn.execute("UPDATE messages SET body = 'during-crash-txn' WHERE id = 1")
-    conn.execute("UPDATE messages SET body = body || '-x' WHERE id > 1")
-    out = tmp_path / "copy"
-    out.mkdir()
-    shutil.copy(db, out / "crash.db")
-    shutil.copy(str(db) + "-journal", out / "crash.db-journal")
-    conn.rollback()
-    conn.close()
+    """Fixture: sqlite_spill_states.tar.gz, journal_1k (a hot journal left by
+    a sqlite3 process killed mid-transaction; statements in its README)."""
+    with tarfile.open(Path(__file__).parent / "fixtures" / "sqlite_spill_states.tar.gz") as tar:
+        tar.extractall(tmp_path, filter="data")
+    out = tmp_path / "journal_1k"
 
     result = scan_sqlite_strings(out / "crash.db", None, out / "crash.db-journal")
     journal = _file(result, "journal")

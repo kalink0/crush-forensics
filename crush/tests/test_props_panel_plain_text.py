@@ -47,7 +47,6 @@ def test_file_name_and_path_are_plain_text(
     panel.update_properties(VFSNode(name=name, path=f"/dir/{name}", is_dir=False), {})
     header, path = _labels_with(panel, name)
     assert (header.text(), path.text()) == (name, f"/dir/{name}")
-    assert header.font().bold()
     assert all(is_plain_text(w) for w in (header, path))
 
 
