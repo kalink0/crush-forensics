@@ -18,10 +18,8 @@ class XmlParser(AbstractParser):
     DISPLAY_NAME = "XML document"
     PARSE_OFF_UI_THREAD = True
 
-    def can_parse(self, path: str, peek_bytes: bytes) -> bool:
+    def can_parse(self, path: str, peek_bytes: bytes) -> bool:  # noqa: ARG002
         if not starts_like_xml_document(peek_bytes):
-            return False
-        if path.lower().endswith(".plist"):
             return False
         return not looks_like_plist_xml(peek_bytes)
 

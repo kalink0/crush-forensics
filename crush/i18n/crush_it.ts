@@ -9999,6 +9999,10 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation>NSDate mantenuto come memorizzato</translation>
     </message>
     <message>
+        <source>Name and content</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Nesting</source>
         <translation>Annidamento</translation>
     </message>
@@ -10017,6 +10021,10 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
     <message>
         <source>Opened bytes</source>
         <translation>Byte aperti</translation>
+    </message>
+    <message>
+        <source>Opened by name</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Plist format</source>
@@ -15514,6 +15522,21 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <source>The parser found the format {name}, which has no entry in the format database; shown with the general format&apos;s knowledge</source>
         <comment>entry.format_entry_missing</comment>
         <translation>Il parser ha trovato il formato {name}, che non ha una voce nel database dei formati; mostrato con le informazioni del formato generico</translation>
+    </message>
+    <message>
+        <source>Content not recognised — opened as {format} because of the extension {ext}</source>
+        <comment>entry.opened_by_name</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The name suggests {named} ({ext}); the content is {content}</source>
+        <comment>entry.name_other_format</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The name suggests {named} ({ext}); the content was not recognised</source>
+        <comment>entry.name_content_unrecognised</comment>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Not read: the metadata plist is {size:,} bytes, larger than the {limit:,} bytes read for it</source>

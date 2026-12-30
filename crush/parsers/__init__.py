@@ -2,8 +2,9 @@
 # Copyright 2026 - now Marco Neumann (kalink0)
 """Registers all built-in parsers in priority order.
 
-Specific parsers go first. HexFallbackParser must always be last —
-it matches everything and acts as a catch-all.
+The registry asks their content checks in this order; a file name only
+decides when none recognised the content (see crush/core/registry.py).
+HexFallbackParser is the catch-all, asked last.
 """
 from crush.core.registry import ParserRegistry
 from crush.parsers.sqlite_parser import SQLiteParser
@@ -31,8 +32,6 @@ from crush.parsers.hive_parser import HiveParser
 
 __all__ = ["ParserRegistry"]
 
-# By content only and before the parsers that also go by extension: a PDF
-# named .jpg opens as a PDF.
 ParserRegistry.register(PDFParser())
 ParserRegistry.register(SQLiteParser())
 ParserRegistry.register(SQLiteJournalParser())
@@ -53,4 +52,4 @@ ParserRegistry.register(HiveParser())  # by the first frame (can_parse_node), no
 ParserRegistry.register(ProtobufParser())  # explicit-only (can_parse=False), registered for DISPLAY_NAME lookup
 ParserRegistry.register(FlatBuffersParser())  # explicit-only (no reliable magic), as Protobuf
 ParserRegistry.register(MMKVParser())  # explicit-only (can_parse=False, no magic bytes to detect)
-ParserRegistry.register(HexFallbackParser())  # Must be last
+ParserRegistry.register(HexFallbackParser())  # catch-all (CATCH_ALL), asked last

@@ -12,8 +12,9 @@ This page lists what Crush can parse and how each viewer behaves, plus the curre
 
 ## How Detection Works
 
-- File types are identified by magic bytes, not by extension.
-- A parser is chosen from the registry in priority order. If no parser matches, the Hex Viewer is used.
+- File types are identified by their content (magic bytes, structure), not by extension. Every parser checks the content first, in priority order.
+- Only when no parser recognises the content does the extension decide, and only for formats whose valid files can lack any signature: `.mp3` and `.aac` (MPEG audio without an ID3v2 tag, AAC in ADTS), `.realm` (encrypted Realm files) and `.json`/`.geojson` (a top-level scalar). The Properties panel and the status bar then say that the content was not recognised and the file was opened because of its extension. Otherwise the Hex Viewer is used.
+- When the format database lists a file's extension for another format than its content, the Properties panel's `Name and content` row and the status bar say what the name suggests and what the content is (or that it was not recognised). An extension the format database doesn't list or marks as generic (`.dat`, `.bin`, `.data`, `.tmp`, `.bak`, `.cache`), a format it knows no header signature for (e.g. JSON, plain-text logs, WebM, AFF4), an empty file and a file without an extension get no such row.
 - Some parsers are explicit-only and must be selected via the context menu.
 
 ## Parsers (What They Do)
@@ -69,6 +70,7 @@ Limitations
 
 ### JSON
 - Parses JSON into the Tree Viewer.
+- Recognised by content: an object or array, also after a UTF-8 byte order mark (which the Text tab keeps). A top-level scalar (`"abc"`, `42`) has nothing to recognise and opens by its `.json`/`.geojson` extension when no parser recognises its content.
 
 Limitations
 - Assumes UTF-8 input; non-UTF encodings may show replacement characters.
@@ -107,7 +109,7 @@ Limitations
 - `ENTITY_REF`/`PROCESSING_INSTRUCTION`/`DOCDECL` tokens are not known to be emitted by Android's serializer; if encountered they are shown as a comment with a warning rather than reconstructed to exact original syntax.
 
 ### SEGB (Biome)
-- Parses SEGB v1/v2 records into the Table Viewer.
+- Parses SEGB v1/v2 records into the Table Viewer. Recognised by the `SEGB` signature (v2 at offset 0, v1 at offset 52), not by the file name.
 - The Properties panel shows the file's Biome stream name (e.g. `Device.Wireless.Bluetooth`), derived from the file's own path rather than its payload — shown for any stream, including ones whose field-level meaning isn't otherwise decoded.
 - Protobuf payloads decoded automatically: double fields in the plausible Cocoa-timestamp range get a `[possible Cocoa timestamp: ...]` hint alongside the raw number (same range check as the schema-less Protobuf Viewer — see Protobuf Viewer Limitations), nested messages expanded inline with a `[raw: N B: hex…]` hint alongside them (wire type 2 doesn't declare that the bytes really are a submessage — see Protobuf Viewer Limitations), repeated fields collected into arrays. Length-delimited fields that don't decode as UTF-8 or as a nested message are shown as a `<N B: hex…>` preview rather than being dropped. Full protobuf field number range (up to 2²⁹−1) is supported.
 - A backing SQLite database is created on open, enabling SQL queries via the built-in editor with autocomplete. The `Payload` column holds human-readable rendered text; `Payload JSON` holds the same data as JSON for `json_extract` queries — floats are always stored as JSON numbers (never swapped for a date string) so comparisons stay type-consistent:
@@ -215,7 +217,7 @@ Limitations
 - Double-clicking a Summary row navigates directly to that table.
 - The Views tab resolves Link/LinkList columns to chosen columns of the linked table interactively, opened as a new tab (no SQL needed). A chosen target column that's itself a Link/LinkList can be expanded into its own checklist to resolve one hop further (capped at 8 hops, and a table already on the current chain is never offered again, guarding against a cyclic schema), so a multi-table chain resolves in one view instead of stopping after the first hop — unlike the `v_<table>` SQL views above, which stay single-hop by design since chaining those further is already straightforward by hand with `json_each()`. A resolved to-one Link column lands in its own named column per selected field (e.g. `messageAttributes.subject`, or `messageAttributes.spamInfo.category` for a further-nested link), so each field stays independently sortable/filterable; a to-many LinkList column still collapses into one combined text cell, since a variable-length list of targets can't become a fixed set of columns without multiplying rows. The opened tab is backed by a real temp SQLite file, so its own SQL box can further pick/reorder/filter columns for display or CSV export (`SELECT col_a, col_c FROM ...`) without touching the Views tab's configuration.
 - BLOB column cells expose raw bytes in the Blob Inspector on double-click.
-- Encrypted `.realm` files (Realm's built-in AES-256-CBC + HMAC-SHA224 per-page encryption) are supported when the 64-byte encryption key is known — right-click the file → **Open as** → **Realm DB (Encrypted)…**, enter the key as a hex string. This is a raw key the app itself generates and stores (e.g. Keychain/Keystore), not a password — there is no key-derivation step. Auto-detection on a normal double-click open is intentionally not attempted (a header that fails to decode is equally consistent with "encrypted" and "corrupt/non-standard", and content alone can't distinguish the two), so encrypted files are only recognized as `.realm` at all via their extension.
+- Encrypted `.realm` files (Realm's built-in AES-256-CBC + HMAC-SHA224 per-page encryption) are supported when the 64-byte encryption key is known — right-click the file → **Open as** → **Realm DB (Encrypted)…**, enter the key as a hex string. This is a raw key the app itself generates and stores (e.g. Keychain/Keystore), not a password — there is no key-derivation step. Auto-detection on a normal double-click open is intentionally not attempted (a header that fails to decode is equally consistent with "encrypted" and "corrupt/non-standard", and content alone can't distinguish the two), so an encrypted file opens in the Realm viewer by its `.realm` extension alone when no parser recognises its content; the `Opened by name` row says so.
 
 Limitations
 - An encrypted file without a `.realm` extension cannot be identified as a Realm database at all — its content is ciphertext, indistinguishable from random bytes without the key, so there is no reliable content-based signal to fall back on the way there is for unencrypted files (the "T-DB" mnemonic).
@@ -228,7 +230,7 @@ Limitations
 
 ### Images
 - Routes supported image formats to the Image Viewer: JPEG, PNG, GIF, BMP, WebP, TIFF, HEIC/HEIF/AVIF, JPEG XL, Apple ATX texture archives (`.atx`, magic `AAPL\r\n\x1a\n` — iOS PosterBoard/wallpaper assets), and Khronos KTX 1.1 textures (`.ktx`, magic `\xabKTX 11\xbb\r\n\x1a\n` — iOS app snapshots, Safari tab thumbnails and some Photos attachment previews). `.ktx` is used for both this container and Apple's ATX one; snapshots appear in either depending on the release, and Safari tab thumbnails were this container in every tested image.
-- The Properties panel's `Format` row is taken from the file's signature bytes, not its extension; a file opened here by extension alone whose content matches no image signature says so.
+- Recognised by content only (every listed format has a signature, BigTIFF included); an image extension on other content doesn't open the Image Viewer. The Properties panel's `Format` row is taken from the file's signature bytes.
 - Extracts a focused set of EXIF metadata (camera, time, GPS, dimensions). An `EXIF` row always says what was found: present, not present, not checked for this format yet, not defined for this format (GIF, BMP, bare JPEG XL codestream), or why it couldn't be parsed. With several EXIF blocks it gives their number and the offset and state of the one shown; EXIF found only in a compressed JPEG XL `brob` box is reported as such; where a JPEG, PNG, WebP or JPEG XL file's structure ends early, it names the offset instead of "not present". Listed tags that are present but unreadable (value outside the EXIF data, undecoded type) are listed under `EXIF problems`; a rational with denominator 0 is shown as invalid, never as 0.
 - An `XMP` row likewise always says whether an XMP packet was found, couldn't be parsed (with the XML parser's message), or has no closing tag, and how many packets there are when there is more than one.
 - Files holding several frames/pages/images (animated GIF, multi-page TIFF, HEIC sequences, JPEG with an MPF second image) get a `Frames` row with the count; the viewer shows the first.
@@ -251,12 +253,12 @@ Limitations
 
 ### Media (Audio/Video)
 - Routes supported media formats to the Media Viewer for playback. Audio: MP3, WAV, M4A, AAC, FLAC, OGG, Opus, WMA, AMR. Video: MP4, M4V, MOV, MKV, AVI, WebM, 3GP, 3G2.
-- Detection is primarily by extension; OGG/Opus and AMR files renamed to another extension (e.g. a voice note saved as `.bin`) are still recognized by magic bytes (`OggS` / `#!AMR`).
+- Recognised by content, whatever the file is called (e.g. a voice note saved as `.bin`): ISO base media files by their `ftyp` box (unless the brand is an image's), QuickTime without `ftyp` by its first atom (`moov`, `mdat`, `wide`), RIFF/RF64 WAVE, RIFF AVI, FLAC, EBML (Matroska, WebM), ASF, Ogg, AMR, AAC in ADIF, and MP3 with an ID3v2 tag. MP3 without an ID3v2 tag and AAC in ADTS have no signature: they open by their `.mp3`/`.aac` extension when no parser recognises their content, and the `Opened by name` row says so.
 - For OGG/Opus/AMR files specifically, codec, sample rate, channel count, duration, and embedded Vorbis/Opus comment tags (encoder, title, artist, album, date, comment, creation time) are extracted via PyAV and shown in the Properties panel — the encoder tag can reveal the originating app.
 - Detects embedded C2PA (Content Credentials) manifests with the same rows and statuses as for images, in every container the C2PA spec 2.4 defines an embedding for, recognised by content: BMFF with an `ftyp` box of any brand (MP4, MOV, M4A, 3GP …; `uuid` box, box_purpose `manifest`, `original`, `update`), RIFF WAVE/AVI (`C2PA` chunk), an ID3v2.2–2.4 tag at the start of the file — MP3, FLAC with a prepended tag — (GEOB frame), and Ogg (dedicated logical bitstream). The XMP Digital Source Type is read as for images.
 
 Limitations
-- Detection for every other container (MP4/MOV/MKV/AVI/etc.) is extension-only; a renamed file with a mismatched extension is not recognized.
+- MP3 without an ID3v2 tag and AAC in ADTS under another extension are not recognised (they open in the Hex Viewer).
 - Metadata extraction (codec/tags) only runs for OGG/Opus/AMR; for other containers a `Metadata` row says so.
 - Metadata extraction requires PyAV; without it, or when PyAV can't read the file, the `Metadata` row says why.
 - C2PA: native FLAC (starting with `fLaC`), Matroska/WebM, ASF and AMR have no embedding defined by the spec and are reported as such. MP3 without an ID3v2 tag and AAC in ADTS are not identified by content and are reported as not checked, as are RF64/BW64 WAV files (they start with `RF64`/`BW64`, not with the `RIFF` chunk the spec's RIFF embedding is defined for). An ID3v2.4 tag appended at the end of a file (footer `3DI`) is not searched. Bytes after the first RIFF chunk (e.g. the `AVIX` chunks of an AVI over 1 GB) are not scanned; a `C2PA scan notes` entry says how many. Compressed or encrypted ID3 frames are not decoded; a GEOB frame of that kind is listed under `C2PA scan notes`. The Ogg embedding is new in spec 2.4 and is read from the spec text alone (no published sample files to check against yet).

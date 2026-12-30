@@ -24,25 +24,27 @@ def _make_node(tmp_path: Path, name: str, data: bytes):
 
 
 # ---------------------------------------------------------------------------
-# can_parse — extension matching
+# Extension: only formats without a signature open by name
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("ext", _AUDIO_EXTENSIONS)
-def test_can_parse_audio_by_extension(tmp_path: Path, ext: str) -> None:
-    name = f"test{ext}"
-    (tmp_path / name).write_bytes(b"\x00" * 32)
-    vfs = DirectoryVFS(tmp_path)
-    node = next(c for c in vfs.root().children if c.name == name)
-    assert MediaParser().can_parse(node.path, vfs.peek(node))
+@pytest.mark.parametrize("ext", _AUDIO_EXTENSIONS + _VIDEO_EXTENSIONS)
+def test_only_signatureless_media_open_by_extension(ext: str) -> None:
+    import crush.parsers  # noqa: F401 — registers the parsers
+    from crush.core.registry import ParserRegistry
+    from crush.core.vfs import BytesVFS
 
-
-@pytest.mark.parametrize("ext", _VIDEO_EXTENSIONS)
-def test_can_parse_video_by_extension(tmp_path: Path, ext: str) -> None:
-    name = f"test{ext}"
-    (tmp_path / name).write_bytes(b"\x00" * 32)
-    vfs = DirectoryVFS(tmp_path)
-    node = next(c for c in vfs.root().children if c.name == name)
-    assert MediaParser().can_parse(node.path, vfs.peek(node))
+    # MPEG audio without ID3v2 and ADTS AAC have no signature: their name
+    # opens them when no parser recognises the content (registry pass 2).
+    # Every other media format has one; its extension alone opens nothing.
+    vfs = BytesVFS(b"\x00" * 32, name=f"test{ext}")
+    assert not MediaParser().can_parse(f"test{ext}", b"\x00" * 32)
+    choice = ParserRegistry.choose(vfs.root(), vfs)
+    if ext in (".mp3", ".aac"):
+        assert isinstance(choice.parser, MediaParser)
+        assert choice.by_name == ext
+    else:
+        assert not isinstance(choice.parser, MediaParser)
+        assert choice.by_name == ""
 
 
 # ---------------------------------------------------------------------------
@@ -68,7 +70,8 @@ def test_can_parse_amr_wb_magic_renamed_to_bin(tmp_path: Path) -> None:
     category="Known-output Verification",
     subject="Audio/video",
     desc="Audio and video files renamed without their extension are recognised by their "
-    "content: ISO base media (MP4/MOV/M4A/3GP), WAV, AVI, FLAC, Matroska/WebM, ASF, MP3 with ID3v2",
+    "content: ISO base media (MP4/MOV/M4A/3GP), QuickTime without ftyp, WAV (RIFF, RF64), AVI, "
+    "FLAC, Matroska/WebM, ASF, AAC in ADIF, MP3 with ID3v2",
 )
 @pytest.mark.parametrize(("label", "head"), [
     ("MP4", b"\x00\x00\x00\x20ftypisom\x00\x00\x02\x00"),
@@ -81,6 +84,9 @@ def test_can_parse_amr_wb_magic_renamed_to_bin(tmp_path: Path) -> None:
     ("Matroska/WebM", b"\x1a\x45\xdf\xa3\x9f\x42\x86\x81"),
     ("ASF", bytes.fromhex("3026B2758E66CF11A6D900AA0062CE6C")),
     ("MP3 with ID3v2", b"ID3\x04\x00\x00\x00\x00\x0f\x76"),
+    ("QuickTime without ftyp", b"\x00\x00\x00\x08wide\x00\x01\x00\x00mdat"),
+    ("RF64 WAVE", b"RF64\xff\xff\xff\xffWAVEds64"),
+    ("AAC in ADIF", b"ADIF\x00\x00\x00\x00\x00\x00\x00\x00"),
 ])
 def test_can_parse_media_by_content(tmp_path: Path, label: str, head: bytes) -> None:
     from crush.core.registry import ParserRegistry

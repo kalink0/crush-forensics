@@ -41,25 +41,34 @@ _AMR_MAGIC: Final = b"#!AMR"
 # as stored (little-endian fields).
 ASF_HEADER_GUID: Final = bytes.fromhex("3026B2758E66CF11A6D900AA0062CE6C")
 _ISOBMFF_IMAGE_BRANDS: Final = _ISOBMFF_HEIC_BRANDS | _ISOBMFF_HEIF_BRANDS | _ISOBMFF_AVIF_BRANDS
+# QuickTime File Format: ftyp is optional; a movie without it begins with
+# one of these atoms (the signatures formats.db lists for QuickTime).
+_QUICKTIME_FIRST_ATOMS: Final[frozenset[bytes]] = frozenset({b"moov", b"mdat", b"wide"})
 
 
 def looks_like_media(peek: bytes) -> bool:
     """Audio or video by its first bytes (20 are enough), each from its
     format's spec: an ISO base media file (MP4, MOV, M4A, 3GP ...) by its
-    ftyp box unless the brand is an image's (HEIC, HEIF, AVIF), RIFF WAVE
-    and AVI, FLAC, EBML (Matroska, WebM), ASF (WMA, WMV), Ogg, AMR, and MP3
-    with an ID3v2 tag. MPEG audio without ID3v2 and AAC in ADTS begin with a
-    bare frame sync of 11/12 bits that much other data matches too, so they
-    are left to the file name."""
+    ftyp box unless the brand is an image's (HEIC, HEIF, AVIF), a QuickTime
+    movie without ftyp by its first atom (moov, mdat, wide), RIFF/RF64 WAVE
+    and RIFF AVI, FLAC, EBML (Matroska, WebM), ASF (WMA, WMV), Ogg, AMR, AAC
+    in ADIF, and MP3 with an ID3v2 tag. MPEG audio without ID3v2 and AAC in
+    ADTS begin with a bare frame sync of 11/12 bits that much other data
+    matches too, so they are left to the file name (the registry's
+    NAME_ONLY_EXTENSIONS)."""
     if len(peek) < 4:
         return False
     if peek[:4] == _OGG_MAGIC or peek[:5] == _AMR_MAGIC:
         return True
     if len(peek) >= 12 and peek[4:8] == b"ftyp":  # ISO/IEC 14496-12
         return peek[8:12] not in _ISOBMFF_IMAGE_BRANDS
+    if len(peek) >= 8 and peek[4:8] in _QUICKTIME_FIRST_ATOMS:
+        return True
     if len(peek) >= 12 and peek[:4] == b"RIFF" and peek[8:12] in (b"WAVE", b"AVI "):
         return True
-    if peek[:4] in (b"fLaC", b"\x1a\x45\xdf\xa3"):  # FLAC stream marker, EBML (RFC 8794)
+    if len(peek) >= 12 and peek[:4] == b"RF64" and peek[8:12] == b"WAVE":  # EBU Tech 3306
+        return True
+    if peek[:4] in (b"fLaC", b"\x1a\x45\xdf\xa3", b"ADIF"):  # FLAC, EBML (RFC 8794), ADIF
         return True
     if peek[:16] == ASF_HEADER_GUID:
         return True

@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import io
-from pathlib import Path
 from typing import Any
 
 from crush.core.issues import ParseIssue
@@ -82,12 +81,11 @@ class MediaParser(AbstractParser):
     # searching it for C2PA/XMP runs behind the wait dialog.
     PARSE_OFF_UI_THREAD = True
 
-    def can_parse(self, path: str, peek_bytes: bytes) -> bool:
-        ext = Path(path).suffix.lower()
-        if ext in self.SUPPORTED_EXTENSIONS:
-            return True
-        # Renamed, carved or exported without an extension (a voice note
-        # saved as .bin, a video named by its hash).
+    # MPEG audio without an ID3v2 tag and AAC in ADTS have no signature
+    # (see looks_like_media): only their name can open them.
+    NAME_ONLY_EXTENSIONS = (".mp3", ".aac")
+
+    def can_parse(self, path: str, peek_bytes: bytes) -> bool:  # noqa: ARG002
         return looks_like_media(peek_bytes)
 
     def parse(self, node: VFSNode, vfs: VFS) -> ParseResult:

@@ -5362,6 +5362,22 @@ MESSAGES: dict[str, str] = {
         "database; shown with the general format's knowledge",
         "entry.format_entry_missing",
     ),
+    # -- Name and content (Properties, status bar) ---------------------------------
+    "entry.opened_by_name": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Content not recognised — opened as {format} because of the extension {ext}",
+        "entry.opened_by_name",
+    ),
+    "entry.name_other_format": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The name suggests {named} ({ext}); the content is {content}",
+        "entry.name_other_format",
+    ),
+    "entry.name_content_unrecognised": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The name suggests {named} ({ext}); the content was not recognised",
+        "entry.name_content_unrecognised",
+    ),
     # -- iOS container folders (Properties: Container Identifier) ------------------
     "ios_container.plist_too_large": QT_TRANSLATE_NOOP(
         "ParseIssue",

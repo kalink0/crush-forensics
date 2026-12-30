@@ -9999,6 +9999,10 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>NSDate wie gespeichert belassen</translation>
     </message>
     <message>
+        <source>Name and content</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Nesting</source>
         <translation>Verschachtelung</translation>
     </message>
@@ -10017,6 +10021,10 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
     <message>
         <source>Opened bytes</source>
         <translation>Geöffnete Bytes</translation>
+    </message>
+    <message>
+        <source>Opened by name</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Plist format</source>
@@ -15514,6 +15522,21 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>The parser found the format {name}, which has no entry in the format database; shown with the general format&apos;s knowledge</source>
         <comment>entry.format_entry_missing</comment>
         <translation>Der Parser hat das Format {name} gefunden, das keinen Eintrag in der Formatdatenbank hat; mit dem Wissen des allgemeinen Formats angezeigt</translation>
+    </message>
+    <message>
+        <source>Content not recognised — opened as {format} because of the extension {ext}</source>
+        <comment>entry.opened_by_name</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The name suggests {named} ({ext}); the content is {content}</source>
+        <comment>entry.name_other_format</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The name suggests {named} ({ext}); the content was not recognised</source>
+        <comment>entry.name_content_unrecognised</comment>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Not read: the metadata plist is {size:,} bytes, larger than the {limit:,} bytes read for it</source>
