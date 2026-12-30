@@ -91,6 +91,8 @@ from crush.core.sqlite_structure import (
     build_page_detail_nodes,
     build_sqlite_structure_tree,
 )
+from crush.core.sqlite_rows import all_rows_reader
+from crush.core.sqlite_states import StateCopy, StateEntry, list_states, write_state_copy
 from crush.core.sqlite_strings import ATTRIBUTION_TYPE_BYTE, scan_sqlite_strings
 from crush.core.sqlite_unallocated import scan_database_unallocated
 from crush.core.sqlite_wal import (
@@ -166,6 +168,8 @@ _QUERY_ROW_LIMIT = 10_000
 _VIEW_ROW_LIMIT = 10_000
 _COLUMN_SIZE_SAMPLE = 250
 _VIRTUAL_PATH_BAD_CHARS = re.compile(r"[\\/:\x00-\x1f]+")
+# Characters no file name may hold on one of Windows, macOS, Linux.
+_FILE_NAME_BAD_CHARS = re.compile(r'[\\/:*?"<>|\x00-\x1f]+')
 
 # Custom role (distinct from the plain UserRole already used for the "Row"
 # column's display index) storing a real table row's SQLite rowid, when
@@ -338,6 +342,20 @@ class _FullExport(NamedTuple):
     query: str
     base_rows: int
     source_column: bool
+
+
+def _release_state_copy(holder: dict[str, Any]) -> None:
+    """Close an earlier state's copy connection, then remove its folder
+    (closed first: Windows doesn't remove an open file)."""
+    conn, folder = holder.get("conn"), holder.get("dir")
+    holder["conn"] = holder["dir"] = None
+    if conn is not None:
+        try:
+            conn.close()
+        except Exception:  # noqa: BLE001 -- the folder is removed either way
+            _logger.debug("Closing a WAL state copy failed", exc_info=True)
+    if folder is not None:
+        tempdir.remove(folder)  # logs what it can't remove
 
 
 def _rows_label(total: int) -> str:
@@ -1422,9 +1440,31 @@ class TableViewer(QWidget):
                 release_foreground_io()
 
         self.destroyed.connect(_release_claim_on_destroy)
+        # The database states the WAL gives (list_states(); None until read,
+        # empty when there is none but the current one), the chosen one, and
+        # -- while an earlier one is chosen -- its copy. The copy's connection
+        # and folder sit in a holder the destroyed hook below can reach
+        # without self: a viewer deleted with its window gets no closeEvent.
+        self._states: list[StateEntry] | None = None
+        self._state_index = 0
+        self._state_copy: StateCopy | None = None
+        # Tables and views of the chosen earlier state's schema.
+        self._state_tables: list[str] = []
+        self._state_views: list[str] = []
+        # {table: WAL transactions with a frame of that table, exactly
+        # attributed} -- the marks in the state list.
+        self._state_changes: dict[str, set[int]] | None = None
+        state_holder: dict[str, Any] = {"conn": None, "dir": None}
+        self._state_holder = state_holder
+        self.destroyed.connect(lambda: _release_state_copy(state_holder))
         self._hex_pane_loaded = False
         self._hex_file_kind: str | None = None  # "base" or "wal" -- whichever is currently loaded
         self._syncing_hex_selection = False
+        # The table combo: its generated views come first, then the tables
+        # and views of the database (the current state's, kept here, or an
+        # earlier state's -- see _fill_object_entries()).
+        self._generated_count = 0
+        self._current_views: list[str] = []
         self._build_ui()
         if data:
             table_names = [k for k in data.keys() if not k.startswith("__")]
@@ -1453,6 +1493,7 @@ class TableViewer(QWidget):
                     self._add_generated_view(self._freeblocks_label)
                     self._add_generated_view(self._unallocated_label)
                     self._add_generated_view(self._strings_label)
+                self._generated_count = self._table_combo.count()
                 for name in table_names:
                     self._add_table_item(name)
                 if show_db_tabs:
@@ -1464,6 +1505,7 @@ class TableViewer(QWidget):
                                     "SELECT name FROM sqlite_master WHERE type='view' ORDER BY name"
                                 ).fetchall()
                             ]
+                            self._current_views = view_names
                             if view_names:
                                 self._table_combo.insertSeparator(self._table_combo.count())
                                 self._table_combo.addItems(view_names)
@@ -1531,6 +1573,32 @@ class TableViewer(QWidget):
         self._prev_ref_toggle.setVisible(False)
         self._prev_ref_toggle.stateChanged.connect(self._on_prev_ref_toggle)
         toolbar_layout.addWidget(self._prev_ref_toggle)
+
+        # The database state the grid and the SQL bar read (see
+        # _ensure_states()); only shown when the WAL gives another state.
+        self._state_widgets = QWidget()
+        state_layout = QHBoxLayout(self._state_widgets)
+        state_layout.setContentsMargins(0, 0, 0, 0)
+        state_layout.setSpacing(4)
+        state_layout.addWidget(QLabel(translate("TableViewer", "State:")))
+        self._state_combo = QComboBox()
+        self._state_combo.setToolTip(translate(
+            "TableViewer",
+            "The database state the tables and the SQL bar show: after each WAL transaction, newest "
+            "first. ● marks a state in which the open table changed.",
+        ))
+        self._state_combo.currentIndexChanged.connect(self._on_state_chosen)
+        state_layout.addWidget(self._state_combo)
+        self._state_older_btn = QPushButton(translate("TableViewer", "Older"))
+        self._state_older_btn.setToolTip(translate("TableViewer", "Show the next older state"))
+        self._state_older_btn.clicked.connect(lambda: self._step_state(1))
+        state_layout.addWidget(self._state_older_btn)
+        self._state_newer_btn = QPushButton(translate("TableViewer", "Newer"))
+        self._state_newer_btn.setToolTip(translate("TableViewer", "Show the next newer state"))
+        self._state_newer_btn.clicked.connect(lambda: self._step_state(-1))
+        state_layout.addWidget(self._state_newer_btn)
+        self._state_widgets.setVisible(False)
+        toolbar_layout.addWidget(self._state_widgets)
 
         self._freelist_table_filter_label = QLabel(translate("TableViewer", "View as:"))
         self._freelist_table_filter_label.setVisible(False)
@@ -1757,6 +1825,17 @@ class TableViewer(QWidget):
         table_container_layout = QVBoxLayout(table_container)
         table_container_layout.setContentsMargins(0, 0, 0, 0)
         table_container_layout.setSpacing(0)
+        # Names the earlier database state a result belongs to, or says that
+        # a view shows the current database although an earlier state is
+        # chosen -- hidden while the current state is (see _update_state_banner).
+        self._state_banner = make_plain(QLabel(""))
+        self._state_banner.setWordWrap(True)
+        self._state_banner.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self._state_banner.setStyleSheet(
+            "padding: 3px 8px; font-weight: bold; border: 1px solid palette(highlight);"
+        )
+        self._state_banner.setVisible(False)
+        table_container_layout.addWidget(self._state_banner)
         table_container_layout.addWidget(self._source_status)
         # Core Data Entities: the entity tree left of the grid (hidden in
         # every other view); the grid itself shows the records.
@@ -1961,6 +2040,7 @@ class TableViewer(QWidget):
         widget.setVisible(True)
 
     def _load_table_impl(self, table_name: str) -> None:
+        self._update_state_banner(table_name)
         if table_name in self._idb_factories:
             self._show_idb_view(table_name)
             return
@@ -2033,10 +2113,24 @@ class TableViewer(QWidget):
             self._journal_toggle.setVisible(False)
             self._load_strings()
             return
-        table = self._data.get(table_name)
+        # The states the WAL gives: read once a table of the database is
+        # first shown (they apply to tables and the SQL bar).
+        self._ensure_states()
+        self._mark_state_entries(table_name)
+        in_state = self._state_copy is not None
+        if in_state:
+            # The toggles compare with the current state; an earlier one has
+            # none of that.
+            for toggle in (self._wal_toggle, self._journal_toggle, self._prev_ref_toggle):
+                toggle.setVisible(False)
+            shown, table = self._state_table(table_name)
+            if not shown:
+                return
+        else:
+            table = self._data.get(table_name)
         if table is None:
             # Not pre-loaded (e.g. a view) — query live from the DB
-            conn = self._ensure_db()
+            conn = self._query_db()
             if conn is None:
                 return
             try:
@@ -2068,21 +2162,21 @@ class TableViewer(QWidget):
             self._ensure_page_table_map()
 
         # Show WAL toggle only for real tables that have WAL data
-        has_wal = table_name in self._wal_frame_tables.values() or (
+        has_wal = not in_state and (table_name in self._wal_frame_tables.values() or (
             bool(self._page_table_map) and any(v == table_name for v in self._page_table_map.values())
-        )
+        ))
         self._wal_toggle.setVisible(has_wal)
 
         # Show prev-ref diff toggle only for tables that have inactive-ref data
         _prev_ref_all: dict | None = (
             self._data.get("__prev_ref_data") if isinstance(self._data, dict) else None
         )
-        has_prev_ref = bool(_prev_ref_all and _prev_ref_all.get(table_name))
+        has_prev_ref = not in_state and bool(_prev_ref_all and _prev_ref_all.get(table_name))
         self._prev_ref_toggle.setVisible(has_prev_ref)
 
         # Show "pre-rollback state" toggle only for tables with at least one
         # page a valid/hot journal overrode -- see _get_journal_overlay().
-        journal_overlay = self._get_journal_overlay()
+        journal_overlay = {} if in_state else self._get_journal_overlay()
         has_journal = bool(journal_overlay) and any(
             self._page_table_map.get(pn) == table_name for pn in journal_overlay
         )
@@ -2091,7 +2185,9 @@ class TableViewer(QWidget):
         self._col_ts_formats.clear()
         columns: list[str] = table["columns"]
         rows: list[list[Any]] = table["rows"]
-        rowids: list[int] | None = table.get("rowids")
+        # A row of an earlier state has no place in the current file's
+        # bytes: no rowid a cell locator would find there.
+        rowids: list[int] | None = None if in_state else table.get("rowids")
         if rowids is not None and len(rowids) != len(rows):
             rowids = None  # defensive: should always line up 1:1 with rows
 
@@ -2288,7 +2384,9 @@ class TableViewer(QWidget):
         else:
             for r, row_data in enumerate(rows):
                 _append_row(row_data, rowid=rowids[r] if rowids is not None else None)
-        self._cd_tooltip_z_ent(columns)
+        if not in_state:
+            # Entity names from the current Core Data model.
+            self._cd_tooltip_z_ent(columns)
 
         for injected in wal_rows:
             _append_row(**injected)
@@ -3256,10 +3354,13 @@ class TableViewer(QWidget):
         return self._wal_page_overlay_cache
 
     def _get_page_size(self) -> int:
-        """Return (and cache) the database's page size via PRAGMA."""
+        """Return (and cache) the database file's page size via PRAGMA --
+        on the file as stored (_ensure_raw_db()): every caller reads the
+        file's raw pages, which for an encrypted database are ciphertext and
+        must not be parsed (no page size: those views say so)."""
         if self._db_page_size:
             return self._db_page_size
-        conn = self._ensure_db()
+        conn = self._ensure_raw_db()
         if conn is None:
             return 0
         try:
@@ -5565,13 +5666,296 @@ class TableViewer(QWidget):
             self._sql_status.setText(translate("TableViewer", "Database file missing"))
             return None
         if self._db_conn is None:
-            self._db_conn = sqlite3.connect(
-                f"file:{open_path}?mode=ro",
-                uri=True,
-                check_same_thread=False,
-            )
-            self._db_conn.row_factory = sqlite3.Row
+            # The parser's connector opens the same state with the key the
+            # database was opened with (SQLCipher); data from elsewhere
+            # (e.g. Realm's query copy) brings none.
+            connect = self._data.get("__connect") if isinstance(self._data, dict) else None
+            if callable(connect):
+                try:
+                    self._db_conn = connect(lenient=False, named_rows=True)
+                except Exception as exc:  # noqa: BLE001 -- said in the status line
+                    self._sql_status.setText(str(exc))
+                    return None
+            else:
+                self._db_conn = sqlite3.connect(
+                    f"file:{open_path}?mode=ro",
+                    uri=True,
+                    check_same_thread=False,
+                )
+                self._db_conn.row_factory = sqlite3.Row
         return self._db_conn
+
+    def _query_db(self) -> Any:
+        """The connection the table grid's views, the SQL bar and its
+        completions read: the chosen earlier state's copy, else the current
+        database (_ensure_db()). Generated and raw views always read the
+        current database."""
+        if self._state_holder["conn"] is not None:
+            return self._state_holder["conn"]
+        return self._ensure_db()
+
+    # -- Database states of the WAL ------------------------------------------
+
+    def _ensure_states(self) -> None:
+        """Read the database states the WAL gives (once) and show the state
+        selector when there is one besides the current state. Only for a
+        database the SQLite parser opened (its connector opens a state's
+        copy) with the database views shown."""
+        if self._states is not None:
+            return
+        self._states = []
+        connect = self._data.get("__connect") if isinstance(self._data, dict) else None
+        if not callable(connect) or not self._show_db_tabs or self._db_path is None:
+            return
+        frames = self._get_wal_frames()
+        wal = self._get_wal_data()
+        if not frames or not wal or not self._wal_page_size:
+            return
+        db_path = Path(self._db_path)
+        page_size = self._wal_page_size
+        checkpoint = self._data.get("__wal_checkpoint")
+        encrypted = bool(self._data.get("__encrypted"))
+        try:
+            states = busy_call(
+                self, translate("TableViewer", "Reading the database states of the WAL…"),
+                lambda: list_states(db_path, wal, frames, page_size, checkpoint, encrypted),
+            )
+        except Exception as exc:  # noqa: BLE001 -- said at the selector
+            _logger.warning("Database states of %s could not be read: %s", db_path, exc, exc_info=True)
+            self._state_combo.blockSignals(True)
+            self._state_combo.clear()
+            self._state_combo.addItem(translate("TableViewer", "Current"))
+            self._state_combo.blockSignals(False)
+            self._state_combo.setEnabled(False)
+            self._state_combo.setToolTip(
+                translate("TableViewer", "Earlier states can't be shown: {error}").format(error=exc)
+            )
+            self._state_older_btn.setEnabled(False)
+            self._state_newer_btn.setEnabled(False)
+            self._state_widgets.setVisible(True)
+            return
+        if len(states) < 2:
+            return
+        self._states = states
+        self._state_index = next(i for i, e in enumerate(states) if e.kind == "current")
+        self._state_combo.blockSignals(True)
+        self._state_combo.clear()
+        for entry in states:
+            self._state_combo.addItem(render_value(entry.label(), localized=True))
+        model = self._state_combo.model()
+        for i, entry in enumerate(states):
+            if entry.unavailable is not None:
+                item = model.item(i) if isinstance(model, QStandardItemModel) else None
+                if item is not None:
+                    item.setEnabled(False)
+                    item.setToolTip(render_value(entry.unavailable, localized=True))
+        self._state_combo.setCurrentIndex(self._state_index)
+        self._state_combo.blockSignals(False)
+        self._state_widgets.setVisible(True)
+        self._update_state_buttons()
+
+    def _changes_by_table(self) -> dict[str, set[int]]:
+        """{table: WAL transactions with a frame attributed to it exactly}
+        -- a frame whose table is only the one its page has now (a
+        checkpoint overwrote its own state) doesn't count. Empty for an
+        encrypted database: its pages, and so their tables, can't be read
+        here."""
+        if self._state_changes is None and self._data.get("__encrypted"):
+            self._state_changes = {}
+        if self._state_changes is None:
+            by_frame = {f["frame"]: f for f in self._get_wal_frames() or []}
+            changes: dict[str, set[int]] = {}
+            for frame, table in self._wal_frame_tables.items():
+                f = by_frame.get(frame)
+                if f is None or f["tx"] is None or frame in self._wal_tables_from_current:
+                    continue
+                changes.setdefault(table, set()).add(f["tx"])
+            self._state_changes = changes
+        return self._state_changes
+
+    def _mark_state_entries(self, table_name: str) -> None:
+        """Mark the states in which *table_name* changed (● before the name)."""
+        if not self._states:
+            return
+        changed = self._changes_by_table().get(table_name, set())
+        for i, entry in enumerate(self._states):
+            text = render_value(entry.label(), localized=True)
+            if entry.kind != "base" and entry.tx in changed:
+                text = "● " + text
+            self._state_combo.setItemText(i, text)
+
+    def _update_state_buttons(self) -> None:
+        self._state_older_btn.setEnabled(self._next_state(1) is not None)
+        self._state_newer_btn.setEnabled(self._next_state(-1) is not None)
+
+    def _next_state(self, step: int) -> int | None:
+        """The next available state from the chosen one: older (*step* 1,
+        down the list) or newer (-1)."""
+        states = self._states or []
+        i = self._state_index + step
+        while 0 <= i < len(states):
+            if states[i].unavailable is None:
+                return i
+            i += step
+        return None
+
+    def _step_state(self, step: int) -> None:
+        target = self._next_state(step)
+        if target is not None:
+            self._state_combo.setCurrentIndex(target)
+
+    def _on_state_chosen(self, index: int) -> None:
+        states = self._states or []
+        if not 0 <= index < len(states) or index == self._state_index:
+            return
+        if states[index].unavailable is not None or not self._set_state(states[index]):
+            self._state_combo.blockSignals(True)
+            self._state_combo.setCurrentIndex(self._state_index)
+            self._state_combo.blockSignals(False)
+            return
+        self._state_index = index
+        self._update_state_buttons()
+        self._fill_object_entries()
+        self._refresh_sql_completions()
+        rerun = self._last_executed_query if self._query_results_active else ""
+        # The open table in the new state first: a result of the previous
+        # state never stays on screen, also when the query below is refused.
+        self._load_table(self._current_table())
+        if rerun:
+            # Stepping through states while querying: the same query in the
+            # newly chosen state.
+            self._run_sql_text(rerun)
+
+    def _set_state(self, entry: StateEntry) -> bool:
+        """Make *entry* the state the grid and the SQL bar read: its copy
+        written to a folder of its own and opened read-only (the previous
+        copy closed and removed first); the current state uses the existing
+        connection. False (with the reason in the status line) when the copy
+        can't be made."""
+        _release_state_copy(self._state_holder)
+        self._state_copy = None
+        self._state_tables, self._state_views = [], []
+        if entry.kind == "current":
+            return True
+        assert self._db_path is not None
+        db_path = Path(self._db_path)
+        wal = self._get_wal_data() or b""
+        frames = self._get_wal_frames() or []
+        page_size = self._wal_page_size
+        checkpoint = self._data.get("__wal_checkpoint")
+        folder = tempdir.mkdtemp(prefix="crush-wal-state-")
+        self._state_holder["dir"] = folder
+        path = folder / "state.db"
+        try:
+            busy_call(
+                self, translate("TableViewer", "Rebuilding the database state…"),
+                lambda: write_state_copy(db_path, wal, frames, page_size, checkpoint, entry, path),
+            )
+            conn = self._data["__connect"](str(path), lenient=False, named_rows=True)
+        except Exception as exc:  # noqa: BLE001 -- said in the status line
+            _release_state_copy(self._state_holder)
+            self._sql_status.setStyleSheet("color: red;")
+            self._sql_status.setText(
+                translate("TableViewer", "This state can't be shown: {error}").format(error=exc)
+            )
+            return False
+        self._state_holder["conn"] = conn
+        copy = StateCopy(entry, path, page_size)
+        copy.install_guard(conn)
+        self._state_copy = copy
+        try:
+            objects = conn.execute(
+                "SELECT type, name FROM sqlite_master WHERE type IN ('table', 'view') ORDER BY name"
+            ).fetchall()
+        except Exception as exc:  # noqa: BLE001 -- the schema itself is checked by list_states()
+            _logger.warning("Schema of a WAL state could not be read: %s", exc)
+            objects = []
+        self._state_tables = [str(r[1]) for r in objects if r[0] == "table"]
+        self._state_views = [str(r[1]) for r in objects if r[0] == "view"]
+        return True
+
+    def _fill_object_entries(self) -> None:
+        """The table combo's tables and views: the chosen earlier state's,
+        else the current database's. The open table stays selected; one the
+        chosen state doesn't have stays listed (its grid says so)."""
+        combo = self._table_combo
+        selected = self._current_table()
+        in_state = self._state_copy is not None
+        tables = self._state_tables if in_state else [k for k in self._data if not k.startswith("__")]
+        views = self._state_views if in_state else self._current_views
+        open_object = combo.currentIndex() >= self._generated_count
+        if in_state and open_object and selected not in tables and selected not in views:
+            tables = tables + [selected]
+        combo.blockSignals(True)
+        while combo.count() > self._generated_count:
+            combo.removeItem(combo.count() - 1)
+        for name in tables:
+            if in_state:
+                combo.addItem(name, name)
+            else:
+                self._add_table_item(name)
+        if views:
+            combo.insertSeparator(combo.count())
+            combo.addItems(views)
+        target = next(
+            (i for i in range(combo.count())
+             if combo.itemData(i) == selected or (combo.itemData(i) is None and combo.itemText(i) == selected)),
+            -1,
+        )
+        if target >= 0:
+            combo.setCurrentIndex(target)
+        combo.blockSignals(False)
+
+    def _update_state_banner(self, table_name: str) -> None:
+        """Name the chosen earlier state above a table's grid or a query
+        result; on a generated or raw view, say that it shows the current
+        database."""
+        if self._state_copy is None:
+            self._state_banner.setVisible(False)
+            return
+        if self._is_generated_view(table_name) and not self._query_results_active:
+            text = translate("TableViewer", "This view shows the current database, not the chosen state.")
+        else:
+            text = translate("TableViewer", "State: {state}").format(
+                state=render_value(self._state_copy.entry.title(), localized=True)
+            )
+        self._state_banner.setText(text)
+        self._state_banner.setVisible(True)
+
+    def _state_table(self, table_name: str) -> tuple[bool, dict[str, Any] | None]:
+        """(shown, rows) of *table_name* in the chosen earlier state: a
+        table's grid rows read from the copy as the parser reads the current
+        database; None rows for a view (read as a view is, through
+        _query_db()). Not shown when it can't be in this state -- the grid
+        then says why."""
+        copy, conn = self._state_copy, self._state_holder["conn"]
+        assert copy is not None and conn is not None
+        if table_name not in self._state_tables and table_name not in self._state_views:
+            self._show_state_notice([translate("TableViewer", "Does not exist in this state.")])
+            return False, None
+        if copy.complete:
+            refusals = []
+        elif table_name in self._state_views:
+            refusals = copy.query_refusals(conn, f"SELECT * FROM {quote_ident(table_name)}")  # noqa: S608
+        else:
+            refusals = busy_call(
+                self, translate("TableViewer", "Checking the table's pages in this state…"),
+                lambda: copy.table_refusals(table_name),
+            )
+        if refusals:
+            self._show_state_notice(refusals)
+            return False, None
+        if table_name in self._state_views:
+            return True, None
+        read = self._data["__read_table"]
+        return True, read(conn, table_name)
+
+    def _show_state_notice(self, notices: list[Any]) -> None:
+        """An empty grid with why the open table isn't shown in this state."""
+        self._reset_source_model()
+        _set_headers(self._source_model, [])
+        self._set_source_status(notices)
+        self._row_count_label.setText("")
 
     def _ensure_raw_db(self) -> sqlite3.Connection | None:
         """Like _ensure_db(), but always against __db_path -- never redirected
@@ -5594,8 +5978,9 @@ class TableViewer(QWidget):
         return self._raw_db_conn
 
     def _refresh_sql_completions(self) -> None:
-        """Populate the SQL editor autocomplete with the full DB schema."""
-        conn = self._ensure_db()
+        """Populate the SQL editor autocomplete with the full DB schema (of
+        the chosen database state)."""
+        conn = self._query_db()
         if conn is None:
             return
         schema: dict[str, list[str]] = {}
@@ -5621,7 +6006,10 @@ class TableViewer(QWidget):
         # selectedText() separates lines with U+2029 (paragraph separator).
         # Kept as an escape: the invisible literal got lost twice in edits.
         selected = cursor.selectedText().replace("\u2029", "\n").strip()
-        sql = selected if selected else self._sql_input.toPlainText().strip()
+        self._run_sql_text(selected if selected else self._sql_input.toPlainText().strip())
+
+    def _run_sql_text(self, sql: str) -> None:
+        """Run *sql* in the chosen database state and show its result."""
         if not sql:
             self._sql_status.setStyleSheet("color: red;")
             self._sql_status.setText(translate("TableViewer", "Enter a SELECT or PRAGMA query"))
@@ -5635,9 +6023,20 @@ class TableViewer(QWidget):
             )
             self._sql_status.setToolTip("")
             return
-        conn = self._ensure_db()
+        self._ensure_states()
+        conn = self._query_db()
         if conn is None:
             return
+        if self._state_copy is not None:
+            refusals = self._state_copy.query_refusals(conn, sql)
+            if refusals:
+                self._sql_status.setStyleSheet("color: red;")
+                self._sql_status.setText("\n".join(
+                    [translate("TableViewer", "Query not run in this state:")]
+                    + [render_value(r, localized=True) for r in refusals]
+                ))
+                self._sql_status.setToolTip("")
+                return
         started = time.perf_counter()
         try:
             with foreground_io():
@@ -5678,6 +6077,7 @@ class TableViewer(QWidget):
         prepare_elapsed = time.perf_counter() - prepare_started
         self._last_executed_query = sql
         model_elapsed, resize_elapsed = self._load_table_from_query(data)
+        self._update_state_banner(self._current_table())
         elapsed = time.perf_counter() - started
 
         self._sql_status.setStyleSheet("")
@@ -5760,15 +6160,35 @@ class TableViewer(QWidget):
         self._row_count_label.setText(label)
         return model_elapsed, resize_elapsed
 
+    def _export_state(self) -> StateEntry | None:
+        """The earlier database state the grid's rows are of (a table's
+        rows or a query result while one is chosen), else None."""
+        if self._state_copy is None:
+            return None
+        if self._is_generated_view(self._current_table()) and not self._query_results_active:
+            return None
+        return self._state_copy.entry
+
     def _export_csv(self) -> None:
+        state = self._export_state()
+        suggested = ""
+        if state is not None:
+            # The state in the file name, too: a file of an earlier state
+            # must not pass for the current one.
+            name = "query" if self._query_results_active else self._current_table()
+            suggested = f"{_FILE_NAME_BAD_CHARS.sub('_', name)}_{state.file_tag()}.csv"
         path, _ = QFileDialog.getSaveFileName(
             self,
             translate("TableViewer", "Export CSV"),
-            "",
+            suggested,
             "CSV (*.csv)",  # i18n: keep -- file filter
         )
         if not path:
             return
+        preamble = (
+            [f"Database state: {render_value(state.title())}"]  # i18n: keep -- CSV is English
+            if state is not None else []
+        )
         width = self._proxy_model.columnCount()
         full = self._full_export
         work: Callable[[], ExportResult]
@@ -5781,7 +6201,7 @@ class TableViewer(QWidget):
                 return [h + (BASE64_SUFFIX if b else "") for h, b in zip(headers, base64_cols)]
 
             def work() -> ExportResult:
-                return write_csv(path, rows, header, width)
+                return write_csv(path, rows, header, width, preamble=preamble)
         else:
             all_rows = self._all_rows_source(full)
             if all_rows is None:
@@ -5794,7 +6214,7 @@ class TableViewer(QWidget):
                     ),
                 )
                 return
-            work = self._full_export_work(path, full, all_rows, width)
+            work = self._full_export_work(path, full, all_rows, width, preamble)
         try:
             result = busy_call(
                 self, translate("TableViewer", "Exporting CSV…"), work, cancellable=True,
@@ -5857,15 +6277,50 @@ class TableViewer(QWidget):
     def _all_rows_source(self, full: _FullExport) -> Callable[[], Any] | None:
         """A function giving every row of what *full* names, or None when
         the rows beyond the shown ones can't be read."""
+        if self._state_copy is not None:
+            # An earlier state's rows come from its copy, never from the
+            # current database; its own connection carries the same guard.
+            copy = self._state_copy
+            connect = self._data["__connect"]
+
+            # Text decoding as the rows shown were read: a table's as the
+            # parser reads it, a query's as the SQL bar runs it.
+            def state_connect(lenient: bool = True) -> Any:
+                conn = connect(str(copy.path), lenient=lenient)
+                copy.install_guard(conn)
+                return conn
+
+            if full.query:
+                sql = full.query
+
+                def state_query_rows() -> Any:
+                    conn = state_connect(lenient=False)
+                    try:
+                        cursor = conn.execute(sql)
+                        while batch := cursor.fetchmany(1000):
+                            for row in batch:
+                                yield list(row)
+                    finally:
+                        conn.close()
+
+                return state_query_rows
+            table = full.table
+            return lambda: all_rows_reader(state_connect)(table)
         if full.query:
             open_path = self._recovered_db_path or self._db_path
             if not open_path or not open_path.exists():
                 return None
             sql = full.query
 
+            connect = self._data.get("__connect") if isinstance(self._data, dict) else None
+
             def query_rows() -> Any:
-                # As _ensure_db() opens it, a connection of this thread's own.
-                conn = sqlite3.connect(f"file:{open_path}?mode=ro", uri=True)
+                # As _ensure_db() opens it (with the key, if any), a
+                # connection of this thread's own.
+                conn = (
+                    connect(lenient=False) if callable(connect)
+                    else sqlite3.connect(f"file:{open_path}?mode=ro", uri=True)
+                )
                 try:
                     cursor = conn.execute(sql)
                     while batch := cursor.fetchmany(1000):
@@ -5883,6 +6338,7 @@ class TableViewer(QWidget):
 
     def _full_export_work(
         self, path: str, full: _FullExport, all_rows: Callable[[], Any], width: int,
+        preamble: list[str] | None = None,
     ) -> Callable[[], ExportResult]:
         """The export of every row (off the UI thread): the database's rows
         made into cells as the grid makes them, the rows the grid adds after
@@ -5916,7 +6372,7 @@ class TableViewer(QWidget):
             rows = iter_value_rows(
                 all_rows(), ts_formats, source_column=full.source_column, then=added,
             )
-            return write_csv(path, rows, header, width, matches)
+            return write_csv(path, rows, header, width, matches, preamble or [])
 
         return work
 
@@ -6617,6 +7073,15 @@ class TableViewer(QWidget):
                 return
             self._highlight_located_cell(model.records.table, rowid, col_idx)
             return
+        if self._state_copy is not None and (
+            self._query_results_active or not self._is_generated_view(table_name)
+        ):
+            # A row of an earlier state: the current file's bytes are not it.
+            self._hex_viewer.clear_byte_range_highlight()
+            self._hex_file_label.setText(
+                translate("TableViewer", "Not linked to the file bytes in an earlier state")
+            )
+            return
 
         row_item = None
         rowid = None
@@ -6898,7 +7363,8 @@ class TableViewer(QWidget):
             # range (see _select_row_for_byte_offset()).
             self._select_row_for_byte_offset(offset)
             return
-        if self._query_results_active:
+        if self._query_results_active or self._state_copy is not None:
+            # A query's rows, or an earlier state's: no bytes of the file are theirs.
             return
 
         result = self._cell_locator.locate_offset(table_name, self._hex_file_kind, offset)
@@ -7089,6 +7555,8 @@ class TableViewer(QWidget):
         self._end_table_interaction()
         if self._coredata is not None:
             self._coredata.close()
+        _release_state_copy(self._state_holder)
+        self._state_copy = None
         if self._db_conn is not None:
             self._db_conn.close()
             self._db_conn = None

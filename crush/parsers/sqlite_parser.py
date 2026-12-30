@@ -3,14 +3,14 @@ from __future__ import annotations
 
 import logging
 import sqlite3
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from crush.core import sqlite_journal, tempdir
 from crush.core.issues import ParseIssue
-from crush.core.sql_ident import quote_ident
+from crush.core.sqlite_rows import all_rows_reader, lenient_text_factory, read_table
 from crush.core.sqlite_wal import WalCheckpoint, read_table_layouts, read_wal_index
 from crush.core.vfs import VFS, DirectoryVFS, FileVFS, VFSNode, find_node, find_sibling
 from crush.parsers.base import AbstractParser, ParseResult
@@ -26,25 +26,7 @@ from crush.parsers.coredata_store import (
 _SQLITE_MAGIC = b"SQLite format 3\x00"
 _ROW_LIMIT = 10_000
 _logger = logging.getLogger(__name__)
-
-
-def _lenient_text_factory(raw: bytes) -> str | bytes:
-    """SQLite is dynamically typed: a column declared TEXT can still hold
-    bytes an app wrote that aren't valid UTF-8 (e.g. a generic key/value
-    "meta" table whose "value" column mixes real text and serialized
-    binary data). The sqlite3 driver's default text_factory decodes every
-    fetched TEXT value as UTF-8 and raises on the first one that isn't,
-    which previously failed the *entire* table's read -- every other row,
-    including ones with no problem at all, was lost along with it. Falling
-    back to the exact original bytes (not a lossy decode) for just that
-    one value keeps the rest of the table readable and lets the table
-    viewer's existing BLOB handling (hex view, "Inspect Cell") show it,
-    rather than losing or corrupting the data.
-    """
-    try:
-        return raw.decode("utf-8")
-    except UnicodeDecodeError:
-        return raw
+_lenient_text_factory = lenient_text_factory
 
 # SQLCipher's legacy compatibility presets (page size / KDF iteration count /
 # KDF+HMAC digest algorithm), tried in order after the linked library's own
@@ -132,11 +114,14 @@ def _open_sqlcipher(
     raw_key: bool = False,
     params: SQLCipherParams | None = None,
     presets: tuple[int | None, ...] = _CIPHER_COMPATIBILITY_PRESETS,
+    immutable: bool = False,
 ) -> tuple[Any, int | None]:
     """_connect_sqlcipher(), trying only *presets* (when no *params*), and
     also returning the preset that opened it (None: the library default or
     *params*). Every attempt is a full key derivation, so a caller that
-    opens the same database again passes the preset that worked."""
+    opens the same database again passes the preset that worked.
+    *immutable*: open the file as one nothing else changes (a database copy
+    with no -wal/-shm of its own, e.g. an earlier WAL state's copy)."""
     from sqlcipher3 import dbapi2 as sqlcipher
 
     from crush.core.passwords import WrongPasswordError
@@ -156,7 +141,8 @@ def _open_sqlcipher(
             conn.execute(f"PRAGMA key = '{escaped}'")
 
     def _try_open(compat: int | None, custom: SQLCipherParams | None) -> Any:
-        conn = sqlcipher.connect(f"file:{tmp_path}?mode=ro", uri=True)
+        query = "mode=ro&immutable=1" if immutable else "mode=ro"
+        conn = sqlcipher.connect(f"file:{tmp_path}?{query}", uri=True, check_same_thread=False)
         conn.text_factory = _lenient_text_factory
         try:
             _apply_key(conn)
@@ -207,59 +193,77 @@ def _coredata_connector(
     raw_key: bool,
     cipher_params: SQLCipherParams | None,
     known_preset: tuple[int | None, ...] = (),
-) -> Callable[[], Any]:
+) -> Callable[..., Any]:
     """Opens a new read-only connection to the database state the table
     grid shows: the rollback-recovered image when there is one, the working
     copy (with its -wal) otherwise, SQLCipher with the key it was opened with.
     The SQLCipher preset that opened the database (*known_preset*, from the
     parse) or the first connection is the only one tried for the next (each
     attempt is a full key derivation); should it fail, every preset is tried
-    again."""
+    again.
+
+    connect(path, lenient=True, named_rows=False): *path* opens another
+    file with the same key instead -- a database copy nothing else changes
+    (an earlier WAL state's copy, opened immutable). *lenient*: TEXT that
+    isn't UTF-8 comes as its bytes (lenient_text_factory) instead of
+    raising. *named_rows*: rows that can also be read by column name (the
+    driver's own Row class)."""
     found: list[int | None] = list(known_preset[:1])
 
-    def connect() -> Any:
+    def open_keyed(target: str, immutable: bool) -> Any:
+        assert password is not None
+        if found:
+            try:
+                return _open_sqlcipher(
+                    target, password, raw_key=raw_key, params=cipher_params, presets=(found[0],),
+                    immutable=immutable,
+                )[0]
+            except Exception:  # noqa: BLE001 -- fall back to the full search below
+                found.clear()
+        conn, preset = _open_sqlcipher(
+            target, password, raw_key=raw_key, params=cipher_params, immutable=immutable,
+        )
+        found[:] = [preset]
+        return conn
+
+    def connect(path: str | None = None, lenient: bool = True, named_rows: bool = False) -> Any:
+        immutable = path is not None
         if password is not None:
-            if found:
-                try:
-                    return _open_sqlcipher(
-                        tmp_path, password, raw_key=raw_key, params=cipher_params, presets=(found[0],),
-                    )[0]
-                except Exception:  # noqa: BLE001 -- fall back to the full search below
-                    found.clear()
-            conn, preset = _open_sqlcipher(tmp_path, password, raw_key=raw_key, params=cipher_params)
-            found[:] = [preset]
-            return conn
-        conn = sqlite3.connect(f"file:{open_path}?mode=ro", uri=True, check_same_thread=False)
-        conn.text_factory = _lenient_text_factory
+            from sqlcipher3 import dbapi2 as sqlcipher
+
+            conn = open_keyed(path or tmp_path, immutable)
+            row_class: Any = sqlcipher.Row
+        else:
+            query = "mode=ro&immutable=1" if immutable else "mode=ro"
+            conn = sqlite3.connect(f"file:{path or open_path}?{query}", uri=True, check_same_thread=False)
+            row_class = sqlite3.Row
+        conn.text_factory = _lenient_text_factory if lenient else str
+        if named_rows:
+            conn.row_factory = row_class
         return conn
 
     return connect
 
 
-def _all_rows_reader(connect: Callable[[], Any]) -> Callable[[str], Iterator[list[Any]]]:
-    """Every row of a table or view, as the grid's rows of it are read (the
-    same database state, text decoding and key) -- for an export of a table
-    the grid shows only the first rows of. Opens its own connection, so it
-    can run on any thread; a read error is raised where it happens."""
-    def rows(name: str) -> Iterator[list[Any]]:
-        conn = connect()
-        try:
-            cursor = conn.cursor()
-            # The grid's query, so the rows come in its order: with the
-            # rowid where the table has one (dropped here), else without.
-            skip = 1
-            try:
-                cursor.execute(f"SELECT rowid, * FROM {quote_ident(name)}")  # noqa: S608
-            except Exception:  # noqa: BLE001 -- WITHOUT ROWID tables and views
-                cursor.execute(f"SELECT * FROM {quote_ident(name)}")  # noqa: S608
-                skip = 0
-            while batch := cursor.fetchmany(1000):
-                for row in batch:
-                    yield list(row)[skip:]
-        finally:
-            conn.close()
+def _grid_table(cursor: Any, table: str, layouts: dict[str, Any]) -> dict[str, Any]:
+    """The grid's rows of *table* (read_table() with this parser's row
+    limit); a table that can't be read shows the error as its one row."""
+    try:
+        return read_table(cursor, table, layouts, _ROW_LIMIT)
+    except Exception as exc:  # noqa: BLE001 -- one unreadable table never stops the others
+        _logger.warning("Error reading table %r: %s", table, exc)
+        return {"columns": ["(error)"], "rows": [[str(exc)]], "truncated": False}
 
-    return rows
+
+def _read_grid_table(conn: Any, table: str) -> dict[str, Any]:
+    """_grid_table() on another connection, e.g. to an earlier WAL state's
+    copy; TEXT that isn't UTF-8 comes as its bytes, as in the parse."""
+    previous = conn.text_factory
+    conn.text_factory = _lenient_text_factory
+    try:
+        return _grid_table(conn.cursor(), table, read_table_layouts(conn))
+    finally:
+        conn.text_factory = previous
 
 
 def _host_path(node: VFSNode, vfs: VFS) -> Path | None:
@@ -642,58 +646,13 @@ class SQLiteParser(AbstractParser):
             record_layouts = read_table_layouts(conn)
 
             for table in tables:
-                try:
-                    # Fetch each row's rowid alongside its columns -- needed
-                    # by the table viewer's "Locate in Hex" action to find
-                    # the row's exact on-disk bytes later. WITHOUT ROWID
-                    # tables raise "no such column: rowid"; their rows are
-                    # keyed by the PRIMARY KEY values instead (a tuple, in
-                    # PRIMARY KEY order -- what identifies a row there).
-                    rowids: list[Any] | None
-                    try:
-                        cursor.execute(
-                            f"SELECT rowid, * FROM {quote_ident(table)} "  # noqa: S608
-                            f"LIMIT {_ROW_LIMIT + 1}"
-                        )
-                        raw_rows = cursor.fetchall()
-                        rowids = [r[0] for r in raw_rows[:_ROW_LIMIT]]
-                        rows = [list(r)[1:] for r in raw_rows[:_ROW_LIMIT]]
-                        columns = [desc[0] for desc in cursor.description or []][1:]
-                    except Exception:
-                        cursor.execute(
-                            f"SELECT * FROM {quote_ident(table)} "  # noqa: S608
-                            f"LIMIT {_ROW_LIMIT + 1}"
-                        )
-                        raw_rows = cursor.fetchall()
-                        rows = [list(r) for r in raw_rows[:_ROW_LIMIT]]
-                        columns = [desc[0] for desc in cursor.description or []]
-                        layout = record_layouts.get(table)
-                        rowids = (
-                            [tuple(row[i] for i in layout.pk_columns) for row in rows]
-                            if layout is not None and layout.without_rowid
-                            and len(columns) == len(layout.columns)
-                            else None
-                        )
-                    was_truncated = len(raw_rows) > _ROW_LIMIT
-                    data[table] = {
-                        "columns": columns,
-                        "rows": rows,
-                        "truncated": was_truncated,
-                        "rowids": rowids,
-                    }
-                    if was_truncated:
-                        truncated_tables.append(table)
-                    for row in rows:
-                        for val in row:
-                            if isinstance(val, str) and val.strip():
-                                text_parts.append(val)
-                except Exception as exc:
-                    _logger.warning("Error reading table %r: %s", table, exc)
-                    data[table] = {
-                        "columns": ["(error)"],
-                        "rows": [[str(exc)]],
-                        "truncated": False,
-                    }
+                data[table] = _grid_table(cursor, table, record_layouts)
+                if data[table]["truncated"]:
+                    truncated_tables.append(table)
+                for row in data[table]["rows"]:
+                    for val in row:
+                        if isinstance(val, str) and val.strip():
+                            text_parts.append(val)
 
             # Core Data: detected by its tables, whatever the file is called.
             # Its views read through their own connections to the same
@@ -705,7 +664,13 @@ class SQLiteParser(AbstractParser):
             )
             # A CSV export of a table the grid shows the first rows of reads
             # all of them through the same kind of connection.
-            data["__all_rows"] = _all_rows_reader(connector)
+            data["__all_rows"] = all_rows_reader(connector)
+            # The viewer's own connections (SQL bar, an earlier WAL state's
+            # copy) open through the same connector, with the key if any, and
+            # read a table's grid rows as the parse did.
+            data["__connect"] = connector
+            data["__read_table"] = _read_grid_table
+            data["__encrypted"] = password is not None
             coredata_status: Any = None
             try:
                 store, coredata_status = load_store(
