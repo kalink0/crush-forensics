@@ -13992,6 +13992,11 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Not decrypted: the Python package cryptography is not available ({detail})</source>
+        <comment>hive.aes_unavailable</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>{count} B left, fewer than a frame length field</source>
         <comment>hive.stop_trailing</comment>
         <translation type="unfinished"></translation>

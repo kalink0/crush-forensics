@@ -13550,6 +13550,11 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>Nicht entschlüsselt: Das PKCS7-Padding ist mit diesem Schlüssel ungültig</translation>
     </message>
     <message>
+        <source>Not decrypted: the Python package cryptography is not available ({detail})</source>
+        <comment>hive.aes_unavailable</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>{count} B left, fewer than a frame length field</source>
         <comment>hive.stop_trailing</comment>
         <translation>{count} B übrig, weniger als ein Frame-Längenfeld</translation>

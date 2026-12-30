@@ -49,7 +49,7 @@ import zlib
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from crush.core.issues import ParseIssue
+from .status import Status
 
 KEY_UINT = 0
 KEY_UTF8 = 1
@@ -110,6 +110,9 @@ TYPE_NAMES: dict[int, str] = {
     T_SET: "Set",
     T_DURATION: "Duration",
 }
+
+# HiveAesCipher: AES-256, the key is 32 bytes.
+AES_KEY_LENGTH = 32
 
 _EPOCH = _dt.datetime(1970, 1, 1, tzinfo=_dt.timezone.utc)
 _MIN_FRAME = 8          # BinaryReaderImpl.readFrame: "frame length should be at least 8 bytes"
@@ -192,8 +195,7 @@ def _quoted(text: str) -> str:
 # Value nodes
 # ---------------------------------------------------------------------------
 #
-# A decoded value is a plain dict (built off the UI thread, read by the
-# viewer):
+# A decoded value is a plain dict:
 #   type_id   stored type ID (after a type-ID extension), None for raw bytes
 #   type      display name
 #   start/end offsets in the value buffer (file offsets when not encrypted)
@@ -201,7 +203,7 @@ def _quoted(text: str) -> str:
 #   inner     the same representation as used inside a container
 #   children  [{"label": str, "node": node}] for containers / fields
 #   facts     plain facts (numbers, flags) for the detail view
-#   issue     ParseIssue for something about this value, or None
+#   issue     Status (status.py) for something about this value, or None
 #   heuristic True when this node or one below it rests on a custom-type
 #             interpretation without schema
 #   interpretations  for a custom value: the alternative readings that
@@ -213,7 +215,7 @@ def _quoted(text: str) -> str:
 def _node(
     type_id: int | None, start: int, end: int, text: str, inner: str | None = None, *,
     children: list[dict[str, Any]] | None = None, facts: dict[str, Any] | None = None,
-    issue: ParseIssue | None = None, heuristic: bool = False,
+    issue: Status | None = None, heuristic: bool = False,
     eq: Any = None,
 ) -> dict[str, Any]:
     kids = children or []
@@ -249,7 +251,7 @@ def _dart_eq_key(node: dict[str, Any]) -> Any:
     return eq if eq is not None else _NoEq()
 
 
-def _repeat_note(items: list[dict[str, Any]], kind: str) -> ParseIssue | None:
+def _repeat_note(items: list[dict[str, Any]], kind: str) -> Status | None:
     groups: dict[Any, list[int]] = {}
     for i, n in enumerate(items):
         k = _dart_eq_key(n)
@@ -260,8 +262,8 @@ def _repeat_note(items: list[dict[str, Any]], kind: str) -> ParseIssue | None:
     if not repeated:
         return None
     text = "; ".join(", ".join(f"#{i}" for i in g) for g in repeated)
-    code = "hive.map_repeated_keys" if kind == "map" else "hive.set_repeated_elements"
-    return ParseIssue(code, {"groups": text})
+    code = "map_repeated_keys" if kind == "map" else "set_repeated_elements"
+    return Status(code, {"groups": text})
 
 
 # ---------------------------------------------------------------------------
@@ -288,12 +290,12 @@ class _Decoder:
         self._memo: dict[int, list[_Alt]] = {}
         # (offset, issue) of every failed reading; the furthest one is the
         # reason shown when nothing reads.
-        self.errors: list[tuple[int, ParseIssue]] = []
+        self.errors: list[tuple[int, Status]] = []
         self.first_custom: tuple[int, int] | None = None
 
     # -- primitives ---------------------------------------------------------
 
-    def _fail(self, pos: int, issue: ParseIssue) -> list[_Alt]:
+    def _fail(self, pos: int, issue: Status) -> list[_Alt]:
         self.errors.append((pos, issue))
         return []
 
@@ -313,7 +315,7 @@ class _Decoder:
         return float(struct.unpack_from("<d", self.buf, pos)[0])
 
     def _past_end(self, pos: int, what: str, need: int) -> list[_Alt]:
-        return self._fail(pos, ParseIssue("hive.value_past_end", {
+        return self._fail(pos, Status("value_past_end", {
             "what": what, "offset": pos, "need": need, "left": max(self.limit - pos, 0),
         }))
 
@@ -400,7 +402,7 @@ class _Decoder:
             return [(self._datetime_node(start, pos), pos + 9, 1)]
         if declared_type_id(t) is not None:
             return self._custom(t, start, pos)
-        return self._fail(start, ParseIssue("hive.type_reserved", {"type_id": t, "offset": start}))
+        return self._fail(start, Status("type_reserved", {"type_id": t, "offset": start}))
 
     # -- scalars ------------------------------------------------------------
 
@@ -413,7 +415,7 @@ class _Decoder:
             # Dart's double.toInt() throws on NaN/Infinity: no writer stores
             # these under an integer-based type.
             return _node(t, start, end, double_text(f), facts=facts,
-                         issue=ParseIssue("hive.int_not_finite", {"type": type_name(t)}))
+                         issue=Status("int_not_finite", {"type": type_name(t)}))
         if t == T_INT:
             i = int(f)  # Dart readInt: readDouble().toInt(), truncation toward zero
             if i != f:
@@ -425,7 +427,7 @@ class _Decoder:
             facts["milliseconds since epoch"] = ms
             if text is None:
                 return _node(t, start, end, f"{ms} ms", facts=facts,
-                             issue=ParseIssue("hive.time_out_of_range"), eq=("dt", ms * 1000, False))
+                             issue=Status("time_out_of_range"), eq=("dt", ms * 1000, False))
             return _node(t, start, end, f"{text} (no isUtc stored)", facts=facts,
                          eq=("dt", ms * 1000, False))
         # Duration: DurationAdapter.read -- truncate to ms, fraction = µs.
@@ -443,7 +445,7 @@ class _Decoder:
             facts["stored isUtc byte"] = utc_byte
         if not math.isfinite(f):
             return _node(T_DATETIME, start, pos + 9, double_text(f), facts=facts,
-                         issue=ParseIssue("hive.int_not_finite", {"type": "DateTime"}))
+                         issue=Status("int_not_finite", {"type": "DateTime"}))
         # DateTimeWithTimezoneAdapter.read (hive_ce 2.21+): floor to ms,
         # fraction = µs. For whole-millisecond values (all older writers)
         # this equals readInt().
@@ -454,7 +456,7 @@ class _Decoder:
         flag = "isUtc: true" if is_utc else "isUtc: false"
         if text is None:
             return _node(T_DATETIME, start, pos + 9, f"{us} µs · {flag}", facts=facts,
-                         issue=ParseIssue("hive.time_out_of_range"), eq=("dt", us, is_utc))
+                         issue=Status("time_out_of_range"), eq=("dt", us, is_utc))
         return _node(T_DATETIME, start, pos + 9, f"{text} · {flag}", facts=facts,
                      eq=("dt", us, is_utc))
 
@@ -470,7 +472,7 @@ class _Decoder:
         try:
             return raw.decode("utf-8"), pos + 4 + n
         except UnicodeDecodeError as exc:
-            self._fail(pos + 4, ParseIssue("hive.string_not_utf8", {"offset": pos + 4}, detail=str(exc)))
+            self._fail(pos + 4, Status("string_not_utf8", {"offset": pos + 4}, detail=str(exc)))
             return None
 
     def _bigint(self, start: int, pos: int) -> list[_Alt]:
@@ -484,7 +486,7 @@ class _Decoder:
             text = raw.decode("utf-8")
             value = int(text, 10)
         except (UnicodeDecodeError, ValueError) as exc:
-            return self._fail(pos + 1, ParseIssue("hive.bigint_invalid", {"offset": pos + 1}, detail=str(exc)))
+            return self._fail(pos + 1, Status("bigint_invalid", {"offset": pos + 1}, detail=str(exc)))
         return [(_node(T_BIGINT, start, pos + 1 + n, text, eq=("big", value)), pos + 1 + n, 1)]
 
     # -- typed lists --------------------------------------------------------
@@ -617,7 +619,7 @@ class _Decoder:
         keys = []
         for _ in range(n):
             r = read_key(self.buf, p, self.limit)
-            if isinstance(r, ParseIssue):
+            if isinstance(r, Status):
                 return self._fail(p, r)
             key, key_text, end = r
             eq = ("num", key) if isinstance(key, int) else ("str", key)
@@ -707,7 +709,7 @@ class _Decoder:
         return node
 
 
-def raw_custom_node(buf: bytes, t: int, start: int, payload: int, end: int, issue: ParseIssue) -> dict[str, Any]:
+def raw_custom_node(buf: bytes, t: int, start: int, payload: int, end: int, issue: Status) -> dict[str, Any]:
     """A custom value shown as its raw payload bytes."""
     data = bytes(buf[payload:end])
     declared = declared_type_id(t)
@@ -720,30 +722,30 @@ def raw_custom_node(buf: bytes, t: int, start: int, payload: int, end: int, issu
 # Keys and frames
 # ---------------------------------------------------------------------------
 
-def read_key(buf: bytes, pos: int, limit: int) -> tuple[int | str, str, int] | ParseIssue:
+def read_key(buf: bytes, pos: int, limit: int) -> tuple[int | str, str, int] | Status:
     """Read a frame key (BinaryReaderImpl.readKey) -> (key, text, end) or the
     reason it can't be read (Hive raises an error in these cases)."""
     if pos >= limit:
-        return ParseIssue("hive.key_past_end", {"offset": pos})
+        return Status("key_past_end", {"offset": pos})
     kt = buf[pos]
     if kt == KEY_UINT:
         if pos + 5 > limit:
-            return ParseIssue("hive.key_past_end", {"offset": pos})
+            return Status("key_past_end", {"offset": pos})
         k = int(struct.unpack_from("<I", buf, pos + 1)[0])
         return k, str(k), pos + 5
     if kt == KEY_UTF8:
         if pos + 2 > limit:
-            return ParseIssue("hive.key_past_end", {"offset": pos})
+            return Status("key_past_end", {"offset": pos})
         n = buf[pos + 1]
         if pos + 2 + n > limit:
-            return ParseIssue("hive.key_past_end", {"offset": pos})
+            return Status("key_past_end", {"offset": pos})
         raw = bytes(buf[pos + 2:pos + 2 + n])
         try:
             s = raw.decode("utf-8")
         except UnicodeDecodeError as exc:
-            return ParseIssue("hive.key_not_utf8", {"offset": pos + 2}, detail=str(exc))
+            return Status("key_not_utf8", {"offset": pos + 2}, detail=str(exc))
         return s, s, pos + 2 + n
-    return ParseIssue("hive.key_type_unknown", {"key_type": kt, "offset": pos})
+    return Status("key_type_unknown", {"key_type": kt, "offset": pos})
 
 
 def aes_shaped(length: int) -> bool:
@@ -752,20 +754,25 @@ def aes_shaped(length: int) -> bool:
     return length >= 2 * _AES_BLOCK and length % _AES_BLOCK == 0
 
 
-def decrypt_value(key: bytes, data: bytes) -> bytes | ParseIssue:
+def decrypt_value(key: bytes, data: bytes) -> bytes | Status:
     """HiveAesCipher.decrypt: IV = first 16 bytes, AES-256-CBC, PKCS7 checked
     as aes_cbc_pkcs7.dart does (pad byte 0 is accepted, > 16 or unequal pad
-    bytes are rejected)."""
-    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    bytes are rejected).
 
+    `cryptography` is optional: without it the value isn't decrypted and the
+    status says so (aes_unavailable); the frames are listed all the same."""
     if not aes_shaped(len(data)):
-        return ParseIssue("hive.cipher_length", {"length": len(data)})
+        return Status("cipher_length", {"length": len(data)})
+    try:
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    except ImportError as exc:
+        return Status("aes_unavailable", detail=str(exc))
     iv, body = data[:_AES_BLOCK], data[_AES_BLOCK:]
     dec = Cipher(algorithms.AES(key), modes.CBC(iv)).decryptor()
     plain = dec.update(body) + dec.finalize()
     pad = plain[-1]
     if pad > _AES_BLOCK or any(b != pad for b in plain[len(plain) - pad:]):
-        return ParseIssue("hive.padding_invalid")
+        return Status("padding_invalid")
     return plain[:len(plain) - pad]
 
 
@@ -788,7 +795,7 @@ class FrameRead:
 @dataclass
 class Stop:
     offset: int
-    reason: ParseIssue
+    reason: Status
     # "recovery": Hive's crash recovery truncates the file here on the next
     # open; "error": Hive raises an error and doesn't open the box.
     hive_behaviour: str
@@ -802,26 +809,26 @@ def _check_frame(
     size = len(data)
     left = size - pos
     if left < 4:
-        return Stop(pos, ParseIssue("hive.stop_trailing", {"count": left}), "recovery")
+        return Stop(pos, Status("stop_trailing", {"count": left}), "recovery")
     length = int(struct.unpack_from("<I", data, pos)[0])
     if length < _MIN_FRAME:
-        return Stop(pos, ParseIssue("hive.stop_length_small", {"length": length}), "recovery", length)
+        return Stop(pos, Status("stop_length_small", {"length": length}), "recovery", length)
     if length > left:
-        return Stop(pos, ParseIssue("hive.stop_past_eof", {"length": length, "left": left}),
+        return Stop(pos, Status("stop_past_eof", {"length": length, "left": left}),
                     "recovery", length)
     (crc,) = struct.unpack_from("<I", data, pos + length - 4)
     body = data[pos:pos + length - 4]
     for name, seed in seeds:
         if zlib.crc32(body, seed) == crc:
             return length, name
-    return Stop(pos, ParseIssue("hive.stop_crc", {"length": length}), "recovery", length)
+    return Stop(pos, Status("stop_crc", {"length": length}), "recovery", length)
 
 
 def parse_frame(data: bytes, pos: int, length: int, seed: str) -> FrameRead | Stop:
     """Key and value span of a CRC-valid frame."""
     limit = pos + length - 4
     r = read_key(data, pos + 4, limit)
-    if isinstance(r, ParseIssue):
+    if isinstance(r, Status):
         return Stop(pos, r, "error", length)
     key, key_text, key_end = r
     return FrameRead(
@@ -875,24 +882,24 @@ def unverified_chain(data: bytes, start: int) -> tuple[list[FrameRead], Stop | N
     while pos < size:
         left = size - pos
         if left < 4:
-            return frames, Stop(pos, ParseIssue("hive.stop_trailing", {"count": left}), "recovery")
+            return frames, Stop(pos, Status("stop_trailing", {"count": left}), "recovery")
         length = int(struct.unpack_from("<I", data, pos)[0])
         if length < _MIN_FRAME:
-            return frames, Stop(pos, ParseIssue("hive.stop_length_small", {"length": length}),
+            return frames, Stop(pos, Status("stop_length_small", {"length": length}),
                                 "recovery", length)
         if length > left:
-            return frames, Stop(pos, ParseIssue("hive.stop_past_eof", {"length": length, "left": left}),
+            return frames, Stop(pos, Status("stop_past_eof", {"length": length, "left": left}),
                                 "recovery", length)
         (crc,) = struct.unpack_from("<I", data, pos + length - 4)
         if zlib.crc32(data[pos:pos + length - 4], 0) == crc:
-            return frames, Stop(pos, ParseIssue("hive.unverified_seed_zero", {"length": length}),
+            return frames, Stop(pos, Status("unverified_seed_zero", {"length": length}),
                                 "recovery", length)
         fr = parse_frame(data, pos, length, "unchecked")
         if isinstance(fr, Stop):
             return frames, fr
         value_len = fr.value_end - fr.value_start
         if not fr.deleted and not aes_shaped(value_len):
-            return frames, Stop(pos, ParseIssue("hive.unverified_not_aes", {"length": value_len}),
+            return frames, Stop(pos, Status("unverified_not_aes", {"length": value_len}),
                                 "recovery", length)
         frames.append(fr)
         pos += length
@@ -937,7 +944,7 @@ def carve(data: bytes, start: int, cipher_key: bytes | None = None) -> list[Fram
 @dataclass
 class ValueRead:
     node: dict[str, Any] | None
-    issues: list[ParseIssue] = field(default_factory=list)
+    issues: list[Status] = field(default_factory=list)
     candidates: int = 0           # readings that end at the frame end
     plain: bytes | None = None    # decrypted value bytes (encrypted boxes)
     decrypted: bool = False
@@ -950,19 +957,19 @@ def decode_value(buf: bytes, start: int, limit: int) -> ValueRead:
     try:
         alts = dec.value(start)
     except RecursionError:
-        return ValueRead(None, [ParseIssue("common.nesting_limit")])
+        return ValueRead(None, [Status("nesting_limit")])
     exact = [a for a in alts if a[1] == limit]
     if exact:
         node, _end, count = exact[0]
         vr = ValueRead(node, candidates=count)
         if count > 1:
-            vr.issues.append(ParseIssue("hive.several_readings", {"count": count}))
+            vr.issues.append(Status("several_readings", {"count": count}))
         return vr
     plain_alts = [a for a in alts if not a[0]["heuristic"]]
     if plain_alts:
         # Built-in types only: Hive reads exactly this and skips the rest.
         node, end, _count = plain_alts[0]
-        return ValueRead(node, [ParseIssue("hive.trailing_value_bytes", {
+        return ValueRead(node, [Status("trailing_value_bytes", {
             "count": limit - end, "offset": end,
         })], candidates=1)
     top = buf[start] if start < limit else None
@@ -973,16 +980,16 @@ def decode_value(buf: bytes, start: int, limit: int) -> ValueRead:
         payload = start + 3
     if t is not None and declared_type_id(t) is not None:
         if dec.first_custom is not None and dec.first_custom[1] == start:
-            issue = ParseIssue("hive.custom_no_reading", {"type_id": t})
+            issue = Status("custom_no_reading", {"type_id": t})
             return ValueRead(raw_custom_node(buf, t, start, payload, limit, issue), [issue])
     if dec.first_custom is not None:
         ct, coff = dec.first_custom
-        issue = ParseIssue("hive.custom_nested_unresolved", {"type_id": ct, "offset": coff})
+        issue = Status("custom_nested_unresolved", {"type_id": ct, "offset": coff})
         return ValueRead(None, [issue])
     if dec.errors:
         dec.errors.sort(key=lambda e: e[0])
         return ValueRead(None, [dec.errors[-1][1]])
-    return ValueRead(None, [ParseIssue("hive.value_undecodable")])
+    return ValueRead(None, [Status("value_undecodable")])
 
 
 # What the registry peeks anyway; the length check below uses no more.
@@ -1003,7 +1010,7 @@ def _frame_length_from_head(head: bytes, declared: int) -> int | None:
     A Hive writer stores no bytes after the value, so a declared length that
     differs rules the file out before the frame is read."""
     r = read_key(head, 4, len(head))
-    if isinstance(r, ParseIssue):
+    if isinstance(r, Status):
         return None
     key_end = r[2]
     if key_end + 4 == declared:
@@ -1056,4 +1063,4 @@ def first_frame_is_hive(read: Callable[[int, int], bytes], size: int) -> bool:
     vr = decode_value(frame, fr.value_start, fr.value_end)
     if vr.node is None:
         return False
-    return not any(i.code == "hive.trailing_value_bytes" for i in vr.issues)
+    return not any(i.code == "trailing_value_bytes" for i in vr.issues)
