@@ -19,9 +19,11 @@ class JsonParser(AbstractParser):
     DISPLAY_NAME = "JSON document"
     PARSE_OFF_UI_THREAD = True
 
-    def can_parse(self, path: str, peek_bytes: bytes) -> bool:
-        if any(path.lower().endswith(ext) for ext in self.SUPPORTED_EXTENSIONS):
-            return True
+    # A top-level scalar ("abc", 42) is valid JSON (RFC 8259) with nothing
+    # to recognise: only its name can open it.
+    NAME_ONLY_EXTENSIONS = (".json", ".geojson")
+
+    def can_parse(self, path: str, peek_bytes: bytes) -> bool:  # noqa: ARG002
         return starts_like_json_container(peek_bytes)
 
 
@@ -35,15 +37,19 @@ class JsonParser(AbstractParser):
             encoding_issue = ParseIssue(
                 "json.not_utf8", params={"offset": exc.start}, detail=exc.reason,
             )
+        # RFC 8259 §8.1: a parser may ignore a leading UTF-8 byte order
+        # mark. It stays in the text shown; only the JSON reading skips it.
+        bom = 1 if text.startswith("\ufeff") else 0
         try:
-            data = json.loads(text)
+            data = json.loads(text[bom:])
         except json.JSONDecodeError as exc:
             # The tree shows a window around the error position, not the
             # file's start: the start is rarely where the problem is. The
             # key states exactly which part it is; the whole file stays
             # reachable via Open as → Text / Hex (see json.syntax_error).
-            start = max(0, exc.pos - _EXCERPT_RADIUS)
-            end = min(len(text), exc.pos + _EXCERPT_RADIUS)
+            pos = exc.pos + bom
+            start = max(0, pos - _EXCERPT_RADIUS)
+            end = min(len(text), pos + _EXCERPT_RADIUS)
             data = {
                 "error": str(exc),
                 f"excerpt (chars {start:,}–{end:,} of {len(text):,})": text[start:end],
@@ -116,6 +122,7 @@ def _walk(obj: Any, parts: list[str], limit: int) -> None:
 
 # RFC 8259 §2: the only whitespace allowed around structural characters.
 _JSON_WHITESPACE = b" \t\r\n"
+_UTF8_BOM = b"\xef\xbb\xbf"
 # RFC 8259 §3: what a value can start with (object, array, string, number,
 # true / false / null).
 _JSON_VALUE_STARTS = frozenset(b'{["-0123456789tfn')
@@ -128,9 +135,10 @@ def starts_like_json_container(peek_bytes: bytes) -> bool:
     ``}``, and ``[`` by a value or ``]``. A lone ``{`` / ``[`` is not enough:
     binary data whose first byte is 0x7B or 0x5B (a length, a count) would
     otherwise open as a broken JSON document. If the peek holds nothing but
-    whitespace after the bracket, the start cannot be ruled out.
+    whitespace after the bracket, the start cannot be ruled out. A leading
+    UTF-8 byte order mark is skipped (RFC 8259 §8.1).
     """
-    head = peek_bytes.lstrip(_JSON_WHITESPACE)
+    head = peek_bytes.removeprefix(_UTF8_BOM).lstrip(_JSON_WHITESPACE)
     opener = head[:1]
     if opener not in (b"{", b"["):
         return False

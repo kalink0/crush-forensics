@@ -54,7 +54,17 @@ class AbstractParser(ABC):
     4. Register in crush/parsers/__init__.py
     """
 
+    # The usual extensions of the format (search filters, docs). They don't
+    # choose the parser: can_parse looks at the content only.
     SUPPORTED_EXTENSIONS: list[str] = []
+    # Extensions that open the file with this parser when no parser
+    # recognised its content -- only for formats whose valid files can lack
+    # any signature. The registry reads them; the analyst is told when a
+    # file was opened this way.
+    NAME_ONLY_EXTENSIONS: tuple[str, ...] = ()
+    # True on the parser that takes any file (the hex view): the registry
+    # asks it last, after content and name.
+    CATCH_ALL: bool = False
     SUPPORTED_MIME_TYPES: list[str] = []
     DISPLAY_NAME: str = ""
 
@@ -75,10 +85,13 @@ class AbstractParser(ABC):
 
     @abstractmethod
     def can_parse(self, path: str, peek_bytes: bytes) -> bool:
-        """Return True if this parser can handle the file.
+        """Return True if the file's content is this parser's format.
 
-        Prefer magic-byte sniffing over extension checks — extensions lie.
-        peek_bytes contains the first 16 bytes of the file.
+        By the bytes only, never by *path*: evidence files are renamed,
+        carved and exported without extensions. A format whose valid files
+        can lack a signature lists its extensions in NAME_ONLY_EXTENSIONS
+        instead. peek_bytes holds the file's first bytes (256 from the
+        registry).
         """
         ...
 
@@ -96,8 +109,3 @@ class AbstractParser(ABC):
         signal).
         """
         ...
-
-    def _ext_match(self, path: str) -> bool:
-        """Helper: check if the file extension matches SUPPORTED_EXTENSIONS."""
-        from pathlib import Path
-        return Path(path).suffix.lower() in self.SUPPORTED_EXTENSIONS

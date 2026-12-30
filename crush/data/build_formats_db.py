@@ -101,6 +101,7 @@ PLATFORMS = ("Windows", "macOS", "Linux", "iOS", "Android", "QNX")
 # a format that merely occurs on every current platform lists them instead.
 ALL_PLATFORMS = PLATFORMS
 
+
 FORMATS: list[dict[str, Any]] = [
     {
         "name": "Android Binary XML (ABX)",
@@ -10814,7 +10815,7 @@ FORMATS: list[dict[str, Any]] = [
             "Apple Core Audio Format (CAF)",
         ),
         "platforms": ["macOS", "iOS"],
-        "parser_class": None,
+        "parser_class": "MediaParser",
         "magic": [
             {
                 "offset": 0,

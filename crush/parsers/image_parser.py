@@ -36,10 +36,8 @@ class ImageParser(AbstractParser):
     ]
     DISPLAY_NAME = "Image"
 
-    def can_parse(self, path: str, peek_bytes: bytes) -> bool:
-        ext = Path(path).suffix.lower()
-        if ext in self.SUPPORTED_EXTENSIONS:
-            return True
+    def can_parse(self, path: str, peek_bytes: bytes) -> bool:  # noqa: ARG002
+        # Every format here has a signature: no extension opens it by name.
         return _looks_like_image(peek_bytes)
 
     def parse(self, node: VFSNode, vfs: VFS) -> ParseResult:
@@ -183,6 +181,8 @@ def _format_by_content(raw: bytes, suffix: str) -> str | ParseIssue:
         return "BMP"
     if raw.startswith((b"II*\x00", b"MM\x00*")):
         return "TIFF"
+    if raw.startswith((b"II+\x00", b"MM\x00+")):
+        return "BigTIFF"
     if len(raw) >= 12 and raw.startswith(b"RIFF") and raw[8:12] == b"WEBP":
         return "WebP"
     if len(raw) >= 12 and raw[4:8] == b"ftyp" and raw[8:12] in _ISOBMFF_FORMAT_NAMES:
@@ -220,8 +220,8 @@ def _looks_like_image(peek: bytes) -> bool:
         return True  # GIF
     if peek.startswith(b"BM"):
         return True  # BMP
-    if peek.startswith(b"II*\x00") or peek.startswith(b"MM\x00*"):
-        return True  # TIFF
+    if peek.startswith((b"II*\x00", b"MM\x00*", b"II+\x00", b"MM\x00+")):
+        return True  # TIFF, BigTIFF
     if len(peek) >= 12 and peek.startswith(b"RIFF") and peek[8:12] == b"WEBP":
         return True  # WebP
     # HEIC / HEIF / AVIF: ISO Base Media File Format — ftyp box at offset 4

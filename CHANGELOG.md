@@ -13,6 +13,8 @@ All notable changes to Crush will be documented in this file.
 - Added to the Properties panel -> Support for narrow docks: long values such as paths and hashes wrap, a value that doesn't fit beside its label goes under it and the **Open Format Info…** / **Compute Hash…** buttons stack; copying gives the value as stored. ([@charpy4n6](https://github.com/charpy4n6), [#255](https://github.com/kalink0/crush-forensics/pull/255))
 - Added to parsers and viewers -> Support for Hive boxes (Dart/Flutter): every frame with its state, values by their declared type, encrypted boxes with the key, and frames after a damaged spot listed as recovered.
 - Added to the LevelDB and SQLite viewers -> Support for IndexedDB databases of Chromium (LevelDB and SQLite), Firefox and WebKit: databases, stores, indexes and records with decoded keys and values, blobs and files, and older versions from the WAL and freed space.
+- Added to the Properties panel and status bar -> Support for saying when a file was opened by its extension alone because its content was not recognised.
+- Added to the Media viewer -> Support for AIFF/AIFF-C and CAF audio, recognised by content.
 
 ### Changed
 
@@ -32,6 +34,9 @@ All notable changes to Crush will be documented in this file.
 - Fixed nullable Boolean and OldDateTime columns in Realm files of file format 9 and earlier showing an extra first value, which shifted every row's value by one and showed nulls as values. ([@jsibitoye](https://github.com/jsibitoye), [#248](https://github.com/kalink0/crush-forensics/pull/248))
 - Fixed a ticked checkbox or radio button looking unticked when it is disabled. ([@Gear-I](https://github.com/Gear-I), [#252](https://github.com/kalink0/crush-forensics/issues/252))
 - Fixed a PDF with the extension of an image, audio, video or other known format opening as that format; it opens in the PDF viewer.
+- Fixed a file named like an image, audio, video, JSON, SEGB or Realm file opening in that viewer whatever its content (e.g. an ESE database or an MP4 named `.jpg`); the content decides.
+- Fixed an XML document named `.plist` not opening as XML.
+- Fixed JSON starting with a UTF-8 byte order mark not being recognised and not being read.
 - Fixed the window freezing for seconds or minutes when a selected row, cell or value of tens of KB has its bytes highlighted in the hex pane.
 - Fixed copying from text views, the **Value:** field and other text panes changing Windows line endings, lone CRs, non-breaking spaces and line separators; the copy is now the shown text, character for character. ([#257](https://github.com/kalink0/crush-forensics/issues/257))
 - Fixed **Ctrl+C** in lists, tables and trees copying a shortened preview instead of the value. In the SQLite viewer's Core Data pane it copied the grid's selected rows. ([#257](https://github.com/kalink0/crush-forensics/issues/257))

@@ -3846,10 +3846,12 @@ class RealmParser(AbstractParser):
     DISPLAY_NAME = "Realm Database"
     SUPPORTS_PASSWORD = True
 
-    def can_parse(self, path: str, peek_bytes: bytes) -> bool:
-        if len(peek_bytes) >= _HEADER_SIZE and peek_bytes[16:20] == _MNEMONIC:
-            return True
-        return self._ext_match(path)
+    # An encrypted Realm file has no readable header: only its name can
+    # open it.
+    NAME_ONLY_EXTENSIONS = (".realm",)
+
+    def can_parse(self, path: str, peek_bytes: bytes) -> bool:  # noqa: ARG002
+        return len(peek_bytes) >= _HEADER_SIZE and peek_bytes[16:20] == _MNEMONIC
 
     # Cap for the hex-preview panel; full file is read separately for structure analysis
     _HEX_PREVIEW_BYTES = 1024 * 256  # 256 KB

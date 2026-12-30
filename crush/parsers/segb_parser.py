@@ -158,9 +158,8 @@ class SegbParser(AbstractParser):
 
     _SEGB_V1_MAGIC_OFFSET = 52
 
-    def can_parse(self, path: str, peek_bytes: bytes) -> bool:
-        if any(path.lower().endswith(ext) for ext in self.SUPPORTED_EXTENSIONS):
-            return True
+    def can_parse(self, path: str, peek_bytes: bytes) -> bool:  # noqa: ARG002
+        # v1 and v2 both have a signature: no extension opens it by name.
         if peek_bytes.startswith(b"SEGB"):
             return True
         end = self._SEGB_V1_MAGIC_OFFSET + 4

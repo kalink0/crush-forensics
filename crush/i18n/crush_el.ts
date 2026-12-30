@@ -9931,6 +9931,10 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Opened by name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Plist format</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15425,6 +15429,11 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
     <message>
         <source>The parser found the format {name}, which has no entry in the format database; shown with the general format&apos;s knowledge</source>
         <comment>entry.format_entry_missing</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Content not recognised — opened as {format} because of the extension {ext}</source>
+        <comment>entry.opened_by_name</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>

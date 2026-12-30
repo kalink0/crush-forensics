@@ -17,9 +17,10 @@ _OPEN_AS_ONLY = {
 class HexFallbackParser(AbstractParser):
     DISPLAY_NAME = "Hex viewer (fallback)"
     PARSE_OFF_UI_THREAD = True
+    CATCH_ALL = True
 
     def can_parse(self, path: str, peek_bytes: bytes) -> bool:
-        return True  # Always matches — must be registered last
+        return True  # Always matches -- the registry asks it last
 
     def parse(self, node: VFSNode, vfs: VFS) -> ParseResult:
         try:

@@ -74,6 +74,7 @@ class FormatMatch:
     links: list[tuple[str, str]]  # [(label, url), ...]
     magic: list[tuple[int | None, bytes, str]]  # [(offset, pattern, description), ...]
     last_reviewed: str | None  # ISO date of the entry's last manual review, None if not recorded
+    extensions: tuple[str, ...] = ()  # lowercase, with the dot
 
     def relevance_text(self) -> CatalogText:
         return CatalogText(KNOWLEDGE_CONTEXT, self.forensic_relevance, self.name, knowledge=True)
@@ -296,6 +297,15 @@ class FormatDatabase:
                     (fid,),
                 )
             ]
+        extensions: tuple[str, ...] = ()
+        if self._conn:
+            extensions = tuple(
+                r["extension"].lower()
+                for r in self._conn.execute(
+                    "SELECT extension FROM extensions WHERE format_id = ? ORDER BY rowid",
+                    (fid,),
+                )
+            )
         return FormatMatch(
             name=row["name"],
             short_name=row["short_name"] or "",
@@ -306,4 +316,5 @@ class FormatDatabase:
             links=links,
             magic=magic,
             last_reviewed=row["last_reviewed"],
+            extensions=extensions,
         )

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from crush.core.registry import ParserRegistry
-from crush.core.vfs import DirectoryVFS
+from crush.core.vfs import BytesVFS, DirectoryVFS
 from crush.parsers.json_parser import JsonParser
 from crush.parsers.xml_parser import XmlParser
 
@@ -81,7 +81,12 @@ def test_lone_bracket_is_not_json(data: bytes) -> None:
 
 
 def test_json_extension_still_opens_as_json() -> None:
-    assert JsonParser().can_parse("broken.json", b"\x00\x01")
+    # A top-level scalar has nothing to recognise: .json opens it by name
+    # when no parser recognises the content (registry pass 2).
+    vfs = BytesVFS(b"\x00\x01", name="broken.json")
+    choice = ParserRegistry.choose(vfs.root(), vfs)
+    assert isinstance(choice.parser, JsonParser)
+    assert choice.by_name == ".json"
 
 
 def test_binary_starting_with_lt_falls_back_to_hex(tmp_path: Path) -> None:
