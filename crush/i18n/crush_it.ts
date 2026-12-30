@@ -6707,6 +6707,10 @@ Il file potrebbe essere in un formato proprietario, cifrato o non ancora catalog
         <translation>aggiunto</translation>
     </message>
     <message>
+        <source>WAL {status} (frame {frame}; table from the current state)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>WAL {status} (frame {frame})</source>
         <translation>WAL {status} (frame {frame})</translation>
     </message>
@@ -6848,6 +6852,10 @@ Il file potrebbe essere in un formato proprietario, cifrato o non ancora catalog
     </message>
     <message>
         <source>no rowid (WITHOUT ROWID)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{table} (from the current state)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7635,6 +7643,10 @@ Il file potrebbe essere in un formato proprietario, cifrato o non ancora catalog
     </message>
     <message>
         <source>WAL frames {frames}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>table of WAL frames {frames} taken from the current state (their own state was overwritten by a checkpoint)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10347,8 +10359,16 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation>Versione</translation>
     </message>
     <message>
+        <source>WAL checkpoint</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>WAL slack</source>
         <translation>Slack WAL</translation>
+    </message>
+    <message>
+        <source>WAL-index header (-shm)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Warnings</source>
@@ -10808,6 +10828,91 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <source>Before frame 1: the WAL header is not valid, so SQLite reads no frame</source>
         <comment>sqlite_wal.log_end_header</comment>
         <translation>Prima del frame 1: l&apos;intestazione WAL non è valida, quindi SQLite non legge alcun frame</translation>
+    </message>
+    <message>
+        <source>Frames 1–{frames:,} of the WAL are already in the database file (checkpoint)</source>
+        <comment>sqlite_wal.checkpoint_frames</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No frame of the WAL is in the database file yet</source>
+        <comment>sqlite_wal.checkpoint_none</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not known which frames of the WAL are already in the database file: {reason}</source>
+        <comment>sqlite_wal.checkpoint_unknown</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>mxFrame {mx_frame:,}, nBackfill {n_backfill:,}, nBackfillAttempted {attempted:,} ({order})</source>
+        <comment>sqlite_wal.shm_header_values</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>there is no -shm file</source>
+        <comment>sqlite_wal.shm_missing</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the -shm file could not be read ({reason})</source>
+        <comment>sqlite_wal.shm_unreadable</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the -shm file was not read</source>
+        <comment>sqlite_wal.shm_not_read</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the -shm file holds {size:,} B, its WAL-index header needs {needed:,} B</source>
+        <comment>sqlite_wal.shm_too_short</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the two copies of the -shm&apos;s WAL-index header differ</source>
+        <comment>sqlite_wal.shm_copies_differ</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the -shm&apos;s WAL-index header is not marked as initialised</source>
+        <comment>sqlite_wal.shm_not_init</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the -shm&apos;s WAL-index header has version {version}, not 3007000</source>
+        <comment>sqlite_wal.shm_version</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the -shm&apos;s WAL-index header checksum does not match</source>
+        <comment>sqlite_wal.shm_checksum</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the -shm belongs to another WAL generation (its salts differ from the WAL header&apos;s)</source>
+        <comment>sqlite_wal.shm_other_generation</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>-shm: nBackfill {n_backfill:,} is beyond its mxFrame {mx_frame:,}</source>
+        <comment>sqlite_wal.shm_backfill_beyond</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>-shm: mxFrame {mx_frame:,}, WAL: last commit frame {last_commit:,}</source>
+        <comment>sqlite_wal.shm_mx_frame_mismatch</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Earlier database states could not be rebuilt ({detail}); Superseded and Uncommitted WAL frames carry the table their page has in the current state, marked as such on their rows</source>
+        <comment>sqlite_wal.states_failed</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The database file may already hold pages of later WAL transactions ({reason}); the tables of earlier database states are not verified</source>
+        <comment>sqlite_wal.states_unverified</comment>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>IndexedDB ({backend}): {databases:,} databases, {records:,} current records</source>
@@ -14545,8 +14650,18 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Earlier database states ({states}): a checkpoint overwrote their version of page(s) {pages} in the database file; frames whose page isn&apos;t reached without them carry the table their page has in the current state, marked as such, or no table if their page has none now</source>
+        <comment>sqlite_btree.pages_lost_checkpoint_state</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>the database file</source>
         <comment>sqlite_btree.state_wal_base</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the database file before the WAL (page(s) {pages} overwritten by a checkpoint)</source>
+        <comment>sqlite_btree.state_wal_base_checkpointed</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -16460,6 +16575,10 @@ KDF di rafforzamento della passphrase è per loro un sovraccarico inutile.</tran
     <message>
         <source>({total:,} rows)</source>
         <translation>({total:,} righe)</translation>
+    </message>
+    <message>
+        <source>The database state this frame belongs to could not be rebuilt from the files (the status line says why); the table shown is the one its page has in the current state.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Table:</source>

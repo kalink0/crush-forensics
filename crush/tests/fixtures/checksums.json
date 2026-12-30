@@ -268,6 +268,9 @@
   "sqlite_page_reuse.tar.gz": "0df681686600736d58c2143b93c2daf72c4eb66f1b234828362d80a808b485ac",
   "sqlite_page_reuse_README.md": "194d11a91357a80c301e28fe3b788307f566c9468b5c0bb01793187b79664f1e",
   "generate_sqlite_page_reuse.py": "0b7896db7e420fee0bd68aed9e4a909478fcfa45d996cbcf651c6ada61ace496",
+  "sqlite_wal_checkpoint.tar.gz": "2f7cf36455d23242ed6afcdfb401d014092091432593070fae6f1a606f98ff62",
+  "sqlite_wal_checkpoint_README.md": "d8b846f5fdd04c8e5f00aaa3d99bdd2a018ddd505387207922dcfec6f9393168",
+  "generate_sqlite_wal_checkpoint.py": "f6a8e54729b8878c44521c110a2cd8b4864bb3cf33ce176fce963f7f8472a011",
   "sqlite_virtual_table_unknown_module.sqlite": "7c99177ffd68f1e9a085a349fd723d7f05a5b74089f47de98289840a3b73545b",
   "sqlite_virtual_table_README.md": "3b89ad1277b5730196ddfec4416bca316172723223e89ff3123bdaead55ef1b9",
   "generate_sqlite_virtual_table.py": "ebd8acd561ec876215549b3f94a3cbced7d9171fe6c0aa96e2885009d65ba651"
