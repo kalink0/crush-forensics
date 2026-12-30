@@ -6,8 +6,8 @@ resolved as "current" by the page index/overlay every raw-byte path uses.
 """
 from __future__ import annotations
 
-import shutil
 import sqlite3
+import tarfile
 from pathlib import Path
 
 from crush.core.issues import ParseIssue
@@ -63,28 +63,16 @@ def test_uncommitted_tail_is_not_current_state(tmp_path: Path) -> None:
     into it without a commit frame): the uncommitted version of the row's
     page must not be what the index, overlay or locate_cell() resolve.
 
-    The filler inserts go to another table so the updated messages page is
-    evicted from the 1-page cache and spilled. Mid-transaction, SQLite can
-    leave frames with stale checksums and zero salts behind the spilled
-    ones (it rewrites frames in place and fixes checksums only at commit),
-    so the tail may also hold Invalid and WAL slack frames."""
-    db_path = tmp_path / "live.db"
-    conn = _wal_db(db_path)
-    try:
-        conn.execute("INSERT INTO messages (body) VALUES ('committed-v1')")
-        conn.execute("PRAGMA cache_size=1")
-        conn.execute("BEGIN")
-        conn.execute("UPDATE messages SET body = 'uncommitted-v2' WHERE id = 1")
-        conn.executemany(
-            "INSERT INTO filler (body) VALUES (?)", [("x" * 200,) for _ in range(200)]
-        )
-        evidence = tmp_path / "evidence"
-        evidence.mkdir()
-        shutil.copy(db_path, evidence / "live.db")
-        shutil.copy(Path(str(db_path) + "-wal"), evidence / "live.db-wal")
-        conn.execute("ROLLBACK")
-    finally:
-        conn.close()
+    Fixture: sqlite_spill_states.tar.gz, wal_uncommitted (sqlite3 process
+    killed mid-transaction; statements in its README). The filler inserts
+    went to another table so the updated messages page was evicted from the
+    1-page cache and spilled. Mid-transaction, SQLite can leave frames with
+    stale checksums and zero salts behind the spilled ones (it rewrites
+    frames in place and fixes checksums only at commit), so the tail may
+    also hold Invalid and WAL slack frames."""
+    with tarfile.open(Path(__file__).parent / "fixtures" / "sqlite_spill_states.tar.gz") as tar:
+        tar.extractall(tmp_path, filter="data")
+    evidence = tmp_path / "wal_uncommitted"
 
     copy_db = evidence / "live.db"
     wal = (evidence / "live.db-wal").read_bytes()

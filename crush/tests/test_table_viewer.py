@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import sqlite3
 import struct
+import tarfile
 from pathlib import Path
 
 from PySide6.QtCore import QModelIndex, Qt
@@ -784,22 +785,25 @@ def test_wal_invalid_frames_show_log_end_and_reason(qapp, widgets, tmp_path: Pat
         writer.close()
 
 
-def _open_crash_frozen_result(evidence_dir: Path, conn: sqlite3.Connection):
-    """Parse *evidence_dir*'s crash.db through the real SQLiteParser while
-    *conn* still holds the crash-frozen, uncommitted transaction open, then
-    roll it back and close it -- shared setup tail for the two tests below.
-    """
+def _spill_state(tmp_path: Path, scenario: str) -> Path:
+    """Unpack sqlite_spill_states.tar.gz (databases whose sqlite3 process was
+    killed mid-transaction; statements in its README) below *tmp_path*;
+    return the folder of *scenario*."""
+    out = tmp_path / "spill"
+    with tarfile.open(Path(__file__).parent / "fixtures" / "sqlite_spill_states.tar.gz") as tar:
+        tar.extractall(out, filter="data")
+    return out / scenario
+
+
+def _open_crash_frozen_result(evidence_dir: Path):
+    """Parse *evidence_dir*'s crash.db (with its hot -journal) through the
+    real SQLiteParser -- shared setup for the two tests below."""
     from crush.core.vfs import DirectoryVFS
     from crush.parsers.sqlite_parser import SQLiteParser
 
-    assert (evidence_dir / "crash.db-journal").exists()
-    try:
-        vfs = DirectoryVFS(evidence_dir)
-        node = next(c for c in vfs.root().children if c.name == "crash.db")
-        return SQLiteParser().parse(node, vfs)
-    finally:
-        conn.rollback()
-        conn.close()
+    vfs = DirectoryVFS(evidence_dir)
+    node = next(c for c in vfs.root().children if c.name == "crash.db")
+    return SQLiteParser().parse(node, vfs)
 
 
 def test_rollback_journal_default_view_and_toggle(qapp, tmp_path: Path) -> None:
@@ -809,33 +813,12 @@ def test_rollback_journal_default_view_and_toggle(qapp, tmp_path: Path) -> None:
     transparent merge) and reveal the interrupted write's own value only
     when "Show pre-rollback state" is checked.
 
-    Pre-populates many committed rows/pages, then updates rows spread
-    across most of them in the crash transaction -- with no cheap
-    brand-new (never-journaled) pages available to evict instead, a tiny
-    cache_size forces the actually-dirty, already-journaled target page to
-    spill to the base file too, so its as-found bytes differ from the
-    journal's pre-transaction image (same technique as
-    test_sqlite_journal.py's _freeze_mid_transaction()).
+    Fixture: sqlite_spill_states.tar.gz, journal_4k. The crash transaction
+    updated rows across most committed pages with a tiny cache_size, so the
+    dirty, already-journaled target page spilled to the base file too: its
+    as-found bytes differ from the journal's pre-transaction image.
     """
-    evidence_dir = tmp_path / "evidence"
-    evidence_dir.mkdir()
-    db_path = evidence_dir / "crash.db"
-
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
-    conn.execute("PRAGMA page_size=4096")
-    conn.execute("PRAGMA journal_mode=DELETE")
-    conn.execute("CREATE TABLE messages (id INTEGER PRIMARY KEY, body TEXT)")
-    conn.execute("INSERT INTO messages (body) VALUES ('before-crash')")
-    for i in range(400):
-        conn.execute("INSERT INTO messages (body) VALUES (?)", (f"pre-{i}" * 50,))
-    conn.commit()
-
-    conn.execute("PRAGMA cache_size=10")
-    conn.execute("BEGIN")
-    conn.execute("UPDATE messages SET body = 'during-crash-txn' WHERE id = 1")
-    conn.execute("UPDATE messages SET body = body || '-x' WHERE id > 1")
-
-    result = _open_crash_frozen_result(evidence_dir, conn)
+    result = _open_crash_frozen_result(_spill_state(tmp_path, "journal_4k"))
     assert "merged into current view" in str(result.metadata["Rollback journal"])
 
     tv = TableViewer(result.data, source_name="crash.db")
@@ -884,39 +867,17 @@ def test_rollback_journal_tab_recovers_deleted_row_with_hex_provenance(
     sqlite_freeblocks.py) as a distinct entry with working hex provenance --
     "alle Einträge, auch gelöschte" (see conversation ground rule).
 
-    Kept to a single leaf page throughout (small table, nothing else
-    inserted before the crash transaction) -- a b-tree split/rebalance
-    rebuilds a page's cell-content area from its live cells only, which
-    would silently destroy the freeblock before the crash transaction ever
-    got a chance to journal it (same technique as
-    test_sqlite_journal.py's test_extract_journal_rows_recovers_deleted_row_from_freeblock).
+    Fixture: sqlite_spill_states.tar.gz, journal_freeblock -- a single leaf
+    page until the crash transaction (a b-tree split/rebalance rebuilds a
+    page's cell-content area from its live cells only, which would destroy
+    the freeblock before the crash transaction journals it), and id=1
+    deleted, not id=2 (freeing the physically *last*-allocated cell just
+    moves the content-area boundary back with no freeblock at all; see
+    sqlite_freeblocks.py). The deleted row's text,
+    'will-be-deleted-then-crash', contains the 'deleted-then-crash' looked
+    for below.
     """
-    evidence_dir = tmp_path / "evidence"
-    evidence_dir.mkdir()
-    db_path = evidence_dir / "crash.db"
-
-    # id=1 is deleted, not id=2 -- freeing the physically *last*-allocated
-    # cell on a page (id=2, inserted after id=1) just moves the content-area
-    # boundary back with no freeblock created at all; only freeing an
-    # earlier cell, with something still allocated "above" it, forces a
-    # genuine freeblock-list entry (see sqlite_freeblocks.py).
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
-    conn.execute("PRAGMA page_size=4096")
-    conn.execute("PRAGMA journal_mode=DELETE")
-    conn.execute("PRAGMA secure_delete=OFF")
-    conn.execute("CREATE TABLE messages (id INTEGER PRIMARY KEY, body TEXT)")
-    conn.execute("INSERT INTO messages (id, body) VALUES (1, 'deleted-then-crash')")
-    conn.execute("INSERT INTO messages (id, body) VALUES (2, 'stays-alive')")
-    conn.execute("DELETE FROM messages WHERE id = 1")
-    conn.commit()
-
-    conn.execute("PRAGMA cache_size=10")
-    conn.execute("BEGIN")
-    conn.execute("UPDATE messages SET body = 'touched-during-crash' WHERE id = 2")
-    for i in range(300):  # force a cache spill so the journal header gets stamped
-        conn.execute("INSERT INTO messages (body) VALUES (?)", (f"filler-{i}" * 50,))
-
-    result = _open_crash_frozen_result(evidence_dir, conn)
+    result = _open_crash_frozen_result(_spill_state(tmp_path, "journal_freeblock"))
 
     tv = TableViewer(result.data, source_name="crash.db")
     tv.show()
@@ -1520,37 +1481,16 @@ def test_standalone_wal_show_hex_and_row_provenance_end_to_end(qapp, tmp_path: P
 def test_standalone_journal_show_hex_and_row_provenance_end_to_end(qapp, tmp_path: Path) -> None:
     """Same end-to-end regression as
     test_standalone_wal_show_hex_and_row_provenance_end_to_end, for a
-    standalone -journal file."""
+    standalone -journal file. Fixture: sqlite_spill_states.tar.gz, journal_4k."""
     from PySide6.QtCore import QItemSelectionModel
 
     from crush.core.vfs import DirectoryVFS
     from crush.parsers.sqlite_journal_parser import SQLiteJournalParser
 
-    evidence_dir = tmp_path / "evidence"
-    evidence_dir.mkdir()
-    db_path = evidence_dir / "crash.db"
-
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
-    conn.execute("PRAGMA page_size=4096")
-    conn.execute("PRAGMA journal_mode=DELETE")
-    conn.execute("CREATE TABLE messages (id INTEGER PRIMARY KEY, body TEXT)")
-    conn.execute("INSERT INTO messages (body) VALUES ('before-crash')")
-    for i in range(400):
-        conn.execute("INSERT INTO messages (body) VALUES (?)", (f"pre-{i}" * 50,))
-    conn.commit()
-
-    conn.execute("PRAGMA cache_size=10")
-    conn.execute("BEGIN")
-    conn.execute("UPDATE messages SET body = 'during-crash-txn' WHERE id = 1")
-    conn.execute("UPDATE messages SET body = body || '-x' WHERE id > 1")
-    try:
-        vfs = DirectoryVFS(evidence_dir)
-        journal_node = next(c for c in vfs.root().children if c.name == "crash.db-journal")
-        journal_bytes = vfs.read(journal_node)
-        result = SQLiteJournalParser().parse(journal_node, vfs)
-    finally:
-        conn.rollback()
-        conn.close()
+    vfs = DirectoryVFS(_spill_state(tmp_path, "journal_4k"))
+    journal_node = next(c for c in vfs.root().children if c.name == "crash.db-journal")
+    journal_bytes = vfs.read(journal_node)
+    result = SQLiteJournalParser().parse(journal_node, vfs)
 
     tv = TableViewer(result.data, source_name=journal_node.name, **result.viewer_hints)
     tv.show()  # _sync_hex_pane() (row-selection highlight below) is gated on real isVisible()

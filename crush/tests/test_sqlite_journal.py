@@ -4,10 +4,11 @@
 The rollback-journal on-disk format is not part of SQLite's documented,
 stable file format (unlike the main database and WAL formats) -- these
 tests validate the reverse-engineered header/checksum layout against a
-*real* SQLite-written journal rather than a hand-built one: a connection is
-frozen mid-transaction (the journal is written to disk before commit, so
-reading it back at that point is exactly what examining a crash-interrupted
-transaction's journal looks like) and this module's own checksum
+*real* SQLite-written journal rather than a hand-built one: the fixture
+sqlite_spill_states.tar.gz holds databases whose writing sqlite3 process was
+killed mid-transaction (the journal is written to disk before commit, so
+these files are exactly what a crash-interrupted transaction leaves behind;
+its README lists the statements) and this module's own checksum
 computation is checked against SQLite's own stored checksums. If the format
 understanding were wrong, fully_valid would come out False here.
 """
@@ -15,6 +16,7 @@ from __future__ import annotations
 
 import dataclasses
 import sqlite3
+import tarfile
 from pathlib import Path
 
 from crush.core.sqlite_journal import (
@@ -27,60 +29,43 @@ from crush.core.sqlite_journal import (
 )
 
 _PAGE_SIZE = 4096
+_SPILL_STATES = Path(__file__).parent / "fixtures" / "sqlite_spill_states.tar.gz"
+
+
+def _spill_state(tmp_path: Path, scenario: str) -> Path:
+    """Unpack sqlite_spill_states.tar.gz below *tmp_path*; return the folder
+    of *scenario* (see the fixture's README)."""
+    out = tmp_path / "spill"
+    with tarfile.open(_SPILL_STATES) as tar:
+        tar.extractall(out, filter="data")
+    return out / scenario
 
 
 def _freeze_mid_transaction(tmp_path: Path) -> tuple[Path, bytes, bytes]:
-    """Return (db_path, frozen_db_bytes, journal_bytes) for a DB with one
-    committed row and a second transaction that dirtied a page but never
-    committed or rolled back -- reading the files at this point is exactly
-    what a forensic image of a crashed process would capture: the base file
-    already has the interrupted write's bytes, and the journal still holds
-    the page's pre-transaction content.
+    """Return (db_path, frozen_db_bytes, journal_bytes) of the fixture's
+    journal_4k scenario: one committed 'before-crash' row (plus 400 more)
+    and a second transaction that dirtied pages but never committed or
+    rolled back -- what a forensic image of a crashed process captures: the
+    base file already has the interrupted write's bytes, and the journal
+    still holds the page's pre-transaction content.
 
     SQLite writes a *zeroed* journal header first and only stamps it with
     the real magic number once it syncs (either a cache spill mid-
     transaction, or the commit's own sync phase) -- a deliberate atomicity
     guard so a crash while the header itself is still being written can
     never be mistaken for a complete, safely-rollback-able journal. A real
-    crash can freeze either state; this fixture forces the "stamped, hot"
+    crash can freeze either state; this fixture holds the "stamped, hot"
     one -- the not-yet-stamped case is covered separately by
     test_non_journal_bytes_yield_no_segments's zeroed-header path.
 
-    To also force the interrupted write's *new* content out to the base
-    file itself (proving reconstruction actually restores something, not
-    just echoes back bytes that were never changed on disk), the table is
-    pre-populated with many committed rows/pages before the crash
-    transaction, and the crash transaction updates rows spread across most
-    of those existing pages -- with no cheap brand-new pages available to
-    evict instead (a freshly-allocated page never needs journaling, so
-    tiny cache_size alone tends to just spill those instead of the page
-    actually under test), a tiny cache_size forces genuinely dirty,
-    already-journaled pages to spill to the base file too.
+    The crash transaction updates rows spread across most of the committed
+    pages with a tiny cache_size, so genuinely dirty, already-journaled
+    pages spilled to the base file too: reconstruction has to restore
+    something, not just echo back bytes that were never changed on disk.
     """
-    db_path = tmp_path / "crash.db"
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
-    conn.execute(f"PRAGMA page_size={_PAGE_SIZE}")
-    conn.execute("PRAGMA journal_mode=DELETE")
-    conn.execute("CREATE TABLE messages (id INTEGER PRIMARY KEY, body TEXT)")
-    conn.execute("INSERT INTO messages (body) VALUES ('before-crash')")
-    for i in range(400):
-        conn.execute("INSERT INTO messages (body) VALUES (?)", (f"pre-{i}" * 50,))
-    conn.commit()
-
-    conn.execute("PRAGMA cache_size=10")
-    conn.execute("BEGIN")
-    conn.execute("UPDATE messages SET body = 'during-crash-txn' WHERE id = 1")
-    conn.execute("UPDATE messages SET body = body || '-x' WHERE id > 1")
-
-    journal_path = Path(str(db_path) + "-journal")
-    assert journal_path.exists(), "test setup failed: no -journal file mid-transaction"
-    journal_bytes = journal_path.read_bytes()
-    assert journal_bytes[:8] == JOURNAL_MAGIC, "test setup failed: journal header never got stamped"
-    frozen_db_bytes = db_path.read_bytes()
-
-    conn.rollback()
-    conn.close()
-    return db_path, frozen_db_bytes, journal_bytes
+    db_path = _spill_state(tmp_path, "journal_4k") / "crash.db"
+    journal_bytes = Path(str(db_path) + "-journal").read_bytes()
+    return db_path, db_path.read_bytes(), journal_bytes
 
 
 def test_real_crash_frozen_journal_parses_as_mergeable(tmp_path: Path) -> None:
@@ -208,30 +193,12 @@ def test_extract_journal_rows_recovers_deleted_row_from_freeblock(tmp_path: Path
     freeblock on its page; a later, crash-interrupted transaction that
     dirties that same page for an unrelated reason journals that page's
     pre-transaction content -- freeblock included. Must surface as a
-    distinct "Freeblock (deleted)" entry, not silently dropped.
+    distinct "Freeblock (deleted)" entry, not silently dropped. Fixture:
+    sqlite_spill_states.tar.gz, journal_freeblock (secure_delete off, row 1
+    deleted and committed, then row 2 updated in the crash transaction).
     """
-    db_path = tmp_path / "delete.db"
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
-    conn.execute(f"PRAGMA page_size={_PAGE_SIZE}")
-    conn.execute("PRAGMA journal_mode=DELETE")
-    conn.execute("PRAGMA secure_delete=OFF")  # else SQLite zeroes freed cell content on delete
-    conn.execute("CREATE TABLE messages (id INTEGER PRIMARY KEY, body TEXT)")
-    conn.execute("INSERT INTO messages (id, body) VALUES (1, 'will-be-deleted-then-crash')")
-    conn.execute("INSERT INTO messages (id, body) VALUES (2, 'stays-alive')")
-    conn.execute("DELETE FROM messages WHERE id = 1")
-    conn.commit()  # row 1's payload is now a freeblock, already on disk
-
-    conn.execute("PRAGMA cache_size=10")
-    conn.execute("BEGIN")
-    conn.execute("UPDATE messages SET body = 'touched-during-crash' WHERE id = 2")
-    for i in range(300):  # force a cache spill so the journal header gets stamped
-        conn.execute("INSERT INTO messages (body) VALUES (?)", (f"filler-{i}" * 50,))
-
-    journal_path = Path(str(db_path) + "-journal")
-    journal_bytes = journal_path.read_bytes()
-    assert journal_bytes[:8] == JOURNAL_MAGIC, "test setup failed: journal header never got stamped"
-    conn.rollback()
-    conn.close()
+    db_path = _spill_state(tmp_path, "journal_freeblock") / "crash.db"
+    journal_bytes = Path(str(db_path) + "-journal").read_bytes()
 
     result = parse_rollback_journal(journal_bytes)
     assert result.mergeable
@@ -272,45 +239,20 @@ def test_sqlite_parser_merges_valid_journal_into_default_view(tmp_path: Path) ->
     "current" row by default (mirroring how -wal frames are already merged
     transparently) -- not the interrupted transaction's write -- while
     leaving the evidence directory untouched (no new sibling files).
+    Fixture: sqlite_spill_states.tar.gz, journal_4k.
     """
     from crush.core.vfs import DirectoryVFS
     from crush.parsers.sqlite_parser import SQLiteParser
 
-    evidence_dir = tmp_path / "evidence"
-    evidence_dir.mkdir()
-    db_path = evidence_dir / "crash.db"
-
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
-    conn.execute(f"PRAGMA page_size={_PAGE_SIZE}")
-    conn.execute("PRAGMA journal_mode=DELETE")
-    conn.execute("CREATE TABLE messages (id INTEGER PRIMARY KEY, body TEXT)")
-    conn.execute("INSERT INTO messages (body) VALUES ('before-crash')")
-    for i in range(400):
-        conn.execute("INSERT INTO messages (body) VALUES (?)", (f"pre-{i}" * 50,))
-    conn.commit()
-
-    conn.execute("PRAGMA cache_size=10")
-    conn.execute("BEGIN")
-    conn.execute("UPDATE messages SET body = 'during-crash-txn' WHERE id = 1")
-    conn.execute("UPDATE messages SET body = body || '-x' WHERE id > 1")
-    assert (evidence_dir / "crash.db-journal").exists()
+    evidence_dir = _spill_state(tmp_path, "journal_4k")
     files_before = set(evidence_dir.iterdir())
-    # Do not call conn.close()/rollback() before parsing -- the whole point
-    # is examining the files exactly as a crashed process would have left
-    # them on disk, evidence-directory files included.
 
     vfs = DirectoryVFS(evidence_dir)
     node = next(c for c in vfs.root().children if c.name == "crash.db")
     result = SQLiteParser().parse(node, vfs)
 
-    # Checked right after parse(), before conn.rollback()/close() below --
-    # rollback() legitimately deletes -journal itself, which would falsely
-    # look like a parser side effect if checked afterwards.
     assert set(evidence_dir.iterdir()) == files_before, \
         "parser must never write next to the evidence"
-
-    conn.rollback()
-    conn.close()
 
     assert result.data["messages"]["rows"][0] == [1, "before-crash"]
     assert "__recovered_db_path" in result.data
@@ -363,40 +305,20 @@ def test_sqlite_parser_skips_merge_when_wal_flag_set_in_header(tmp_path: Path) -
 def test_sqlite_journal_parser_opens_journal_file_standalone(tmp_path: Path) -> None:
     """The user's originally reported case: opening a -journal file
     directly (no companion database in the same open) must show a
-    structured view, not fall back to raw hex."""
+    structured view, not fall back to raw hex. Fixture:
+    sqlite_spill_states.tar.gz, journal_4k."""
     from crush.core.vfs import DirectoryVFS
     from crush.parsers.sqlite_journal_parser import SQLiteJournalParser
 
-    evidence_dir = tmp_path / "evidence"
-    evidence_dir.mkdir()
-    db_path = evidence_dir / "crash.db"
-
-    conn = sqlite3.connect(str(db_path), isolation_level=None)
-    conn.execute(f"PRAGMA page_size={_PAGE_SIZE}")
-    conn.execute("PRAGMA journal_mode=DELETE")
-    conn.execute("CREATE TABLE messages (id INTEGER PRIMARY KEY, body TEXT)")
-    conn.execute("INSERT INTO messages (body) VALUES ('before-crash')")
-    for i in range(400):
-        conn.execute("INSERT INTO messages (body) VALUES (?)", (f"pre-{i}" * 50,))
-    conn.commit()
-
-    conn.execute("PRAGMA cache_size=10")
-    conn.execute("BEGIN")
-    conn.execute("UPDATE messages SET body = 'during-crash-txn' WHERE id = 1")
-    conn.execute("UPDATE messages SET body = body || '-x' WHERE id > 1")
-
-    try:
-        vfs = DirectoryVFS(evidence_dir)
-        journal_node = next(
-            c for c in vfs.root().children if c.name == "crash.db-journal"
-        )
-        journal_node_bytes = vfs.read(journal_node)
-        parser = SQLiteJournalParser()
-        assert parser.can_parse(journal_node.path, vfs.peek(journal_node))
-        result = parser.parse(journal_node, vfs)
-    finally:
-        conn.rollback()
-        conn.close()
+    evidence_dir = _spill_state(tmp_path, "journal_4k")
+    vfs = DirectoryVFS(evidence_dir)
+    journal_node = next(
+        c for c in vfs.root().children if c.name == "crash.db-journal"
+    )
+    journal_node_bytes = vfs.read(journal_node)
+    parser = SQLiteJournalParser()
+    assert parser.can_parse(journal_node.path, vfs.peek(journal_node))
+    result = parser.parse(journal_node, vfs)
 
     assert result.viewer_type == "table"
     assert result.metadata["Status"].code == "sqlite_journal.valid_hot"

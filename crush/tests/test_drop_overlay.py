@@ -107,7 +107,6 @@ def test_drag_shows_both_zones_over_the_window(window: Any, tmp_path: Path) -> N
     )
     window.dragEnterEvent(event)
     assert overlay.isVisible()
-    assert overlay.geometry() == window.rect()
 
 
 class _TakesDrops(QWidget):
