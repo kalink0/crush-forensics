@@ -79,7 +79,7 @@ from crush.ui import extract_dialog, i18n, relaunch
 from crush.ui.busy_dialog import busy_call
 from crush.parsers.base import ParseResult
 from crush.core.issues import QT_TRANSLATE_NOOP, CatalogText, ParseIssue, render_value
-from crush.core.name_check import NAME_AND_CONTENT, OPENED_BY_NAME
+from crush.core.name_check import OPENED_BY_NAME
 from crush.core.session import Session
 from crush.ui.log_scope import window_log_scope, WindowLogFilter, WindowStampFilter
 from crush.ui.fonts import MONOSPACE_CSS
@@ -2033,12 +2033,11 @@ def _format_peek(vfs: VFS, node: VFSNode) -> bytes:
     return vfs.peek(node, max(2048, FormatDatabase.get().signature_reach()))
 
 
-def _name_notices(parser: object, node: VFSNode, vfs: VFS, peek: bytes) -> dict[str, ParseIssue]:
-    """Whether the file was opened by its name alone, and whether its
-    extension belongs to another format than its content (name_check).
-    The content side is the registry's choice for the file, whichever
-    viewer the analyst opened it in; "opened by name" only applies when
-    that choice is the parser shown."""
+def _name_notices(parser: object, node: VFSNode, vfs: VFS) -> dict[str, ParseIssue]:
+    """The "Opened by name" notice (name_check) when the registry chose
+    *parser* for the file by its extension alone."""
+    if node.extension not in getattr(parser, "NAME_ONLY_EXTENSIONS", ()):
+        return {}  # this parser can't have been chosen by the name
     import crush.parsers  # noqa: F401 — triggers parser registration
     from crush.core.format_db import FormatDatabase
     from crush.core.name_check import name_notices
@@ -2048,9 +2047,9 @@ def _name_notices(parser: object, node: VFSNode, vfs: VFS, peek: bytes) -> dict[
         choice = ParserRegistry.choose(node, vfs)
     except OSError:
         return {}  # unreadable: the open itself reports it
-    if choice.by_name and type(parser) is not type(choice.parser):
-        choice = choice._replace(by_name="")
-    return name_notices(node.extension, peek, choice, FormatDatabase.get())
+    if type(parser) is not type(choice.parser):
+        return {}
+    return name_notices(choice, FormatDatabase.get())
 
 def _with_reason(prompt: str, reason: str | None) -> str:
     """Put a rejected password's reason above the retry prompt -- a key in
@@ -3954,12 +3953,12 @@ class MainWindow(QMainWindow):
             self._props_panel.update_properties(node, result.metadata, vfs)
             # A normal double-click never auto-prompts for a password (see
             # pdf_parser.py / realm_parser.py), and a file may have been
-            # opened by its name alone or carry another format's extension:
-            # none of that should be visible only to an analyst who happens
-            # to look at the Properties panel -- the status bar says it too.
+            # opened by its name alone because its content wasn't recognised:
+            # neither should be visible only to an analyst who happens to
+            # look at the Properties panel -- the status bar says it too.
             notices = [
                 render_value(result.metadata[key], localized=True)
-                for key in ("Possibly Encrypted", OPENED_BY_NAME, NAME_AND_CONTENT)
+                for key in ("Possibly Encrypted", OPENED_BY_NAME)
                 if result.metadata.get(key)
             ]
             label = parser.DISPLAY_NAME
@@ -6570,7 +6569,7 @@ class MainWindow(QMainWindow):
                 matches = db.for_parser(type(parser).__name__, peek) if parser else []
                 if not matches:
                     matches = db.top_matches(peek)
-                fmt_meta.update(_name_notices(parser, node, vfs, peek))
+                fmt_meta.update(_name_notices(parser, node, vfs))
             fmt = matches[0] if len(matches) == 1 else None
             if len(matches) > 1:
                 fmt_meta["Format (identified)"] = ParseIssue(

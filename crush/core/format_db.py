@@ -76,14 +76,6 @@ class FormatMatch:
     last_reviewed: str | None  # ISO date of the entry's last manual review, None if not recorded
     extensions: tuple[str, ...] = ()  # lowercase, with the dot
 
-    def signature_in_header(self) -> bool:
-        """Whether every signature of the entry lies at a known offset (and
-        it has one): then a file whose first bytes match none of them is not
-        this format. A format without a signature, or with one deeper in
-        the file or inside another format (a trailer, a key in a plist),
-        can't be ruled out by the first bytes."""
-        return bool(self.magic) and all(offset is not None for offset, _, _ in self.magic)
-
     def relevance_text(self) -> CatalogText:
         return CatalogText(KNOWLEDGE_CONTEXT, self.forensic_relevance, self.name, knowledge=True)
 
@@ -125,7 +117,6 @@ class FormatDatabase:
         self._formats: dict[int, FormatMatch] | None = None
         self._tries: list[tuple[int, _TrieNode]] = []
         self._reach = 0
-        self._generic: frozenset[str] = frozenset()
         if not _DB_PATH.exists():
             return
         try:
@@ -227,17 +218,6 @@ class FormatDatabase:
         """Look up format metadata by short_name (e.g. 'SEGB', 'SQLite')."""
         return next((f for f in self._load().values() if f.short_name == short_name), None)
 
-    def is_generic_extension(self, extension: str) -> bool:
-        """Whether *extension* (with the dot) names no format: listed in
-        the generic_extensions table (build_formats_db.GENERIC_EXTENSIONS)."""
-        self._load()
-        return extension.lower() in self._generic
-
-    def by_extension(self, extension: str) -> list[FormatMatch]:
-        """Every format whose entry lists *extension* (with the dot)."""
-        ext = extension.lower()
-        return [f for f in self._load().values() if ext in f.extensions]
-
     def parser_formats(self, class_name: str) -> list[FormatMatch]:
         """Every format whose entry names *class_name* as its parser."""
         return [f for f in self._load().values() if f.parser_class == class_name]
@@ -292,11 +272,6 @@ class FormatDatabase:
                         node = node.children.setdefault(byte, _TrieNode())
                     node.ends.append(row["format_id"])
                     self._reach = max(self._reach, row["offset"] + len(pattern))
-            if self._conn is not None:
-                self._generic = frozenset(
-                    r["extension"].lower()
-                    for r in self._conn.execute("SELECT extension FROM generic_extensions")
-                )
             self._tries = sorted(tries.items())
             self._formats = formats
             return formats

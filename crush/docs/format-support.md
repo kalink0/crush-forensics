@@ -14,7 +14,6 @@ This page lists what Crush can parse and how each viewer behaves, plus the curre
 
 - File types are identified by their content (magic bytes, structure), not by extension. Every parser checks the content first, in priority order.
 - Only when no parser recognises the content does the extension decide, and only for formats whose valid files can lack any signature: `.mp3` and `.aac` (MPEG audio without an ID3v2 tag, AAC in ADTS), `.realm` (encrypted Realm files) and `.json`/`.geojson` (a top-level scalar). The Properties panel and the status bar then say that the content was not recognised and the file was opened because of its extension. Otherwise the Hex Viewer is used.
-- When the format database lists a file's extension for another format than its content, the Properties panel's `Name and content` row and the status bar say what the name suggests and what the content is (or that it was not recognised). An extension the format database doesn't list or marks as generic (`.dat`, `.bin`, `.data`, `.tmp`, `.bak`, `.cache`), a format it knows no header signature for (e.g. JSON, plain-text logs, WebM, AFF4), an empty file and a file without an extension get no such row.
 - Some parsers are explicit-only and must be selected via the context menu.
 
 ## Parsers (What They Do)

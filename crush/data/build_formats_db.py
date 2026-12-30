@@ -101,18 +101,6 @@ PLATFORMS = ("Windows", "macOS", "Linux", "iOS", "Android", "QNX")
 # a format that merely occurs on every current platform lists them instead.
 ALL_PLATFORMS = PLATFORMS
 
-# Extensions that name no format: apps use them for any data. formats.db may
-# list them for some formats (".dat" for Registry hives, ESE, LMDB), but a
-# file named so claims none of them, so its name is never compared with its
-# content. Stored in the generic_extensions table, lowercase with the dot.
-GENERIC_EXTENSIONS: dict[str, str] = {
-    ".dat": "any application data",
-    ".bin": "any binary data",
-    ".data": "any application data",
-    ".tmp": "temporary file of any program",
-    ".bak": "backup copy of any file",
-    ".cache": "cache file of any program",
-}
 
 FORMATS: list[dict[str, Any]] = [
     {
@@ -11618,10 +11606,6 @@ def build(out_path: Path = _OUT) -> None:
             format_id   INTEGER NOT NULL REFERENCES formats(id),
             extension   TEXT NOT NULL
         );
-        CREATE TABLE generic_extensions (
-            extension   TEXT PRIMARY KEY,
-            reason      TEXT NOT NULL
-        );
         CREATE TABLE links (
             id          INTEGER PRIMARY KEY,
             format_id   INTEGER NOT NULL REFERENCES formats(id),
@@ -11671,13 +11655,6 @@ def build(out_path: Path = _OUT) -> None:
                 "INSERT INTO links (format_id, label, url) VALUES (?,?,?)",
                 (fid, label, url),
             )
-
-    for ext, reason in GENERIC_EXTENSIONS.items():
-        if ext != ext.lower() or not ext.startswith("."):
-            raise ValueError(f"generic extension {ext!r}: lowercase with the dot")
-        conn.execute(
-            "INSERT INTO generic_extensions (extension, reason) VALUES (?,?)", (ext, reason),
-        )
 
     conn.commit()
     conn.close()

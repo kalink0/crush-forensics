@@ -9999,10 +9999,6 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>NSDate wie gespeichert belassen</translation>
     </message>
     <message>
-        <source>Name and content</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Nesting</source>
         <translation>Verschachtelung</translation>
     </message>
@@ -15526,16 +15522,6 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
     <message>
         <source>Content not recognised — opened as {format} because of the extension {ext}</source>
         <comment>entry.opened_by_name</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The name suggests {named} ({ext}); the content is {content}</source>
-        <comment>entry.name_other_format</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The name suggests {named} ({ext}); the content was not recognised</source>
-        <comment>entry.name_content_unrecognised</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -9999,10 +9999,6 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation>NSDate mantenuto come memorizzato</translation>
     </message>
     <message>
-        <source>Name and content</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Nesting</source>
         <translation>Annidamento</translation>
     </message>
@@ -15526,16 +15522,6 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
     <message>
         <source>Content not recognised — opened as {format} because of the extension {ext}</source>
         <comment>entry.opened_by_name</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The name suggests {named} ({ext}); the content is {content}</source>
-        <comment>entry.name_other_format</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The name suggests {named} ({ext}); the content was not recognised</source>
-        <comment>entry.name_content_unrecognised</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
