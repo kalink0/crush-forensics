@@ -739,7 +739,7 @@ No forensic checks.
 - **Read-only Media** — MediaParser must succeed when evidence directory is 0o555 and file is 0o444 ([test_forensic.py](../../crush/tests/test_forensic.py), `test_media_parser_works_on_readonly_media`)
 - **Known-output Verification** — MP3 stub must always parse to viewer_type='media' with 'File size' in metadata ([test_forensic.py](../../crush/tests/test_forensic.py), `test_media_parser_mp3_known_output`)
 - **Known-output Verification** — OGG stub (invalid codec data) must parse without crash and return raw bytes intact ([test_forensic.py](../../crush/tests/test_forensic.py), `test_media_parser_ogg_stub_known_output`)
-- **Known-output Verification** — Audio and video files renamed without their extension are recognised by their content: ISO base media (MP4/MOV/M4A/3GP), WAV, AVI, FLAC, Matroska/WebM, ASF, MP3 with ID3v2 ([test_media_parser.py](../../crush/tests/test_media_parser.py), `test_can_parse_media_by_content`)
+- **Known-output Verification** — Audio and video files renamed without their extension are recognised by their content: ISO base media (MP4/MOV/M4A/3GP), QuickTime without ftyp, WAV (RIFF, RF64), AVI, AIFF/AIFF-C, CAF, FLAC, Matroska/WebM, ASF, AAC in ADIF, MP3 with ID3v2 ([test_media_parser.py](../../crush/tests/test_media_parser.py), `test_can_parse_media_by_content`)
 - **Reproducibility** — Parsing the same media file twice must produce byte-identical results ([test_forensic.py](../../crush/tests/test_forensic.py), `test_media_parse_is_reproducible`)
 - **Reproducibility** — Parsing the same OGG file twice (PyAV metadata path) must produce identical results ([test_forensic.py](../../crush/tests/test_forensic.py), `test_media_parse_ogg_is_reproducible`)
 - *Not tested:* Completeness
