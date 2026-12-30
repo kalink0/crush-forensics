@@ -558,6 +558,80 @@ MESSAGES: dict[str, str] = {
         "of earlier database states are not verified",
         "sqlite_wal.states_unverified",
     ),
+    # -- Database states a WAL gives (crush/core/sqlite_states.py) --
+    "sqlite_state.label_uncommitted": QT_TRANSLATE_NOOP(
+        "ParseIssue", "Uncommitted (not part of current)", "sqlite_state.label_uncommitted",
+    ),
+    "sqlite_state.label_current": QT_TRANSLATE_NOOP(
+        "ParseIssue", "Current", "sqlite_state.label_current",
+    ),
+    "sqlite_state.label_tx": QT_TRANSLATE_NOOP(
+        "ParseIssue", "WAL transaction {tx}", "sqlite_state.label_tx",
+    ),
+    "sqlite_state.label_base": QT_TRANSLATE_NOOP(
+        "ParseIssue", "Database file before the WAL", "sqlite_state.label_base",
+    ),
+    "sqlite_state.title_tx": QT_TRANSLATE_NOOP(
+        "ParseIssue", "WAL transaction {tx} (commit frame {frame:,})", "sqlite_state.title_tx",
+    ),
+    "sqlite_state.unavailable_checkpoint": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Not available: a checkpoint overwrote part of this state.",
+        "sqlite_state.unavailable_checkpoint",
+    ),
+    "sqlite_state.unavailable_checkpoint_encrypted": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Not available for an encrypted database: a checkpoint overwrote part of this state.",
+        "sqlite_state.unavailable_checkpoint_encrypted",
+    ),
+    "sqlite_state.unavailable_no_shm": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Not available: without a usable -shm it can't be checked whether a checkpoint overwrote part of "
+        "this state.",
+        "sqlite_state.unavailable_no_shm",
+    ),
+    "sqlite_state.unavailable_absent": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Not available: part of this state is in neither the database file nor the WAL.",
+        "sqlite_state.unavailable_absent",
+    ),
+    "sqlite_state.unavailable_size": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Not available: the size of this state can't be read from its page 1.",
+        "sqlite_state.unavailable_size",
+    ),
+    "sqlite_state.unavailable_size_encrypted": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Not available for an encrypted database: the WAL doesn't record the size of this state.",
+        "sqlite_state.unavailable_size_encrypted",
+    ),
+    "sqlite_state.unavailable_size_mismatch": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Not available: the size in this state's page 1 doesn't match its commit frame.",
+        "sqlite_state.unavailable_size_mismatch",
+    ),
+    "sqlite_state.table_lost": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{table} is not available in this state: a checkpoint overwrote page(s) {pages} of this table or "
+        "its indexes.",
+        "sqlite_state.table_lost",
+    ),
+    "sqlite_state.table_absent": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{table} is not available in this state: page(s) {pages} of this table or its indexes are in "
+        "neither the database file nor the WAL.",
+        "sqlite_state.table_absent",
+    ),
+    "sqlite_state.table_virtual": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{table} is not available in this state: a virtual table may read pages missing from this state.",
+        "sqlite_state.table_virtual",
+    ),
+    "sqlite_state.pragma_refused": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "PRAGMA {pragma} is not available in this state: it may read pages missing from this state.",
+        "sqlite_state.pragma_refused",
+    ),
     # -- IndexedDB (crush/formats/indexeddb; codes "indexeddb." + status) --
     "indexeddb.detected": QT_TRANSLATE_NOOP(
         "ParseIssue",

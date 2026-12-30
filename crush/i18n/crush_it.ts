@@ -10915,6 +10915,86 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Uncommitted (not part of current)</source>
+        <comment>sqlite_state.label_uncommitted</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Current</source>
+        <comment>sqlite_state.label_current</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WAL transaction {tx}</source>
+        <comment>sqlite_state.label_tx</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Database file before the WAL</source>
+        <comment>sqlite_state.label_base</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WAL transaction {tx} (commit frame {frame:,})</source>
+        <comment>sqlite_state.title_tx</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not available: a checkpoint overwrote part of this state.</source>
+        <comment>sqlite_state.unavailable_checkpoint</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not available for an encrypted database: a checkpoint overwrote part of this state.</source>
+        <comment>sqlite_state.unavailable_checkpoint_encrypted</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not available: without a usable -shm it can&apos;t be checked whether a checkpoint overwrote part of this state.</source>
+        <comment>sqlite_state.unavailable_no_shm</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not available: part of this state is in neither the database file nor the WAL.</source>
+        <comment>sqlite_state.unavailable_absent</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not available: the size of this state can&apos;t be read from its page 1.</source>
+        <comment>sqlite_state.unavailable_size</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not available for an encrypted database: the WAL doesn&apos;t record the size of this state.</source>
+        <comment>sqlite_state.unavailable_size_encrypted</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not available: the size in this state&apos;s page 1 doesn&apos;t match its commit frame.</source>
+        <comment>sqlite_state.unavailable_size_mismatch</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{table} is not available in this state: a checkpoint overwrote page(s) {pages} of this table or its indexes.</source>
+        <comment>sqlite_state.table_lost</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{table} is not available in this state: page(s) {pages} of this table or its indexes are in neither the database file nor the WAL.</source>
+        <comment>sqlite_state.table_absent</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{table} is not available in this state: a virtual table may read pages missing from this state.</source>
+        <comment>sqlite_state.table_virtual</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>PRAGMA {pragma} is not available in this state: it may read pages missing from this state.</source>
+        <comment>sqlite_state.pragma_refused</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>IndexedDB ({backend}): {databases:,} databases, {records:,} current records</source>
         <comment>indexeddb.detected</comment>
         <translation type="unfinished"></translation>
@@ -16597,6 +16677,30 @@ KDF di rafforzamento della passphrase è per loro un sovraccarico inutile.</tran
         <translation>Mostra differenze rispetto al ref precedente</translation>
     </message>
     <message>
+        <source>State:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The database state the tables and the SQL bar show: after each WAL transaction, newest first. ● marks a state in which the open table changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Older</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show the next older state</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Newer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show the next newer state</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>View as:</source>
         <translation>Visualizza come:</translation>
     </message>
@@ -16961,12 +17065,52 @@ KDF di rafforzamento della passphrase è per loro un sovraccarico inutile.</tran
         <translation>File del database mancante</translation>
     </message>
     <message>
+        <source>Reading the database states of the WAL…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Current</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Earlier states can&apos;t be shown: {error}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rebuilding the database state…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This state can&apos;t be shown: {error}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This view shows the current database, not the chosen state.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>State: {state}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Does not exist in this state.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Checking the table&apos;s pages in this state…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Enter a SELECT or PRAGMA query</source>
         <translation>Inserisci una query SELECT o PRAGMA</translation>
     </message>
     <message>
         <source>Only SELECT and PRAGMA queries are allowed</source>
         <translation>Sono consentite solo query SELECT e PRAGMA</translation>
+    </message>
+    <message>
+        <source>Query not run in this state:</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>{exc} (failed after {elapsed:.2f} s)</source>
@@ -17167,6 +17311,10 @@ Sono state scritte {written:,} righe. Il file è incompleto; la sua ultima riga 
     <message>
         <source>Hide Hex</source>
         <translation>Nascondi hex</translation>
+    </message>
+    <message>
+        <source>Not linked to the file bytes in an earlier state</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>{file_label}  —  {note}</source>

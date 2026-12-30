@@ -15,6 +15,7 @@ All notable changes to Crush will be documented in this file.
 - Added to the LevelDB and SQLite viewers -> Support for IndexedDB databases of Chromium (LevelDB and SQLite), Firefox and WebKit: databases, stores, indexes and records with decoded keys and values, blobs and files, and older versions from the WAL and freed space.
 - Added to the Properties panel and status bar -> Support for saying when a file was opened by its extension alone because its content was not recognised.
 - Added to the Media viewer -> Support for AIFF/AIFF-C and CAF audio, recognised by content.
+- Added to the SQLite viewer -> Support for stepping through the database states a WAL gives and querying them, with tables a checkpoint made unrecoverable refused.
 
 ### Changed
 
@@ -53,6 +54,7 @@ All notable changes to Crush will be documented in this file.
 - Fixed the Pause button of the Media viewer not pausing OGG, Opus and AMR audio, and seeking in them stopping playback.
 - Fixed Format Info saying a file's format is unknown when the Properties panel names it (e.g. JSON, Hive).
 - Fixed the SQLite viewer's WAL history and WAL Frames and the IndexedDB views attributing frames of earlier transactions to a table by pages written later, when the WAL was already checkpointed.
+- Fixed the SQL bar, views, Summary and DB Info failing for an SQLCipher database opened with its password or key.
 
 ## v0.27.1 - 2026-12-23
 

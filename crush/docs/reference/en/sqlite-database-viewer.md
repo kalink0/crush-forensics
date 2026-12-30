@@ -44,6 +44,37 @@ This lets you answer questions such as: *what rows existed in this table before 
 
 > **Tip:** An empty WAL history for a table does not mean the data was never modified — it only means there are no non-Active frames of pages that belonged to that table. For a complete picture, also check the Superseded and Uncommitted counts in DB Info.
 
+#### Database states of the WAL
+
+A database with a `-wal` that gives earlier states has a **State** selector in the table toolbar, next to the toggles. It appears once a table is shown or a query is run. It lists every state the WAL gives, newest first:
+
+| Entry | The database as … |
+|---|---|
+| `Uncommitted (not part of current)` | the whole log, including frames after the last commit (only when there are such frames; SQLite doesn't read them) |
+| `Current` | SQLite reads it: what the viewer shows otherwise |
+| `WAL transaction N` | it was after committed transaction N (the transaction numbers of WAL Frames) |
+| `Database file before the WAL` | the database file without any WAL frame |
+
+**Older** and **Newer** step to the next state that can be chosen. ● before an entry marks a state in which the open table changed: a frame of that transaction is attributed to the table exactly (a frame carrying the table from the current state doesn't count). The WAL holds no timestamps, so states have none.
+
+The chosen state applies to the whole database: every table, every view and the SQL bar (JOINs across tables in that same state), and it stays when you switch tables. While a state other than `Current` is chosen:
+
+- The label above the grid or SQL result names it, e.g. **State: WAL transaction 56 (commit frame 1,204)**.
+- The table list shows that state's tables and views. A table dropped later is listed in the states that had it. A table that doesn't exist in the state says **Does not exist in this state.**
+- **Export CSV…** starts the file with `# Database state: WAL transaction 56 (commit frame 1,204)` and suggests a file name with the state (`messages_wal-tx56.csv`). The complete export of a table shown in part reads every row from that state.
+- Generated and raw views (Summary, DB Info, File Structure, WAL Frames, Rollback Journal, Freelist Recovery, Freeblocks, Unallocated Space, Strings, Core Data and IndexedDB views) keep showing the current database and say **This view shows the current database, not the chosen state.**
+- **Show WAL history**, **Show pre-rollback state** and **Show diff to prev ref** are hidden: they compare with the current state.
+- Show Hex isn't linked to the rows: the pane says **Not linked to the file bytes in an earlier state**.
+
+A state is either rebuilt exactly or not shown. It is written as a database copy (its pages from the WAL frames up to that commit and the database file) and read from there. A checkpoint can overwrite the database file's version of a page an earlier state needs. Then:
+
+- A table that needs such a page shows why instead of rows, with the pages: *a is not available in this state: a checkpoint overwrote page(s) 2 of this table or its indexes.* A table needs its own b-tree (interior, leaf and overflow pages) and the b-tree of every index on it.
+- A query that reads such a table, directly or through a view, is not run. The status line names the table and pages. In such a state, virtual tables (`dbstat`, `sqlite_dbpage`, FTS, …) and PRAGMAs that may read any page (`integrity_check`, …) are not run either.
+- An entry whose schema pages (`sqlite_master`, `sqlite_stat*`) were overwritten can't be chosen. Its tooltip says **Not available: a checkpoint overwrote part of this state.**
+- Without a usable `-shm` it isn't known what a checkpoint overwrote. Then no earlier committed state can be chosen, and the tooltip says so.
+
+For an SQLCipher database, the states are opened with the key the database was opened with. Only states with no page a checkpoint overwrote can be chosen (*Not available for an encrypted database: a checkpoint overwrote part of this state.*). The uncommitted tail can't be chosen, because the WAL doesn't record its size.
+
 #### Freelist Recovery
 
 Appears when `PRAGMA freelist_count` is greater than zero. SQLite doesn't zero a page's content when it's freed by `DELETE`/`DROP` — only when a later allocation actually reuses it — so a freed page can still hold its original cells intact. This tab walks the freelist trunk chain and carves any leftover cells it finds on table-leaf pages and on index b-tree pages (leaf and interior).
@@ -150,6 +181,7 @@ Status feedback appears below the input field: red on error (with the error mess
 | **Table** dropdown | Switch between tables, views, and generated pages |
 | **Search** field | Filter visible rows — matches any column |
 | **Show WAL history** | Reveal historical rows from WAL frames (shown only when WAL data is available for the current table) |
+| **State** / **Older** / **Newer** | Show the whole database as an earlier WAL state held it (see [Database states of the WAL](#database-states-of-the-wal)) |
 | **Run / F5** | Execute the SQL query |
 | **Export CSV…** | Export the current view (filtered or query result) to a CSV file — every row, also those beyond the display limit (see below) |
 

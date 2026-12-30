@@ -18,7 +18,7 @@ In the tables, a number is how many checks exist; **not tested** means there is 
 
 ## Overview
 
-374 checks in total.
+379 checks in total.
 
 ### Sources
 
@@ -80,7 +80,7 @@ In the tables, a number is how many checks exist; **not tested** means there is 
 
 | | Source Immutability | No Side Effects | Read-only Media | Known-output Verification | Completeness | Reproducibility |
 |---|---|---|---|---|---|---|
-| [SQLite database](#sqlite-database) | 2 | 3 | 1 | 3 | not tested | 2 |
+| [SQLite database](#sqlite-database) | 2 | 3 | 1 | 8 | not tested | 2 |
 | [SQLite WAL](#sqlite-wal) | not tested | not tested | not tested | not tested | not tested | not tested |
 | [SQLite rollback journal](#sqlite-rollback-journal) | not tested | 1 | not tested | not tested | not tested | not tested |
 | [Realm database](#realm-database) | 2 | 1 | 1 | 9 | 1 | 1 |
@@ -468,6 +468,11 @@ No forensic checks.
 - **Known-output Verification** — minimal.sqlite must parse to exactly: table 'evidence', columns [id, note], row (1, 'test_entry') ([test_forensic.py](../../crush/tests/test_forensic.py), `test_sqlite_fixture_known_output`)
 - **Known-output Verification** — After a checkpoint of every WAL frame, an earlier transaction's frame on a page another table holds now never carries that table unmarked: it keeps its own table, or the current one marked as taken from the current state ([test_sqlite_wal_checkpoint.py](../../crush/tests/test_sqlite_wal_checkpoint.py), `test_full_checkpoint_never_gives_a_later_table_unmarked`)
 - **Known-output Verification** — SQLiteParser reports the -shm's WAL-index header as acquired (frames already checkpointed into the database file), not as SQLite rewrites it when it opens the working copy ([test_sqlite_wal_checkpoint.py](../../crush/tests/test_sqlite_wal_checkpoint.py), `test_parser_reads_the_shm_as_acquired`)
+- **Known-output Verification** — The database states a WAL gives are listed newest first, one per committed transaction plus the database file before the WAL; a state a checkpoint overwrote part of the schema of is not available, and without a usable -shm no earlier state is ([test_sqlite_wal_state_view.py](../../crush/tests/test_sqlite_wal_state_view.py), `test_states_listed_newest_first`)
+- **Known-output Verification** — A table in an earlier WAL state shows the rows that state held (the rows of b after transaction 2 and 4), read from a copy of that state, and the export of a table shown in part reads every row from that copy ([test_sqlite_wal_state_view.py](../../crush/tests/test_sqlite_wal_state_view.py), `test_table_rows_in_earlier_states`)
+- **Known-output Verification** — In an earlier WAL state a checkpoint overwrote pages of, a table needing one of those pages shows why instead of rows, and a query reading it (or a virtual table or PRAGMA that may read any page) is not run ([test_sqlite_wal_state_view.py](../../crush/tests/test_sqlite_wal_state_view.py), `test_refused_table_and_query_after_checkpoint`)
+- **Known-output Verification** — A CSV export of a table or query in an earlier WAL state names that state in its first line and its suggested file name ([test_sqlite_wal_state_view.py](../../crush/tests/test_sqlite_wal_state_view.py), `test_export_names_the_state`)
+- **Known-output Verification** — An earlier WAL state of an SQLCipher database is shown with its key when no checkpoint overwrote part of it, and is not available otherwise ([test_sqlite_wal_state_view.py](../../crush/tests/test_sqlite_wal_state_view.py), `test_encrypted_states`)
 - **Reproducibility** — Reading the same Core Data store twice gives the same records, history, keys and external-data rows ([test_coredata_store.py](../../crush/tests/test_coredata_store.py), `test_coredata_reads_reproducible`)
 - **Reproducibility** — Parsing the same SQLite file twice must produce structurally identical results ([test_forensic.py](../../crush/tests/test_forensic.py), `test_sqlite_parse_is_reproducible`)
 - *Not tested:* Completeness

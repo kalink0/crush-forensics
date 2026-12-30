@@ -129,9 +129,12 @@ def write_csv(
     header: Callable[[list[bool], list[tuple[int, int]]], list[str]],
     width: int,
     matches: Callable[[list[str]], bool] | None = None,
+    preamble: Iterable[str] = (),
 ) -> ExportResult:
     """Write *rows* to the CSV at *path*, keeping those *matches* takes
-    (all without it). The header comes last, from which columns got Base64
+    (all without it). *preamble*: comment lines ("# " + text) before the
+    header, e.g. the database state the rows are of. The header comes
+    last, from which columns got Base64
     cells and each column's (decoded, not decodable) timestamp counts, so
     the rows go to a working file first. *path* is only written once all
     rows are read; a cancel (load_phase) leaves it untouched. An exception
@@ -175,6 +178,8 @@ def write_csv(
                 written += 1
         check_cancelled()
         with open(path, "w", newline="", encoding="utf-8") as f:
+            for line in preamble:
+                f.write(_clean_line(f"# {line}") + "\r\n")
             csv.writer(f).writerow(header(base64_cols, ts_counts))
             with open(body_path, encoding="utf-8", newline="") as body_in:
                 shutil.copyfileobj(body_in, f)

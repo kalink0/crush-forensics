@@ -271,6 +271,9 @@
   "sqlite_wal_checkpoint.tar.gz": "2f7cf36455d23242ed6afcdfb401d014092091432593070fae6f1a606f98ff62",
   "sqlite_wal_checkpoint_README.md": "d8b846f5fdd04c8e5f00aaa3d99bdd2a018ddd505387207922dcfec6f9393168",
   "generate_sqlite_wal_checkpoint.py": "f6a8e54729b8878c44521c110a2cd8b4864bb3cf33ce176fce963f7f8472a011",
+  "sqlite_wal_sqlcipher.tar.gz": "874427b784b98c741bb62ec74317e4bd2f26c1903b92455c53200defb553a08b",
+  "sqlite_wal_sqlcipher_README.md": "a0b9719f3b9cdf2acbc6990f012cbc94a5b27e3a938771436eeaa2a7e3e3f376",
+  "generate_sqlite_wal_sqlcipher.py": "50bdcfc4477e8f2533c67a3da5a162071c62aa7c42276a0a323c605c2c0e56cc",
   "sqlite_virtual_table_unknown_module.sqlite": "7c99177ffd68f1e9a085a349fd723d7f05a5b74089f47de98289840a3b73545b",
   "sqlite_virtual_table_README.md": "3b89ad1277b5730196ddfec4416bca316172723223e89ff3123bdaead55ef1b9",
   "generate_sqlite_virtual_table.py": "ebd8acd561ec876215549b3f94a3cbced7d9171fe6c0aa96e2885009d65ba651"
