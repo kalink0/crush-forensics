@@ -14080,6 +14080,11 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation>Non decifrato: il padding PKCS7 non è valido con questa chiave</translation>
     </message>
     <message>
+        <source>Not decrypted: the Python package cryptography is not available ({detail})</source>
+        <comment>hive.aes_unavailable</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>{count} B left, fewer than a frame length field</source>
         <comment>hive.stop_trailing</comment>
         <translation>{count} B rimanenti, meno di un campo di lunghezza del frame</translation>

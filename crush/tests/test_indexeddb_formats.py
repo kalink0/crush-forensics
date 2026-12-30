@@ -1289,10 +1289,11 @@ def test_dates_keep_invalid_and_out_of_range_as_status() -> None:
 
 
 def test_formats_package_imports_no_crush_internals_and_no_qt() -> None:
-    """crush/formats/ stands alone: standard library and crush.formats only."""
-    allowed_prefixes = ("crush.formats",)
+    """crush/formats/indexeddb/ stands alone: standard library and its own
+    package only (test_formats_boundary.py checks every package's boundary)."""
+    allowed_prefixes = ("crush.formats.indexeddb",)
     bad = []
-    for path in sorted(PACKAGE.rglob("*.py")):
+    for path in sorted((PACKAGE / "indexeddb").rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             names: list[str] = []

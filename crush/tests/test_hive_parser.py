@@ -21,8 +21,8 @@ import pytest
 from crush.core.passwords import WrongPasswordError
 from crush.core.registry import ParserRegistry
 from crush.core.vfs import DirectoryVFS, VFSNode
-from crush.parsers import hive_format as hf
-from crush.parsers.hive_parser import HiveParser, parse_key_text, read_box
+from crush.formats import hive as hf
+from crush.parsers.hive_parser import HiveParser, parse_key_text, read_box, to_issues
 
 FIXTURES = Path(__file__).parent / "fixtures"
 HIVE = FIXTURES / "hive"
@@ -381,7 +381,7 @@ def test_reserved_type_id_is_explicit() -> None:
     for buf in (bytes([22]), bytes([31]), bytes([21, 0x00, 0x01]), bytes([21, 0x3F, 0x01])):
         vr = hf.decode_value(buf, 0, len(buf))
         assert vr.node is None
-        assert vr.issues[0].code == "hive.type_reserved"
+        assert to_issues(vr.issues[0]).code == "hive.type_reserved"
     assert hf.declared_type_id(255) == 223
     assert hf.declared_type_id(256) is None and hf.declared_type_id(319) is None
     assert hf.declared_type_id(320) == 224

@@ -3808,6 +3808,11 @@ MESSAGES: dict[str, str] = {
         "Not decrypted: the PKCS7 padding is invalid with this key",
         "hive.padding_invalid",
     ),
+    "hive.aes_unavailable": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Not decrypted: the Python package cryptography is not available ({detail})",
+        "hive.aes_unavailable",
+    ),
     "hive.stop_trailing": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "{count} B left, fewer than a frame length field",

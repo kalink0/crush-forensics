@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from crush.parsers import hive_format as hf
+from crush.formats import hive as hf
 from crush.parsers.hive_parser import read_box
 from crush.tests.corpus import corpus
 
