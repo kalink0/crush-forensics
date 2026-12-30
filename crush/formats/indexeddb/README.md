@@ -232,7 +232,10 @@ kept.
   such rows when a caller has them.
 - **Decompressors**: see above. Without them the values that need them stay
   undecoded.
-- **Rollback journal**: not applied (`sqlite.journal_not_applied`).
+- **Rollback journal**: not applied. With a hot `-journal` next to the file,
+  the database file may hold pages of the interrupted transaction, so
+  `read_sqlite` reads a state SQLite itself would roll back first;
+  `SQLiteRead.statuses` then holds `sqlite.journal_not_applied`.
 
 ## Statuses
 
