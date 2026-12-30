@@ -10,8 +10,11 @@ with Crush's LevelDB parser, the input the decoders get in the app.
 from __future__ import annotations
 
 import ast
+import io
 import json
+import sqlite3
 import sys
+import tarfile
 from pathlib import Path
 from typing import Any
 
@@ -260,6 +263,10 @@ def _sqlite_records(sources: dict[str, IndexedDBSource], db: str, store: str, ke
 )
 def test_chromium_sqlite_known_output(chromium_sqlite: Any) -> None:
     sources, expected = chromium_sqlite
+    _check_chromium_sqlite_known(sources, expected)
+
+
+def _check_chromium_sqlite_known(sources: dict[str, IndexedDBSource], expected: dict[str, Any]) -> None:
     # crush_deleted is gone: Chromium deletes a deleted database's file.
     assert sorted(sources) == ["crush_bulk", "crush_freed", "crush_states", "crush_types"]
     current: dict[tuple[Any, Any, str], Any] = {}
@@ -451,6 +458,11 @@ def firefox() -> tuple[dict[str, IndexedDBSource], dict[str, Any], dict[str, Any
 )
 def test_firefox_known_output(firefox: Any) -> None:
     sources, stores, expected = firefox
+    _check_firefox_known(sources, stores, expected)
+
+
+def _check_firefox_known(sources: dict[str, IndexedDBSource], stores: dict[str, Any],
+                         expected: dict[str, Any]) -> None:
     # crush_deleted is gone: Firefox removes a deleted database's file.
     assert sorted(sources) == ["crush_bulk", "crush_freed", "crush_states", "crush_types"]
     current: dict[tuple[Any, Any, str], Any] = {}
@@ -665,6 +677,11 @@ def _webkit_normalized(value: Any) -> Any:
 )
 def test_webkit_known_output(webkit: Any) -> None:
     sources, stores, expected = webkit
+    _check_webkit_known(sources, stores, expected)
+
+
+def _check_webkit_known(sources: dict[str, IndexedDBSource], stores: dict[str, Any],
+                        expected: dict[str, Any]) -> None:
     # crush_deleted is gone: WebKit removes a deleted database's folder.
     assert sorted(sources) == ["crush_bulk", "crush_freed", "crush_states", "crush_types"]
     current: dict[tuple[Any, Any, str], Any] = {}
@@ -1285,6 +1302,238 @@ def test_dates_keep_invalid_and_out_of_range_as_status() -> None:
     assert dates.js_ms_to_iso(-8.64e15)[0] is None
 
 
+# -- read_sqlite: the package reads an SQLite IndexedDB file itself ----------------------
+#
+# Only crush.formats.indexeddb reads the files here; the decompressors are the
+# vendored ones an embedding tool would pass the same way.
+
+
+def _snappy(data: bytes) -> bytes:
+    from crush.third_party.ccl_simplesnappy import ccl_simplesnappy
+
+    return ccl_simplesnappy.decompress(io.BytesIO(data))
+
+
+def _framed_snappy(data: bytes) -> bytes:
+    from crush.third_party.ccl_simplesnappy import ccl_simplesnappy
+
+    out = io.BytesIO()
+    ccl_simplesnappy.decompress_framed(io.BytesIO(data), out, mozilla_mode=True)
+    return out.getvalue()
+
+
+def _zstd(data: bytes) -> bytes:
+    try:
+        from compression import zstd  # type: ignore[import-not-found]
+    except ImportError:
+        from backports import zstd
+    return bytes(zstd.decompress(data))
+
+
+@pytest.fixture(scope="module")
+def unpacked(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The three SQLite fixtures unpacked under a path with a space."""
+    root = tmp_path_factory.mktemp("read_sqlite") / "evidence folder"
+    for name in ("chromium156_sqlite", "firefox153esr", "webkitgtk254"):
+        with tarfile.open(FIX / f"{name}.tar.gz") as tar:
+            tar.extractall(root / name, filter="data")
+    return root
+
+
+def _idb_files(unpacked: Path, backend: str) -> list[Path]:
+    if backend == "chromium":
+        folder = unpacked / "chromium156_sqlite" / SQLITE_FOLDER.lstrip("/")
+        return sorted(p for p in folder.iterdir() if not p.name.endswith(("-wal", "-shm")))
+    if backend == "firefox":
+        return sorted((unpacked / "firefox153esr" / FIREFOX_FOLDER.lstrip("/")).glob("*.sqlite"))
+    return sorted((unpacked / "webkitgtk254").rglob("IndexedDB.sqlite3"))
+
+
+_DECOMPRESSORS: dict[str, dict[str, Any]] = {
+    "chromium": {"snappy": _snappy, "zstd": _zstd},
+    "firefox": {"snappy": _snappy, "framed_snappy": _framed_snappy},
+    "webkit": {},
+}
+_EXPECTED = {"chromium": "chromium156_sqlite", "firefox": "firefox153esr", "webkit": "webkitgtk254"}
+
+
+def _by_path(unpacked: Path, backend: str, **kwargs: Any) -> dict[str, Any]:
+    from crush.formats.indexeddb import read_sqlite
+
+    reads = [read_sqlite(p, **{**_DECOMPRESSORS[backend], **kwargs}) for p in _idb_files(unpacked, backend)]
+    assert all(r.source is not None for r in reads), [r.status for r in reads]
+    return {str(r.source.databases[0].name): r for r in reads}
+
+
+def _copy_with_wal(path: Path, dest: Path) -> sqlite3.Connection:
+    """The file and its -wal copied into *dest* (same name), opened read-only."""
+    import shutil
+
+    dest.mkdir(parents=True)
+    shutil.copyfile(path, dest / path.name)
+    wal = Path(f"{path}-wal")
+    if wal.is_file():
+        shutil.copyfile(wal, dest / wal.name)
+    return sqlite3.connect(f"{(dest / path.name).absolute().as_uri()}?mode=ro", uri=True)
+
+
+def _known(backend: str, reads: dict[str, Any], expected: dict[str, Any]) -> None:
+    sources = {name: r.source for name, r in reads.items()}
+    stores = {name: r.files for name, r in reads.items()}
+    if backend == "chromium":
+        _check_chromium_sqlite_known(sources, expected)
+    elif backend == "firefox":
+        _check_firefox_known(sources, stores, expected)
+    else:
+        _check_webkit_known(sources, stores, expected)
+
+
+@pytest.mark.forensic(
+    category="Known-output Verification",
+    subject="IndexedDB",
+    desc="read_sqlite on its own (by path and by connection) must decode every value and key the browser wrote "
+         "to its SQLite IndexedDB to what the page described, with no status",
+)
+@pytest.mark.parametrize("backend", ["chromium", "firefox", "webkit"])
+def test_read_sqlite_known_output(unpacked: Path, tmp_path: Path, backend: str) -> None:
+    from crush.formats.indexeddb import DirectoryStore, read_sqlite
+    from crush.formats.indexeddb.sqlite_file import files_folder_name, legacy_blob_folder_name
+
+    expected = json.loads((FIX / f"{_EXPECTED[backend]}.expected.json").read_text(encoding="utf-8"))
+    by_path = _by_path(unpacked, backend)
+    assert {r.opened for r in by_path.values()} == {"copy"}
+    assert {r.status.code for r in by_path.values()} == {"detected"}
+    _known(backend, by_path, expected)
+
+    by_connection = {}
+    for i, path in enumerate(_idb_files(unpacked, backend)):
+        conn = _copy_with_wal(path, tmp_path / str(i))
+        try:
+            if backend == "webkit":
+                origin = (path.parent.parent.parent / "origin").read_bytes()
+                read = read_sqlite(conn, files=DirectoryStore(path.parent, recursive=False), origin=origin)
+            else:
+                name = files_folder_name(path.name) if backend == "firefox" else legacy_blob_folder_name(path.name)
+                folder = path.parent / str(name)
+                read = read_sqlite(conn, files=DirectoryStore(folder) if folder.is_dir() else None,
+                                   **_DECOMPRESSORS[backend])
+        finally:
+            conn.close()
+        assert read.opened == "connection" and read.wal_size is None
+        by_connection[str(read.source.databases[0].name)] = read
+    _known(backend, by_connection, expected)
+
+    # The same model either way; only where the folder and the origin file
+    # are known to be differs (passed in: no path).
+    for name, read in by_path.items():
+        a, b = read.source.to_json(), by_connection[name].source.to_json()
+        for model in (a, b):
+            model["facts"].pop("blob_folder")
+            for db in model["databases"]:
+                db["facts"].get("originFile", {}).pop("path", None)
+        assert a == b, name
+
+
+@pytest.mark.forensic(
+    category="Source Immutability",
+    subject="IndexedDB",
+    desc="read_sqlite must read a path from a temporary copy with its -wal applied and write nothing next to the "
+         "file",
+)
+def test_read_sqlite_reads_a_copy_with_the_wal_applied(unpacked: Path) -> None:
+    from crush.formats.indexeddb import read_sqlite
+
+    folder = unpacked / "chromium156_sqlite" / SQLITE_FOLDER.lstrip("/")
+    before = sorted((p.name, p.stat().st_size, p.stat().st_mtime_ns) for p in folder.iterdir())
+    reads = _by_path(unpacked, "chromium")
+    assert sorted((p.name, p.stat().st_size, p.stat().st_mtime_ns) for p in folder.iterdir()) == before
+    for path in _idb_files(unpacked, "chromium"):
+        assert any(r.wal_size == Path(f"{path}-wal").stat().st_size for r in reads.values())
+        # The main file alone holds no IndexedDB schema yet (Chromium was
+        # killed before a checkpoint): only the -wal makes it a database.
+        conn = sqlite3.connect(f"{path.absolute().as_uri()}?mode=ro&immutable=1", uri=True)
+        try:
+            alone = read_sqlite(conn)
+        finally:
+            conn.close()
+        assert alone.source is None and alone.status.code == "detect.none"
+    assert sorted((p.name, p.stat().st_size, p.stat().st_mtime_ns) for p in folder.iterdir()) == before
+
+
+def test_read_sqlite_without_snappy_keeps_values_raw(unpacked: Path) -> None:
+    """Firefox stores every value Snappy-compressed: without a decompressor
+    each one stays undecoded with compression.unavailable, raw bytes kept."""
+    reads = _by_path(unpacked, "firefox", snappy=None, framed_snappy=None)
+    records = [r for r in reads["crush_types"].source.records if r.state == "current"]
+    in_db = [r for r in records if r.raw_value is not None]
+    assert in_db and all(r.value is not None and r.value.root is None for r in in_db)
+    assert all([s.to_json() for s in r.value.statuses] == [{"code": "compression.unavailable",
+                                                           "params": {"method": "snappy"}}] for r in in_db)
+    in_files = [r for r in records if r.store == "large" and r.raw_value is None]
+    assert len(in_files) == 2 and all(r.value.root is None for r in in_files)
+    assert all(any(s.code == "compression.unavailable" for s in r.value.statuses) for r in in_files)
+
+
+def test_read_sqlite_folder_status(unpacked: Path) -> None:
+    """The files folder next to the file is found; without one, its files
+    are not_found; a connection without a folder makes them not_available."""
+    from crush.formats.indexeddb import read_sqlite
+
+    reads = _by_path(unpacked, "firefox")
+    types = reads["crush_types"]
+    folder = unpacked / "firefox153esr" / FIREFOX_FOLDER.lstrip("/") / "50264798csreupsyht_.files"
+    assert types.source.facts["blob_folder"] == {"status": "blob_folder_found_on_disk", "path": str(folder)}
+    files = [e for e in types.source.external_objects if e.object_type in ("Blob", "File")]
+    assert files and {e.file_status for e in files} == {"found"}
+    assert all(types.files.read(e.path) is not None for e in files)
+    assert reads["crush_states"].source.facts["blob_folder"]["status"] == "blob_folder_not_on_disk"
+    chromium = _by_path(unpacked, "chromium")["crush_types"]
+    assert chromium.source.facts["blob_folder"]["status"] == "blob_folder_not_on_disk"
+
+    conn = sqlite3.connect(f"{(folder.parent / '50264798csreupsyht_.sqlite').absolute().as_uri()}"
+                           "?mode=ro&immutable=1", uri=True)  # its -wal is empty
+    try:
+        read = read_sqlite(conn, snappy=_snappy, framed_snappy=_framed_snappy)
+    finally:
+        conn.close()
+    assert read.source.facts["blob_folder"] == {"status": "blob_folder_not_available", "path": ""}
+    assert read.files is None
+    assert {e.file_status for e in read.source.external_objects} == {"not_available"}
+    in_files = [r for r in read.source.records if r.store == "large" and r.raw_value is None]
+    assert len(in_files) == 2
+    assert all(r.value.root is None and any(s.code == "external.unavailable" for s in r.value.statuses)
+               for r in in_files)
+
+
+def test_read_sqlite_webkit_origin(unpacked: Path, tmp_path: Path) -> None:
+    """A path's origin file is read from disk; a connection without the
+    origin bytes says the origin file isn't available."""
+    from crush.formats.indexeddb import read_sqlite
+
+    for read in _by_path(unpacked, "webkit").values():
+        assert read.source.databases[0].origin == "http://127.0.0.1:8765"
+    path = _idb_files(unpacked, "webkit")[0]
+    conn = _copy_with_wal(path, tmp_path / "db")
+    try:
+        read = read_sqlite(conn)
+    finally:
+        conn.close()
+    db = read.source.databases[0]
+    assert db.origin is None
+    assert [s.to_json() for s in db.statuses] == [{"code": "webkit.origin_file_not_available", "params": {"path": ""}}]
+
+
+def test_read_sqlite_not_indexeddb_and_not_sqlite() -> None:
+    from crush.formats.indexeddb import read_sqlite
+
+    other = read_sqlite(FIX.parent / "minimal.sqlite")
+    assert other.source is None and other.status.code == "detect.none"
+    text = read_sqlite(FIX / "README.md")
+    assert text.source is None and text.status.code == "sqlite.unreadable" and text.status.params["detail"]
+    missing = read_sqlite(FIX / "no such file.sqlite")
+    assert missing.source is None and missing.status.code == "sqlite.unreadable"
+
+
 # -- package boundary ------------------------------------------------------------------
 
 
@@ -1292,6 +1541,7 @@ def test_formats_package_imports_no_crush_internals_and_no_qt() -> None:
     """crush/formats/indexeddb/ stands alone: standard library and its own
     package only (test_formats_boundary.py checks every package's boundary)."""
     allowed_prefixes = ("crush.formats.indexeddb",)
+    stdlib = set(sys.stdlib_module_names) | {"compression"}  # compression: standard library from Python 3.14
     bad = []
     for path in sorted((PACKAGE / "indexeddb").rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -1307,7 +1557,7 @@ def test_formats_package_imports_no_crush_internals_and_no_qt() -> None:
                 top = name.split(".")[0]
                 if name.startswith(allowed_prefixes):
                     continue
-                if top in sys.stdlib_module_names and top != "crush":
+                if top in stdlib and top != "crush":
                     continue
                 bad.append(f"{path.relative_to(PACKAGE)}: {name}")
     assert bad == []

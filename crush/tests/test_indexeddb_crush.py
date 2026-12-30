@@ -286,7 +286,13 @@ def test_every_decoder_status_has_a_message() -> None:
                 codes.add(node.value)
     assert "decode.truncated" in codes and "external.not_paired" in codes
     mapped = {"decode.nesting_too_deep"}  # -> common.nesting_limit (indexeddb_bridge.to_issue)
-    assert sorted(c for c in codes - mapped if f"indexeddb.{c}" not in MESSAGES) == []
+    # Only read_sqlite() gives these; Crush reads the file itself (from_sqlite):
+    # detect.none is no IndexedDB status at all, and read_table_layouts()
+    # reports a WITHOUT ROWID declaration that can't be read.
+    read_sqlite_only = {"detect.none", "sqlite.unreadable", "sqlite.without_rowid_unknown",
+                        "sqlite.journal_not_applied"}
+    assert read_sqlite_only <= codes
+    assert sorted(c for c in codes - mapped - read_sqlite_only if f"indexeddb.{c}" not in MESSAGES) == []
     reasons = {"transfer_only", "no_host", "unreadable", "found", "not_found", "not_available", "no_blob_file",
                "no_bytes"}
     assert sorted(r for r in reasons - {"found"} if f"indexeddb.reason.{r}" not in MESSAGES) == []
