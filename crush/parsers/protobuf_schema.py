@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from crush.parsers.proto_wire import read_varint
+from crush.formats.protobuf import read_varint
 
 
 class SchemaLoadError(Exception):

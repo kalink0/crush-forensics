@@ -92,6 +92,7 @@ Limitations
 - Open via context menu: **Open as** → **Protobuf**.
 - Performs a schema-less wire-format decode and displays it in the Protobuf Viewer. Every varint/fixed32/fixed64 scalar is shown with every plausible interpretation (unsigned/signed/zigzag-signed integer, bool, float/double, Unix/Chrome-WebKit timestamp), not just the raw wire value. A length-delimited field is decoded as a nested message when its bytes happen to parse as one, as a UTF-8 string when the decoded text is mostly printable, or as a hex preview otherwise.
 - Deprecated group encoding (wire types 3/4) is skipped over rather than aborting the rest of the decode.
+- Decoded with Crush's own decoder (`crush/formats/protobuf/`), written from the Protobuf encoding specification.
 
 Limitations
 - Length-delimited fields are tried as nested messages down to a depth of 100 (the default recursion limit of the official protobuf libraries); length-delimited fields at depth 100 are not tried and are shown as string/bytes, and a `Nesting` row says how many fields that affected. There is no entry-count cap.

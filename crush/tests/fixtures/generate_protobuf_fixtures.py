@@ -10,7 +10,8 @@ To regenerate:
 
     python crush/tests/fixtures/generate_protobuf_fixtures.py
 
-Then update ``checksums.json`` with the new files' SHA-256 digests.
+Then update ``checksums.json`` with the new files' SHA-256 digests (the
+``protobuf/`` cases included).
 """
 from __future__ import annotations
 
@@ -346,6 +347,54 @@ message InnerPayload {
 """
 
 
+# Small wire-level cases for the decoder package (crush/formats/protobuf):
+# one file per status code, a skipped group, candidate values and the exact
+# timestamp candidates. Written to protobuf/<name>.pb, no expected JSON --
+# the tests state what each one decodes to.
+DECODER_CASES: dict[str, bytes] = {
+    # a key varint that never ends
+    "truncated_key": b"\x80",
+    # field 1 varint, value cut off
+    "truncated_varint": key(1, 0) + b"\x80",
+    # field 1 fixed64 with 4 of 8 bytes
+    "truncated_fixed64": key(1, 1) + b"\x00\x01\x02\x03",
+    # field 1 fixed32 with 2 of 4 bytes
+    "truncated_fixed32": key(1, 5) + b"\x00\x01",
+    # field 1 length-delimited, length varint cut off
+    "truncated_length": key(1, 2) + b"\x80",
+    # field 1 length-delimited, length 5, 2 bytes follow
+    "truncated_payload": key(1, 2) + varint(5) + b"ab",
+    # field 1 varint 1, then group 1 opened and never closed
+    "truncated_group": key(1, 0) + varint(1) + key(1, 3) + key(1, 0) + varint(1),
+    # field 1 varint 1, then an end-group tag outside a group
+    "unexpected_end_group": key(1, 0) + varint(1) + key(1, 4),
+    # field 1 varint 1, then field 1 with wire type 6
+    "unknown_wire_type": key(1, 0) + varint(1) + key(1, 6),
+    # start-group tags nested far deeper than Python's recursion limit
+    "nested_groups": key(1, 3) * 20_000,
+    # group 1 (holding field 1 varint 1) skipped, then field 2 varint 2
+    "group_skipped": key(1, 3) + key(1, 0) + varint(1) + key(1, 4) + key(2, 0) + varint(2),
+    # field 1: "event" is text and also a message (field 12, fixed32)
+    "text_and_message": key(1, 2) + varint(5) + text("event"),
+    # field 1: 100 bytes 80 ... e3 -- neither a message nor text, longer
+    # than the 64-byte hex_preview
+    "long_bytes": key(1, 2) + varint(100) + bytes(range(0x80, 0xE4)),
+    # field 1: Chrome/WebKit µs 13350000000123456 (2024-01-17 21:20:00.123456)
+    # field 2: double 694656000.123456 (Cocoa seconds)
+    # field 3: double 1700000000.25 (Unix seconds, also in the Cocoa window)
+    # field 1 fixed64 holding the integer 5: as a double the subnormal
+    # 2.5e-323, below the Cocoa window (no Cocoa candidate)
+    "fixed64_small_int": key(1, 1) + fixed64(5),
+    # field 1 double 1.25: just above the Cocoa window's lower bound of 1.0
+    "cocoa_lower_bound": key(1, 1) + double64(1.25),
+    "timestamps": (
+        key(1, 0) + varint(13_350_000_000_123_456)
+        + key(2, 1) + double64(694_656_000.123456)
+        + key(3, 1) + double64(1_700_000_000.25)
+    ),
+}
+
+
 def main() -> None:
     (OUT_DIR / "protobuf_test_messages.proto").write_text(PROTO, encoding="utf-8")
     write_fixture("protobuf_basic_wire_types", "BasicWireTypes", build_basic_wire_types())
@@ -354,6 +403,9 @@ def main() -> None:
         "NestedMixedPayloads",
         build_nested_mixed_payloads(),
     )
+    (OUT_DIR / "protobuf").mkdir(exist_ok=True)
+    for name, data in DECODER_CASES.items():
+        (OUT_DIR / "protobuf" / f"{name}.pb").write_bytes(data)
 
 
 if __name__ == "__main__":

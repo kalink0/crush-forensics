@@ -62,6 +62,8 @@ Examples:
   parser, `crush/parsers/abx_parser.py`, maps statuses in `to_issues()`.
 - [`crush/formats/hive/`](../formats/hive/README.md) has a command line; `to_issues()` is in
   `crush/parsers/hive_parser.py`.
+- [`crush/formats/protobuf/`](../formats/protobuf/README.md) has a command line; `to_issue()` is in
+  `crush/parsers/protobuf_parser.py`, which also marks the candidate labels for translation.
 - [`crush/formats/indexeddb/`](../formats/indexeddb/README.md) has no command line; the caller
   passes in the decompressors. The mapping is `to_issue()` in `crush/parsers/indexeddb_bridge.py`.
 
@@ -158,7 +160,7 @@ for details). A parser audit that fixed the same failure pattern across the rest
   protobuf's wire-type-2 length-delimited fields, which are legitimately ambiguous between
   string/bytes/nested-message at the wire level).
 - When a heuristic is unavoidable, it must never be presented as an authoritative decoded
-  value. The reference pattern is `proto_interp.py` / the Protobuf Viewer: instead of silently
+  value. The reference pattern is `crush/formats/protobuf/interp.py` / the Protobuf Viewer: instead of silently
   picking one interpretation, it computes and shows *every* plausible reading side by side
   (dimmed "interpretations" rows), so nothing is hidden and nothing is asserted as fact.
   Apply the same shape to new heuristics — prefer showing all candidates. If only one value can
