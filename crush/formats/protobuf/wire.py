@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 - now Marco Neumann (kalink0)
-"""Shared Protobuf wire-format primitives.
+"""Protobuf wire-format primitives.
 
-Only low-level parsing utilities live here — no field interpretation, no schema
-logic. Higher-level decoders (protobuf_parser, segb_parser) import from here
-and apply their own semantics on top.
+Only low-level reading lives here -- no field interpretation, no schema
+logic.
 """
 from __future__ import annotations
 

@@ -18,7 +18,7 @@ import pytest
 
 from crush.core.log_db import _unix_to_ts
 from crush.core.ts_decode import unix_to_utc
-from crush.parsers.proto_interp import _fmt_ts as proto_fmt_ts
+from crush.formats.protobuf.interp import _fmt_ts as proto_fmt_ts
 from crush.tests.layout_rows import label_texts
 from crush.ui.props_panel import PropertiesPanel
 from crush.ui.search_panel import _fmt_ts as search_fmt_ts

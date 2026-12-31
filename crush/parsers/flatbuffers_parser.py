@@ -17,7 +17,7 @@ A slot's width can only be inferred from the gap to the next stored slot
 (or the end of the table's inline data), and padding makes that ambiguous;
 every width that fits and is aligned is offered. For each width every
 structurally consistent reading is shown as a candidate: the scalar
-readings (proto_interp's interpretations for 4 and 8 bytes), and for 4-byte
+readings (the Protobuf decoder's interpretations for 4 and 8 bytes), and for 4-byte
 slots the uoffset targets that validate as a string, vector or table (8-byte
 slots: 64-bit offsets to a string or vector). Vectors are read with element
 widths of 1, 2, 4 and 8 bytes and as vectors of offsets to strings or
@@ -48,6 +48,7 @@ from typing import Any
 
 from crush.core.issues import ParseIssue
 from crush.core.vfs import VFS, VFSNode
+from crush.formats.protobuf import Interpretation, interpret_fixed32, interpret_fixed64
 from crush.parsers.base import AbstractParser, ParseResult
 from crush.parsers.flatbuffers_wire import (
     FILE_IDENTIFIER_LENGTH,
@@ -60,7 +61,6 @@ from crush.parsers.flatbuffers_wire import (
     string_at,
     vector_at,
 )
-from crush.parsers.proto_interp import Interpretation, interpret_fixed32, interpret_fixed64
 
 # Scalar widths a field slot or vector element can have (FlatBuffers scalars
 # are 1, 2, 4 or 8 bytes; a struct can be any size, see "struct" candidates).
@@ -182,7 +182,9 @@ def ambiguous_issue(decoded: dict[str, Any]) -> ParseIssue | None:
 def interpret_scalar(raw: bytes) -> list[Interpretation]:
     """Every reading of a 1-, 2-, 4- or 8-byte little-endian scalar slot:
     unsigned and signed integer, float/double (4/8 bytes), bool (1 byte,
-    0/1), plus proto_interp's timestamp candidates for 4 and 8 bytes."""
+    0/1), plus the Protobuf decoder's timestamp candidates for 4 and 8
+    bytes. Codes as the Protobuf decoder's (uint8, int8, uint16, int16,
+    bool for the 1- and 2-byte readings)."""
     width = len(raw)
     if width == 4:
         return interpret_fixed32(raw)
@@ -191,11 +193,11 @@ def interpret_scalar(raw: bytes) -> list[Interpretation]:
     out: list[Interpretation] = []
     unsigned = int.from_bytes(raw, "little", signed=False)
     signed = int.from_bytes(raw, "little", signed=True)
-    out.append(Interpretation(f"uint{width * 8}", f"{unsigned}"))
+    out.append(Interpretation(f"uint{width * 8}", f"uint{width * 8}", f"{unsigned}"))
     if signed != unsigned:
-        out.append(Interpretation(f"int{width * 8}", f"{signed}"))
+        out.append(Interpretation(f"int{width * 8}", f"int{width * 8}", f"{signed}"))
     if width == 1 and unsigned in (0, 1):
-        out.append(Interpretation("bool", "true" if unsigned else "false"))
+        out.append(Interpretation("bool", "bool", "true" if unsigned else "false"))
     return out
 
 

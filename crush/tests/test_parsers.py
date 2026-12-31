@@ -3069,7 +3069,7 @@ def _varint(n: int) -> bytes:
 
 def test_render_protobuf_shows_interpretations() -> None:
     """Interpretation hints appear as '# label: value' lines below the field."""
-    from crush.parsers.proto_interp import Interpretation
+    from crush.formats.protobuf import Interpretation
     from crush.viewers.protobuf_viewer import entries_to_text as _render_protobuf
     entries = [
         {
@@ -3077,9 +3077,9 @@ def test_render_protobuf_shows_interpretations() -> None:
             "wire_type": "varint",
             "value": 42,
             "interpretations": [
-                Interpretation("uint64", "42"),
-                Interpretation("sint64 (zigzag)", "21"),
-                Interpretation("bool", "false"),
+                Interpretation("uint64", "uint64", "42"),
+                Interpretation("sint64_zigzag", "sint64 (zigzag)", "21"),
+                Interpretation("bool", "bool", "false"),
             ],
         }
     ]
@@ -3093,7 +3093,7 @@ def test_render_protobuf_shows_interpretations() -> None:
 
 def test_render_protobuf_suppresses_uint32() -> None:
     """uint32 is also suppressed as it equals the primary fixed32 value."""
-    from crush.parsers.proto_interp import Interpretation
+    from crush.formats.protobuf import Interpretation
     from crush.viewers.protobuf_viewer import entries_to_text as _render_protobuf
     entries = [
         {
@@ -3101,9 +3101,9 @@ def test_render_protobuf_suppresses_uint32() -> None:
             "wire_type": "fixed32",
             "value": 99,
             "interpretations": [
-                Interpretation("uint32", "99"),
-                Interpretation("int32", "99"),
-                Interpretation("float", "1.387e-43"),
+                Interpretation("uint32", "uint32", "99"),
+                Interpretation("int32", "int32", "99"),
+                Interpretation("float", "float", "1.387e-43"),
             ],
         }
     ]
@@ -3149,7 +3149,8 @@ def test_decode_message_text_that_is_also_a_message_gives_both_candidates() -> N
     """A length-delimited payload that is valid protobuf AND printable UTF-8:
     wire type 2 doesn't say which it is, so neither reading is the value --
     both are candidates, counted for the parser's note."""
-    from crush.parsers.protobuf_parser import _decode_message, _looks_like_utf8
+    from crush.formats.protobuf.message import _looks_like_utf8
+    from crush.parsers.protobuf_parser import _decode_message
 
     # tag 0x20 = field 4, wire_type 0 (varint); 0x41 = 65 — both are printable ASCII
     inner = b"\x20\x41"
@@ -3267,18 +3268,18 @@ def test_decode_message_falls_back_to_bytes() -> None:
 
 
 # ---------------------------------------------------------------------------
-# proto_interp: multi-interpretation display
+# crush.formats.protobuf interpretations: multi-interpretation display
 # ---------------------------------------------------------------------------
 
 def test_interpret_varint_basic() -> None:
-    from crush.parsers.proto_interp import interpret_varint
+    from crush.formats.protobuf import interpret_varint
     labels = {i.label for i in interpret_varint(42)}
     assert "uint64" in labels
     assert "sint64 (zigzag)" in labels
 
 
 def test_interpret_varint_bool() -> None:
-    from crush.parsers.proto_interp import interpret_varint
+    from crush.formats.protobuf import interpret_varint
     labels = {i.label for i in interpret_varint(1)}
     assert "bool" in labels
     val = {i.label: i.value for i in interpret_varint(1)}
@@ -3288,13 +3289,13 @@ def test_interpret_varint_bool() -> None:
 
 
 def test_interpret_varint_no_bool_for_large() -> None:
-    from crush.parsers.proto_interp import interpret_varint
+    from crush.formats.protobuf import interpret_varint
     labels = {i.label for i in interpret_varint(999)}
     assert "bool" not in labels
 
 
 def test_interpret_varint_unix_ts() -> None:
-    from crush.parsers.proto_interp import interpret_varint
+    from crush.formats.protobuf import interpret_varint
     # 2023-01-07 00:00:00 UTC = 1673049600
     val = {i.label: i.value for i in interpret_varint(1_673_049_600)}
     assert "Unix timestamp (s)" in val
@@ -3302,7 +3303,7 @@ def test_interpret_varint_unix_ts() -> None:
 
 
 def test_interpret_varint_signed() -> None:
-    from crush.parsers.proto_interp import interpret_varint
+    from crush.formats.protobuf import interpret_varint
     # max uint64 would be negative as int64
     big = (1 << 63)
     val = {i.label: i.value for i in interpret_varint(big)}
@@ -3311,7 +3312,7 @@ def test_interpret_varint_signed() -> None:
 
 def test_interpret_fixed64_double_cocoa() -> None:
     import struct
-    from crush.parsers.proto_interp import interpret_fixed64
+    from crush.formats.protobuf import interpret_fixed64
     # Cocoa timestamp 694656000.0 = 2023-01-07 00:00:00 UTC
     raw = struct.pack("<d", 694_656_000.0)
     val = {i.label: i.value for i in interpret_fixed64(raw)}
@@ -3322,20 +3323,20 @@ def test_interpret_fixed64_double_cocoa() -> None:
 
 def test_interpret_fixed64_uint64() -> None:
     import struct
-    from crush.parsers.proto_interp import interpret_fixed64
+    from crush.formats.protobuf import interpret_fixed64
     raw = struct.pack("<Q", 12345678)
     val = {i.label: i.value for i in interpret_fixed64(raw)}
     assert "uint64" in val
 
 
 def test_interpret_varint_unix_ms_with_fraction() -> None:
-    from crush.parsers.proto_interp import interpret_varint
+    from crush.formats.protobuf import interpret_varint
     val = {i.label: i.value for i in interpret_varint(1_709_052_870_886)}
     assert val["Unix timestamp (ms)"] == "2024-02-27 16:54:30.886 UTC"
 
 
 def test_interpret_varint_unix_us_and_filetime() -> None:
-    from crush.parsers.proto_interp import interpret_varint
+    from crush.formats.protobuf import interpret_varint
     us = {i.label: i.value for i in interpret_varint(1_709_052_870_886_123)}
     assert us["Unix timestamp (µs)"] == "2024-02-27 16:54:30.886123 UTC"
     # 2024-02-27 16:54:30.8861234 UTC as FILETIME (100 ns since 1601-01-01)
@@ -3345,7 +3346,7 @@ def test_interpret_varint_unix_us_and_filetime() -> None:
 
 
 def test_interpret_sub_second_candidates_outside_window_absent() -> None:
-    from crush.parsers.proto_interp import interpret_varint
+    from crush.formats.protobuf import interpret_varint
     labels = {i.label for i in interpret_varint(1_673_049_600)}  # Unix seconds
     assert not labels & {
         "Unix timestamp (ms)", "Unix timestamp (µs)", "Windows FILETIME (100 ns)"
@@ -3354,7 +3355,7 @@ def test_interpret_sub_second_candidates_outside_window_absent() -> None:
 
 def test_interpret_fixed64_uint64_unix_ms() -> None:
     import struct
-    from crush.parsers.proto_interp import interpret_fixed64
+    from crush.formats.protobuf import interpret_fixed64
     val = {i.label: i.value for i in interpret_fixed64(struct.pack("<Q", 1_709_052_870_886))}
     assert val["Unix timestamp (ms)"] == "2024-02-27 16:54:30.886 UTC"
 
@@ -3378,7 +3379,7 @@ def test_protobuf_text_payload_parsing_as_message_keeps_string_candidate() -> No
 
 def test_interpret_fixed32_float() -> None:
     import struct
-    from crush.parsers.proto_interp import interpret_fixed32
+    from crush.formats.protobuf import interpret_fixed32
     raw = struct.pack("<f", 3.14)
     val = {i.label: i.value for i in interpret_fixed32(raw)}
     assert "float" in val
@@ -3386,7 +3387,7 @@ def test_interpret_fixed32_float() -> None:
 
 def test_interpret_fixed32_uint32() -> None:
     import struct
-    from crush.parsers.proto_interp import interpret_fixed32
+    from crush.formats.protobuf import interpret_fixed32
     raw = struct.pack("<I", 99)
     val = {i.label: i.value for i in interpret_fixed32(raw)}
     assert "uint32" in val

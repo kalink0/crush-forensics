@@ -256,7 +256,7 @@ class _EntryRef:
         self.entry = entry
 
 
-# Interpretations the exports leave out: the field's own value repeated.
+# Interpretations (by code) the exports leave out: the field's own value repeated.
 _PROTOBUF_INTERP_SKIP = {"uint64", "uint32"}
 
 # A length-delimited payload that decodes both as a nested message and as
@@ -272,7 +272,7 @@ _CANDIDATE_LABELS = {
 def _interpretation_value(interp: Any, raw: bytes | None) -> str:
     """An interpretation's value for an export: the full payload for "raw
     bytes" (the parser's value is the 64-byte-capped preview)."""
-    if interp.label == "raw bytes" and raw:
+    if interp.code == "raw_bytes" and raw:
         return raw.hex(" ")
     return escape_control_chars(interp.value)
 
@@ -307,11 +307,11 @@ def _entry_to_jsonable(entry: dict[str, Any]) -> dict[str, Any]:
         out["value"] = val
     interpretations = [
         i for i in entry.get("interpretations", [])
-        if i.label not in _PROTOBUF_INTERP_SKIP
+        if i.code not in _PROTOBUF_INTERP_SKIP
     ]
     if interpretations:
         out["interpretations"] = {
-            i.label: (raw.hex(" ") if i.label == "raw bytes" and raw else i.value)
+            i.label: (raw.hex(" ") if i.code == "raw_bytes" and raw else i.value)
             for i in interpretations
         }
     return out
@@ -345,7 +345,7 @@ def entries_to_text(entries: list[dict[str, Any]], indent: int = 0) -> str:
         raw = entry.get("raw")  # full payload; only set for length-delimited entries
         interpretations = [
             i for i in entry.get("interpretations", [])
-            if i.label not in _PROTOBUF_INTERP_SKIP
+            if i.code not in _PROTOBUF_INTERP_SKIP
         ]
         candidates: list[dict[str, Any]] = []
         if isinstance(val, dict):
@@ -646,8 +646,8 @@ class ProtobufTreeWidget(QWidget):
                 interp_font = field_item.font()
                 interp_font.setPointSize(max(7, interp_font.pointSize() + _INTERP_FONT_SIZE_DELTA))
                 for interp in interpretations:
-                    # interp.label stays the parser's English value (compared
-                    # below); descriptive labels are marked in proto_interp.
+                    # interp.label is the decoder's English label; descriptive
+                    # labels are marked in protobuf_parser.INTERPRETATION_LABELS.
                     lbl_item = gen_item(
                         Gen("  {label}", label=Gen(interp.label))  # i18n: keep -- layout
                     )
@@ -658,7 +658,7 @@ class ProtobufTreeWidget(QWidget):
                     v_item.setForeground(_GRAY)
                     v_item.setFont(interp_font)
                     v_item.setEditable(False)
-                    if interp.label == "raw bytes" and raw_bytes:
+                    if interp.code == "raw_bytes" and raw_bytes:
                         # interp.value is the same 64-byte-capped preview as the field's
                         # own hex_preview — point the value box / Inspect BLOB at the
                         # full payload instead of repeating that truncated text.
