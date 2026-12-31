@@ -16,10 +16,10 @@ from crush.core.sqlite_freelist import carve_freelist_rows, walk_freelist_pages
 from crush.core.sqlite_structure import _display_cell_value
 from crush.core.sqlite_unallocated import extract_unallocated_space
 from crush.core.sqlite_wal import (
-    _follow_overflow_chain_ex,
     build_page_table_map,
     parse_table_leaf_page,
 )
+from crush.formats.sqlite.page import _follow_overflow_chain_ex
 
 PAGE = 512
 

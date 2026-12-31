@@ -316,5 +316,8 @@
   "protobuf/unknown_wire_type.pb": "c7efe927305fed66b4a52a2580d74ec1f3c700044d8da5d267f151fdef654efd",
   "protobuf/long_bytes.pb": "7dc9f181ee436377768a498095d2206ad58f7482a94c963b76bfe4933208a007",
   "protobuf/cocoa_lower_bound.pb": "b243959fecb6f6026e1e4bee00b44a960ab80914107e12a596af4ee1ebce5d63",
-  "protobuf/fixed64_small_int.pb": "c46f2b7734ceddf7c042722f81ffadca0b2343dc9e4bca7ac09bd37a2b0d94e9"
+  "protobuf/fixed64_small_int.pb": "c46f2b7734ceddf7c042722f81ffadca0b2343dc9e4bca7ac09bd37a2b0d94e9",
+  "sqlite_pages/zero_page.bin": "076a27c79e5ace2a3d47f9dd2e83e4ff6ea8872b3c2218f66c92b89b55f36560",
+  "sqlite_pages/table_leaf_bad_pointer.bin": "2e2cbef8f79f33181ffa941fc016816e666ffce0777ce10b50a78cf1698e9e52",
+  "generate_sqlite_pages.py": "a9f9ba47b44f4bd750ec4d3a425caafb57e9dd4aa1445ce4afbddeea20fce8d8"
 }
