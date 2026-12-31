@@ -4,8 +4,11 @@
 see its README.md): records, pages, b-trees, record layouts, WAL frames and
 the WAL-index, earlier database states, a row's byte ranges.
 
-Crush modules import these names from here. What the package reports as a
-Status becomes Crush's ParseIssue (to_issues(): code "wal.x" becomes
+Crush modules import these names from here; the state copies, the rollback
+journal, freeblocks and unallocated space from their own facades
+(sqlite_states, sqlite_journal, sqlite_freeblocks, sqlite_unallocated),
+which map through to_issues() here. What the package reports as a Status
+becomes Crush's ParseIssue (to_issues(): code "wal.x" becomes
 "sqlite_wal.x", params and detail stay), in every result that carries one:
 return values, the dataclasses below, frame dicts, statuses inside params
 and the *problems* lists callers pass in. SqliteCellLocator, Show Hex's
@@ -41,7 +44,7 @@ from crush.formats.sqlite import (
     page_accessors,
     row_ranges_from_layout,
 )
-from crush.formats.sqlite.states import _tx_ranges
+from crush.formats.sqlite.journal import JournalSegment
 
 __all__ = [
     "PAGE_EMPTY",
@@ -53,13 +56,14 @@ __all__ = [
     "PAGE_TYPE_TABLE_LEAF",
     "DbState",
     "DecodedRow",
+    "JournalParseResult",
     "ListedCell",
     "RowByteLayout",
     "SqliteCellLocator",
+    "StateEntry",
     "TableRecordLayout",
     "WalCheckpoint",
     "WalStates",
-    "_tx_ranges",
     "build_page_table_map",
     "build_wal_page_index",
     "build_wal_page_overlay",
@@ -161,18 +165,74 @@ class WalCheckpoint:
         return cast("ParseIssue | None", to_issues(self._package().header_values()))
 
 
+@dataclass(frozen=True)
+class StateEntry:
+    """crush.formats.sqlite.StateEntry with *unavailable* as a ParseIssue:
+    one database state the WAL gives. label(), title() and file_tag() are
+    the package's."""
+    kind: str
+    end_frame: int
+    tx: int | None = None
+    unavailable: ParseIssue | None = None
+    page_count: int = 0
+    lost: frozenset[int] = frozenset()
+    absent: frozenset[int] = frozenset()
+
+    def _package(self) -> _sq.StateEntry:
+        # The package doesn't read *unavailable*; it is passed on as it is.
+        return _sq.StateEntry(
+            self.kind, self.end_frame, self.tx, cast(Any, self.unavailable),
+            self.page_count, self.lost, self.absent,
+        )
+
+    def label(self) -> ParseIssue:
+        """The state's name in the list of states."""
+        return cast(ParseIssue, to_issues(self._package().label()))
+
+    def title(self) -> ParseIssue:
+        """The state's name where a result of it is shown or exported."""
+        return cast(ParseIssue, to_issues(self._package().title()))
+
+    def file_tag(self) -> str:
+        """The state in a file name."""
+        return self._package().file_tag()
+
+
+@dataclass
+class JournalParseResult:
+    """crush.formats.sqlite.JournalParseResult with *error* as a
+    ParseIssue: a rollback journal's segments."""
+    segments: list[JournalSegment] = dataclasses.field(default_factory=list)
+    trailing_data: bytes | None = None
+    trailing_offset: int = 0
+    page_size: int = 0
+    mergeable: bool = False
+    error: ParseIssue | None = None
+
+
 # ---------------------------------------------------------------------------
 # Status -> ParseIssue
 # ---------------------------------------------------------------------------
 
 # Package code group -> Crush code group.
-_CODE_GROUPS = {"wal": "sqlite_wal", "btree": "sqlite_btree", "page": "sqlite_page"}
+_CODE_GROUPS = {
+    "wal": "sqlite_wal",
+    "btree": "sqlite_btree",
+    "page": "sqlite_page",
+    "state": "sqlite_state",
+    "journal": "sqlite_journal",
+    "scan": "sqlite_scan",
+    "freeblock": "freeblock",
+    "unallocated": "unallocated",
+}
 
 _CRUSH_FORM: dict[type, type] = {
     _sq.TableRecordLayout: TableRecordLayout,
     _sq.ListedCell: ListedCell,
     _sq.DecodedRow: DecodedRow,
     _sq.WalCheckpoint: WalCheckpoint,
+    _sq.StateEntry: StateEntry,
+    _sq.JournalParseResult: JournalParseResult,
 }
 
 

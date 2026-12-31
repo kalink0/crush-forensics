@@ -384,3 +384,101 @@ def get_btree_page_type(page: bytes, page_num: int) -> int | None:
     """
     offset = 100 if page_num == 1 else 0
     return page[offset] if len(page) > offset else None
+
+
+# ---------------------------------------------------------------------------
+# B-tree page header, cell pointers and a cell's overflow head, read without
+# decoding records (file format 1.6): for walks that only need which pages a
+# b-tree reaches.
+# ---------------------------------------------------------------------------
+
+_BTREE_PAGE_TYPES = frozenset({
+    PAGE_TYPE_TABLE_LEAF, PAGE_TYPE_TABLE_INTERIOR, PAGE_TYPE_INDEX_LEAF, PAGE_TYPE_INDEX_INTERIOR,
+})
+_INTERIOR_PAGE_TYPES = (PAGE_TYPE_TABLE_INTERIOR, PAGE_TYPE_INDEX_INTERIOR)
+
+
+def _u16(data: Any, offset: int) -> int:
+    return int(struct.unpack_from(">H", data, offset)[0])
+
+
+def _u32(data: Any, offset: int) -> int:
+    return int(struct.unpack_from(">I", data, offset)[0])
+
+
+def _varint(data: Any, offset: int, limit: int) -> tuple[int, int] | None:
+    """(value, length) of the varint at *offset*, None if it runs past *limit*."""
+    value = 0
+    for i in range(9):
+        if offset + i >= limit:
+            return None
+        byte = data[offset + i]
+        if i == 8:
+            return (value << 8) | byte, 9
+        value = (value << 7) | (byte & 0x7F)
+        if not byte & 0x80:
+            return value, i + 1
+    return None
+
+
+def _local_payload(payload: int, usable: int, page_type: int) -> int:
+    """Bytes of a cell's payload stored on the page itself (file format 1.6)."""
+    if page_type == PAGE_TYPE_TABLE_LEAF:
+        max_local = usable - 35
+    else:
+        max_local = ((usable - 12) * 64) // 255 - 23
+    if payload <= max_local:
+        return payload
+    min_local = ((usable - 12) * 32) // 255 - 23
+    k = min_local + (payload - min_local) % (usable - 4)
+    return k if k <= max_local else min_local
+
+
+def _cell_overflow_head(
+    page: bytes, cell: int, page_type: int, usable: int,
+) -> tuple[int, int] | None:
+    """(first overflow page, overflow byte count) of the cell at *cell*, or
+    None if it has no overflow or the cell can't be read."""
+    if page_type == PAGE_TYPE_TABLE_INTERIOR:
+        return None
+    pos = cell + (4 if page_type == PAGE_TYPE_INDEX_INTERIOR else 0)
+    vi = _varint(page, pos, usable)
+    if vi is None:
+        return None
+    payload, n = vi
+    pos += n
+    if page_type == PAGE_TYPE_TABLE_LEAF:
+        vi = _varint(page, pos, usable)
+        if vi is None:
+            return None
+        pos += vi[1]
+    local = _local_payload(payload, usable, page_type)
+    if local >= payload or pos + local + 4 > usable:
+        return None
+    return _u32(page, pos + local), payload - local
+
+
+def _btree_header(page: bytes, btree_offset: int) -> tuple[int, int, int] | None:
+    """(type, header size, cell count) of a b-tree page, None if not one."""
+    if len(page) < btree_offset + 8:
+        return None
+    page_type = page[btree_offset]
+    if page_type not in _BTREE_PAGE_TYPES:
+        return None
+    header_size = 12 if page_type in _INTERIOR_PAGE_TYPES else 8
+    if len(page) < btree_offset + header_size:
+        return None
+    return page_type, header_size, _u16(page, btree_offset + 3)
+
+
+def _cell_offsets(page: bytes, btree_offset: int, header_size: int, count: int, usable: int) -> list[int]:
+    """The cell pointers of a b-tree page that point inside its usable area."""
+    start = btree_offset + header_size
+    if start + count * 2 > usable:
+        return []
+    offsets = []
+    for i in range(count):
+        cell = _u16(page, start + i * 2)
+        if 0 < cell < usable:
+            offsets.append(cell)
+    return offsets

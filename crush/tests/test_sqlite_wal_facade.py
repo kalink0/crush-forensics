@@ -20,16 +20,32 @@ PAGES = Path(__file__).parent / "fixtures" / "sqlite_pages"  # see generate_sqli
 def _package_codes() -> set[str]:
     codes: set[str] = set()
     for path in PACKAGE.glob("*.py"):
-        codes |= set(re.findall(r'"((?:wal|btree|page)\.[a-z_0-9]+)"', path.read_text(encoding="utf-8")))
+        codes |= set(re.findall(
+            r'"((?:wal|btree|page|state|journal|scan|freeblock|unallocated)\.[a-z_0-9]+)"',
+            path.read_text(encoding="utf-8"),
+        ))
     return codes
 
 
 def test_every_package_code_maps_to_a_crush_message() -> None:
     codes = _package_codes()
-    assert len(codes) == 43
+    assert len(codes) == 43 + 21
     mapped = {sqlite_wal.to_issues(sq.Status(code)).code for code in codes}
-    assert all(c.startswith(("sqlite_wal.", "sqlite_btree.", "sqlite_page.")) for c in mapped)
+    assert all(c.startswith((
+        "sqlite_wal.", "sqlite_btree.", "sqlite_page.", "sqlite_state.", "sqlite_journal.",
+        "sqlite_scan.", "freeblock.", "unallocated.",
+    )) for c in mapped)
     assert mapped - set(MESSAGES) == set()
+
+
+def test_state_labels_and_titles_map_to_crush_messages() -> None:
+    # label_<kind> is built from the kind, not written out as one code.
+    for kind in ("uncommitted", "current", "tx", "base"):
+        entry = sqlite_wal.StateEntry(kind, 5, 2)
+        for issue in (entry.label(), entry.title()):
+            assert issue.code.startswith("sqlite_state.") and issue.code in MESSAGES
+    assert sqlite_wal.StateEntry("tx", 5, 2).title() == ParseIssue("sqlite_state.title_tx", {"tx": 2, "frame": 5})
+    assert sqlite_wal.StateEntry("base", 0).label() == ParseIssue("sqlite_state.label_base")
 
 
 def test_crush_forms_have_the_package_fields() -> None:
@@ -38,6 +54,8 @@ def test_crush_forms_have_the_package_fields() -> None:
         (sq.ListedCell, sqlite_wal.ListedCell),
         (sq.DecodedRow, sqlite_wal.DecodedRow),
         (sq.WalCheckpoint, sqlite_wal.WalCheckpoint),
+        (sq.StateEntry, sqlite_wal.StateEntry),
+        (sq.JournalParseResult, sqlite_wal.JournalParseResult),
     ):
         assert [(f.name, f.default) for f in dataclasses.fields(package_cls)] == \
             [(f.name, f.default) for f in dataclasses.fields(crush_cls)], package_cls.__name__

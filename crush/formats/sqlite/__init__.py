@@ -2,10 +2,25 @@
 # Copyright 2026 - now Marco Neumann (kalink0)
 """SQLite decoder: records, b-tree pages, the page -> table map, record
 layouts from the declared schema, WAL frames and the WAL-index, earlier
-database states and byte ranges of a row -- see README.md. Stdlib only."""
+database states and their copies, the rollback journal, freeblocks,
+unallocated space and byte ranges of a row -- see README.md. Stdlib only."""
 from __future__ import annotations
 
 from .btree import build_page_table_map, walk_btree
+from .freeblocks import RECORD_PAGE_TYPES, extract_freeblocks, iter_database_pages, scan_database_freeblocks
+from .journal import (
+    JOURNAL_MAGIC,
+    JournalHeader,
+    JournalPageRecord,
+    JournalParseResult,
+    JournalRow,
+    JournalSegment,
+    build_journal_page_overlay,
+    extract_journal_rows,
+    parse_rollback_journal,
+    read_db_header_page_size,
+    reconstruct_post_rollback_image,
+)
 from .layout import (
     PAGE_EMPTY,
     PAGE_INDEX_NOT_TABLE,
@@ -41,8 +56,10 @@ from .page import (
     parse_index_page,
     parse_table_leaf_page,
 )
+from .state_copy import PAGE_SAFE_PRAGMAS, StateCopy, StateEntry, list_states, write_state_copy
 from .states import DbState, WalStates, page_tables_of_state, wal_frame_tables
 from .status import Status
+from .unallocated import extract_unallocated_space, scan_database_unallocated
 from .wal import (
     WalCheckpoint,
     build_wal_page_index,
@@ -53,46 +70,68 @@ from .wal import (
 )
 
 __all__ = [
+    "JOURNAL_MAGIC",
     "PAGE_EMPTY",
     "PAGE_INDEX_NOT_TABLE",
     "PAGE_NO_RECORDS",
+    "PAGE_SAFE_PRAGMAS",
     "PAGE_TYPE_INDEX_INTERIOR",
     "PAGE_TYPE_INDEX_LEAF",
     "PAGE_TYPE_TABLE_INTERIOR",
     "PAGE_TYPE_TABLE_LEAF",
+    "RECORD_PAGE_TYPES",
     "CellRanges",
     "DbState",
     "DecodedRow",
+    "JournalHeader",
+    "JournalPageRecord",
+    "JournalParseResult",
+    "JournalRow",
+    "JournalSegment",
     "ListedCell",
     "RowByteLayout",
+    "StateCopy",
+    "StateEntry",
     "Status",
     "TableRecordLayout",
     "WalCheckpoint",
     "WalStates",
+    "build_journal_page_overlay",
     "build_page_table_map",
     "build_wal_page_index",
     "build_wal_page_overlay",
     "classify_wal_frames",
     "column_ranges_from_layout",
     "decode_table_page",
+    "extract_freeblocks",
+    "extract_journal_rows",
+    "extract_unallocated_space",
     "get_btree_page_type",
     "get_page_type",
+    "iter_database_pages",
     "list_page_cells",
+    "list_states",
     "locate_cell",
     "locate_offset",
     "page_accessors",
     "page_tables_of_state",
     "parse_index_page",
+    "parse_rollback_journal",
     "parse_table_leaf_page",
     "placement_issue",
+    "read_db_header_page_size",
     "read_table_layouts",
     "read_wal_index",
+    "reconstruct_post_rollback_image",
     "record_field_names",
     "record_to_columns",
     "row_ranges_from_layout",
     "rows_not_mapped_issue",
+    "scan_database_freeblocks",
+    "scan_database_unallocated",
     "wal_frame_tables",
     "wal_log_end",
     "walk_btree",
     "without_rowid_tables",
+    "write_state_copy",
 ]

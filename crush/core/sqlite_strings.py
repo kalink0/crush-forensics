@@ -32,7 +32,6 @@ from __future__ import annotations
 
 import bisect
 import mmap
-import struct
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -51,6 +50,7 @@ from crush.core.sqlite_wal import (
     classify_wal_frames,
     parse_table_leaf_page,
 )
+from crush.formats.sqlite.page import _btree_header, _cell_offsets, _cell_overflow_head, _u16, _u32
 
 FILE_BASE = "base"
 FILE_WAL = "wal"
@@ -134,29 +134,6 @@ class SqliteStringsResult:
     problems: list[ParseIssue] = field(default_factory=list)
 
 
-def _u16(data: Any, offset: int) -> int:
-    return int(struct.unpack_from(">H", data, offset)[0])
-
-
-def _u32(data: Any, offset: int) -> int:
-    return int(struct.unpack_from(">I", data, offset)[0])
-
-
-def _varint(data: Any, offset: int, limit: int) -> tuple[int, int] | None:
-    """(value, length) of the varint at *offset*, None if it runs past *limit*."""
-    value = 0
-    for i in range(9):
-        if offset + i >= limit:
-            return None
-        byte = data[offset + i]
-        if i == 8:
-            return (value << 8) | byte, 9
-        value = (value << 7) | (byte & 0x7F)
-        if not byte & 0x80:
-            return value, i + 1
-    return None
-
-
 def _page_size_from_header(header: Any) -> int:
     """Page size from database header offset 16 (1 means 65536); 0 if invalid."""
     if len(header) < 100 or header[:16] != b"SQLite format 3\x00":
@@ -179,68 +156,6 @@ class _Roles:
     freelist: dict[int, str] = field(default_factory=dict)  # page -> "trunk"/"leaf"
     pointer_map: set[int] = field(default_factory=set)
     lock_byte: int | None = None
-
-
-def _local_payload(payload: int, usable: int, page_type: int) -> int:
-    """Bytes of a cell's payload stored on the page itself (file format 1.6)."""
-    if page_type == PAGE_TYPE_TABLE_LEAF:
-        max_local = usable - 35
-    else:
-        max_local = ((usable - 12) * 64) // 255 - 23
-    if payload <= max_local:
-        return payload
-    min_local = ((usable - 12) * 32) // 255 - 23
-    k = min_local + (payload - min_local) % (usable - 4)
-    return k if k <= max_local else min_local
-
-
-def _cell_overflow_head(
-    page: bytes, cell: int, page_type: int, usable: int,
-) -> tuple[int, int] | None:
-    """(first overflow page, overflow byte count) of the cell at *cell*, or
-    None if it has no overflow or the cell can't be read."""
-    if page_type == PAGE_TYPE_TABLE_INTERIOR:
-        return None
-    pos = cell + (4 if page_type == PAGE_TYPE_INDEX_INTERIOR else 0)
-    vi = _varint(page, pos, usable)
-    if vi is None:
-        return None
-    payload, n = vi
-    pos += n
-    if page_type == PAGE_TYPE_TABLE_LEAF:
-        vi = _varint(page, pos, usable)
-        if vi is None:
-            return None
-        pos += vi[1]
-    local = _local_payload(payload, usable, page_type)
-    if local >= payload or pos + local + 4 > usable:
-        return None
-    return _u32(page, pos + local), payload - local
-
-
-def _btree_header(page: bytes, btree_offset: int) -> tuple[int, int, int] | None:
-    """(type, header size, cell count) of a b-tree page, None if not one."""
-    if len(page) < btree_offset + 8:
-        return None
-    page_type = page[btree_offset]
-    if page_type not in _BTREE_KINDS:
-        return None
-    header_size = 12 if page_type in _INTERIOR_TYPES else 8
-    if len(page) < btree_offset + header_size:
-        return None
-    return page_type, header_size, _u16(page, btree_offset + 3)
-
-
-def _cell_offsets(page: bytes, btree_offset: int, header_size: int, count: int, usable: int) -> list[int]:
-    start = btree_offset + header_size
-    if start + count * 2 > usable:
-        return []
-    offsets = []
-    for i in range(count):
-        cell = _u16(page, start + i * 2)
-        if 0 < cell < usable:
-            offsets.append(cell)
-    return offsets
 
 
 def _walk_roles(

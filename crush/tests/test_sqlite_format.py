@@ -2,9 +2,11 @@
 # Copyright 2026 - now Marco Neumann (kalink0)
 """The SQLite decoder package (crush/formats/sqlite) on its own, without
 Crush: records, pages, WAL frames, the WAL-index, the page -> table map,
-plain byte ranges of a row, and its status codes. Fixtures: minimal.sqlite,
+plain byte ranges of a row, state copies, the rollback journal, freeblocks,
+unallocated space, and its status codes. Fixtures: minimal.sqlite,
 sqlite_spill_states.tar.gz, sqlite_wal_checkpoint.tar.gz,
-sqlite_without_rowid.tar.gz (see their READMEs)."""
+sqlite_without_rowid.tar.gz (see their READMEs), sqlite_pages/ (see
+generate_sqlite_pages.py)."""
 from __future__ import annotations
 
 import shutil
@@ -19,6 +21,7 @@ from crush.formats import sqlite as sq
 from crush.formats.sqlite.record import _decode_record, _read_varint
 
 FIXTURES = Path(__file__).parent / "fixtures"
+PAGES = FIXTURES / "sqlite_pages"
 
 
 def _extract(archive: str, dest: Path) -> Path:
@@ -166,4 +169,90 @@ def test_package_reads_copies_only(without_rowid: Path, tmp_path: Path) -> None:
     assert classified is not None
     sq.wal_frame_tables(copy / "db", wal, classified[1], 4096, {})
     sq.page_tables_of_state(copy / "db", 4096, {})
+    sq.scan_database_freeblocks(copy / "db", 4096, sq.build_wal_page_overlay(wal, 4096))
+    sq.scan_database_unallocated(copy / "db", 4096)
     assert {p.name: p.read_bytes() for p in copy.iterdir()} == before
+
+
+def test_state_list_and_copy_refuse_a_table_with_a_lost_page(tmp_path: Path) -> None:
+    """ckpt_full.db: a full checkpoint copied every frame into the database
+    file; table a's page 2 was rewritten after transaction 3 (README)."""
+    folder = _extract("sqlite_wal_checkpoint.tar.gz", tmp_path)
+    db = folder / "ckpt_full.db"
+    wal = Path(f"{db}-wal").read_bytes()
+    checkpoint = sq.read_wal_index(Path(f"{db}-shm").read_bytes(), wal)
+    classified = sq.classify_wal_frames(wal)
+    assert classified is not None
+    page_size, frames = classified
+    states = sq.list_states(db, wal, frames, page_size, checkpoint, False)
+    assert [e.kind for e in states] == ["current", "tx", "tx", "tx", "tx", "tx", "base"]
+    base = states[-1]
+    assert base.unavailable == sq.Status("state.unavailable_checkpoint")
+    assert base.label() == sq.Status("state.label_base")
+    tx3 = next(e for e in states if e.tx == 3)
+    assert tx3.unavailable is None and 2 in tx3.lost
+    assert tx3.title() == sq.Status("state.title_tx", {"tx": 3, "frame": tx3.end_frame})
+
+    copy_path = tmp_path / "state.db"
+    sq.write_state_copy(db, wal, frames, page_size, checkpoint, tx3, copy_path)
+    assert copy_path.stat().st_size == tx3.page_count * page_size
+    copy = sq.StateCopy(tx3, copy_path, page_size)
+    assert not copy.complete
+    refusals = copy.table_refusals("a")
+    assert refusals == [sq.Status("state.table_lost", {"table": "a", "pages": "2"})]
+    assert copy.table_refusals("A") is refusals  # asked again: the same list
+    assert copy.table_refusals("b") == []
+    with closing(_connect(copy_path)) as conn:
+        assert copy.query_refusals(conn, "PRAGMA integrity_check") == [
+            sq.Status("state.pragma_refused", {"pragma": "integrity_check"})]
+
+
+def test_journal_segments_freeblocks_and_unallocated_space(tmp_path: Path) -> None:
+    """journal_freeblock: the hot journal holds the leaf page (page 2) as
+    committed: row 2 live, row 1's bytes in a freeblock (README)."""
+    journal = (_extract("sqlite_spill_states.tar.gz", tmp_path) / "journal_freeblock" / "crash.db-journal").read_bytes()
+    result = sq.parse_rollback_journal(journal)
+    assert result.error is None and result.mergeable and result.page_size == 4096
+    (segment,) = result.segments
+    assert segment.header.offset == 0 and segment.header.n_rec == len(segment.records) == 2
+    assert all(r.checksum_valid for r in segment.records)
+    assert set(sq.build_journal_page_overlay(result)) == {r.page_num for r in segment.records}
+    leaf = next(r for r in segment.records if r.page_num == 2)
+    page = leaf.data
+    assert page[0] == sq.PAGE_TYPE_TABLE_LEAF
+
+    # The freeblock chain starts at header offset 1; each freeblock's size
+    # is at its offset + 2 (file format 1.6).
+    first_freeblock = int.from_bytes(page[1:3], "big")
+    problems: list[sq.Status] = []
+    (fb,) = sq.extract_freeblocks(page, problems, 2)
+    assert problems == []
+    assert fb["offset"] == first_freeblock and fb["size"] == int.from_bytes(page[first_freeblock + 2:first_freeblock + 4], "big")
+    assert b"will-be-deleted-then-crash" in fb["data"]
+
+    # Unallocated space: from the end of the cell pointer array (8-byte
+    # header + 2 bytes per cell) to the cell content area's start (offset 5).
+    cells = int.from_bytes(page[3:5], "big")
+    content_start = int.from_bytes(page[5:7], "big")
+    gap = sq.extract_unallocated_space(page, problems, 2)
+    assert gap is not None and problems == []
+    assert (gap["offset"], gap["size"]) == (8 + 2 * cells, content_start - 8 - 2 * cells)
+    assert gap["data"] == page[gap["offset"]:content_start]
+
+    rows = sq.extract_journal_rows(result)
+    assert {r.kind for r in rows} == {"Live cell", "Freeblock (deleted)", "Unallocated slack"}
+
+
+def test_journal_without_header_and_short_page_statuses(tmp_path: Path) -> None:
+    result = sq.parse_rollback_journal((PAGES / "zero_page.bin").read_bytes())
+    assert result.segments == [] and not result.mergeable
+    assert result.error == sq.Status("journal.no_valid_header")
+    assert sq.build_journal_page_overlay(result) == {}
+
+    # A 16-byte file read with 512-byte pages: no full page, one short one.
+    problems: list[sq.Status] = []
+    assert sq.scan_database_freeblocks(PAGES / "table_leaf_bad_pointer.bin", 512, None, problems) == []
+    assert problems == [sq.Status("scan.page_short", {"page": 1, "size": 16, "page_size": 512})]
+    problems = []
+    assert sq.scan_database_unallocated(tmp_path / "missing.db", 512, None, problems) == []
+    assert [p.code for p in problems] == ["scan.file_unreadable"] and problems[0].detail

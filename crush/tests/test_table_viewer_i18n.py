@@ -169,10 +169,10 @@ def _string_assignments(path: Path, keyword: str) -> set[str]:
 
 
 def test_every_core_value_shown_in_a_view_is_marked() -> None:
-    """WAL frame status (crush.formats.sqlite) and journal row kind
-    (crush.core) come from the decoders at runtime; a value missing from _GENERATED_VALUES would silently stay
+    """WAL frame status and journal row kind (crush.formats.sqlite) come
+    from the decoders at runtime; a value missing from _GENERATED_VALUES would silently stay
     English in a translated UI."""
     statuses = _string_assignments(ROOT / "crush/formats/sqlite/wal.py", "status")
-    kinds = _string_assignments(ROOT / "crush/core/sqlite_journal.py", "kind")
+    kinds = _string_assignments(ROOT / "crush/formats/sqlite/journal.py", "kind")
     assert statuses and kinds
     assert statuses | kinds <= set(_GENERATED_VALUES)

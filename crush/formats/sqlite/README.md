@@ -1,17 +1,21 @@
 # SQLite decoder
 
-Reads SQLite database files and write-ahead logs at the byte level: records,
-b-tree pages, which page belongs to which table, the record layout of each
-table, WAL frames and the WAL-index, the earlier database states a WAL
-gives, and the exact byte ranges of a row. Pure Python, standard library
-only.
+Reads SQLite database files, write-ahead logs and rollback journals at the
+byte level: records, b-tree pages, which page belongs to which table, the
+record layout of each table, WAL frames and the WAL-index, the earlier
+database states a WAL gives and database copies of them, the rollback
+journal and the database after its rollback, freeblocks, unallocated space,
+and the exact byte ranges of a row. Pure Python, standard library only.
 
 ## Source
 
 Written from the SQLite file format documentation
-(<https://www.sqlite.org/fileformat2.html>) and the WAL-index format
-documentation (<https://www.sqlite.org/walformat.html>). The WAL-index
-header checks follow SQLite's `walIndexTryHdr()` / `walIndexReadHdr()`.
+(<https://www.sqlite.org/fileformat2.html>; section 4, "The Rollback
+Journal", for the journal) and the WAL-index format documentation
+(<https://www.sqlite.org/walformat.html>). The WAL-index header checks
+follow SQLite's `walIndexTryHdr()` / `walIndexReadHdr()`; the journal's
+segment offsets and checksum follow SQLite's `pager.c`
+(`journalHdrOffset()`, `pager_cksum()`).
 
 ## What is read, and how
 
@@ -54,6 +58,86 @@ header checks follow SQLite's `walIndexTryHdr()` / `walIndexReadHdr()`.
   restores). Pages a checkpoint overwrote (frames up to `nBackfill`) are
   marked lost for every earlier state. Each state's page -> table map is
   read from the files without sqlite3.
+- **State list and state copies**: `list_states()` lists, newest first, the
+  state with the uncommitted frames (if the log ends with frames after its
+  last commit), the current state, the state after each earlier committed
+  transaction and the database file before the WAL. A state is unavailable,
+  with a status: an earlier committed state or the database before the WAL
+  when no usable `-shm` says what a checkpoint overwrote (the uncommitted
+  frames lie beyond every frame a checkpoint copies); any state when page 1
+  or a page of the schema (sqlite_master's b-tree and the `sqlite_stat*`
+  tables) is lost or absent, or when its size can't be known (page 1's
+  database size, valid only while the change counter at offset 24 matches
+  version-valid-for at offset 92 -- file format 1.3.7; a transaction's
+  commit frame size, which must agree with it). For an encrypted database
+  (SQLCipher) page 1 can't be read: a state is available only when no
+  checkpoint overwrote any of its pages, its size is recorded (a commit
+  frame's size, or the file's for the database before the WAL) and every
+  page beyond the database file is in the WAL. `write_state_copy()` writes a state's pages 1..n as a database
+  file; lost pages (a checkpoint overwrote them) and absent ones (in no
+  file) are written as zeros. `StateCopy` says what of a copy can be read:
+  a table whose b-tree or an index's b-tree on it (interior, leaf and
+  overflow pages) reaches a lost or absent page is refused, with those
+  pages; so is a query reading such a table, a virtual table (an eponymous
+  one such as `dbstat` too: it may read any page), or a PRAGMA not in
+  `PAGE_SAFE_PRAGMAS`. Page-safe PRAGMAs read only the schema or page 1's
+  header: `table_info`, `table_xinfo`, `table_list`, `index_list`,
+  `index_info`, `index_xinfo`, `foreign_key_list`, `user_version`,
+  `application_id`, `schema_version`, `page_size`, `page_count`,
+  `freelist_count`, `encoding` (also as `pragma_<name>` table-valued
+  functions); page-safe functions: `json_each`, `json_tree`. The schema
+  tables (`sqlite_master`, `sqlite_schema`, `sqlite_temp_master`,
+  `sqlite_temp_schema`) are always readable. A query's reads are found
+  while SQLite prepares it (`EXPLAIN` with an authorizer); `install_guard()`
+  makes the connection refuse those reads whoever runs a statement. A copy
+  with no lost or absent page refuses nothing.
+- **Rollback journal**: the header (magic `d9 d5 05 f9 20 a1 63 d7`, record
+  count -- `0xFFFFFFFF`: read until the next header or the end --, checksum
+  nonce, the database size before the transaction, sector size, page
+  size), padded to the sector size; a page size that isn't a power of two
+  from 512 to 65536 isn't a header. Then page records: page number, the
+  page's content before the transaction, checksum. The checksum is the
+  nonce plus every 200th byte of the page, counted from the end (`pager.c`
+  `pager_cksum()`); it covers the page content, not the page number. A
+  journal may hold several segments: the next header starts at the next
+  multiple of the sector size after the previous records. A segment is
+  fully valid when it has records, every checksum matches and, with a
+  record count, exactly that many were read; the journal is mergeable when
+  every segment is. The bytes after the last record are kept, not decoded.
+  `build_journal_page_overlay()` gives each journaled page's earliest image
+  (what rolling all the way back restores), only for a mergeable journal.
+  `reconstruct_post_rollback_image()` builds the database after the
+  rollback in memory: the database bytes, then the committed WAL pages (if
+  given), then the journal's pages, truncated to the size before the
+  transaction; the header's WAL version bytes (18/19) are set to rollback
+  mode and its database size (offset 28) to the image's pages. `None` --
+  never a partial image -- when the journal isn't mergeable, its page size
+  isn't the database's, or a record names a page beyond the size before
+  the transaction. `extract_journal_rows()` reads each page record as a
+  database page: live cells (table leaf) or index cells (record order),
+  freeblocks and unallocated space, each with its offset in the journal
+  file.
+- **Freeblocks**: the chain of a page holding records (table leaf, index
+  leaf, index interior) from the first-freeblock pointer at header offset
+  1; each freeblock is a 2-byte next pointer, a 2-byte size, and content.
+  The chain stops, with a status, at a pointer whose 4-byte header lies
+  beyond the page or a size below 4; a freeblock reaching past the page end
+  is cut at the page end, with a status. A pointer met twice ends the
+  chain. The content is returned as bytes: its first 4 bytes were the
+  deleted cell's start, overwritten by the freeblock header, so it isn't
+  decoded as a record. The b-tree header is read at offset 0 (page 1's at
+  100 is not read).
+- **Unallocated space**: on a page holding records, the bytes between the
+  end of the cell pointer array (header of 8 bytes, 12 on an index interior
+  page, plus 2 bytes per cell) and the start of the cell content area
+  (header offset 5; 0 means 65536). Returned as bytes when any is non-zero;
+  a content-area start beyond the page is a status. No claim is made about
+  what the bytes are.
+- **Database scans**: `scan_database_freeblocks()` and
+  `scan_database_unallocated()` read every full page of a database file (a
+  page's WAL version where the caller passes one), live and freelist pages
+  alike; an unreadable file, a read error and a short last page are
+  statuses.
 - **Byte ranges**: a row's (and a column's) ranges in the file its page
   currently lives in (`"base"`: the database file, `"wal"`: the -wal file),
   and back from an offset to the row and column. `None` where a row can't
@@ -63,12 +147,21 @@ header checks follow SQLite's `walIndexTryHdr()` / `walIndexReadHdr()`.
 
 `build_page_table_map()`, `read_table_layouts()` and
 `without_rowid_tables()` read the schema through a `sqlite3.Connection`
-the caller opened. The package never opens a database through sqlite3
-itself: how evidence is opened (on a copy, read-only, with a SQLCipher key)
-is the caller's decision. Database files are read directly (opened `rb`)
-only to read pages. The one connection the package opens is an empty
+the caller opened; so do `StateCopy.query_refusals()` and
+`install_guard()`, on the caller's connection to a state copy. The package
+never opens a database through sqlite3 itself: how evidence is opened (on a
+copy, read-only, with a SQLCipher key) is the caller's decision. Database
+files, state copies and the scans' database files are read directly (opened
+`rb`) only to read pages. The one connection the package opens is an empty
 in-memory database, to let SQLite parse an earlier state's `CREATE TABLE`
 texts.
+
+The package writes one file: `write_state_copy()` writes the state copy to
+the path the caller gives, nothing else and nowhere else. The rollback
+journal is read from bytes the caller passes; `reconstruct_post_rollback_image()`
+returns the image as bytes, for the caller to open in memory
+(`sqlite3.Connection.deserialize()`) -- never as a file next to the
+evidence, where SQLite would find the journal and roll back against it.
 
 Read the `-shm` with `read_wal_index()` before any connection opens the
 database: SQLite's WAL-index recovery rewrites the `-shm`.
@@ -112,6 +205,21 @@ found = sq.locate_cell(db, "messages", 42, 1, page_size, page_map, wal, layouts[
   `header_values()`), `build_wal_page_index()`, `build_wal_page_overlay()`.
 - States: `WalStates` (`state(end_frame)` -> `DbState`, `close()`),
   `wal_frame_tables()`, `page_tables_of_state()`.
+- State copies: `list_states()` -> `StateEntry` (`kind`, `end_frame`, `tx`,
+  `unavailable`, `page_count`, `lost`, `absent`, `label()`, `title()`,
+  `file_tag()`), `write_state_copy()`, `StateCopy` (`complete`,
+  `table_refusals()`, `query_refusals()`, `install_guard()`),
+  `PAGE_SAFE_PRAGMAS`.
+- Rollback journal: `parse_rollback_journal()` -> `JournalParseResult`
+  (`segments` of `JournalSegment` with `JournalHeader` and
+  `JournalPageRecord`s, `trailing_data`, `trailing_offset`, `page_size`,
+  `mergeable`, `error`), `build_journal_page_overlay()`,
+  `reconstruct_post_rollback_image()`, `read_db_header_page_size()`,
+  `extract_journal_rows()` -> `JournalRow`, `JOURNAL_MAGIC`.
+- Freeblocks and unallocated space: `extract_freeblocks()`,
+  `scan_database_freeblocks()`, `extract_unallocated_space()`,
+  `scan_database_unallocated()`, `iter_database_pages()`,
+  `RECORD_PAGE_TYPES`.
 - Byte ranges: `locate_cell()` -> `CellRanges`, `locate_offset()` ->
   `(row key, column)`, `page_accessors()`, `row_ranges_from_layout()`,
   `column_ranges_from_layout()`. A WITHOUT ROWID table's row key is the
@@ -126,9 +234,11 @@ Every status is a `Status` (`status.py`): `code`, `params` (plain values,
 or statuses), `detail` (a library message). Codes are stable; the decoder
 never returns text meant for display. They sit in the `problems` lists, a
 frame's `reason`, `TableRecordLayout.issue`, `DecodedRow.issue`,
-`ListedCell.issue`, `WalCheckpoint.reason`, and the return values of
-`wal_log_end()`, `WalCheckpoint.status()` / `header_values()`,
-`placement_issue()` and `rows_not_mapped_issue()`.
+`ListedCell.issue`, `WalCheckpoint.reason`, `StateEntry.unavailable`,
+`JournalParseResult.error`, and the return values of `wal_log_end()`,
+`WalCheckpoint.status()` / `header_values()`, `placement_issue()`,
+`rows_not_mapped_issue()`, `StateEntry.label()` / `title()` and
+`StateCopy.table_refusals()` / `query_refusals()`.
 
 WAL (`wal.*`):
 
@@ -190,6 +300,55 @@ Pages (`page.*`):
 |---|---|---|
 | `page.cells_skipped` | `page`, `count`, `total` | cells of the page that can't be decoded, left out |
 
+State list and state copies (`state.*`):
+
+| Code | Params | Meaning |
+|---|---|---|
+| `state.label_current` | | label: the current state |
+| `state.label_tx` | `tx` | label: after WAL transaction `tx` |
+| `state.label_base` | | label: the database file before the WAL |
+| `state.label_uncommitted` | | label: with the uncommitted frames |
+| `state.title_tx` | `tx`, `frame` | title: after WAL transaction `tx`, with its commit frame (other states: their label) |
+| `state.unavailable_no_shm` | | without a usable `-shm` it can't be known whether a checkpoint overwrote part of the state |
+| `state.unavailable_checkpoint` | | a checkpoint overwrote page 1 or a page of the schema |
+| `state.unavailable_absent` | | page 1 or a page of the schema is in no file |
+| `state.unavailable_size` | | the state's size isn't known |
+| `state.unavailable_size_mismatch` | | page 1's database size isn't the commit frame's |
+| `state.unavailable_checkpoint_encrypted` | | encrypted: a checkpoint overwrote pages of the state |
+| `state.unavailable_size_encrypted` | | encrypted: the state's size isn't recorded |
+| `state.table_lost` | `table`, `pages` (ranges) | the table's (or an index's on it) b-tree reaches pages a checkpoint overwrote |
+| `state.table_absent` | `table`, `pages` (ranges) | the same, pages in no file |
+| `state.table_virtual` | `table` | a virtual table: it may read any page |
+| `state.pragma_refused` | `pragma` | a PRAGMA that may read any page |
+
+Rollback journal (`journal.*`):
+
+| Code | Params | Meaning |
+|---|---|---|
+| `journal.no_valid_header` | | no journal header at the start of the bytes: no segment |
+
+Database scans (`scan.*`):
+
+| Code | Params | Meaning |
+|---|---|---|
+| `scan.file_unreadable` | detail | the database file can't be read |
+| `scan.page_short` | `page`, `size`, `page_size` | the page is shorter than the page size: not read |
+| `scan.read_stopped` | `page`, detail | a read error stopped the scan at this page |
+
+Freeblocks (`freeblock.*`):
+
+| Code | Params | Meaning |
+|---|---|---|
+| `freeblock.ptr_outside` | `page`, `offset` | a freeblock pointer whose 4-byte header lies beyond the page: the chain stops |
+| `freeblock.too_small` | `page`, `offset`, `size` | a freeblock size below 4: the chain stops |
+| `freeblock.overruns_page` | `page`, `offset`, `size`, `available` | the freeblock reaches past the page end: cut at the end |
+
+Unallocated space (`unallocated.*`):
+
+| Code | Params | Meaning |
+|---|---|---|
+| `unallocated.bad_content_start` | `page`, `start` | the cell content area starts beyond the page |
+
 ## Heuristics
 
 None. Every value is decoded from the format or the declared schema.
@@ -200,8 +359,7 @@ state's table.
 
 ## Not covered
 
-The rollback journal, the freelist, freeblocks, unallocated space and the
-file structure listing, and a command line.
+The freelist, the file structure listing, and a command line.
 
 ## License
 
