@@ -8907,6 +8907,10 @@ Speicherort öffnen?</translation>
         <translation>Akquisitions-Hash überprüfen</translation>
     </message>
     <message>
+        <source>{count} listed file(s) or extraction(s) could not be checked.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>{count} sources</source>
         <translation>{count} Quellen</translation>
     </message>
@@ -8997,10 +9001,6 @@ Speicherort öffnen?</translation>
     <message>
         <source>{path}  [verify: MATCH]</source>
         <translation>{path}  [Überprüfung: ÜBEREINSTIMMUNG]</translation>
-    </message>
-    <message>
-        <source>{count} listed extraction(s) could not be checked.</source>
-        <translation>Die {count} aufgeführte(n) Extraktion(en) konnte(n) nicht überprüft werden.</translation>
     </message>
     <message>
         <source>{count} file(s) with a recorded hash were not found.</source>
@@ -15895,6 +15895,16 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>Nicht genug Platz im temporären Verzeichnis, um das iTunes-Backup zu extrahieren ({needed:,} Bytes benötigt, {free:,} verfügbar unter {location})</translation>
     </message>
     <message>
+        <source>The ZIP holds {path} {count} times; the first copy (archive order) is shown</source>
+        <comment>vfs.itunes_zip_duplicate</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{count} member(s) of the ZIP have a name that would change on this computer, so they were not read as backup files: {names}</source>
+        <comment>vfs.itunes_zip_not_unpacked</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Not readable as text (no byte-order mark, not UTF-8)</source>
         <comment>ufd.not_text</comment>
         <translation>Nicht als Text lesbar (keine Byte-Order-Mark, kein UTF-8)</translation>
@@ -15913,6 +15923,11 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>The UFD lists no dumps ([Dumps] is missing or empty)</source>
         <comment>ufd.no_dumps</comment>
         <translation>Die UFD führt keine Dumps auf ([Dumps] fehlt oder ist leer)</translation>
+    </message>
+    <message>
+        <source>The reference &quot;{file}&quot; isn&apos;t a path inside the folder of the file that holds it, so it was not looked up</source>
+        <comment>reference.outside_folder</comment>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The UFD names {file} for this dump; it isn&apos;t beside the UFD</source>
