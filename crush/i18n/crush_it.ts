@@ -6319,8 +6319,16 @@ Il file potrebbe essere in un formato proprietario, cifrato o non ancora catalog
         <translation>(nessuna stringa stampabile)</translation>
     </message>
     <message>
+        <source>row count estimated (file corruption); {statuses}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>row count estimated (file corruption)</source>
         <translation>numero di righe stimato (file danneggiato)</translation>
+    </message>
+    <message>
+        <source>{statuses}</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Summary</source>
@@ -9755,6 +9763,10 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation>Dimensione decifrata</translation>
     </message>
     <message>
+        <source>Decryption</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Deleted</source>
         <translation>Eliminato</translation>
     </message>
@@ -9881,6 +9893,10 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
     <message>
         <source>Frames</source>
         <translation>Frame</translation>
+    </message>
+    <message>
+        <source>Free list</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Frames read</source>
@@ -10169,6 +10185,10 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
     <message>
         <source>Removed</source>
         <translation>Rimosso</translation>
+    </message>
+    <message>
+        <source>Removed tables</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Revision chain</source>
@@ -11715,9 +11735,64 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation>{columns} colonna/e in {tables} tabella/e non ancora decodificata/e (vecchio tipo di colonna non implementato)</translation>
     </message>
     <message>
+        <source>{columns} column(s) across {tables} table(s) show an &quot;unsupported&quot; marker instead of values: their type is unknown or their arrays do not read</source>
+        <comment>realm.cluster_undecoded_columns</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>{table}: {reason}</source>
         <comment>realm.table_failed</comment>
         <translation>{table}: {reason}</translation>
+    </message>
+    <message>
+        <source>Free-list entry names no block inside the file (offset {offset}, {size:,} B; file {file_size:,} B); no bytes shown</source>
+        <comment>realm.freed_block_out_of_range</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{count:,} B at the end of the file (from offset {offset}) are not a whole page and were not decrypted; data there is not shown</source>
+        <comment>realm.trailing_bytes_not_decrypted</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No whole data page in the file, so the key could not be checked and nothing was decrypted</source>
+        <comment>realm.no_page_decrypted</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Free list of top ref {top_ref} has {positions:,} positions, {sizes:,} sizes and {versions:,} versions; a position or size without a partner is not listed</source>
+        <comment>realm.free_list_length_mismatch</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Array at offset {offset} declares {declared:,} values but the file ends after {read:,}; the rest is not shown</source>
+        <comment>realm.array_truncated</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rows under {children:,} child node(s) of the ClusterTree node at offset {offset} have no ObjKey: their key offsets are not in the file</source>
+        <comment>realm.cluster_key_offsets_missing</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{rows:,} row(s) have no ObjKey: their keys in the key array at offset {offset} cannot be read</source>
+        <comment>realm.cluster_keys_unreadable</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Value {row} of the String/Binary offsets array at offset {offset} is not shown: its offsets give no readable value</source>
+        <comment>realm.string_offsets_invalid</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Element positions under {children:,} child node(s) of the B+-tree node at offset {offset} are unknown: their start offsets are not in the file</source>
+        <comment>realm.bptree_offsets_missing</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{active:,} table(s) of the active snapshot and {inactive:,} of the inactive one did not decode completely</source>
+        <comment>realm.tables_incomplete</comment>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Group top array is malformed or has no references</source>
@@ -14923,6 +14998,11 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <source>Table top array is malformed or unreadable</source>
         <comment>realm_structure.table_top_unreadable</comment>
         <translation>L&apos;array top della tabella è malformato o illeggibile</translation>
+    </message>
+    <message>
+        <source>(removed table: the class was deleted, its slot holds no table)</source>
+        <comment>realm_structure.table_removed</comment>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>(no columns)</source>

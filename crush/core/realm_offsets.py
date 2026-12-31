@@ -3,9 +3,10 @@
 files, backing TableViewer's embedded Hex pane when opened from RealmViewer.
 
 Unlike SQLite there is no page/WAL split to resolve and no live re-walk
-needed on each click: realm_parser.py already computes every cell's byte
-range once, eagerly, while walking the file's own Cluster/pre-Cluster
-arrays (see _decode_column_value_ranges and friends in realm_parser.py).
+needed on each click: the Realm decoder (crush.formats.realm) already
+computes every cell's byte range once, eagerly, while walking the file's
+own Cluster/pre-Cluster arrays (see _decode_column_value_ranges and friends
+in crush/formats/realm/cluster.py).
 This module is just a lookup table over that already-computed data, keyed
 the same way RealmViewer's TableViewer rows already are (ObjKey + the
 displayed column position).
@@ -44,7 +45,7 @@ class RealmCellLocator:
     ) -> None:
         """Register one parsed table's rows for lookup.
 
-        *table* is the raw per-table dict realm_parser.py produced (with
+        *table* is the raw per-table dict the Realm decoder produced (with
         "obj_keys" and "byte_ranges"); *col_indices* is the same
         sorted(table["columns"].keys()) order realm_viewer.py's own
         _decode() helper uses to build the displayed grid, so a display

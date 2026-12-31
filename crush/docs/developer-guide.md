@@ -73,6 +73,9 @@ Examples:
   (`crush/core/sqlite_wal.py`, `sqlite_states.py`, `sqlite_journal.py`, `sqlite_freelist.py`,
   `sqlite_freeblocks.py`, `sqlite_unallocated.py`) map statuses in the one `to_issues()` in
   `crush/core/sqlite_wal.py`.
+- [`crush/formats/realm/`](../formats/realm/README.md) has a command line and decrypts encrypted
+  files (`cryptography` only for that). `to_issues()` is in `crush/core/realm_issues.py`; the
+  facade `crush/core/realm_crypto.py` turns key errors into `WrongPasswordError`.
 - [`crush/formats/indexeddb/`](../formats/indexeddb/README.md) has no command line; the caller
   passes in the decompressors. The mapping is `to_issue()` in `crush/parsers/indexeddb_bridge.py`.
 

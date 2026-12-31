@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 )
 
 from crush.core import tempdir
+from crush.core.issues import render
 from crush.core.realm_offsets import RealmCellLocator
 from crush.core.realm_strings import FILE_REALM, scan_realm_strings
 from crush.core.realm_structure import build_realm_structure
@@ -135,6 +136,7 @@ class FreeDataViewer(QWidget):
             source  = block.get("source", "?")
             arr_hdr = block.get("array_header")
             strings = block.get("strings", [])
+            status = block.get("status")
 
             if arr_hdr:
                 type_str = (
@@ -142,6 +144,10 @@ class FreeDataViewer(QWidget):
                     f"  w={arr_hdr['width']}"
                     f"  has_refs={arr_hdr['has_refs']}"
                 )
+            elif status is not None:
+                # The entry names no block inside the file: no bytes, so no
+                # type and no strings -- the reason takes the notes column.
+                type_str = ""
             else:
                 type_str = gen_text(QT_TRANSLATE_NOOP("GeneratedView", "raw data"))
             # A preview: the first four strings; every one, with its offset
@@ -151,9 +157,12 @@ class FreeDataViewer(QWidget):
                 preview += gen_text(
                     QT_TRANSLATE_NOOP("GeneratedView", "  (+{count} more)")
                 ).format(count=len(strings) - 4)
-            notes = preview or gen_text(
-                QT_TRANSLATE_NOOP("GeneratedView", "(no printable strings)")
-            )
+            if status is not None:
+                notes = render(status, localized=True)
+            else:
+                notes = preview or gen_text(
+                    QT_TRANSLATE_NOOP("GeneratedView", "(no printable strings)")
+                )
 
             color = self._SOURCE_COLORS.get(source)
             row_items = [
@@ -212,7 +221,8 @@ class FreeDataViewer(QWidget):
         if not index.isValid():
             return
         row = index.row()
-        if 0 <= row < len(self._blocks):
+        # An entry with a status names no block in the file: nothing to inspect.
+        if 0 <= row < len(self._blocks) and self._blocks[row].get("status") is None:
             raw: bytes = self._blocks[row]["bytes"]
             menu = QMenu(self)
             inspect = menu.addAction(
@@ -646,8 +656,10 @@ class RealmViewer(QWidget):
         cluster_reason = self._data.get("cluster_reason")
 
         # --- Schema ---
-        schema: list[str] = self._data.get("schema", [])
-        if schema:
+        # A removed table's slot is None in "schema" (counted in the
+        # Properties panel under "Removed tables"); it names no table.
+        schema: list[str] = [n for n in self._data.get("schema", []) if n is not None]
+        if self._data.get("schema"):
             table_lookup: dict[str, dict] = {t.get("name", ""): t for t in tables}
             schema_tree: dict[str, Any] = {}
             for name in schema:
@@ -843,11 +855,25 @@ class RealmViewer(QWidget):
             if cell_locator is not None:
                 col_indices = sorted((t.get("columns") or {}).keys())
                 cell_locator.add_table(name, t, col_indices)
-            notes: str | Gen = (
-                Gen(QT_TRANSLATE_NOOP("GeneratedView", "row count estimated (file corruption)"))
-                if t.get("row_count_estimated")
-                else ""
-            )
+            # What stopped short while decoding this table (ParseIssues,
+            # mapped by the parser), next to the estimated row count.
+            statuses = t.get("statuses") or []
+            notes: str | Gen
+            if t.get("row_count_estimated") and statuses:
+                notes = Gen(
+                    QT_TRANSLATE_NOOP(
+                        "GeneratedView", "row count estimated (file corruption); {statuses}"
+                    ),
+                    statuses=statuses,
+                )
+            elif t.get("row_count_estimated"):
+                notes = Gen(
+                    QT_TRANSLATE_NOOP("GeneratedView", "row count estimated (file corruption)")
+                )
+            elif statuses:
+                notes = Gen(QT_TRANSLATE_NOOP("GeneratedView", "{statuses}"), statuses=statuses)
+            else:
+                notes = ""
             summary_rows.append([name, len(headers), n_rows, notes])
 
         for t in inactive_tables:

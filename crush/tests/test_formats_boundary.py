@@ -65,5 +65,6 @@ def test_formats_packages_import_only_themselves() -> None:
     modules = _modules()
     assert any(p.parts[-2] == "hive" for p in modules)
     assert any(p.parts[-2] == "indexeddb" for p in modules)
+    assert any(p.parts[-2] == "realm" for p in modules)
     bad = [v for p in modules for v in _violations(p)]
     assert bad == []

@@ -461,7 +461,7 @@ def _make_realm_array_header(
 
 def test_realm_array_header_decoding(tmp_path: Path) -> None:
     """_parse_array_header correctly decodes flags and computes payload size."""
-    from crush.parsers.realm_parser import _parse_array_header
+    from crush.formats.realm.array import _parse_array_header
 
     # Example from PDF: flags=0x0E, size=5 → width_scheme=1, width=32 bytes → 160 bytes payload
     raw = _make_realm_array_header(flags=0x0E, size=5)
@@ -980,7 +980,7 @@ def test_realm_parser_decrypts_with_correct_key(tmp_path: Path) -> None:
     through the real parser, not just the isolated crypto module."""
     import os
 
-    from crush.core.realm_crypto import _PAGE_SIZE
+    from crush.formats.realm.crypto import _PAGE_SIZE
     from crush.tests.test_realm_crypto import _encrypt_realm_file
 
     SCHEMA_OFFSET = 24
@@ -1032,14 +1032,32 @@ def test_extract_table_data_reports_reason_when_table_refs_missing() -> None:
     underlying gap as the one found on minimal_format9.realm (a Group top
     array with only 1 child, no table-refs slot at index 1), just for the
     modern path this time."""
-    from crush.parsers.realm_parser import _extract_table_data
+    from crush.formats.realm.cluster import _extract_table_data
+    from crush.core.realm_issues import to_issues
 
     raw = _array_hdr(0x46, 1) + _pad8((0).to_bytes(4, "little"))
     tables, reason = _extract_table_data(raw, 0, ["class_Foo"], len(raw))
     assert tables == []
     assert reason is not None
-    assert [r.code for r in reason] == ["realm.group_no_table_refs_slot"]
-    assert str(reason[0]) == "Group top array has no table-refs slot (fewer than 2 children)"
+    assert [r.code for r in reason] == ["group_no_table_refs_slot"]
+    assert str(to_issues(reason[0])) == (
+        "Group top array has no table-refs slot (fewer than 2 children)"
+    )
+
+
+def test_realm_to_issues_maps_statuses_nested_in_params() -> None:
+    """A table failure carries its reason as a Status inside its params;
+    both become realm.* ParseIssues."""
+    from crush.core.issues import ParseIssue
+    from crush.formats.realm import Status
+    from crush.core.realm_issues import to_issues
+
+    failed = Status("table_failed", {"table": "class_A", "reason": Status("spec_no_columns")})
+    assert to_issues([failed]) == [ParseIssue(
+        "realm.table_failed",
+        {"table": "class_A", "reason": ParseIssue("realm.spec_no_columns")},
+    )]
+    assert to_issues(None) is None
 
 
 def test_extract_table_data_flags_estimated_row_count_on_corrupt_key_slot() -> None:
@@ -1048,7 +1066,7 @@ def test_extract_table_data_flags_estimated_row_count_on_corrupt_key_slot() -> N
     row_count_estimated=True so the UI never shows a guessed count as if it
     were authoritative — same failure shape as the original RealmDB bug
     (silently-wrong row count), just surfaced instead of hidden."""
-    from crush.parsers.realm_parser import _extract_table_data
+    from crush.formats.realm.cluster import _extract_table_data
 
     buf = bytearray(b"\x00" * 8)
 
@@ -1065,7 +1083,8 @@ def test_extract_table_data_flags_estimated_row_count_on_corrupt_key_slot() -> N
         (0).to_bytes(4, "little") + col1_ref.to_bytes(4, "little")
     ))
 
-    names_ref = emit(_array_hdr(0x0C, 1) + _pad8(b"n\x00\x00\x00\x00\x00\x00\x00"))
+    # ArrayStringShort entry: "n", zero padding, last byte = pad count (6)
+    names_ref = emit(_array_hdr(0x0C, 1) + _pad8(b"n" + b"\x00" * 6 + bytes([6])))
     colkey = 0
     colkeys_ref = emit(_array_hdr(0x0C, 1) + _pad8(colkey.to_bytes(8, "little", signed=True)))
     spec_ref = emit(_array_hdr(0x46, 6) + _pad8(
@@ -1107,7 +1126,7 @@ def test_extract_table_data_decodes_dictionary_column() -> None:
     decoded via the composite-encoding inline-Int path (data_type=0,
     payload_idx_flag=0, payload_val=5).
     """
-    from crush.parsers.realm_parser import _extract_table_data
+    from crush.formats.realm.cluster import _extract_table_data
 
     buf = bytearray(b"\x00" * 8)
 
@@ -1141,7 +1160,8 @@ def test_extract_table_data_decodes_dictionary_column() -> None:
         (3).to_bytes(4, "little") + dict_col_ref.to_bytes(4, "little")
     ))
 
-    names_ref = emit(_array_hdr(0x0C, 1) + _pad8(b"d\x00\x00\x00\x00\x00\x00\x00"))
+    # ArrayStringShort entry: "d", zero padding, last byte = pad count (6)
+    names_ref = emit(_array_hdr(0x0C, 1) + _pad8(b"d" + b"\x00" * 6 + bytes([6])))
 
     # colkey: col_index=0, type_code=6 (Mixed), attrs=0x40 (is_dictionary)
     colkey = (6 << 16) | (0x40 << 22)
@@ -1185,7 +1205,7 @@ def test_read_array_mixed_decodes_nested_list() -> None:
     leaf (the List's own BPlusTree<Mixed> "root" -- non-inner, so
     _walk_bplustree_leaves resolves it directly) holding one inline
     Int(7) element."""
-    from crush.parsers.realm_parser import _read_array_mixed
+    from crush.formats.realm.cluster import _read_array_mixed
 
     buf = bytearray(b"\x00" * 8)
 
@@ -1222,7 +1242,7 @@ def test_read_array_mixed_unknown_type_is_visible_not_silent() -> None:
     (e.g. Geospatial=22, which has no case in array_mixed.cpp's store() at
     all) must never disappear or read as a plain value -- it has to show
     up as a clearly-flagged placeholder string."""
-    from crush.parsers.realm_parser import _read_array_mixed
+    from crush.formats.realm.cluster import _read_array_mixed
 
     buf = bytearray(b"\x00" * 8)
 
@@ -1247,7 +1267,7 @@ def test_read_array_mixed_nested_collection_depth_limit_is_visible() -> None:
     _MIXED_MAX_NEST_DEPTH must not recurse further (guards against a
     corrupt/malicious Mixed<->collection reference chain) -- and must say
     so visibly rather than silently returning an empty/truncated result."""
-    from crush.parsers.realm_parser import _MIXED_MAX_NEST_DEPTH, _read_array_mixed
+    from crush.formats.realm.cluster import _MIXED_MAX_NEST_DEPTH, _read_array_mixed
 
     buf = bytearray(b"\x00" * 8)
 
@@ -1286,7 +1306,7 @@ def test_walk_cluster_leaves_resolves_inner_node() -> None:
     ClusterNodeInner (s_key_ref_index=0, s_sub_tree_depth_index=1,
     s_sub_tree_size=2, s_first_node_index=3).
     """
-    from crush.parsers.realm_parser import _walk_cluster_leaves
+    from crush.formats.realm.cluster import _walk_cluster_leaves
 
     def leaf_bytes() -> bytes:
         return _array_hdr(0x46, 1) + _pad8((0).to_bytes(4, "little"))
@@ -1321,7 +1341,7 @@ def test_read_array_int_null_reads_sentinel_from_slot_zero() -> None:
     """_read_array_int_null: slot[0] holds the file's own null sentinel
     (not an assumed INT_MAX-style constant); value == sentinel -> NULL
     (array_integer.hpp: null_value() reads slot 0 directly)."""
-    from crush.parsers.realm_parser import _read_array_int_null
+    from crush.formats.realm.leaf import _read_array_int_null
 
     sentinel = 999
     raw = _array_hdr(0x0C, 4) + b"".join(
@@ -1333,7 +1353,7 @@ def test_read_array_int_null_reads_sentinel_from_slot_zero() -> None:
 def test_read_array_bool_null_is_exactly_three() -> None:
     """_read_array_bool: nullable Bool is NULL iff the stored value is
     exactly 3, not "any value >= 2" (array_bool.hpp: null_value = 3)."""
-    from crush.parsers.realm_parser import _read_array_bool
+    from crush.formats.realm.leaf import _read_array_bool
 
     # 4 values, 2 bits each: 0, 1, 3, 1 -> byte = 0b01_11_01_00 = 0x74
     raw = _array_hdr(0x02, 4) + _pad8(bytes([0b01110100]))
@@ -1357,7 +1377,7 @@ def test_decode_column_values_int_width1_stays_int_not_bool() -> None:
     just the shared low-level reader in isolation, and checks real `int`
     type -- not just `== 0`/`== 1`, which a Python bool would also satisfy.
     """
-    from crush.parsers.realm_parser import _decode_column_values
+    from crush.formats.realm.cluster import _decode_column_values
 
     # 4 values, 1 bit each: 0, 1, 0, 1 -> byte = 0b0000_1010 = 0x0A
     raw = _array_hdr(0x01, 4) + _pad8(bytes([0b00001010]))
@@ -1373,7 +1393,7 @@ def test_decode_column_values_int_width1_stays_int_not_bool() -> None:
 def test_read_array_string_short_inline() -> None:
     """ArrayStringShort: pad byte == width -> NULL; else content length is
     (width-1)-pad (array_string_short.hpp)."""
-    from crush.parsers.realm_parser import _read_array_string_or_binary
+    from crush.formats.realm.leaf import _read_array_string_or_binary
 
     entry0 = b"hello\x00\x00" + bytes([2])   # length = 7-2 = 5
     entry1 = b"\x00" * 7 + bytes([8])        # pad == width(8) -> NULL
@@ -1387,7 +1407,7 @@ def test_read_array_small_blobs_cumulative_end_offsets() -> None:
     offsets[i-1] or 0), not a start-offset scanned for a NUL terminator;
     String rows carry a trailing '\\0' in blob that is stripped
     (array_blobs_small.hpp)."""
-    from crush.parsers.realm_parser import _read_array_string_or_binary
+    from crush.formats.realm.leaf import _read_array_string_or_binary
 
     OFFS_OFF, BLOB_OFF, NULL_OFF = 0, 16, 32
     # row0="ab" (stored "ab\0", end=3), row1="" (stored "\0", end=4), row2=NULL
@@ -1408,7 +1428,7 @@ def test_read_array_small_blobs_cumulative_end_offsets() -> None:
 def test_read_array_big_blobs_per_row_ref() -> None:
     """ArrayBigBlobs: each element is a ref to a standalone blob elsewhere
     in the file, or 0 for NULL (array_blobs_big.hpp)."""
-    from crush.parsers.realm_parser import _read_array_string_or_binary
+    from crush.formats.realm.leaf import _read_array_string_or_binary
 
     # A ref of 0 means "null" in Realm, so the target blob must not sit at
     # file offset 0 (a small prefix keeps it, and every other offset, nonzero).
@@ -1429,7 +1449,7 @@ def test_decode_timestamp_negative_seconds_before_1970() -> None:
     still decode to a date instead of silently falling back to the raw int —
     array_timestamp.hpp's seconds field is signed and pre-1970 dates are
     ordinary data, not an edge case to special-case away."""
-    from crush.parsers.realm_parser import _decode_timestamp
+    from crush.formats.realm.leaf import _decode_timestamp
 
     # -100_000 seconds before epoch = 1969-12-30 20:13:20 UTC.
     result = _decode_timestamp(-100_000)
@@ -1440,7 +1460,7 @@ def test_decode_timestamp_does_not_guess_unit_from_magnitude() -> None:
     """A value that would look like plausible milliseconds under the old
     magnitude-based guess must still be decoded as whole seconds, since
     that's the only unit array_timestamp.hpp ever stores."""
-    from crush.parsers.realm_parser import _decode_timestamp
+    from crush.formats.realm.leaf import _decode_timestamp
 
     # Old code's magnitude guess would have treated this as milliseconds
     # (dividing by 1000, landing on 1971); it's actually whole seconds.
@@ -1456,7 +1476,7 @@ def test_decode_timestamp_does_not_guess_unit_from_magnitude() -> None:
 def test_read_array_timestamp_nested_int_null() -> None:
     """ArrayTimestamp: [seconds_ref, nanos_ref], seconds is itself an
     ArrayIntNull (array_timestamp.cpp)."""
-    from crush.parsers.realm_parser import _decode_timestamp, _read_array_timestamp
+    from crush.formats.realm.leaf import _decode_timestamp, _read_array_timestamp
 
     SECS_OFF = 0
     sentinel = 777
@@ -1477,7 +1497,7 @@ def test_read_array_timestamp_nested_int_null() -> None:
 def test_read_array_fixed_bytes_block_bitvector() -> None:
     """ArrayFixedBytes[Null]: elements packed in blocks of 8, with 1
     null-bitvector byte prefixing each block (array_fixed_bytes.hpp)."""
-    from crush.parsers.realm_parser import _read_array_fixed_bytes
+    from crush.formats.realm.leaf import _read_array_fixed_bytes
 
     bitvec = bytes([0b00000010])  # element index 1 is NULL
     elem0 = b"\xAA\xBB\xCC\xDD"
@@ -1490,7 +1510,7 @@ def test_read_array_fixed_bytes_block_bitvector() -> None:
 def test_read_array_link_stores_target_plus_one() -> None:
     """ArrayKey (single Link column): stored value = target ObjKey + 1, so
     that 0 represents NULL (array_key.hpp: ArrayKeyBase<1>)."""
-    from crush.parsers.realm_parser import _read_array_link
+    from crush.formats.realm.leaf import _read_array_link
 
     raw = _array_hdr(0x0C, 3) + b"".join(v.to_bytes(8, "little", signed=True) for v in (0, 6, 1))
     assert _read_array_link(raw, 0, len(raw)) == [None, 5, 0]
@@ -1501,7 +1521,7 @@ def test_extract_table_data_multi_leaf_concatenates_rows() -> None:
     values concatenated across leaves in key order, and row_count is the
     true sum — the scenario that was silently truncated before the
     ClusterNodeInner traversal fix."""
-    from crush.parsers.realm_parser import _extract_table_data
+    from crush.formats.realm.cluster import _extract_table_data
 
     # A ref of 0 means "null" in Realm, so no real array may sit at file
     # offset 0 — an 8-byte prefix keeps every emitted offset nonzero.
@@ -1538,7 +1558,8 @@ def test_extract_table_data_multi_leaf_concatenates_rows() -> None:
     ))
 
     # -- spec: one column "n", Int, non-nullable --
-    names_ref = emit(_array_hdr(0x0C, 1) + _pad8(b"n\x00\x00\x00\x00\x00\x00\x00"))
+    # ArrayStringShort entry: "n", zero padding, last byte = pad count (6)
+    names_ref = emit(_array_hdr(0x0C, 1) + _pad8(b"n" + b"\x00" * 6 + bytes([6])))
     colkey = 0  # index=0, type=Int(0), attrs=0
     colkeys_ref = emit(_array_hdr(0x0C, 1) + _pad8(colkey.to_bytes(8, "little", signed=True)))
     spec_ref = emit(_array_hdr(0x46, 6) + _pad8(
@@ -1579,7 +1600,7 @@ def test_walk_bplustree_leaves_compact_form() -> None:
     only 2 bookkeeping slots (not 3), and elem0 uses the RefOrTagged tag
     bit (not zero/nonzero) to distinguish compact vs. general form
     (bplustree.cpp: BPlusTreeInner::get_node_size/get_bp_node_ref)."""
-    from crush.parsers.realm_parser import _walk_bplustree_leaves
+    from crush.formats.realm.array import _walk_bplustree_leaves
 
     # Children must be emitted (and their real offsets known) before the
     # inner node that references them, since the inner node's fixed size
@@ -1617,7 +1638,7 @@ def test_read_collection_column_list_of_int() -> None:
     """_read_collection_column: each row's ref points to its own
     BPlusTree<T> root — 0 means an empty collection, a non-inner ref means
     the tree root is itself already a leaf (small lists)."""
-    from crush.parsers.realm_parser import _read_collection_column
+    from crush.formats.realm.cluster import _read_collection_column
 
     buf = bytearray(b"\x00" * 8)
 
@@ -1642,7 +1663,7 @@ def test_read_collection_column_list_of_int() -> None:
 def test_read_array_typed_link_pairs() -> None:
     """ArrayTypedLink: flat (table_key+1, obj_key+1) int64 pairs;
     table_key==0 means NULL (array_typed_link.hpp)."""
-    from crush.parsers.realm_parser import _read_array_typed_link
+    from crush.formats.realm.leaf import _read_array_typed_link
 
     raw = _array_hdr(0x0C, 4) + b"".join(
         v.to_bytes(8, "little", signed=True) for v in (4, 11, 0, 0)
@@ -1655,7 +1676,7 @@ def test_read_array_mixed_basic_types() -> None:
     (payload_or_inline_value << 8) | (payload_idx << 5) | (data_type + 1);
     Int/Bool can be stored inline, String goes through the shared
     m_strings (ArrayString-shaped) payload array (array_mixed.cpp: get())."""
-    from crush.parsers.realm_parser import _read_array_mixed
+    from crush.formats.realm.cluster import _read_array_mixed
 
     buf = bytearray(b"\x00" * 8)
 
@@ -1699,7 +1720,8 @@ def test_link_column_resolves_target_table_name() -> None:
     TableKeys are stable IDs, not necessarily equal to the table's
     physical index, so class_B (schema index 1) deliberately gets the
     larger TableKey (9) and class_A (schema index 0) the smaller one (5)."""
-    from crush.parsers.realm_parser import _build_table_key_map, _extract_table_data
+    from crush.formats.realm.cluster import _extract_table_data
+    from crush.formats.realm.group import _build_table_key_map
 
     buf = bytearray(b"\x00" * 8)
 
