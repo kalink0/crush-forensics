@@ -853,11 +853,25 @@ class RealmViewer(QWidget):
             if cell_locator is not None:
                 col_indices = sorted((t.get("columns") or {}).keys())
                 cell_locator.add_table(name, t, col_indices)
-            notes: str | Gen = (
-                Gen(QT_TRANSLATE_NOOP("GeneratedView", "row count estimated (file corruption)"))
-                if t.get("row_count_estimated")
-                else ""
-            )
+            # What stopped short while decoding this table (ParseIssues,
+            # mapped by the parser), next to the estimated row count.
+            statuses = t.get("statuses") or []
+            notes: str | Gen
+            if t.get("row_count_estimated") and statuses:
+                notes = Gen(
+                    QT_TRANSLATE_NOOP(
+                        "GeneratedView", "row count estimated (file corruption); {statuses}"
+                    ),
+                    statuses=statuses,
+                )
+            elif t.get("row_count_estimated"):
+                notes = Gen(
+                    QT_TRANSLATE_NOOP("GeneratedView", "row count estimated (file corruption)")
+                )
+            elif statuses:
+                notes = Gen(QT_TRANSLATE_NOOP("GeneratedView", "{statuses}"), statuses=statuses)
+            else:
+                notes = ""
             summary_rows.append([name, len(headers), n_rows, notes])
 
         for t in inactive_tables:

@@ -1394,6 +1394,30 @@ MESSAGES: dict[str, str] = {
         "{versions:,} versions; a position or size without a partner is not listed",
         "realm.free_list_length_mismatch",
     ),
+    "realm.array_truncated": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Array at offset {offset} declares {declared:,} values but the file ends after "
+        "{read:,}; the rest is not shown",
+        "realm.array_truncated",
+    ),
+    "realm.cluster_key_offsets_missing": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Rows under {children:,} child node(s) of the ClusterTree node at offset {offset} "
+        "have no ObjKey: their key offsets are not in the file",
+        "realm.cluster_key_offsets_missing",
+    ),
+    "realm.bptree_offsets_missing": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Element positions under {children:,} child node(s) of the B+-tree node at offset "
+        "{offset} are unknown: their start offsets are not in the file",
+        "realm.bptree_offsets_missing",
+    ),
+    "realm.tables_incomplete": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{active:,} table(s) of the active snapshot and {inactive:,} of the inactive one "
+        "did not decode completely",
+        "realm.tables_incomplete",
+    ),
     "realm.group_top_malformed": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "Group top array is malformed or has no references",

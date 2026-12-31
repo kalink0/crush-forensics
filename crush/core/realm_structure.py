@@ -268,9 +268,14 @@ def _build_table_structure(
     table_range = (table_ref, table_ref + t_total)
 
     result: dict[str, Any] = {}
+    # What stopped short while walking this table's trees, shown on the
+    # table's own node (same "Status", "Status 2" keys as the free list).
+    problems: list[Status] = []
 
     if active_format < REALM_MIN_CLUSTER_FORMAT_VERSION:
-        _build_pre_cluster_table_structure(data, table_ref, t_hdr, t_eb, file_size, ranges, path, result)
+        _build_pre_cluster_table_structure(
+            data, table_ref, t_hdr, t_eb, file_size, ranges, path, result, problems,
+        )
     else:
         col_names = extract_column_names(data, table_ref, t_eb, file_size)
         col_info = extract_column_info(data, table_ref, t_eb, file_size) or []
@@ -286,7 +291,7 @@ def _build_table_structure(
             if cluster_root_ref <= 0 or cluster_root_ref >= file_size:
                 result["ClusterTree"] = ParseIssue("realm_structure.cluster_tree_ref_invalid")
             else:
-                leaves = walk_cluster_leaves(data, cluster_root_ref, file_size)
+                leaves = walk_cluster_leaves(data, cluster_root_ref, file_size, problems)
                 if not leaves:
                     result["ClusterTree"] = "(empty)"
                 else:
@@ -304,7 +309,9 @@ def _build_table_structure(
                         leaves_dict[key] = {
                             "Offset": f"0x{leaf_ref:x} ({leaf_ref})",
                             "Row count": row_count if row_count is not None else "?",
-                            "Key offset (base ObjKey)": key_offset,
+                            "Key offset (base ObjKey)": (
+                                key_offset if key_offset is not None else "?"
+                            ),
                             "Total bytes": leaf_total,
                         }
                         _fill_missing_ranges(
@@ -312,6 +319,16 @@ def _build_table_structure(
                             (leaf_ref, leaf_ref + leaf_total), ranges,
                         )
                     result["ClusterTree"] = {f"Leaves ({len(leaves)})": leaves_dict}
+
+    seen: set[tuple[str, Any]] = set()
+    n = 0
+    for status in problems:
+        status_key = (status.code, status.params.get("offset"))
+        if status_key in seen:
+            continue
+        seen.add(status_key)
+        result["Status" if n == 0 else f"Status {n + 1}"] = to_issues(status)
+        n += 1
 
     _fill_missing_ranges(result, path, table_range, ranges)
     return result
@@ -326,6 +343,7 @@ def _build_pre_cluster_table_structure(
     ranges: ByteRangesByPath,
     path: tuple[str, ...],
     result: dict[str, Any],
+    problems: list[Status],
 ) -> None:
     """Pre-format-10 tables (table.hpp @ v5.23.9) have no single Cluster
     tree -- each column is its own independent top-level B+-tree (m_top
@@ -370,7 +388,7 @@ def _build_pre_cluster_table_structure(
         if not col_ref or col_ref <= 0 or col_ref >= file_size:
             trees_dict[name] = "Column reference is invalid or points outside the file"
             continue
-        leaves = walk_bplustree_leaves(data, col_ref, file_size)
+        leaves = walk_bplustree_leaves(data, col_ref, file_size, problems)
         if not leaves:
             trees_dict[name] = f"0x{col_ref:x} -- unreadable"
             continue
@@ -386,7 +404,7 @@ def _build_pre_cluster_table_structure(
             leaves_dict[key] = {
                 "Offset": f"0x{leaf_ref:x} ({leaf_ref})",
                 "Element count": leaf_hdr["Element count (size)"],
-                "Base index": base_index,
+                "Base index": base_index if base_index is not None else "?",
                 "Total bytes": leaf_total,
             }
             _fill_missing_ranges(

@@ -89,9 +89,9 @@ Every offset in the result is into *data*.
 | `tables_status` | `tables_unresolved` when the streaming footer is bad, else None |
 | `unsupported_row_format` | the file format of a snapshot in the pre-Cluster layout (informational), else None |
 | `cluster_status`, `pre_cluster_status` | list of statuses why table data didn't decode completely (active snapshot, else inactive); None when that path didn't run or found nothing |
-| `row_data` | pre-Cluster: `pre_cluster_partial` or `pre_cluster_decoded`; Cluster: the `cluster_status` list when there is one; else None |
+| `row_data` | pre-Cluster: `pre_cluster_partial` or `pre_cluster_decoded`; Cluster: the `cluster_status` list when there is one; else None. `tables_incomplete` is one of the reasons when a table of either snapshot has `statuses` |
 | `freed_blocks` | merged free-list entries (below), sorted by offset |
-| `free_list_statuses` | `free_list_length_mismatch` per top ref whose arrays differ in length |
+| `free_list_statuses` | per top ref: `array_truncated` for a free-list array the file ends inside, `free_list_length_mismatch` when its arrays differ in length |
 
 Header dict: `Top reference 0`, `Top reference 1` (text `"N (0xN)"`),
 `Mnemonic`, `File format (top ref 0)`, `File format (top ref 1)`,
@@ -115,8 +115,9 @@ Table dict:
 | `byte_ranges` | `{column index: [range per row]}`, same shape as `columns` |
 | `column_names`, `column_types` | per column; types as `describe_column_type` / `describe_pre_cluster_column_type` give them (e.g. `string (nullable)`, `int (list)`, `dictionary<string, mixed>`) |
 | `column_target_tables` | per column, the target table of a Link/LinkList, else None |
-| `obj_keys` | per row, the object key (Cluster; None where the key array isn't readable) or the row index (pre-Cluster) |
+| `obj_keys` | per row, the object key (Cluster; None where the key array isn't readable or the leaf's key offset is not in the file) or the row index (pre-Cluster) |
 | `unsupported_columns` | pre-Cluster only: names of columns whose values didn't decode |
+| `statuses` | what stopped short while decoding this table (see Tables below, per table); empty when nothing did |
 
 Values: int, bool, float, str, bytes (Binary), None (null), list (List/Set),
 dict (Dictionary), and for a pre-Cluster subtable a list of row dicts
@@ -148,7 +149,9 @@ For walking the array graph (Crush's File Structure tab):
 `parse_realm_header`, `resolve_streaming_form`, `parse_array_header`,
 `array_elem_bytes`, `read_array_ref`, `extract_root_children`,
 `extract_schema`, `extract_column_names`, `extract_column_info`,
-`describe_column_type`, `walk_cluster_leaves`, `walk_bplustree_leaves`,
+`describe_column_type`, `walk_cluster_leaves`, `walk_bplustree_leaves`
+(both take an optional list that collects the per-table statuses below;
+a leaf's offset is None where it is not in the file),
 `read_cluster_key_info`, `extract_pre_cluster_spec`,
 `resolve_pre_cluster_column_refs`, `describe_pre_cluster_column_type`,
 `extract_free_list`; constants `REALM_HEADER_SIZE`,
@@ -171,6 +174,7 @@ File and snapshots
 | `pre_cluster_decoded` | | pre-Cluster layout, every column decoded |
 | `pre_cluster_partial` | `reasons` (list of statuses) | pre-Cluster layout, not everything decoded |
 | `pre_cluster_undecoded_columns` | `columns`, `tables` | columns whose values didn't decode (see `unsupported_columns`) |
+| `tables_incomplete` | `active`, `inactive` | how many tables of each snapshot have `statuses` |
 
 Tables (in `cluster_status` / `pre_cluster_status`)
 
@@ -197,11 +201,20 @@ Reasons inside `table_failed`
 | `spec_ref_invalid` | pre-Cluster: the spec ref is 0 or points outside the file |
 | `spec_no_columns` | pre-Cluster: the spec has no readable columns |
 
+Per table (in the table's `statuses`, one per code and offset)
+
+| Code | Params | Meaning |
+|---|---|---|
+| `array_truncated` | `offset`, `declared`, `read` | an integer array (string/binary offsets or nulls, child offsets of a tree node) the file ends inside; only `read` of `declared` values are read |
+| `cluster_key_offsets_missing` | `offset`, `children` | the ClusterTree inner node at `offset` has a key-offsets array without an entry for `children` child nodes; their rows have `obj_keys` None |
+| `bptree_offsets_missing` | `offset`, `children` | the B+-tree inner node at `offset` has an offsets array without an entry for `children` child nodes; their element positions are unknown |
+
 Free list
 
 | Code | Params | Meaning |
 |---|---|---|
 | `freed_block_out_of_range` | `offset`, `size`, `file_size` | the entry names no block inside the file (position or size 0, or past the end) |
+| `array_truncated` | `offset`, `declared`, `read`, `top_ref` | the file ends inside the positions, sizes or versions array at `offset`; only `read` of `declared` values are read |
 | `free_list_length_mismatch` | `positions`, `sizes`, `versions`, `top_ref` | the three arrays differ in length; a position or size without a partner forms no entry |
 
 Decryption (`RealmKeyError.status`, except `trailing_bytes_not_decrypted`)
@@ -246,10 +259,6 @@ These texts stand in a value's place; they are not file content.
   sum is truncated toward zero.
 - Text that isn't valid UTF-8 is decoded with U+FFFD replacement characters.
 - A Decimal128 element past the end of its array is None.
-- Integer arrays: an array of width 0 (Realm's form for "every value is
-  0") reads as no values, and an array that runs past the end of the data
-  stops there without a status. In the free list, a versions array of
-  width 0 therefore gives `free_list_length_mismatch` with `versions` 0.
 - Several decoders (Decimal128, ObjectId, UUID, Mixed, Float/Double,
   Dictionary, TypedLink) are written from the Realm Core source and checked
   against hand-built files, not against a file a Realm app wrote.

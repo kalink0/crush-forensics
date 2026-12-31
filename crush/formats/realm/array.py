@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from .status import Status
+
 # width_ndx (bits [2:0] of array flags byte) → element width value
 # Scheme 0: width is in bits.  Scheme 1: width is in bytes.
 _WIDTH_TABLE = [0, 1, 2, 4, 8, 16, 32, 64]
@@ -99,16 +101,27 @@ def _read_ref(data: bytes, payload_start: int, index: int, elem_bytes: int) -> i
 # Schema extraction
 # ---------------------------------------------------------------------------
 
-def _read_uint_array(data: bytes, offset: int) -> list[int]:
-    """Read all unsigned integer values from a Realm integer array at *offset*."""
+def _read_uint_array(
+    data: bytes, offset: int, problems: list[Status] | None = None,
+) -> list[int]:
+    """Read all unsigned integer values from a Realm integer array at *offset*.
+
+    Width 0 holds *count* values, all 0: Realm sizes an integer array by
+    the largest value it has held and stores no payload bytes for width 0
+    (array_direct.hpp: get_direct<0> is 0). When the data ends before the
+    declared count, the values read so far are returned and
+    ``array_truncated {offset, declared, read}`` goes to *problems*.
+    """
     hdr = _parse_array_header(data, offset)
     if not hdr:
         return []
     count = hdr["Element count (size)"]
     width = hdr["width"]
     scheme = hdr["width_scheme"]
-    if count == 0 or width == 0:
+    if count == 0:
         return []
+    if width == 0 and scheme in (0, 1):
+        return [0] * count
     payload = data[offset + 8:]
     vals: list[int] = []
     if scheme == 0:
@@ -128,6 +141,12 @@ def _read_uint_array(data: bytes, offset: int) -> list[int]:
             if (i + 1) * eb > len(payload):
                 break
             vals.append(int.from_bytes(payload[i * eb : (i + 1) * eb], "little"))
+    else:
+        return vals
+    if len(vals) < count and problems is not None:
+        problems.append(
+            Status("array_truncated", {"offset": offset, "declared": count, "read": len(vals)})
+        )
     return vals
 
 
@@ -155,16 +174,24 @@ def _walk_bplustree_leaves(
     data: bytes,
     root_ref: int,
     file_size: int,
+    problems: list[Status] | None = None,
     _visited: set[int] | None = None,
     _depth: int = 0,
-    _base_offset: int = 0,
-) -> list[tuple[int, int]]:
+    _base_offset: int | None = 0,
+) -> list[tuple[int, int | None]]:
     """Recursively resolve a BPlusTree<T> root to its ordered leaf arrays.
 
     Returns (leaf_ref, offset) pairs; leaf_ref points directly to a leaf
     array in the *same* per-type format used for regular cluster columns
     (e.g. ArrayKey for a List<Link>'s elements), so leaves are decoded by
     reusing _decode_column_values with the collection's element type.
+
+    offset is the index of the leaf's first element in the whole tree.
+    An inner node with an m_offsets array gives child i>0 the offset
+    m_offsets[i-1] (bplustree.cpp: get_child_offset); a child whose entry
+    is not in the file gets offset None (and so does everything below
+    it), and ``bptree_offsets_missing {offset, children}`` goes to
+    *problems*, next to the ``array_truncated`` of the offsets array.
     """
     if _depth > 32 or root_ref <= 0 or root_ref >= file_size:
         return []
@@ -193,22 +220,36 @@ def _walk_bplustree_leaves(
     elems_per_child = (elem0_raw >> 1) if is_compact else 0
     explicit_offsets: list[int] | None = None
     if not is_compact and elem0_raw > 0:
-        explicit_offsets = _read_uint_array(data, elem0_raw)
+        explicit_offsets = _read_uint_array(data, elem0_raw, problems)
 
-    leaves: list[tuple[int, int]] = []
+    leaves: list[tuple[int, int | None]] = []
+    missing = 0
     for i in range(num_children):
         child_ref = _read_ref(data, root_ref + 8, i + 1, eb)
         if child_ref <= 0 or child_ref >= file_size:
             continue
-        if explicit_offsets is not None:
-            child_rel_offset = explicit_offsets[i - 1] if i > 0 and (i - 1) < len(explicit_offsets) else 0
-        else:
+        child_rel_offset: int | None
+        if explicit_offsets is None:
             child_rel_offset = i * elems_per_child
+        elif i == 0:
+            child_rel_offset = 0
+        elif i - 1 < len(explicit_offsets):
+            child_rel_offset = explicit_offsets[i - 1]
+        else:
+            child_rel_offset = None
+            missing += 1
+        child_base = (
+            None if _base_offset is None or child_rel_offset is None
+            else _base_offset + child_rel_offset
+        )
         leaves.extend(
             _walk_bplustree_leaves(
-                data, child_ref, file_size, _visited, _depth + 1,
-                _base_offset + child_rel_offset,
+                data, child_ref, file_size, problems, _visited, _depth + 1, child_base,
             )
+        )
+    if missing and problems is not None:
+        problems.append(
+            Status("bptree_offsets_missing", {"offset": root_ref, "children": missing})
         )
     return leaves
 

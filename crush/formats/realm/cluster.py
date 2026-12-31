@@ -79,15 +79,23 @@ def _walk_cluster_leaves(
     data: bytes,
     root_ref: int,
     file_size: int,
+    problems: list[Status] | None = None,
     _visited: set[int] | None = None,
     _depth: int = 0,
-    _base_offset: int = 0,
-) -> list[tuple[int, int]]:
+    _base_offset: int | None = 0,
+) -> list[tuple[int, int | None]]:
     """Recursively resolve a ClusterTree root to its ordered leaf Clusters.
 
     Returns a list of (leaf_ref, key_offset) pairs, in key order. key_offset
     is the absolute base to add to each leaf row's local key value to
     recover its real ObjKey (cluster.hpp Cluster::get_real_key).
+
+    An inner node with a key-offsets array takes child i's offset from
+    entry i (cluster_tree.cpp: m_keys.get(i)); only a node without one uses
+    i << shift. A child whose entry is not in the file gets key_offset
+    None (and so does everything below it), and
+    ``cluster_key_offsets_missing {offset, children}`` goes to *problems*,
+    next to the ``array_truncated`` of the key-offsets array.
     """
     if _depth > 32 or root_ref <= 0 or root_ref >= file_size:
         return []
@@ -109,27 +117,41 @@ def _walk_cluster_leaves(
     count = hdr["Element count (size)"]
 
     keys_ref = _read_ref(data, root_ref + 8, 0, eb)
-    explicit_offsets: list[int] | None = _read_uint_array(data, keys_ref) if keys_ref > 0 else None
+    explicit_offsets: list[int] | None = (
+        _read_uint_array(data, keys_ref, problems) if keys_ref > 0 else None
+    )
 
     depth_raw = _read_ref(data, root_ref + 8, 1, eb)
     sub_tree_depth = (depth_raw >> 1) if depth_raw >= 0 else 1
     shift = max(sub_tree_depth, 0) * _NODE_SHIFT_FACTOR
 
-    leaves: list[tuple[int, int]] = []
+    leaves: list[tuple[int, int | None]] = []
+    missing = 0
     for i in range(3, count):
         child_ref = _read_ref(data, root_ref + 8, i, eb)
         if child_ref <= 0 or child_ref >= file_size:
             continue
         child_idx = i - 3
-        if explicit_offsets is not None and child_idx < len(explicit_offsets):
+        child_rel_offset: int | None
+        if explicit_offsets is None:
+            child_rel_offset = child_idx << shift
+        elif child_idx < len(explicit_offsets):
             child_rel_offset = explicit_offsets[child_idx]
         else:
-            child_rel_offset = child_idx << shift
+            child_rel_offset = None
+            missing += 1
+        child_base = (
+            None if _base_offset is None or child_rel_offset is None
+            else _base_offset + child_rel_offset
+        )
         leaves.extend(
             _walk_cluster_leaves(
-                data, child_ref, file_size, _visited, _depth + 1,
-                _base_offset + child_rel_offset,
+                data, child_ref, file_size, problems, _visited, _depth + 1, child_base,
             )
+        )
+    if missing and problems is not None:
+        problems.append(
+            Status("cluster_key_offsets_missing", {"offset": root_ref, "children": missing})
         )
     return leaves
 
@@ -205,6 +227,7 @@ def _read_collection_column(
     file_size: int,
     element_type: int,
     nullable: bool,
+    problems: list[Status] | None = None,
 ) -> list[list[Any]] | None:
     """Decode a List/Set column: a flat ref array, one ref per row, each
     pointing to that row's own BPlusTree<T> root (0 = empty collection).
@@ -247,11 +270,13 @@ def _read_collection_column(
             results.append([])
             continue
         values: list[Any] = []
-        for leaf_ref, _off in _walk_bplustree_leaves(data, row_ref, file_size):
+        for leaf_ref, _off in _walk_bplustree_leaves(data, row_ref, file_size, problems):
             if is_link_element:
                 leaf_vals = _read_scalar_leaf(data, leaf_ref, file_size)
             else:
-                leaf_vals = _decode_column_values(data, leaf_ref, file_size, element_info)
+                leaf_vals = _decode_column_values(
+                    data, leaf_ref, file_size, element_info, problems=problems,
+                )
             if leaf_vals:
                 values.extend(leaf_vals)
         results.append(values)
@@ -263,6 +288,7 @@ def _read_dictionary_column(
     col_ref: int,
     file_size: int,
     key_type: int | None,
+    problems: list[Status] | None = None,
 ) -> list[dict[Any, Any]] | None:
     """Decode a Dictionary<K,Mixed> column: a flat ref array, one ref per
     row (0 = empty/no dictionary), each pointing directly to that row's own
@@ -300,7 +326,9 @@ def _read_dictionary_column(
     results: list[dict[Any, Any]] = []
     for i in range(count):
         top_ref = _read_ref(data, col_ref + 8, i, eb)
-        results.append(_read_dictionary_at_ref(data, top_ref, file_size, key_type))
+        results.append(
+            _read_dictionary_at_ref(data, top_ref, file_size, key_type, problems=problems)
+        )
     return results
 
 
@@ -316,6 +344,7 @@ _MIXED_MAX_NEST_DEPTH = 16  # guard against a corrupt/malicious Mixed<->collecti
 
 def _read_array_mixed(
     data: bytes, ref: int, file_size: int, _nest_depth: int = 0,
+    problems: list[Status] | None = None,
 ) -> list[Any] | None:
     """Decode a Realm ArrayMixed leaf (array_mixed.hpp/.cpp).
 
@@ -381,7 +410,7 @@ def _read_array_mixed(
     raw_strings: list[Any] | None = None
     if 0 < strings_ref < file_size:
         raw_strings = _read_array_string_or_binary(
-            data, strings_ref, file_size, is_string=False, nullable=False,
+            data, strings_ref, file_size, is_string=False, nullable=False, problems=problems,
         )
 
     def ref_payload(idx: int) -> int | None:
@@ -491,7 +520,9 @@ def _read_array_mixed(
             elif _nest_depth >= _MIXED_MAX_NEST_DEPTH:
                 results.append(f"<mixed: nesting depth limit ({_MIXED_MAX_NEST_DEPTH}) reached>")
             else:
-                results.append(_read_collection_at_ref(data, r, file_size, _nest_depth + 1))
+                results.append(
+                    _read_collection_at_ref(data, r, file_size, _nest_depth + 1, problems)
+                )
         elif data_type == 21:  # Dictionary (always String-keyed -- see docstring)
             r = ref_payload(payload_val)
             if r is None:
@@ -499,7 +530,9 @@ def _read_array_mixed(
             elif _nest_depth >= _MIXED_MAX_NEST_DEPTH:
                 results.append(f"<mixed: nesting depth limit ({_MIXED_MAX_NEST_DEPTH}) reached>")
             else:
-                results.append(_read_dictionary_at_ref(data, r, file_size, 2, _nest_depth + 1))
+                results.append(
+                    _read_dictionary_at_ref(data, r, file_size, 2, _nest_depth + 1, problems)
+                )
         else:
             results.append(f"<mixed: unsupported type_{data_type}>")
     return results
@@ -507,6 +540,7 @@ def _read_array_mixed(
 
 def _read_collection_at_ref(
     data: bytes, row_ref: int, file_size: int, _nest_depth: int,
+    problems: list[Status] | None = None,
 ) -> list[Any]:
     """Decode one List/Set instance held inside a Mixed value, from its
     BPlusTree<Mixed> root ref. Same on-disk shape as a top-level List/Set
@@ -521,8 +555,10 @@ def _read_collection_at_ref(
         "is_dictionary": False, "is_set": False,
     }
     values: list[Any] = []
-    for leaf_ref, _off in _walk_bplustree_leaves(data, row_ref, file_size):
-        leaf_vals = _decode_column_values(data, leaf_ref, file_size, element_info, _nest_depth)
+    for leaf_ref, _off in _walk_bplustree_leaves(data, row_ref, file_size, problems):
+        leaf_vals = _decode_column_values(
+            data, leaf_ref, file_size, element_info, _nest_depth, problems=problems,
+        )
         if leaf_vals:
             values.extend(leaf_vals)
     return values
@@ -530,6 +566,7 @@ def _read_collection_at_ref(
 
 def _read_dictionary_at_ref(
     data: bytes, top_ref: int, file_size: int, key_type: int, _nest_depth: int = 0,
+    problems: list[Status] | None = None,
 ) -> dict[Any, Any]:
     """Decode one Dictionary instance from its 2-slot "dictionary top" ref
     (dictionary.cpp: slot 0 = keys BPlusTree root, slot 1 = values
@@ -560,15 +597,19 @@ def _read_dictionary_at_ref(
 
     keys: list[Any] = []
     if 0 < keys_root < file_size:
-        for leaf_ref, _off in _walk_bplustree_leaves(data, keys_root, file_size):
-            leaf_vals = _decode_column_values(data, leaf_ref, file_size, key_info)
+        for leaf_ref, _off in _walk_bplustree_leaves(data, keys_root, file_size, problems):
+            leaf_vals = _decode_column_values(
+                data, leaf_ref, file_size, key_info, problems=problems,
+            )
             if leaf_vals:
                 keys.extend(leaf_vals)
 
     values: list[Any] = []
     if 0 < values_root < file_size:
-        for leaf_ref, _off in _walk_bplustree_leaves(data, values_root, file_size):
-            leaf_vals = _decode_column_values(data, leaf_ref, file_size, value_info, _nest_depth)
+        for leaf_ref, _off in _walk_bplustree_leaves(data, values_root, file_size, problems):
+            leaf_vals = _decode_column_values(
+                data, leaf_ref, file_size, value_info, _nest_depth, problems=problems,
+            )
             if leaf_vals:
                 values.extend(leaf_vals)
 
@@ -631,7 +672,7 @@ def _dictionary_column_ranges(
 
 
 def _array_mixed_ranges(
-    data: bytes, ref: int, file_size: int,
+    data: bytes, ref: int, file_size: int, problems: list[Status] | None = None,
 ) -> list[list[tuple[int, int]] | None] | None:
     """Byte-provenance for a Mixed column, mirroring _read_array_mixed's
     dispatch. Every row always gets its own composite-selector cell's
@@ -671,7 +712,7 @@ def _array_mixed_ranges(
         _read_scalar_leaf(data, refs_ref, file_size) if 0 < refs_ref < file_size else None
     )
     string_ranges = (
-        _array_string_or_binary_ranges(data, strings_ref, file_size)
+        _array_string_or_binary_ranges(data, strings_ref, file_size, problems)
         if 0 < strings_ref < file_size else None
     )
 
@@ -718,6 +759,7 @@ def _decode_column_value_ranges(
     col_ref: int,
     file_size: int,
     info: dict[str, Any],
+    problems: list[Status] | None = None,
 ) -> list[Any] | None:
     """Byte-provenance sibling of _decode_column_values -- same dispatch,
     computed independently (re-parsing headers, not sharing state with the
@@ -743,7 +785,7 @@ def _decode_column_value_ranges(
     if type_code == 1:  # Bool
         return _scalar_leaf_ranges(data, col_ref, file_size)
     if type_code in (2, 4):  # String, Binary
-        return _array_string_or_binary_ranges(data, col_ref, file_size)
+        return _array_string_or_binary_ranges(data, col_ref, file_size, problems)
     if type_code == 8:  # Timestamp
         return _array_timestamp_ranges(data, col_ref, file_size)
     if type_code in (9, 10):  # Float, Double
@@ -757,7 +799,7 @@ def _decode_column_value_ranges(
     if type_code == 17:  # UUID
         return _array_fixed_bytes_ranges(data, col_ref, file_size, 16)
     if type_code == 6:  # Mixed
-        return _array_mixed_ranges(data, col_ref, file_size)
+        return _array_mixed_ranges(data, col_ref, file_size, problems)
     if type_code == 16:  # TypedLink
         return _array_typed_link_ranges(data, col_ref, file_size)
     return None
@@ -769,6 +811,8 @@ def _decode_column_values(
     file_size: int,
     info: dict[str, Any],
     _nest_depth: int = 0,
+    *,
+    problems: list[Status] | None = None,
 ) -> list[Any] | None:
     """Dispatch to the exact decoder for one column's leaf array, based on
     its declared (type, nullable, collection) from the colkey — no
@@ -780,7 +824,9 @@ def _decode_column_values(
     (see _MIXED_MAX_NEST_DEPTH).
     """
     if info["is_dictionary"]:
-        return _read_dictionary_column(data, col_ref, file_size, info.get("dictionary_key_type"))
+        return _read_dictionary_column(
+            data, col_ref, file_size, info.get("dictionary_key_type"), problems,
+        )
 
     type_code = info["type_code"]
     nullable = info["nullable"]
@@ -791,7 +837,9 @@ def _decode_column_values(
     # List attribute bit in practice. Verified against poczta.realm.
     if info["is_list"] or info["is_set"] or type_code == 13:
         element_type = 12 if type_code == 13 else type_code
-        return _read_collection_column(data, col_ref, file_size, element_type, nullable)
+        return _read_collection_column(
+            data, col_ref, file_size, element_type, nullable, problems,
+        )
 
     if type_code == 0:  # Int
         if nullable:
@@ -802,6 +850,7 @@ def _decode_column_values(
     if type_code in (2, 4):  # String, Binary
         return _read_array_string_or_binary(
             data, col_ref, file_size, is_string=(type_code == 2), nullable=nullable,
+            problems=problems,
         )
     if type_code == 8:  # Timestamp
         return _read_array_timestamp(data, col_ref, file_size)
@@ -818,7 +867,7 @@ def _decode_column_values(
         raw = _read_array_fixed_bytes(data, col_ref, file_size, 16)
         return None if raw is None else [_format_uuid(v) if isinstance(v, bytes) else v for v in raw]
     if type_code == 6:  # Mixed
-        return _read_array_mixed(data, col_ref, file_size, _nest_depth)
+        return _read_array_mixed(data, col_ref, file_size, _nest_depth, problems)
     if type_code == 16:  # TypedLink
         return _read_array_typed_link(data, col_ref, file_size)
     return None  # unknown type code
@@ -831,6 +880,21 @@ def _decode_column_values(
 def _table_failed(table_name: str, reason: Status | None) -> Status:
     """One table's failure, rendered as "<table>: <reason>"."""
     return Status("table_failed", {"table": table_name, "reason": reason})
+
+
+def _dedupe_statuses(problems: list[Status]) -> list[Status]:
+    """One status per (code, offset), in first-seen order: the value and
+    the byte-range decoders read the same arrays, so each problem is
+    found twice."""
+    seen: set[tuple[str, Any]] = set()
+    out: list[Status] = []
+    for status in problems:
+        key = (status.code, status.params.get("offset"))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(status)
+    return out
 
 
 def _extract_table_data(
@@ -855,8 +919,12 @@ def _extract_table_data(
     _read_opposite_table_keys — exposed per table as "column_target_tables".
 
     Returns (tables, reason) -- tables is a list of dicts {name, row_count,
-    columns, column_names, column_types, column_target_tables, obj_keys}
-    (columns is {user_col_idx: [values]}); reason is None only when every
+    columns, column_names, column_types, column_target_tables, obj_keys,
+    statuses} (columns is {user_col_idx: [values]}; statuses lists what
+    stopped short while decoding that table -- array_truncated,
+    cluster_key_offsets_missing, bptree_offsets_missing -- and is empty
+    when nothing did; a row whose key offset is not in the file has
+    obj_key None); reason is None only when every
     table in *schema* decoded, otherwise a list of Statuses, one
     "class_name: specific cause" (table_failed) per failed table, or
     a single structural issue -- mirrors the pre-Cluster
@@ -946,7 +1014,8 @@ def _extract_table_data(
                     col_target_tables[pos] = table_key_map.get(int(tk))
         key_map: dict[int, dict[str, Any]] = {info["cluster_idx"]: info for info in col_infos}
 
-        leaves = _walk_cluster_leaves(data, cluster_root_ref, file_size)
+        problems: list[Status] = []
+        leaves = _walk_cluster_leaves(data, cluster_root_ref, file_size, problems)
         if not leaves:
             failures.append(
                 _table_failed(table_name, Status("cluster_tree_root_malformed"))
@@ -992,8 +1061,12 @@ def _extract_table_data(
                     values = None
                     ranges = None
                 else:
-                    values = _decode_column_values(data, col_ref, file_size, col_info)
-                    ranges = _decode_column_value_ranges(data, col_ref, file_size, col_info)
+                    values = _decode_column_values(
+                        data, col_ref, file_size, col_info, problems=problems,
+                    )
+                    ranges = _decode_column_value_ranges(
+                        data, col_ref, file_size, col_info, problems,
+                    )
                 if values is None:
                     values = [None] * leaf_row_count
                 elif len(values) < leaf_row_count:
@@ -1009,7 +1082,7 @@ def _extract_table_data(
                     ranges = ranges[:leaf_row_count]
                 byte_ranges[col_info["user_col_idx"]].extend(ranges)
 
-            if leaf_local_keys is not None:
+            if leaf_local_keys is not None and key_offset is not None:
                 obj_keys.extend(key_offset + k for k in leaf_local_keys)
             else:
                 obj_keys.extend([None] * leaf_row_count)
@@ -1026,6 +1099,7 @@ def _extract_table_data(
                 "column_types": col_type_names,
                 "column_target_tables": col_target_tables,
                 "obj_keys": obj_keys,
+                "statuses": _dedupe_statuses(problems),
             }
         )
 

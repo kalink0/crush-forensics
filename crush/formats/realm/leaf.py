@@ -20,6 +20,7 @@ from .array import (
     _read_uint_array,
     _scalar_leaf_ranges,
 )
+from .status import Status
 
 
 def _read_array_int_null(
@@ -97,6 +98,7 @@ def _read_array_string_short(
 
 def _read_array_small_blobs(
     data: bytes, ref: int, hdr: dict[str, Any], file_size: int, *, is_string: bool,
+    problems: list[Status] | None = None,
 ) -> list[Any] | None:
     """ArraySmallBlobs: 3-entry [offsets, blob, nulls]. offsets[i] is the
     cumulative END position of row i's bytes in blob (begin = offsets[i-1],
@@ -114,8 +116,8 @@ def _read_array_small_blobs(
     blob_ref = _read_ref(data, ref + 8, 1, eb)
     nulls_ref = _read_ref(data, ref + 8, 2, eb)
 
-    offsets = _read_uint_array(data, offs_ref)
-    nulls = _read_uint_array(data, nulls_ref)
+    offsets = _read_uint_array(data, offs_ref, problems)
+    nulls = _read_uint_array(data, nulls_ref, problems)
 
     blob_hdr = _parse_array_header(data, blob_ref)
     blob = b""
@@ -181,6 +183,7 @@ def _read_array_string_or_binary(
     *,
     is_string: bool,
     nullable: bool,
+    problems: list[Status] | None = None,
 ) -> list[Any] | None:
     """Decode a Realm String or Binary column leaf.
 
@@ -199,7 +202,9 @@ def _read_array_string_or_binary(
     if not hdr["has_refs"]:
         return _read_array_string_short(data, ref, hdr, is_string=is_string, nullable=nullable)
     if not hdr["context_flag"]:
-        return _read_array_small_blobs(data, ref, hdr, file_size, is_string=is_string)
+        return _read_array_small_blobs(
+            data, ref, hdr, file_size, is_string=is_string, problems=problems,
+        )
     return _read_array_big_blobs(data, ref, hdr, file_size, is_string=is_string)
 
 
@@ -513,7 +518,7 @@ def _array_string_short_ranges(ref: int, hdr: dict[str, Any]) -> list[tuple[int,
 
 
 def _array_small_blobs_ranges(
-    data: bytes, ref: int, hdr: dict[str, Any],
+    data: bytes, ref: int, hdr: dict[str, Any], problems: list[Status] | None = None,
 ) -> list[tuple[int, int] | None] | None:
     """Mirrors _read_array_small_blobs: row i's bytes are blob[prev:end],
     from the offsets sub-array -- a null row (nulls[i] nonzero) has no
@@ -526,8 +531,8 @@ def _array_small_blobs_ranges(
     offs_ref = _read_ref(data, ref + 8, 0, eb)
     blob_ref = _read_ref(data, ref + 8, 1, eb)
     nulls_ref = _read_ref(data, ref + 8, 2, eb)
-    offsets = _read_uint_array(data, offs_ref)
-    nulls = _read_uint_array(data, nulls_ref)
+    offsets = _read_uint_array(data, offs_ref, problems)
+    nulls = _read_uint_array(data, nulls_ref, problems)
     ranges: list[tuple[int, int] | None] = []
     prev = 0
     for i, end in enumerate(offsets):
@@ -564,7 +569,7 @@ def _array_big_blobs_ranges(
 
 
 def _array_string_or_binary_ranges(
-    data: bytes, ref: int, file_size: int,
+    data: bytes, ref: int, file_size: int, problems: list[Status] | None = None,
 ) -> list[tuple[int, int] | None] | None:
     """Mirrors _read_array_string_or_binary's header-driven dispatch."""
     hdr = _parse_array_header(data, ref)
@@ -573,7 +578,7 @@ def _array_string_or_binary_ranges(
     if not hdr["has_refs"]:
         return _array_string_short_ranges(ref, hdr)
     if not hdr["context_flag"]:
-        return _array_small_blobs_ranges(data, ref, hdr)
+        return _array_small_blobs_ranges(data, ref, hdr, problems)
     return _array_big_blobs_ranges(data, ref, hdr, file_size)
 
 

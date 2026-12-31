@@ -178,12 +178,16 @@ def extract_column_info(
     return _extract_column_info(data, table_ref, table_eb, file_size)
 
 
-def walk_cluster_leaves(data: bytes, root_ref: int, file_size: int) -> list[tuple[int, int]]:
-    return _walk_cluster_leaves(data, root_ref, file_size)
+def walk_cluster_leaves(
+    data: bytes, root_ref: int, file_size: int, problems: list[Status] | None = None,
+) -> list[tuple[int, int | None]]:
+    return _walk_cluster_leaves(data, root_ref, file_size, problems)
 
 
-def walk_bplustree_leaves(data: bytes, root_ref: int, file_size: int) -> list[tuple[int, int]]:
-    return _walk_bplustree_leaves(data, root_ref, file_size)
+def walk_bplustree_leaves(
+    data: bytes, root_ref: int, file_size: int, problems: list[Status] | None = None,
+) -> list[tuple[int, int | None]]:
+    return _walk_bplustree_leaves(data, root_ref, file_size, problems)
 
 
 def extract_pre_cluster_spec(

@@ -79,6 +79,8 @@ class RealmParser(AbstractParser):
                 entry["status"] = to_issues(entry["status"])
                 continue
             entry["strings"] = [hit.value for hit in scan_strings(entry["bytes"])]
+        for table in result.tables + result.inactive_tables:
+            table["statuses"] = to_issues(table.get("statuses") or [])
 
         data: dict[str, Any] = {
             "header": header_info,

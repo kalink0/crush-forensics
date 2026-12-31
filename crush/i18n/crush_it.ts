@@ -6319,8 +6319,16 @@ Il file potrebbe essere in un formato proprietario, cifrato o non ancora catalog
         <translation>(nessuna stringa stampabile)</translation>
     </message>
     <message>
+        <source>row count estimated (file corruption); {statuses}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>row count estimated (file corruption)</source>
         <translation>numero di righe stimato (file danneggiato)</translation>
+    </message>
+    <message>
+        <source>{statuses}</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Summary</source>
@@ -11740,6 +11748,26 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
     <message>
         <source>Free list of top ref {top_ref} has {positions:,} positions, {sizes:,} sizes and {versions:,} versions; a position or size without a partner is not listed</source>
         <comment>realm.free_list_length_mismatch</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Array at offset {offset} declares {declared:,} values but the file ends after {read:,}; the rest is not shown</source>
+        <comment>realm.array_truncated</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rows under {children:,} child node(s) of the ClusterTree node at offset {offset} have no ObjKey: their key offsets are not in the file</source>
+        <comment>realm.cluster_key_offsets_missing</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Element positions under {children:,} child node(s) of the B+-tree node at offset {offset} are unknown: their start offsets are not in the file</source>
+        <comment>realm.bptree_offsets_missing</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{active:,} table(s) of the active snapshot and {inactive:,} of the inactive one did not decode completely</source>
+        <comment>realm.tables_incomplete</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>

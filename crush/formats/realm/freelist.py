@@ -28,9 +28,11 @@ def _extract_free_list(
     ``freed_block_out_of_range {offset, size, file_size}``; every other
     entry has status None.
 
-    statuses holds ``free_list_length_mismatch {positions, sizes,
-    versions}`` (the three counts read) when the arrays differ in length:
-    a position or size without a partner can't form an entry.
+    statuses holds ``array_truncated {offset, declared, read}`` for each
+    of the three arrays that the file ends inside (fewer values read than
+    its header declares), and ``free_list_length_mismatch {positions,
+    sizes, versions}`` (the three counts read) when the arrays differ in
+    length: a position or size without a partner can't form an entry.
     """
     root_hdr = _parse_array_header(data, root_offset)
     if root_hdr is None or not root_hdr["has_refs"]:
@@ -43,11 +45,11 @@ def _extract_free_list(
     sz_off  = _read_ref(data, payload_start, 4, ref_eb)
     ver_off = _read_ref(data, payload_start, 5, ref_eb)
 
-    positions = _read_uint_array(data, pos_off)
-    sizes     = _read_uint_array(data, sz_off)
-    versions  = _read_uint_array(data, ver_off)
-
     statuses: list[Status] = []
+    positions = _read_uint_array(data, pos_off, statuses)
+    sizes     = _read_uint_array(data, sz_off, statuses)
+    versions  = _read_uint_array(data, ver_off, statuses)
+
     if not len(positions) == len(sizes) == len(versions):
         statuses.append(Status("free_list_length_mismatch", {
             "positions": len(positions), "sizes": len(sizes), "versions": len(versions),

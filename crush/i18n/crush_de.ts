@@ -6127,8 +6127,16 @@ Die Datei hat möglicherweise ein proprietäres Format, ist verschlüsselt oder 
         <translation>(nicht druckbare Strings)</translation>
     </message>
     <message>
+        <source>row count estimated (file corruption); {statuses}</source>
+        <translation>geschätzte Zeilenanzahl (Dateibeschädigung); {statuses}</translation>
+    </message>
+    <message>
         <source>row count estimated (file corruption)</source>
         <translation>geschätzte Zeilenanzahl (Dateibeschädigung)</translation>
+    </message>
+    <message>
+        <source>{statuses}</source>
+        <translation>{statuses}</translation>
     </message>
     <message>
         <source>Summary</source>
@@ -11471,6 +11479,26 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>Free list of top ref {top_ref} has {positions:,} positions, {sizes:,} sizes and {versions:,} versions; a position or size without a partner is not listed</source>
         <comment>realm.free_list_length_mismatch</comment>
         <translation>Free-List der Top-Referenz {top_ref} hat {positions:,} Positionen, {sizes:,} Größen und {versions:,} Versionen; eine Position oder Größe ohne Gegenstück wird nicht aufgeführt</translation>
+    </message>
+    <message>
+        <source>Array at offset {offset} declares {declared:,} values but the file ends after {read:,}; the rest is not shown</source>
+        <comment>realm.array_truncated</comment>
+        <translation>Array bei Offset {offset} deklariert {declared:,} Werte, aber die Datei endet nach {read:,}; der Rest wird nicht angezeigt</translation>
+    </message>
+    <message>
+        <source>Rows under {children:,} child node(s) of the ClusterTree node at offset {offset} have no ObjKey: their key offsets are not in the file</source>
+        <comment>realm.cluster_key_offsets_missing</comment>
+        <translation>Zeilen unter {children:,} Kindknoten des ClusterTree-Knotens bei Offset {offset} haben keinen ObjKey: ihre Key-Offsets stehen nicht in der Datei</translation>
+    </message>
+    <message>
+        <source>Element positions under {children:,} child node(s) of the B+-tree node at offset {offset} are unknown: their start offsets are not in the file</source>
+        <comment>realm.bptree_offsets_missing</comment>
+        <translation>Elementpositionen unter {children:,} Kindknoten des B+-Baum-Knotens bei Offset {offset} sind unbekannt: ihre Start-Offsets stehen nicht in der Datei</translation>
+    </message>
+    <message>
+        <source>{active:,} table(s) of the active snapshot and {inactive:,} of the inactive one did not decode completely</source>
+        <comment>realm.tables_incomplete</comment>
+        <translation>{active:,} Tabelle(n) des aktiven Snapshots und {inactive:,} des inaktiven wurden nicht vollständig dekodiert</translation>
     </message>
     <message>
         <source>Group top array is malformed or has no references</source>

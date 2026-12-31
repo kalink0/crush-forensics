@@ -32,7 +32,9 @@ class RealmResult:
         only_in_inactive, row_count_changed) when either snapshot has a
         schema.
     schema, tables
-        Table names and decoded tables of the active snapshot.
+        Table names and decoded tables of the active snapshot. Each table's
+        ``statuses`` lists what stopped short while decoding it (empty
+        when nothing did).
     inactive_schema, inactive_tables
         The same for the other top ref (empty for a streaming-form file,
         which has only one).
@@ -55,8 +57,10 @@ class RealmResult:
         ``status`` ``freed_block_out_of_range`` and empty ``bytes``; the
         others have ``status`` None.
     free_list_statuses
+        For each top ref (0 or 1): ``array_truncated {offset, declared,
+        read, top_ref}`` for a free-list array the file ends inside, and
         ``free_list_length_mismatch {positions, sizes, versions, top_ref}``
-        for each top ref (0 or 1) whose free-list arrays differ in length.
+        when its free-list arrays differ in length.
     streaming
         ``streaming_footer_ok {top_ref}`` / ``streaming_footer_bad`` for a
         file in streaming form, else None.
@@ -66,7 +70,9 @@ class RealmResult:
     row_data
         For a pre-Cluster file: ``pre_cluster_partial {reasons}`` or
         ``pre_cluster_decoded``. Otherwise the Cluster reasons list when
-        there is one, else None.
+        there is one, else None. When tables of either snapshot have
+        ``statuses``, ``tables_incomplete {active, inactive}`` (how many
+        tables of each) is one of the reasons.
     header_status
         ``header_not_detected`` when ``header`` is None.
     """
@@ -300,6 +306,14 @@ def read_realm(data: bytes) -> RealmResult:
                 streaming = Status("streaming_footer_bad")
         if not schema and streaming_form is not None and not streaming_form["footer_valid"]:
             tables_status = Status("tables_unresolved")
+        incomplete: Status | None = None
+        active_incomplete = sum(1 for t in tables if t.get("statuses"))
+        inactive_incomplete = sum(1 for t in inactive_tables if t.get("statuses"))
+        if active_incomplete or inactive_incomplete:
+            incomplete = Status(
+                "tables_incomplete",
+                {"active": active_incomplete, "inactive": inactive_incomplete},
+            )
         if unsupported_row_format is not None:
             # The file format itself is in the header; this adds the
             # decoder's own concrete diagnosis -- say *why*, not just
@@ -316,16 +330,20 @@ def read_realm(data: bytes) -> RealmResult:
                     "pre_cluster_undecoded_columns",
                     {"columns": sum(len(v) for v in gaps.values()), "tables": len(gaps)},
                 ))
+            if incomplete is not None:
+                reasons.append(incomplete)
             if reasons:
                 row_data = Status("pre_cluster_partial", {"reasons": reasons})
             else:
                 row_data = Status("pre_cluster_decoded")
-        elif cluster_status:
+        elif cluster_status or incomplete is not None:
             # Same principle for format >=10: schema/class names may
             # have resolved from Group.m_table_names while the
             # Cluster/ClusterTree structure itself didn't -- say why,
             # not just leave "tables" silently empty.
-            row_data = cluster_status
+            row_data = list(cluster_status or [])
+            if incomplete is not None:
+                row_data.append(incomplete)
     else:
         header_status = Status("header_not_detected")
 

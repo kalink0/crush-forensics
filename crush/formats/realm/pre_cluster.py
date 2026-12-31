@@ -17,7 +17,7 @@ from .array import (
     _scalar_leaf_ranges,
     _walk_bplustree_leaves,
 )
-from .cluster import _table_failed
+from .cluster import _dedupe_statuses, _table_failed
 from .leaf import (
     _array_big_blobs_ranges,
     _array_float_ranges,
@@ -213,6 +213,7 @@ def _resolve_pre_cluster_column_refs(
 
 def _decode_pre_cluster_timestamp_column(
     data: bytes, col_ref: int, file_size: int,
+    problems: list[Status] | None = None,
 ) -> list[str | None] | None:
     """Decode an old-format Timestamp column. Unlike the modern
     ArrayTimestamp cell (a small 2-slot [secs_ref, nanos_ref] array bounded
@@ -234,7 +235,7 @@ def _decode_pre_cluster_timestamp_column(
 
     secs: list[int | None] = []
     if secs_root > 0:
-        for leaf_ref, _offset in (_walk_bplustree_leaves(data, secs_root, file_size) or [(secs_root, 0)]):
+        for leaf_ref, _offset in (_walk_bplustree_leaves(data, secs_root, file_size, problems) or [(secs_root, 0)]):
             leaf_vals = _read_array_int_null(data, leaf_ref, file_size)
             if leaf_vals is None:
                 return None
@@ -242,7 +243,7 @@ def _decode_pre_cluster_timestamp_column(
 
     nanos: list[int] = []
     if nanos_root > 0:
-        for leaf_ref, _offset in (_walk_bplustree_leaves(data, nanos_root, file_size) or [(nanos_root, 0)]):
+        for leaf_ref, _offset in (_walk_bplustree_leaves(data, nanos_root, file_size, problems) or [(nanos_root, 0)]):
             leaf_vals = _read_scalar_leaf(data, leaf_ref, file_size)
             if leaf_vals is None:
                 return None
@@ -260,6 +261,7 @@ def _decode_pre_cluster_timestamp_column(
 
 def _read_pre_cluster_medium_string_or_binary(
     data: bytes, ref: int, file_size: int, *, is_string: bool,
+    problems: list[Status] | None = None,
 ) -> list[Any] | None:
     """Decode the pre-Cluster "medium" String/Binary leaf form -- named
     ArrayStringLong for strings, ArrayBinary for binary (array_string_long.hpp
@@ -294,8 +296,8 @@ def _read_pre_cluster_medium_string_or_binary(
     blob_ref = _read_ref(data, ref + 8, 1, eb)
     nulls_ref = _read_ref(data, ref + 8, 2, eb) if count == 3 else 0
 
-    offsets = _read_uint_array(data, offsets_ref)
-    nulls = _read_uint_array(data, nulls_ref) if nulls_ref > 0 else None
+    offsets = _read_uint_array(data, offsets_ref, problems)
+    nulls = _read_uint_array(data, nulls_ref, problems) if nulls_ref > 0 else None
 
     blob_hdr = _parse_array_header(data, blob_ref)
     blob = b""
@@ -323,6 +325,7 @@ def _read_pre_cluster_medium_string_or_binary(
 
 def _read_pre_cluster_string_or_binary(
     data: bytes, ref: int, file_size: int, *, is_string: bool, nullable: bool,
+    problems: list[Status] | None = None,
 ) -> list[Any] | None:
     """Dispatch a pre-Cluster String/Binary column leaf to the right
     on-disk sub-form. has_refs=False is the inline Short form, confirmed
@@ -343,18 +346,21 @@ def _read_pre_cluster_string_or_binary(
         return _read_array_string_short(data, ref, hdr, is_string=is_string, nullable=nullable)
     if hdr["context_flag"]:
         return _read_array_big_blobs(data, ref, hdr, file_size, is_string=is_string)
-    return _read_pre_cluster_medium_string_or_binary(data, ref, file_size, is_string=is_string)
+    return _read_pre_cluster_medium_string_or_binary(
+        data, ref, file_size, is_string=is_string, problems=problems,
+    )
 
 
 def _walk_pre_cluster_int_column(
     data: bytes, col_ref: int, file_size: int,
+    problems: list[Status] | None = None,
 ) -> list[int | None] | None:
     """Walk a plain old-format IntegerColumn's own top-level B+-tree and
     concatenate its leaves (no nullable-sentinel handling -- used for
     Mixed's m_types/m_data sub-columns, which are never themselves null)."""
     if col_ref <= 0 or col_ref >= file_size:
         return None
-    leaves = _walk_bplustree_leaves(data, col_ref, file_size)
+    leaves = _walk_bplustree_leaves(data, col_ref, file_size, problems)
     if not leaves:
         leaves = [(col_ref, 0)]
     values: list[int | None] = []
@@ -372,6 +378,7 @@ _BIT63 = 1 << 63
 
 def _decode_pre_cluster_mixed_column(
     data: bytes, col_ref: int, file_size: int,
+    problems: list[Status] | None = None,
 ) -> list[Any] | None:
     """Decode an old-format Mixed column. Top-array slot assignment
     confirmed against MixedColumn::create() (column_mixed.cpp @ v5.23.8 --
@@ -412,17 +419,19 @@ def _decode_pre_cluster_mixed_column(
     binary_ref = _read_ref(data, col_ref + 8, 2, eb)
     timestamp_ref = _read_ref(data, col_ref + 8, 3, eb) if hdr["Element count (size)"] > 3 else 0
 
-    types = _walk_pre_cluster_int_column(data, types_ref, file_size)
-    raw_data = _walk_pre_cluster_int_column(data, data_ref, file_size)
+    types = _walk_pre_cluster_int_column(data, types_ref, file_size, problems=problems)
+    raw_data = _walk_pre_cluster_int_column(data, data_ref, file_size, problems=problems)
     if types is None or raw_data is None:
         return None
 
     binary_rows = (
-        _read_pre_cluster_string_or_binary(data, binary_ref, file_size, is_string=False, nullable=False)
+        _read_pre_cluster_string_or_binary(
+            data, binary_ref, file_size, is_string=False, nullable=False, problems=problems,
+        )
         if binary_ref > 0 else None
     )
     timestamp_rows = (
-        _decode_pre_cluster_timestamp_column(data, timestamp_ref, file_size)
+        _decode_pre_cluster_timestamp_column(data, timestamp_ref, file_size, problems=problems)
         if timestamp_ref > 0 else None
     )
 
@@ -478,6 +487,7 @@ def _decode_pre_cluster_mixed_column(
 
 def _decode_pre_cluster_string_enum_column(
     data: bytes, col_ref: int, enum_keys_ref: int | None, file_size: int,
+    problems: list[Status] | None = None,
 ) -> list[str | None] | None:
     """Decode a pre-Cluster StringEnum column (column_string_enum.hpp @
     v5.23.9): a shared keys StringColumn (referenced from Spec's
@@ -489,12 +499,12 @@ def _decode_pre_cluster_string_enum_column(
     if not enum_keys_ref:
         return None
     keys = _read_pre_cluster_string_or_binary(
-        data, enum_keys_ref, file_size, is_string=True, nullable=False
+        data, enum_keys_ref, file_size, is_string=True, nullable=False, problems=problems,
     )
     if keys is None:
         return None
 
-    leaves = _walk_bplustree_leaves(data, col_ref, file_size)
+    leaves = _walk_bplustree_leaves(data, col_ref, file_size, problems)
     if not leaves:
         leaves = [(col_ref, 0)]
 
@@ -524,6 +534,7 @@ def _decode_pre_cluster_string_enum_column(
 
 def _decode_pre_cluster_table_column(
     data: bytes, col_ref: int, file_size: int, subtable_spec_ref: int | None,
+    problems: list[Status] | None = None,
 ) -> list[list[dict[str, Any]]] | None:
     """Decode a pre-Cluster Table-typed (subtable) column. Each row's own
     value in the column's top-level B+-tree is a plain ref: 0 = a
@@ -547,7 +558,7 @@ def _decode_pre_cluster_table_column(
         return None
     visible = [c for c in subtable_spec if c["type_code"] != 14]
 
-    leaves = _walk_bplustree_leaves(data, col_ref, file_size)
+    leaves = _walk_bplustree_leaves(data, col_ref, file_size, problems)
     if not leaves:
         leaves = [(col_ref, 0)]
 
@@ -577,7 +588,7 @@ def _decode_pre_cluster_table_column(
         sub_row_count: int | None = None
         for idx, col in enumerate(visible):
             cref = sub_col_refs.get(col["col_index"], 0)
-            vals = _decode_pre_cluster_column_values(data, cref, file_size, col)
+            vals = _decode_pre_cluster_column_values(data, cref, file_size, col, problems=problems)
             if vals is None:
                 sub_unsupported.append(idx)
             sub_columns[idx] = vals if vals is not None else []
@@ -604,6 +615,7 @@ def _decode_pre_cluster_table_column(
 
 def _decode_pre_cluster_linklist_column(
     data: bytes, col_ref: int, file_size: int,
+    problems: list[Status] | None = None,
 ) -> list[list[int]] | None:
     """Decode an old-format LinkList column. Confirmed against source
     (column_linklist.hpp/link_view.hpp @ v5.23.9): the column's own
@@ -613,7 +625,7 @@ def _decode_pre_cluster_linklist_column(
     at this level, unlike single Link columns, since a list element can't
     itself be null).
     """
-    leaves = _walk_bplustree_leaves(data, col_ref, file_size)
+    leaves = _walk_bplustree_leaves(data, col_ref, file_size, problems)
     if not leaves:
         leaves = [(col_ref, 0)]
 
@@ -652,13 +664,14 @@ def _decode_pre_cluster_linklist_column(
 
 def _pre_cluster_scalar_column_ranges(
     data: bytes, col_ref: int, file_size: int,
+    problems: list[Status] | None = None,
 ) -> list[tuple[int, int] | None] | None:
     """Mirrors _walk_pre_cluster_int_column: ranges for a plain top-level
     B+-tree integer column (used directly for Int/Bool/OldDateTime/Link,
     and for Mixed's m_types/m_data sub-columns)."""
     if col_ref <= 0 or col_ref >= file_size:
         return None
-    leaves = _walk_bplustree_leaves(data, col_ref, file_size)
+    leaves = _walk_bplustree_leaves(data, col_ref, file_size, problems)
     if not leaves:
         leaves = [(col_ref, 0)]
     ranges: list[tuple[int, int] | None] = []
@@ -672,6 +685,7 @@ def _pre_cluster_scalar_column_ranges(
 
 def _pre_cluster_medium_string_or_binary_ranges(
     data: bytes, ref: int, file_size: int, *, is_string: bool,
+    problems: list[Status] | None = None,
 ) -> list[tuple[int, int] | None] | None:
     """Mirrors _read_pre_cluster_medium_string_or_binary."""
     hdr = _parse_array_header(data, ref)
@@ -687,8 +701,8 @@ def _pre_cluster_medium_string_or_binary_ranges(
     offsets_ref = _read_ref(data, ref + 8, 0, eb)
     blob_ref = _read_ref(data, ref + 8, 1, eb)
     nulls_ref = _read_ref(data, ref + 8, 2, eb) if count == 3 else 0
-    offsets = _read_uint_array(data, offsets_ref)
-    nulls = _read_uint_array(data, nulls_ref) if nulls_ref > 0 else None
+    offsets = _read_uint_array(data, offsets_ref, problems)
+    nulls = _read_uint_array(data, nulls_ref, problems) if nulls_ref > 0 else None
 
     ranges: list[tuple[int, int] | None] = []
     prev = 0
@@ -709,6 +723,7 @@ def _pre_cluster_medium_string_or_binary_ranges(
 
 def _pre_cluster_string_or_binary_ranges(
     data: bytes, ref: int, file_size: int, *, is_string: bool,
+    problems: list[Status] | None = None,
 ) -> list[tuple[int, int] | None] | None:
     """Mirrors _read_pre_cluster_string_or_binary's header-driven dispatch."""
     hdr = _parse_array_header(data, ref)
@@ -718,11 +733,14 @@ def _pre_cluster_string_or_binary_ranges(
         return _array_string_short_ranges(ref, hdr)
     if hdr["context_flag"]:
         return _array_big_blobs_ranges(data, ref, hdr, file_size)
-    return _pre_cluster_medium_string_or_binary_ranges(data, ref, file_size, is_string=is_string)
+    return _pre_cluster_medium_string_or_binary_ranges(
+        data, ref, file_size, is_string=is_string, problems=problems,
+    )
 
 
 def _pre_cluster_timestamp_column_ranges(
     data: bytes, col_ref: int, file_size: int,
+    problems: list[Status] | None = None,
 ) -> list[list[tuple[int, int]] | None] | None:
     """Mirrors _decode_pre_cluster_timestamp_column: a table-wide 2-slot
     [m_seconds root, m_nanoseconds root] array, each side independently a
@@ -740,7 +758,7 @@ def _pre_cluster_timestamp_column_ranges(
     secs_ranges: list[tuple[int, int] | None] = []
     if secs_root > 0:
         for leaf_ref, _offset in (
-            _walk_bplustree_leaves(data, secs_root, file_size) or [(secs_root, 0)]
+            _walk_bplustree_leaves(data, secs_root, file_size, problems) or [(secs_root, 0)]
         ):
             leaf_ranges = _array_int_null_ranges(data, leaf_ref, file_size)
             if leaf_ranges is None:
@@ -750,7 +768,7 @@ def _pre_cluster_timestamp_column_ranges(
     nanos_ranges: list[tuple[int, int] | None] = []
     if nanos_root > 0:
         for leaf_ref, _offset in (
-            _walk_bplustree_leaves(data, nanos_root, file_size) or [(nanos_root, 0)]
+            _walk_bplustree_leaves(data, nanos_root, file_size, problems) or [(nanos_root, 0)]
         ):
             leaf_ranges = _scalar_leaf_ranges(data, leaf_ref, file_size)
             if leaf_ranges is None:
@@ -771,6 +789,7 @@ def _pre_cluster_timestamp_column_ranges(
 
 def _pre_cluster_ref_column_ranges(
     data: bytes, col_ref: int, file_size: int,
+    problems: list[Status] | None = None,
 ) -> list[tuple[int, int] | None] | None:
     """Coarse byte-provenance shared by old-format LinkList and Table
     (subtable) columns: both are a top-level B+-tree of per-row refs, each
@@ -780,7 +799,7 @@ def _pre_cluster_ref_column_ranges(
     compact encoding -- every ref in it is implicitly 0/empty, no payload
     bytes stored at all) contributes None for each of its rows.
     """
-    leaves = _walk_bplustree_leaves(data, col_ref, file_size)
+    leaves = _walk_bplustree_leaves(data, col_ref, file_size, problems)
     if not leaves:
         leaves = [(col_ref, 0)]
     ranges: list[tuple[int, int] | None] = []
@@ -805,6 +824,7 @@ def _pre_cluster_ref_column_ranges(
 
 def _pre_cluster_string_enum_ranges(
     data: bytes, col_ref: int, file_size: int,
+    problems: list[Status] | None = None,
 ) -> list[tuple[int, int] | None] | None:
     """Primary, unambiguous range only: the row's own index cell into the
     shared keys array. The string bytes that index resolves to are NOT
@@ -813,7 +833,7 @@ def _pre_cluster_string_enum_ranges(
     range is added here; that would misleadingly look like "this row's own
     bytes" when it is really shared, cross-row storage.
     """
-    leaves = _walk_bplustree_leaves(data, col_ref, file_size)
+    leaves = _walk_bplustree_leaves(data, col_ref, file_size, problems)
     if not leaves:
         leaves = [(col_ref, 0)]
     ranges: list[tuple[int, int] | None] = []
@@ -831,6 +851,7 @@ def _pre_cluster_string_enum_ranges(
 
 def _pre_cluster_mixed_column_ranges(
     data: bytes, col_ref: int, file_size: int,
+    problems: list[Status] | None = None,
 ) -> list[list[tuple[int, int]] | None] | None:
     """Byte-provenance for an old-format Mixed column, mirroring
     _decode_pre_cluster_mixed_column's dispatch. Every row always gets its
@@ -853,18 +874,20 @@ def _pre_cluster_mixed_column_ranges(
     binary_ref = _read_ref(data, col_ref + 8, 2, eb)
     timestamp_ref = _read_ref(data, col_ref + 8, 3, eb) if hdr["Element count (size)"] > 3 else 0
 
-    types = _walk_pre_cluster_int_column(data, types_ref, file_size)
-    raw_data = _walk_pre_cluster_int_column(data, data_ref, file_size)
-    data_ranges = _pre_cluster_scalar_column_ranges(data, data_ref, file_size)
+    types = _walk_pre_cluster_int_column(data, types_ref, file_size, problems=problems)
+    raw_data = _walk_pre_cluster_int_column(data, data_ref, file_size, problems=problems)
+    data_ranges = _pre_cluster_scalar_column_ranges(data, data_ref, file_size, problems=problems)
     if types is None or raw_data is None or data_ranges is None:
         return None
 
     binary_ranges = (
-        _pre_cluster_string_or_binary_ranges(data, binary_ref, file_size, is_string=False)
+        _pre_cluster_string_or_binary_ranges(
+            data, binary_ref, file_size, is_string=False, problems=problems,
+        )
         if binary_ref > 0 else None
     )
     timestamp_ranges = (
-        _pre_cluster_timestamp_column_ranges(data, timestamp_ref, file_size)
+        _pre_cluster_timestamp_column_ranges(data, timestamp_ref, file_size, problems=problems)
         if timestamp_ref > 0 else None
     )
 
@@ -897,6 +920,7 @@ def _decode_pre_cluster_column_value_ranges(
     col_ref: int,
     file_size: int,
     col_info: dict[str, Any],
+    problems: list[Status] | None = None,
 ) -> list[Any] | None:
     """Byte-provenance sibling of _decode_pre_cluster_column_values -- same
     dispatch, computed independently (see _decode_column_value_ranges, the
@@ -908,15 +932,15 @@ def _decode_pre_cluster_column_value_ranges(
     nullable = col_info["nullable"]
 
     if type_code == 8:  # Timestamp
-        return _pre_cluster_timestamp_column_ranges(data, col_ref, file_size)
+        return _pre_cluster_timestamp_column_ranges(data, col_ref, file_size, problems=problems)
     if type_code in (13, 5):  # LinkList, Table (subtable)
-        return _pre_cluster_ref_column_ranges(data, col_ref, file_size)
+        return _pre_cluster_ref_column_ranges(data, col_ref, file_size, problems=problems)
     if type_code == 3:  # StringEnum
-        return _pre_cluster_string_enum_ranges(data, col_ref, file_size)
+        return _pre_cluster_string_enum_ranges(data, col_ref, file_size, problems=problems)
     if type_code == 6:  # Mixed
-        return _pre_cluster_mixed_column_ranges(data, col_ref, file_size)
+        return _pre_cluster_mixed_column_ranges(data, col_ref, file_size, problems=problems)
 
-    leaves = _walk_bplustree_leaves(data, col_ref, file_size)
+    leaves = _walk_bplustree_leaves(data, col_ref, file_size, problems)
     if not leaves:
         leaves = [(col_ref, 0)]
 
@@ -931,6 +955,7 @@ def _decode_pre_cluster_column_value_ranges(
         elif type_code in (2, 4):  # string, binary
             leaf_ranges = _pre_cluster_string_or_binary_ranges(
                 data, leaf_ref, file_size, is_string=(type_code == 2),
+                problems=problems,
             )
         elif type_code in (9, 10):  # float, double
             leaf_ranges = _array_float_ranges(data, leaf_ref, file_size)
@@ -949,6 +974,7 @@ def _decode_pre_cluster_column_values(
     col_ref: int,
     file_size: int,
     col_info: dict[str, Any],
+    problems: list[Status] | None = None,
 ) -> list[Any] | None:
     """Decode one old-format column's full value list, dispatched purely
     from its Spec-declared old ColumnType (never guessed from shape). The
@@ -969,21 +995,21 @@ def _decode_pre_cluster_column_values(
     nullable = col_info["nullable"]
 
     if type_code == 8:  # Timestamp
-        return _decode_pre_cluster_timestamp_column(data, col_ref, file_size)
+        return _decode_pre_cluster_timestamp_column(data, col_ref, file_size, problems=problems)
     if type_code == 13:  # LinkList
-        return _decode_pre_cluster_linklist_column(data, col_ref, file_size)
+        return _decode_pre_cluster_linklist_column(data, col_ref, file_size, problems=problems)
     if type_code == 5:  # Table (subtable)
         return _decode_pre_cluster_table_column(
-            data, col_ref, file_size, col_info.get("subtable_spec_ref")
+            data, col_ref, file_size, col_info.get("subtable_spec_ref"), problems=problems,
         )
     if type_code == 3:  # StringEnum
         return _decode_pre_cluster_string_enum_column(
-            data, col_ref, col_info.get("enum_keys_ref"), file_size
+            data, col_ref, col_info.get("enum_keys_ref"), file_size, problems=problems,
         )
     if type_code == 6:  # Mixed
-        return _decode_pre_cluster_mixed_column(data, col_ref, file_size)
+        return _decode_pre_cluster_mixed_column(data, col_ref, file_size, problems=problems)
 
-    leaves = _walk_bplustree_leaves(data, col_ref, file_size)
+    leaves = _walk_bplustree_leaves(data, col_ref, file_size, problems)
     if not leaves:
         leaves = [(col_ref, 0)]
 
@@ -1006,6 +1032,7 @@ def _decode_pre_cluster_column_values(
         elif type_code in (2, 4):  # string, binary
             leaf_vals = _read_pre_cluster_string_or_binary(
                 data, leaf_ref, file_size, is_string=(type_code == 2), nullable=nullable,
+                problems=problems,
             )
         elif type_code in (9, 10):  # float, double
             leaf_vals = _read_array_float(data, leaf_ref, file_size)
@@ -1061,6 +1088,7 @@ def _extract_pre_cluster_table_data(
     )
 
     columns: dict[int, list[Any]] = {}
+    problems: list[Status] = []
     # Byte-provenance sibling of `columns`, same shape/alignment -- computed
     # independently via _decode_pre_cluster_column_value_ranges so a bug
     # there can never corrupt the actual decoded values above it (see the
@@ -1083,14 +1111,18 @@ def _extract_pre_cluster_table_data(
         column_names.append(col["name"])
         column_types.append(_PRE_CLUSTER_COL_TYPES.get(col["type_code"], f"type_{col['type_code']}"))
         col_ref = col_refs.get(col["col_index"], 0)
-        values = _decode_pre_cluster_column_values(data, col_ref, file_size, col)
+        values = _decode_pre_cluster_column_values(
+            data, col_ref, file_size, col, problems=problems,
+        )
         if values is None:
             # Type not yet implemented, or genuinely undecodable -- flagged
             # explicitly below rather than shown as a silent empty column.
             unsupported_columns.append(col["name"])
         columns[user_idx] = values if values is not None else []
 
-        ranges = _decode_pre_cluster_column_value_ranges(data, col_ref, file_size, col)
+        ranges = _decode_pre_cluster_column_value_ranges(
+            data, col_ref, file_size, col, problems=problems,
+        )
         target_len = len(columns[user_idx])
         if ranges is None:
             ranges = [None] * target_len
@@ -1133,6 +1165,7 @@ def _extract_pre_cluster_table_data(
         "column_target_tables": column_target_tables,
         "unsupported_columns": unsupported_columns,
         "obj_keys": list(range(row_count)),
+        "statuses": _dedupe_statuses(problems),
     }, None
 
 
