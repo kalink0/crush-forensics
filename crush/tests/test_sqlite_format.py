@@ -2,13 +2,15 @@
 # Copyright 2026 - now Marco Neumann (kalink0)
 """The SQLite decoder package (crush/formats/sqlite) on its own, without
 Crush: records, pages, WAL frames, the WAL-index, the page -> table map,
-plain byte ranges of a row, state copies, the rollback journal, freeblocks,
-unallocated space, and its status codes. Fixtures: minimal.sqlite,
-sqlite_spill_states.tar.gz, sqlite_wal_checkpoint.tar.gz,
-sqlite_without_rowid.tar.gz (see their READMEs), sqlite_pages/ (see
-generate_sqlite_pages.py)."""
+plain byte ranges of a row, state copies, the rollback journal, the
+freelist, freeblocks, unallocated space, its status codes and its command
+line. Fixtures: minimal.sqlite, sqlite_spill_states.tar.gz,
+sqlite_wal_checkpoint.tar.gz, sqlite_without_rowid.tar.gz,
+sqlite_page1_freespace.tar.gz, sqlite_wal_sqlcipher.tar.gz (see their
+READMEs), sqlite_pages/ (see generate_sqlite_pages.py)."""
 from __future__ import annotations
 
+import json
 import shutil
 import sqlite3
 import tarfile
@@ -18,10 +20,13 @@ from pathlib import Path
 import pytest
 
 from crush.formats import sqlite as sq
+from crush.formats.sqlite.__main__ import main as cli
 from crush.formats.sqlite.record import _decode_record, _read_varint
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PAGES = FIXTURES / "sqlite_pages"
+DROPPED_MIDDLE = b"CREATE TABLE dropped_middle"
+DROPPED_TAIL = b"CREATE TABLE dropped_tail"
 
 
 def _extract(archive: str, dest: Path) -> Path:
@@ -256,3 +261,189 @@ def test_journal_without_header_and_short_page_statuses(tmp_path: Path) -> None:
     problems = []
     assert sq.scan_database_unallocated(tmp_path / "missing.db", 512, None, problems) == []
     assert [p.code for p in problems] == ["scan.file_unreadable"] and problems[0].detail
+
+
+# -- Freelist -----------------------------------------------------------------
+
+def test_freelist_walk_carve_and_heuristic_candidates(without_rowid: Path) -> None:
+    """sqlite_without_rowid_wal.db: deleted rows of the WITHOUT ROWID table
+    wr ('beta', 40..120) sit on freed index b-tree pages (README)."""
+    wal = Path(f"{without_rowid}-wal").read_bytes()
+    overlay = sq.build_wal_page_overlay(wal, 4096)
+    problems: list[sq.Status] = []
+    entries = sq.walk_freelist_pages(without_rowid, 4096, overlay, problems)
+    assert entries[0]["kind"] == "trunk" and {e["kind"] for e in entries[1:]} == {"leaf"}
+    carved = sq.carve_freelist_rows(without_rowid, 4096, entries, overlay, problems)
+    (summary,) = [p for p in problems if p.code == "freelist.summary"]
+    assert summary.params["pages"] == len(entries) and summary.params["carved"] == len(carved)
+
+    with closing(_connect(without_rowid)) as conn:
+        targets = sq.carve_targets(conn)
+    assert targets["wr_gen"].issue == sq.Status("btree.layout_generated_columns", {"table": "wr_gen"})
+    assert sq.unmatched_targets(targets) == sq.Status("freelist.tables_not_matched", {"tables": "gen_rowid, wr_gen"})
+    deleted = [
+        values for c in carved if c["btree"] == "index" for _rowid, values in c["rows"]
+        if values[0] == "beta" and isinstance(values[1], int) and 40 <= values[1] <= 120
+    ]
+    assert deleted
+    full, _count_only = sq.candidate_tiers(deleted[0], "index", targets)
+    assert "wr" in full
+    # The record order (PRIMARY KEY first) placed into the declared columns.
+    wr = targets["wr"]
+    placed = sq.cell_as_target(wr, deleted[0])
+    assert sq.target_columns(wr) == wr.table.columns  # type: ignore[union-attr]
+    assert placed[wr.table.columns.index("grp")] == "beta"  # type: ignore[union-attr]
+
+
+def test_freelist_statuses() -> None:
+    problems: list[sq.Status] = []
+    # 512 zero bytes read with 512-byte pages: a header with no freelist.
+    assert sq.walk_freelist_pages(PAGES / "zero_page.bin", 512, None, problems) == []
+    assert problems == [sq.Status("freelist.none")]
+    problems = []
+    # 16 bytes: no full page 1, no header.
+    assert sq.walk_freelist_pages(PAGES / "table_leaf_bad_pointer.bin", 512, None, problems) == []
+    assert problems == [sq.Status("freelist.header_unreadable")]
+    problems = []
+    assert sq.walk_freelist_pages(PAGES / "missing.bin", 512, None, problems) == []
+    assert [p.code for p in problems] == ["scan.file_unreadable"] and problems[0].detail
+
+
+# -- Page 1: the b-tree header at byte 100 ---------------------------------------
+
+@pytest.fixture
+def page1_freespace(tmp_path: Path) -> Path:
+    return _extract("sqlite_page1_freespace.tar.gz", tmp_path)
+
+
+def test_page1_freeblock_and_unallocated_space(page1_freespace: Path) -> None:
+    """schema/dropped.db: page 1 (sqlite_master, a leaf) holds dropped_middle's
+    row in a freeblock and dropped_tail's in the unallocated space (README)."""
+    db = page1_freespace / "schema" / "dropped.db"
+    data = db.read_bytes()
+    problems: list[sq.Status] = []
+    blocks = [fb for fb in sq.scan_database_freeblocks(db, 4096, None, problems) if fb["page"] == 1]
+    gaps = [ua for ua in sq.scan_database_unallocated(db, 4096, None, problems) if ua["page"] == 1]
+    assert problems == []
+
+    (fb,) = blocks
+    assert fb["page_type"] == sq.PAGE_TYPE_TABLE_LEAF and DROPPED_MIDDLE in fb["data"]
+    # Offsets are from the start of the page, on page 1 too; the first
+    # freeblock pointer is at the b-tree header's offset 1, i.e. byte 101.
+    assert fb["offset"] == int.from_bytes(data[101:103], "big")
+    assert data[fb["offset"] + 4:fb["offset"] + fb["size"]] == fb["data"]
+
+    (gap,) = gaps
+    cells = int.from_bytes(data[103:105], "big")
+    content_start = int.from_bytes(data[105:107], "big")
+    assert (gap["offset"], gap["size"]) == (100 + 8 + 2 * cells, content_start - 108 - 2 * cells)
+    assert gap["data"] == data[gap["offset"]:content_start] and DROPPED_TAIL in gap["data"]
+
+    # The b-tree offset comes from the page number: the same bytes read as
+    # another page have no b-tree header at byte 0 ('S' of the database header).
+    page1 = data[:4096]
+    assert sq.extract_freeblocks(page1, None, 1) == [{k: v for k, v in fb.items() if k != "page"}]
+    assert sq.extract_freeblocks(page1, None, 2) == []
+    assert sq.extract_unallocated_space(page1, None, 2) is None
+
+
+def test_journal_page1_freeblock_and_unallocated_space(page1_freespace: Path) -> None:
+    """journal/crash.db-journal: its record of page 1 is page 1 as committed
+    after the drops (README)."""
+    journal = (page1_freespace / "journal" / "crash.db-journal").read_bytes()
+    result = sq.parse_rollback_journal(journal)
+    assert result.mergeable
+    problems: list[sq.Status] = []
+    rows = [r for r in sq.extract_journal_rows(result, problems) if r.page_num == 1]
+    assert problems == []
+    kinds = [r.kind for r in rows]
+    assert kinds.count("Live cell") == 2
+    (fb,) = [r for r in rows if r.kind == "Freeblock (deleted)"]
+    (gap,) = [r for r in rows if r.kind == "Unallocated slack"]
+    assert fb.raw is not None and DROPPED_MIDDLE in fb.raw
+    assert gap.raw is not None and DROPPED_TAIL in gap.raw
+    for row in (fb, gap):
+        assert journal[row.file_offset:row.file_offset + row.byte_length] == row.raw
+
+
+# -- Command line ------------------------------------------------------------------
+
+def _cli_json(capsys: pytest.CaptureFixture[str], *argv: str) -> dict[str, object]:
+    assert cli([*argv, "--json"]) == 0
+    result: dict[str, object] = json.loads(capsys.readouterr().out)
+    return result
+
+
+def test_cli_frames_json(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    folder = _extract("sqlite_wal_checkpoint.tar.gz", tmp_path)
+    out = _cli_json(capsys, str(folder / "ckpt_partial.db"), "frames")
+    wal = (folder / "ckpt_partial.db-wal").read_bytes()
+    _page_size, frames = sq.classify_wal_frames(wal) or (0, [])
+    assert out["page_size"] == 1024 and len(out["frames"]) == len(frames)  # type: ignore[arg-type]
+    assert out["checkpoint"]["status"] == {"code": "wal.checkpoint_frames", "params": {"frames": 37}}  # type: ignore[index]
+    assert out["log_end"] == sq.wal_log_end(wal).to_json()  # type: ignore[union-attr]
+
+
+def test_cli_state_copy_writes_out_and_never_overwrites(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    folder = _extract("sqlite_wal_checkpoint.tar.gz", tmp_path / "in")
+    db = str(folder / "ckpt_full.db")
+    copy = tmp_path / "tx3.db"
+    out = _cli_json(capsys, db, "state-copy", "--state", "wal-tx3", "--out", str(copy))
+    assert out["complete"] is False and out["state"]["lost"] == [2]  # type: ignore[index]
+    assert copy.stat().st_size == out["state"]["page_count"] * 1024  # type: ignore[index]
+    before = copy.read_bytes()
+    assert cli([db, "state-copy", "--state", "wal-tx4", "--out", str(copy)]) == 2
+    assert "exists" in capsys.readouterr().err and copy.read_bytes() == before
+    # an unavailable state: its status
+    assert cli([db, "state-copy", "--state", "wal-base", "--out", str(tmp_path / "b.db")]) == 2
+    assert "state.unavailable_checkpoint" in capsys.readouterr().err
+    assert not (tmp_path / "b.db").exists()
+    # a state that isn't there
+    assert cli([db, "state-copy", "--state", "wal-tx99", "--out", str(tmp_path / "c.db")]) == 2
+
+
+def test_cli_refuses_an_encrypted_database(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    folder = _extract("sqlite_wal_sqlcipher.tar.gz", tmp_path)
+    (db,) = [p for p in folder.iterdir() if not p.name.endswith(("-wal", "-shm"))]
+    for command in ("frames", "freeblocks"):
+        assert cli([str(db), command]) == 2
+        assert "SQLCipher" in capsys.readouterr().err
+
+
+def test_cli_exit_codes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli([str(tmp_path / "missing.db"), "freeblocks"]) == 1
+    db = str(FIXTURES / "minimal.sqlite")
+    assert cli([db, "frames"]) == 1  # no -wal next to it
+    assert cli([db, "journal"]) == 1  # no -journal next to it
+    assert "-journal" in capsys.readouterr().err
+    with pytest.raises(SystemExit) as stop:
+        cli([db, "no-such-command"])
+    assert stop.value.code == 2
+    assert cli([str(PAGES / "zero_page.bin"), "freelist"]) == 2  # no SQLite header
+    # read: 0, also with a status (minimal.sqlite has no freelist)
+    assert cli([db, "freelist"]) == 0
+    assert "freelist.none" in capsys.readouterr().err
+
+
+def test_cli_leaves_the_files_next_to_db_unchanged(
+    page1_freespace: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Every command, on a database with a -wal and -shm and one with a hot
+    rollback journal: no file next to DB is changed, added or removed."""
+    wal_folder = _extract("sqlite_wal_checkpoint.tar.gz", tmp_path / "wal")
+    folders = (wal_folder, page1_freespace / "journal", page1_freespace / "schema")
+
+    def snapshot() -> dict[Path, bytes]:
+        return {p: p.read_bytes() for f in folders for p in sorted(f.iterdir())}
+
+    before = snapshot()
+    for command in ("frames", "states", "freelist", "freeblocks", "unallocated"):
+        for json_flag in ([], ["--json"]):
+            assert cli([str(wal_folder / "ckpt_partial.db"), command, *json_flag]) == 0
+    assert cli([str(wal_folder / "ckpt_full.db"), "state-copy", "--state", "wal-tx4",
+                "--out", str(tmp_path / "tx4.db")]) == 0
+    for command in ("journal", "freelist", "freeblocks", "unallocated"):
+        assert cli([str(page1_freespace / "journal" / "crash.db"), command]) == 0
+    assert cli([str(page1_freespace / "schema" / "dropped.db"), "freelist", "--json"]) == 0
+    capsys.readouterr()
+    assert snapshot() == before

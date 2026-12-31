@@ -2,12 +2,26 @@
 # Copyright 2026 - now Marco Neumann (kalink0)
 """SQLite decoder: records, b-tree pages, the page -> table map, record
 layouts from the declared schema, WAL frames and the WAL-index, earlier
-database states and their copies, the rollback journal, freeblocks,
-unallocated space and byte ranges of a row -- see README.md. Stdlib only."""
+database states and their copies, the rollback journal, the freelist,
+freeblocks, unallocated space and byte ranges of a row -- see README.md.
+Stdlib only."""
 from __future__ import annotations
 
 from .btree import build_page_table_map, walk_btree
 from .freeblocks import RECORD_PAGE_TYPES, extract_freeblocks, iter_database_pages, scan_database_freeblocks
+from .freelist import (
+    CarveTarget,
+    candidate_tiers,
+    carve_freelist_rows,
+    carve_targets,
+    cell_as_target,
+    column_affinity,
+    read_raw_page,
+    target_columns,
+    unmatched_targets,
+    value_matches_affinity,
+    walk_freelist_pages,
+)
 from .journal import (
     JOURNAL_MAGIC,
     JournalHeader,
@@ -80,6 +94,7 @@ __all__ = [
     "PAGE_TYPE_TABLE_INTERIOR",
     "PAGE_TYPE_TABLE_LEAF",
     "RECORD_PAGE_TYPES",
+    "CarveTarget",
     "CellRanges",
     "DbState",
     "DecodedRow",
@@ -100,7 +115,12 @@ __all__ = [
     "build_page_table_map",
     "build_wal_page_index",
     "build_wal_page_overlay",
+    "candidate_tiers",
+    "carve_freelist_rows",
+    "carve_targets",
+    "cell_as_target",
     "classify_wal_frames",
+    "column_affinity",
     "column_ranges_from_layout",
     "decode_table_page",
     "extract_freeblocks",
@@ -120,6 +140,7 @@ __all__ = [
     "parse_table_leaf_page",
     "placement_issue",
     "read_db_header_page_size",
+    "read_raw_page",
     "read_table_layouts",
     "read_wal_index",
     "reconstruct_post_rollback_image",
@@ -129,9 +150,13 @@ __all__ = [
     "rows_not_mapped_issue",
     "scan_database_freeblocks",
     "scan_database_unallocated",
+    "target_columns",
+    "unmatched_targets",
+    "value_matches_affinity",
     "wal_frame_tables",
     "wal_log_end",
     "walk_btree",
+    "walk_freelist_pages",
     "without_rowid_tables",
     "write_state_copy",
 ]

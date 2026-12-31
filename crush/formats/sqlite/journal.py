@@ -427,10 +427,8 @@ def extract_journal_rows(
                     checksum_valid=rec.checksum_valid,
                 ))
 
-            # Freeblocks and unallocated space are read with the b-tree
-            # header at offset 0 (extract_freeblocks(),
-            # extract_unallocated_space()); page 1's is at offset 100, so
-            # page 1 gets none -- as when scanning a database's own page 1.
+            # extract_freeblocks() and extract_unallocated_space() read the
+            # b-tree header at the same offset from the page number.
             for fb in extract_freeblocks(page, problems, rec.page_num):
                 # fb["offset"]/["size"] describe the whole freeblock
                 # (including its own 4-byte next-pointer+size header);

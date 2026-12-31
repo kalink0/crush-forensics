@@ -5,9 +5,9 @@ see its README.md): records, pages, b-trees, record layouts, WAL frames and
 the WAL-index, earlier database states, a row's byte ranges.
 
 Crush modules import these names from here; the state copies, the rollback
-journal, freeblocks and unallocated space from their own facades
-(sqlite_states, sqlite_journal, sqlite_freeblocks, sqlite_unallocated),
-which map through to_issues() here. What the package reports as a Status
+journal, the freelist, freeblocks and unallocated space from their own
+facades (sqlite_states, sqlite_journal, sqlite_freelist, sqlite_freeblocks,
+sqlite_unallocated), which map through to_issues() here. What the package reports as a Status
 becomes Crush's ParseIssue (to_issues(): code "wal.x" becomes
 "sqlite_wal.x", params and detail stay), in every result that carries one:
 return values, the dataclasses below, frame dicts, statuses inside params
@@ -54,6 +54,7 @@ __all__ = [
     "PAGE_TYPE_INDEX_LEAF",
     "PAGE_TYPE_TABLE_INTERIOR",
     "PAGE_TYPE_TABLE_LEAF",
+    "CarveTarget",
     "DbState",
     "DecodedRow",
     "JournalParseResult",
@@ -210,6 +211,23 @@ class JournalParseResult:
     error: ParseIssue | None = None
 
 
+@dataclass(frozen=True)
+class CarveTarget:
+    """crush.formats.sqlite.CarveTarget with *table* as Crush's
+    TableRecordLayout and *issue* as a ParseIssue: a schema object a carved
+    freelist cell may have come from. btree is the package's."""
+    name: str
+    kind: Literal["table", "without_rowid", "index"]
+    fields: tuple[str, ...]
+    affinities: tuple[str, ...]
+    table: TableRecordLayout | None = None
+    issue: ParseIssue | None = None
+
+    @property
+    def btree(self) -> str:
+        return "table" if self.kind == "table" else "index"
+
+
 # ---------------------------------------------------------------------------
 # Status -> ParseIssue
 # ---------------------------------------------------------------------------
@@ -224,6 +242,7 @@ _CODE_GROUPS = {
     "scan": "sqlite_scan",
     "freeblock": "freeblock",
     "unallocated": "unallocated",
+    "freelist": "freelist",
 }
 
 _CRUSH_FORM: dict[type, type] = {
@@ -233,6 +252,7 @@ _CRUSH_FORM: dict[type, type] = {
     _sq.WalCheckpoint: WalCheckpoint,
     _sq.StateEntry: StateEntry,
     _sq.JournalParseResult: JournalParseResult,
+    _sq.CarveTarget: CarveTarget,
 }
 
 

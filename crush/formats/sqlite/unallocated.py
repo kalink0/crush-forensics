@@ -33,19 +33,25 @@ def extract_unallocated_space(
     area as ``{"offset", "size", "data", "page_type"}``, or None if the
     page holds no records (see RECORD_PAGE_TYPES: table-leaf and index
     b-tree pages), has no such gap, or the gap is all-zero. The b-tree
-    header is read at offset 0. A header whose content-area start lies
-    beyond the page is reported in *problems* rather than taken as "no gap".
+    header is read at the page's b-tree offset: byte 100 on page 1
+    (*page_num* 1, after the database header), byte 0 on every other page;
+    the cell pointer array follows it. The content-area start and the
+    returned offset are from the start of the page (file format 1.6). A
+    header whose content-area start lies beyond the page is reported in
+    *problems* rather than taken as "no gap".
     """
-    if len(page) < 8 or page[0] not in RECORD_PAGE_TYPES:
+    btree_offset = 100 if page_num == 1 else 0
+    if len(page) < btree_offset + 8 or page[btree_offset] not in RECORD_PAGE_TYPES:
         return None
-    header_size = 12 if page[0] == PAGE_TYPE_INDEX_INTERIOR else 8
-    if len(page) < header_size:
+    page_type = page[btree_offset]
+    header_size = 12 if page_type == PAGE_TYPE_INDEX_INTERIOR else 8
+    if len(page) < btree_offset + header_size:
         return None
 
-    cell_count = struct.unpack_from(">H", page, 3)[0]
-    content_start_raw = struct.unpack_from(">H", page, 5)[0]
+    cell_count = struct.unpack_from(">H", page, btree_offset + 3)[0]
+    content_start_raw = struct.unpack_from(">H", page, btree_offset + 5)[0]
     content_start = content_start_raw if content_start_raw != 0 else 65536
-    pointer_array_end = header_size + cell_count * 2
+    pointer_array_end = btree_offset + header_size + cell_count * 2
 
     if content_start > len(page):
         if problems is not None:
@@ -60,7 +66,7 @@ def extract_unallocated_space(
     if not any(data):
         return None
 
-    return {"offset": pointer_array_end, "size": len(data), "data": data, "page_type": page[0]}
+    return {"offset": pointer_array_end, "size": len(data), "data": data, "page_type": page_type}
 
 
 def scan_database_unallocated(

@@ -68,6 +68,11 @@ Examples:
   another package: the caller passes in the Protobuf package's scalar readings (without them a
   status says what is missing). `to_issues()` is in `crush/parsers/flatbuffers_parser.py`; the
   bundled `flatc` stays in `crush/parsers/flatbuffers_schema.py`.
+- [`crush/formats/sqlite/`](../formats/sqlite/README.md) has a command line; it never opens a
+  database through sqlite3 itself, the caller passes in its connection. Crush's facades
+  (`crush/core/sqlite_wal.py`, `sqlite_states.py`, `sqlite_journal.py`, `sqlite_freelist.py`,
+  `sqlite_freeblocks.py`, `sqlite_unallocated.py`) map statuses in the one `to_issues()` in
+  `crush/core/sqlite_wal.py`.
 - [`crush/formats/indexeddb/`](../formats/indexeddb/README.md) has no command line; the caller
   passes in the decompressors. The mapping is `to_issue()` in `crush/parsers/indexeddb_bridge.py`.
 

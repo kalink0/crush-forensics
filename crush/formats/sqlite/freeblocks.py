@@ -40,22 +40,26 @@ def extract_freeblocks(
     "size", "data", "page_type"}``.
 
     Only RECORD_PAGE_TYPES pages are scanned -- that's where deleted row
-    payloads live. The b-tree header is read at offset 0 (page 1's, at
-    offset 100, is not read). A corrupt or cyclic freeblock chain is stopped
-    (bounded by page size / minimum freeblock size) rather than looping
-    forever; pass *problems* to learn where and why it stopped, and about a
-    freeblock that declares more bytes than the page has left.
+    payloads live. The b-tree header is read at the page's b-tree offset:
+    byte 100 on page 1 (*page_num* 1, after the database header), byte 0 on
+    every other page. Freeblock offsets are from the start of the page, on
+    page 1 too (file format 1.6). A corrupt or cyclic freeblock chain is
+    stopped (bounded by page size / minimum freeblock size) rather than
+    looping forever; pass *problems* to learn where and why it stopped, and
+    about a freeblock that declares more bytes than the page has left.
     """
     def note(status: Status) -> None:
         if problems is not None:
             problems.append(status)
 
-    if len(page) < 8 or page[0] not in RECORD_PAGE_TYPES:
+    btree_offset = 100 if page_num == 1 else 0
+    if len(page) < btree_offset + 8 or page[btree_offset] not in RECORD_PAGE_TYPES:
         return []
+    page_type = page[btree_offset]
 
     freeblocks: list[dict[str, Any]] = []
     visited: set[int] = set()
-    ptr = struct.unpack_from(">H", page, 1)[0]
+    ptr = struct.unpack_from(">H", page, btree_offset + 1)[0]
     budget = len(page) // _MIN_FREEBLOCK_SIZE + 1
 
     while ptr and ptr not in visited and budget > 0:
@@ -77,7 +81,7 @@ def extract_freeblocks(
             }))
         end = min(ptr + size, len(page))
         content = bytes(page[ptr + _MIN_FREEBLOCK_SIZE:end])
-        freeblocks.append({"offset": ptr, "size": size, "data": content, "page_type": page[0]})
+        freeblocks.append({"offset": ptr, "size": size, "data": content, "page_type": page_type})
 
         ptr = next_ptr
 

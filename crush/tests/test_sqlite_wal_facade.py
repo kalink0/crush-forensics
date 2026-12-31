@@ -21,7 +21,7 @@ def _package_codes() -> set[str]:
     codes: set[str] = set()
     for path in PACKAGE.glob("*.py"):
         codes |= set(re.findall(
-            r'"((?:wal|btree|page|state|journal|scan|freeblock|unallocated)\.[a-z_0-9]+)"',
+            r'"((?:wal|btree|page|state|journal|scan|freeblock|unallocated|freelist)\.[a-z_0-9]+)"',
             path.read_text(encoding="utf-8"),
         ))
     return codes
@@ -29,13 +29,23 @@ def _package_codes() -> set[str]:
 
 def test_every_package_code_maps_to_a_crush_message() -> None:
     codes = _package_codes()
-    assert len(codes) == 43 + 21
+    assert len(codes) == 43 + 21 + 8
     mapped = {sqlite_wal.to_issues(sq.Status(code)).code for code in codes}
     assert all(c.startswith((
         "sqlite_wal.", "sqlite_btree.", "sqlite_page.", "sqlite_state.", "sqlite_journal.",
-        "sqlite_scan.", "freeblock.", "unallocated.",
+        "sqlite_scan.", "freeblock.", "unallocated.", "freelist.",
     )) for c in mapped)
     assert mapped - set(MESSAGES) == set()
+
+
+def test_every_freelist_code_maps_to_a_crush_message() -> None:
+    freelist = {c for c in _package_codes() if c.startswith("freelist.")}
+    assert freelist == {
+        "freelist.cycle", "freelist.header_unreadable", "freelist.leaf_count_clamped", "freelist.none",
+        "freelist.over_count", "freelist.summary", "freelist.tables_not_matched", "freelist.trunk_unreadable",
+    }
+    assert {sqlite_wal.to_issues(sq.Status(c)).code for c in freelist} == freelist
+    assert freelist <= set(MESSAGES)
 
 
 def test_state_labels_and_titles_map_to_crush_messages() -> None:
@@ -56,6 +66,7 @@ def test_crush_forms_have_the_package_fields() -> None:
         (sq.WalCheckpoint, sqlite_wal.WalCheckpoint),
         (sq.StateEntry, sqlite_wal.StateEntry),
         (sq.JournalParseResult, sqlite_wal.JournalParseResult),
+        (sq.CarveTarget, sqlite_wal.CarveTarget),
     ):
         assert [(f.name, f.default) for f in dataclasses.fields(package_cls)] == \
             [(f.name, f.default) for f in dataclasses.fields(crush_cls)], package_cls.__name__
@@ -68,6 +79,10 @@ def test_nested_statuses_and_problems_list() -> None:
     crush_layout = sqlite_wal.to_issues(layout)
     assert isinstance(crush_layout, sqlite_wal.TableRecordLayout)
     assert crush_layout.issue == ParseIssue("sqlite_btree.layout_unsettled", {"table": "t"})
+    # a carve target: its layout and its issue both in Crush's form
+    target = sqlite_wal.to_issues(sq.CarveTarget("t", "without_rowid", (), (), layout, layout.issue))
+    assert isinstance(target, sqlite_wal.CarveTarget) and target.btree == "index"
+    assert target.table == crush_layout and target.issue == crush_layout.issue
 
     problems = [ParseIssue("sqlite_wal.shm_missing")]
     issue = sqlite_wal.rows_not_mapped_issue(crush_layout, 7, [[1, 2]])

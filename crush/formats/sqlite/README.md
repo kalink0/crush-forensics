@@ -4,8 +4,9 @@ Reads SQLite database files, write-ahead logs and rollback journals at the
 byte level: records, b-tree pages, which page belongs to which table, the
 record layout of each table, WAL frames and the WAL-index, the earlier
 database states a WAL gives and database copies of them, the rollback
-journal and the database after its rollback, freeblocks, unallocated space,
-and the exact byte ranges of a row. Pure Python, standard library only.
+journal and the database after its rollback, the freelist and the cells
+left on its pages, freeblocks, unallocated space, and the exact byte ranges
+of a row. A command line lists them. Pure Python, standard library only.
 
 ## Source
 
@@ -116,23 +117,53 @@ segment offsets and checksum follow SQLite's `pager.c`
   the transaction. `extract_journal_rows()` reads each page record as a
   database page: live cells (table leaf) or index cells (record order),
   freeblocks and unallocated space, each with its offset in the journal
-  file.
+  file. Page 1's records (journal page number 1) are read with the b-tree
+  header at byte 100, as in a database.
+- **Page 1**: the b-tree header of page 1 starts at byte 100, after the
+  database header (file format 1.6); on every other page at byte 0. Every
+  function here that reads a b-tree header takes the page number and reads
+  it there: page decoding, b-tree walks, freeblocks, unallocated space, the
+  rollback journal's page records, state copies (`get_btree_page_type()`
+  too; `get_page_type()` returns byte 0 of the bytes it is given, whatever
+  the page). Offsets inside a page
+  (cell pointers, freeblock pointers, the cell content area) count from the
+  start of the page, on page 1 too. Page 1 is `sqlite_master`'s root page:
+  when it is a leaf, its freeblocks and unallocated space can hold the
+  `sqlite_master` rows of dropped tables, indexes, views and triggers,
+  with their `CREATE` texts.
+- **Freelist**: the trunk chain from the database header (first trunk page
+  at offset 32, page count at offset 36 -- file format 1.5): each trunk
+  page holds the next trunk's number, a leaf count and the leaf page
+  numbers. The walk stops, with a status, at a trunk page met twice, an
+  unreadable trunk page, or once more pages are walked than the header
+  counts (plus one); a leaf count larger than the page can hold is cut to
+  what it holds, with a status; a leaf page met twice is skipped, with a
+  status. A page's latest committed WAL version is read where the caller
+  passes one, the header too. `carve_freelist_rows()` reads every freelist
+  page that is still a table-leaf page (rowid cells) or an index page, leaf
+  or interior (cells in record order: a WITHOUT ROWID table's rows or an
+  index's entries; the page doesn't say which), with the b-tree header at
+  byte 0 (page 1 is never on the freelist). An overflow chain is followed
+  only through freelist leaf pages: any other page has been reused since,
+  and a trunk page holds the freelist's own numbers; where the chain leaves
+  them, the value is `"<OVERFLOW>"`. `freelist.summary` counts what every
+  walked page held. Data is left only where `secure_delete` was off when
+  the page was freed.
 - **Freeblocks**: the chain of a page holding records (table leaf, index
-  leaf, index interior) from the first-freeblock pointer at header offset
-  1; each freeblock is a 2-byte next pointer, a 2-byte size, and content.
-  The chain stops, with a status, at a pointer whose 4-byte header lies
-  beyond the page or a size below 4; a freeblock reaching past the page end
-  is cut at the page end, with a status. A pointer met twice ends the
-  chain. The content is returned as bytes: its first 4 bytes were the
+  leaf, index interior) from the first-freeblock pointer at b-tree header
+  offset 1; each freeblock is a 2-byte next pointer, a 2-byte size, and
+  content. The chain stops, with a status, at a pointer whose 4-byte header
+  lies beyond the page or a size below 4; a freeblock reaching past the
+  page end is cut at the page end, with a status. A pointer met twice ends
+  the chain. The content is returned as bytes: its first 4 bytes were the
   deleted cell's start, overwritten by the freeblock header, so it isn't
-  decoded as a record. The b-tree header is read at offset 0 (page 1's at
-  100 is not read).
+  decoded as a record.
 - **Unallocated space**: on a page holding records, the bytes between the
-  end of the cell pointer array (header of 8 bytes, 12 on an index interior
-  page, plus 2 bytes per cell) and the start of the cell content area
-  (header offset 5; 0 means 65536). Returned as bytes when any is non-zero;
-  a content-area start beyond the page is a status. No claim is made about
-  what the bytes are.
+  end of the cell pointer array (it follows the b-tree header: 8 bytes, 12
+  on an index interior page, plus 2 bytes per cell) and the start of the
+  cell content area (b-tree header offset 5; 0 means 65536). Returned as
+  bytes when any is non-zero; a content-area start beyond the page is a
+  status. No claim is made about what the bytes are.
 - **Database scans**: `scan_database_freeblocks()` and
   `scan_database_unallocated()` read every full page of a database file (a
   page's WAL version where the caller passes one), live and freelist pages
@@ -145,14 +176,14 @@ segment offsets and checksum follow SQLite's `pager.c`
 
 ## The caller opens the database
 
-`build_page_table_map()`, `read_table_layouts()` and
-`without_rowid_tables()` read the schema through a `sqlite3.Connection`
-the caller opened; so do `StateCopy.query_refusals()` and
+`build_page_table_map()`, `read_table_layouts()`,
+`without_rowid_tables()` and `carve_targets()` read the schema through a
+`sqlite3.Connection` the caller opened; so do `StateCopy.query_refusals()` and
 `install_guard()`, on the caller's connection to a state copy. The package
 never opens a database through sqlite3 itself: how evidence is opened (on a
 copy, read-only, with a SQLCipher key) is the caller's decision. Database
-files, state copies and the scans' database files are read directly (opened
-`rb`) only to read pages. The one connection the package opens is an empty
+files, state copies, the freelist's and the scans' database files are read
+directly (opened `rb`) only to read pages. The one connection the package opens is an empty
 in-memory database, to let SQLite parse an earlier state's `CREATE TABLE`
 texts.
 
@@ -216,10 +247,20 @@ found = sq.locate_cell(db, "messages", 42, 1, page_size, page_map, wal, layouts[
   `mergeable`, `error`), `build_journal_page_overlay()`,
   `reconstruct_post_rollback_image()`, `read_db_header_page_size()`,
   `extract_journal_rows()` -> `JournalRow`, `JOURNAL_MAGIC`.
+- Freelist: `walk_freelist_pages()` -> `{"page", "kind"}` (`"trunk"` /
+  `"leaf"`), `carve_freelist_rows()` -> `{"page", "kind", "btree", "rows"}`
+  (`btree`: `"table"` / `"index"`; rows: `(rowid or None, values)`),
+  `read_raw_page()`; the heuristic origin of a carved cell:
+  `carve_targets()` -> `CarveTarget` (`name`, `kind`, `fields`,
+  `affinities`, `table`, `issue`, `btree`), `candidate_tiers()`,
+  `unmatched_targets()`, `column_affinity()`, `value_matches_affinity()`,
+  `target_columns()`, `cell_as_target()`.
 - Freeblocks and unallocated space: `extract_freeblocks()`,
   `scan_database_freeblocks()`, `extract_unallocated_space()`,
   `scan_database_unallocated()`, `iter_database_pages()`,
-  `RECORD_PAGE_TYPES`.
+  `RECORD_PAGE_TYPES`. `extract_freeblocks()` and
+  `extract_unallocated_space()` take the page number: page 1's b-tree
+  header is read at byte 100.
 - Byte ranges: `locate_cell()` -> `CellRanges`, `locate_offset()` ->
   `(row key, column)`, `page_accessors()`, `row_ranges_from_layout()`,
   `column_ranges_from_layout()`. A WITHOUT ROWID table's row key is the
@@ -235,10 +276,11 @@ or statuses), `detail` (a library message). Codes are stable; the decoder
 never returns text meant for display. They sit in the `problems` lists, a
 frame's `reason`, `TableRecordLayout.issue`, `DecodedRow.issue`,
 `ListedCell.issue`, `WalCheckpoint.reason`, `StateEntry.unavailable`,
-`JournalParseResult.error`, and the return values of `wal_log_end()`,
-`WalCheckpoint.status()` / `header_values()`, `placement_issue()`,
-`rows_not_mapped_issue()`, `StateEntry.label()` / `title()` and
-`StateCopy.table_refusals()` / `query_refusals()`.
+`JournalParseResult.error`, `CarveTarget.issue`, and the return values of
+`wal_log_end()`, `WalCheckpoint.status()` / `header_values()`,
+`placement_issue()`, `rows_not_mapped_issue()`, `StateEntry.label()` /
+`title()`, `StateCopy.table_refusals()` / `query_refusals()` and
+`unmatched_targets()`.
 
 WAL (`wal.*`):
 
@@ -331,9 +373,22 @@ Database scans (`scan.*`):
 
 | Code | Params | Meaning |
 |---|---|---|
-| `scan.file_unreadable` | detail | the database file can't be read |
+| `scan.file_unreadable` | detail | the database file can't be read (scans, freelist) |
 | `scan.page_short` | `page`, `size`, `page_size` | the page is shorter than the page size: not read |
 | `scan.read_stopped` | `page`, detail | a read error stopped the scan at this page |
+
+Freelist (`freelist.*`):
+
+| Code | Params | Meaning |
+|---|---|---|
+| `freelist.header_unreadable` | | page 1 (the database header) can't be read |
+| `freelist.none` | | the header records no freelist (first trunk page or page count 0) |
+| `freelist.trunk_unreadable` | `page` | a trunk page can't be read: the walk stops |
+| `freelist.cycle` | `page` | a page met twice: a trunk ends the walk, a leaf is skipped |
+| `freelist.over_count` | `declared` | more pages than the header counts (plus one): the walk stops |
+| `freelist.leaf_count_clamped` | `page`, `declared`, `fits` | the trunk's leaf count exceeds what the page holds: cut to `fits` |
+| `freelist.summary` | `pages`, `trunks`, `leaves`, `carved`, `empty`, `not_leaf`, `unreadable` | what the walked pages held: cells carved, a b-tree page without cells, no table-leaf or index page, unreadable |
+| `freelist.tables_not_matched` | `tables` | tables without a record layout: `candidate_tiers()` never names them |
 
 Freeblocks (`freeblock.*`):
 
@@ -351,15 +406,89 @@ Unallocated space (`unallocated.*`):
 
 ## Heuristics
 
-None. Every value is decoded from the format or the declared schema.
+Every value is decoded from the format or the declared schema. One result
+is a heuristic, and it is named as one: which table or index a cell carved
+from a freelist page came from. A freed page belongs to no b-tree any more,
+so the page doesn't say. `candidate_tiers()` compares the cell with every
+`carve_targets()` entry of the same b-tree kind (a table-leaf cell: rowid
+tables; an index cell: WITHOUT ROWID tables and indexes) and returns every
+match in two tiers, never one guess:
+
+- *field count and storage classes*: the cell has as many fields as the
+  target's record and every value's storage class is possible for its
+  column's type affinity. The affinity is taken from the declared type by
+  the rules of <https://www.sqlite.org/datatype3.html> (section 3.1). Only
+  TEXT affinity rules a storage class out: numbers stored into a TEXT
+  column become text, so an INTEGER or REAL value doesn't fit there. Every
+  other affinity, and NULL, fits any value.
+- *field count only*: the same number of fields, a storage class that
+  doesn't fit.
+
+Tables with the same field count are all named; a cell may come from a
+table dropped since, which no target lists. Tables without a record layout
+are never named (`freelist.tables_not_matched`). An index's fields that are
+an expression (`<expression>`) and its stored rowid (`rowid`, INTEGER) are
+compared like columns.
+
 `wal_frame_tables()` gives a frame whose page an incomplete earlier state
 doesn't reach the table its page has in the current map, and names that
 frame in `from_current`: a marked fallback, never shown as the earlier
 state's table.
 
+## Command line
+
+```
+python -m crush.formats.sqlite DB COMMAND [--wal WAL] [--shm SHM] [--journal JOURNAL] [--json]
+```
+
+| Command | Output |
+|---|---|
+| `frames` | every WAL frame (number, page, offset, database size, commit, salts, transaction, status and reason), the log end, the WAL-index's checkpoint status, whether it is usable and its decoded header values |
+| `states` | the state list (`list_states()`): tag, label, pages, lost and absent pages, why a state is unavailable |
+| `state-copy --state TAG --out PATH` | writes the state with that tag (as `states` lists it) as a database file to PATH, then names its lost and absent pages, written as zeros |
+| `journal` | the rollback journal's segments (header fields, whether fully valid), each page record (page, the byte range of its content, stored and computed checksum), the bytes after the last record, and every row `extract_journal_rows()` gives |
+| `freelist` | the freelist pages, the carved cells and, per cell, the heuristic candidates in both tiers |
+| `freeblocks`, `unallocated` | every freeblock / non-zero unallocated space, with page, page type, offset, size and bytes |
+
+DB's `-wal`, `-shm` and `-journal` are the files named DB-wal, DB-shm and
+DB-journal next to it, or the ones given. `freelist`, `freeblocks` and
+`unallocated` read each page's latest committed WAL version when there is a
+`-wal`, as Crush does. Without `--json` a listing on stdout and the
+statuses on stderr; with `--json` everything as JSON on stdout: statuses as
+`code` / `params` / `detail`, bytes as hex (a record value's bytes as
+`{"bytes": hex}`, to tell them from text), ranges as `[start, end)`.
+Nothing is left out: page record contents are given as their byte range in
+the journal, where they are decoded into rows. Exit code 0 when the files
+were read, also when a status says something is damaged; 1 when a file
+can't be read, also a `-wal` or `-journal` the command needs that isn't
+there; 2 for wrong arguments and what isn't supported: a database without
+the SQLite header (an encrypted database -- SQLCipher -- or not a SQLite
+database), a state that isn't there or isn't available (with its status),
+an `--out` that exists or names DB or one of its `-wal`, `-shm`,
+`-journal`.
+
+The command line is a caller as described above, and opens nothing through
+sqlite3 but a copy:
+
+- It reads every file `rb`, the `-shm` first.
+- For the freelist's candidates, which need the schema, it copies DB and
+  its `-wal` into a new temporary directory, opens the copy read-only, and
+  deletes the directory at the end. When the copy's schema can't be read,
+  the candidates are not given and the error says why.
+- It writes nothing next to DB, and nothing but the temporary directory and
+  `state-copy`'s `--out`, which it never overwrites.
+
 ## Not covered
 
-The freelist, the file structure listing, and a command line.
+- Crush's views built on this package: the File Structure tree and the
+  strings view.
+- Encrypted databases (SQLCipher): their pages are ciphertext. The state
+  list handles them (`encrypted`); nothing here decrypts a page, and the
+  command line refuses them.
+- The WAL-index's hash tables: only its header is read.
+- The command line's `frames`, `freeblocks` and `unallocated` don't name
+  the table of a frame's or a page's; `wal_frame_tables()` and
+  `build_page_table_map()` give it to a caller with a connection.
 
 ## License
 
