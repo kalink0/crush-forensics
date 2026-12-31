@@ -12585,6 +12585,11 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>Slot {slot} der Tabelle bei {table:#x} zeigt auf Offset {offset}, außerhalb ihrer {size} B Inline-Daten</translation>
     </message>
     <message>
+        <source>No scalar readings were passed in: 4- and 8-byte fields have no timestamp candidates</source>
+        <comment>flatbuffers.timestamp_readings_not_computed</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The schema file couldn&apos;t be read: {detail}</source>
         <comment>flatbuffers.schema.unreadable</comment>
         <translation>Die Schemadatei konnte nicht gelesen werden: {detail}</translation>

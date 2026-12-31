@@ -64,6 +64,10 @@ Examples:
   `crush/parsers/hive_parser.py`.
 - [`crush/formats/protobuf/`](../formats/protobuf/README.md) has a command line; `to_issue()` is in
   `crush/parsers/protobuf_parser.py`, which also marks the candidate labels for translation.
+- [`crush/formats/flatbuffers/`](../formats/flatbuffers/README.md) has a command line and needs
+  another package: the caller passes in the Protobuf package's scalar readings (without them a
+  status says what is missing). `to_issues()` is in `crush/parsers/flatbuffers_parser.py`; the
+  bundled `flatc` stays in `crush/parsers/flatbuffers_schema.py`.
 - [`crush/formats/indexeddb/`](../formats/indexeddb/README.md) has no command line; the caller
   passes in the decompressors. The mapping is `to_issue()` in `crush/parsers/indexeddb_bridge.py`.
 

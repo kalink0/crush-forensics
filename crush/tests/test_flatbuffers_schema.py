@@ -15,13 +15,13 @@ import pytest
 
 import crush.parsers.flatbuffers_schema as fbs
 from crush.core.issues import render
+from crush.formats import flatbuffers as fb
+from crush.formats.flatbuffers import read_bfbs, type_text
 from crush.parsers.flatbuffers_schema import (
     SchemaLoadError,
     decode_with_schema,
     flatc_path,
     load_schema,
-    read_bfbs,
-    type_text,
 )
 from crush.tests.flatbuffers_helpers import root_table, table_json
 
@@ -77,17 +77,17 @@ def test_bfbs_is_recognised_by_content_not_by_name(flatbuffers_fixture: dict, tm
 
 
 def test_not_a_bfbs_is_an_explicit_error() -> None:
-    with pytest.raises(SchemaLoadError) as exc:
+    with pytest.raises(fb.SchemaError) as exc:
         read_bfbs(b"\x10\x00\x00\x00NOPE" + b"\x00" * 16)
-    assert exc.value.issue.code == "flatbuffers.schema.not_bfbs"
+    assert exc.value.status == fb.Status("schema.not_bfbs")
 
 
 def test_damaged_bfbs_is_an_explicit_error(flatbuffers_fixture: dict) -> None:
     data = bytearray(flatbuffers_fixture["bfbs"].read_bytes())
     data[0:4] = (len(data) + 100).to_bytes(4, "little")  # root offset out of bounds
-    with pytest.raises(SchemaLoadError) as exc:
+    with pytest.raises(fb.SchemaError) as exc:
         read_bfbs(bytes(data))
-    assert exc.value.issue.code == "flatbuffers.schema.bfbs_invalid"
+    assert exc.value.status.code == "schema.bfbs_invalid"
 
 
 @needs_flatc
@@ -253,21 +253,21 @@ def test_nested_flatbuffer_type_is_resolved_in_the_declaring_namespace(flatbuffe
     assert "id" in _fields(nested["children"][0]["children"][-1])
 
 
-def _union_vector_schema() -> fbs.Schema:
+def _union_vector_schema() -> fb.Schema:
     """t.T { items: [t.Payload] } with Payload = NONE | t.Note, t.Note an
     empty table."""
-    payload = fbs.Enum(
+    payload = fb.Enum(
         name="t.Payload",
-        values=(fbs.EnumVal("NONE", 0, fbs.Type("None")), fbs.EnumVal("Note", 1, fbs.Type("Obj", index=1))),
+        values=(fb.EnumVal("NONE", 0, fb.Type("None")), fb.EnumVal("Note", 1, fb.Type("Obj", index=1))),
         is_union=True,
-        underlying_type=fbs.Type("UType", index=0),
+        underlying_type=fb.Type("UType", index=0),
     )
-    table = fbs.Object("t.T", (
-        fbs.Field("items_type", fbs.Type("Vector", element="UType", index=0), id=0, offset=4),
-        fbs.Field("items", fbs.Type("Vector", element="Union", index=0), id=1, offset=6),
+    table = fb.Object("t.T", (
+        fb.Field("items_type", fb.Type("Vector", element="UType", index=0), id=0, offset=4),
+        fb.Field("items", fb.Type("Vector", element="Union", index=0), id=1, offset=6),
     ), is_struct=False, minalign=4, bytesize=0)
-    note = fbs.Object("t.Note", (), is_struct=False, minalign=4, bytesize=0)
-    return fbs.Schema([table, note], [payload], "", "", "t.T")
+    note = fb.Object("t.Note", (), is_struct=False, minalign=4, bytesize=0)
+    return fb.Schema([table, note], [payload], "", "", "t.T")
 
 
 def test_union_vector_with_more_types_than_values_is_a_mismatch() -> None:

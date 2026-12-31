@@ -13,15 +13,14 @@ import pytest
 
 from crush.core.issues import ParseIssue, render
 from crush.core.vfs import BytesVFS
+from crush.formats.flatbuffers import interpret_scalar, root_candidates
+from crush.formats.flatbuffers.schemaless import drive
+from crush.formats.flatbuffers.wire import TableError, read_vtable, string_at, vector_at
 from crush.parsers.flatbuffers_parser import (
     FlatBuffersParser,
-    _drive,
     decode_buffer,
-    interpret_scalar,
-    root_candidates,
     schema_less_metadata,
 )
-from crush.parsers.flatbuffers_wire import TableError, read_vtable, string_at, vector_at
 from crush.tests.conftest import FIXTURES_DIR
 
 RECORD = (FIXTURES_DIR / "flatbuffers_record.bin").read_bytes()
@@ -85,10 +84,17 @@ def test_string_and_vector_bounds() -> None:
 def test_plain_buffer_has_one_root_layout_and_states_why_the_other_failed() -> None:
     ok, failures = root_candidates(RECORD)
     assert [layout for layout, _root, _end in ok] == ["plain"]
-    assert [f.params["layout"].code for f in failures] == ["flatbuffers.layout_size_prefixed"]
-    meta = schema_less_metadata(decode_buffer(RECORD))
+    assert [f.params["layout"].code for f in failures] == ["layout_size_prefixed"]
+    decoded = decode_buffer(RECORD)
+    meta = schema_less_metadata(decoded)
     assert meta["Root"].code == "flatbuffers.root_layout"
-    assert meta["Root layouts not valid"]
+    # The package's nested statuses, mapped to Crush's issues at every level.
+    assert meta["Root layouts not valid"] == [ParseIssue("flatbuffers.layout_failed", {
+        "layout": ParseIssue("flatbuffers.layout_size_prefixed"),
+        "reason": ParseIssue("flatbuffers.root_out_of_bounds", {"table": 1213420103, "size": 60}),
+    })]
+    # Crush passes the Protobuf readings, so the package's status never appears.
+    assert "statuses" not in decoded
 
 
 def test_size_prefixed_buffer_is_read_as_such() -> None:
@@ -258,7 +264,7 @@ def test_drive_rethrows_into_the_calling_task() -> None:
             return f"caught {exc}"
         return "not caught"
 
-    assert _drive(caller()) == "caught inner"
+    assert drive(caller()) == "caught inner"
 
 
 # -- readings of scalars -------------------------------------------------------

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from crush.parsers.flatbuffers_schema import typed_element_values
+from crush.formats.flatbuffers import typed_element_values
 
 Node = dict[str, Any]
 
