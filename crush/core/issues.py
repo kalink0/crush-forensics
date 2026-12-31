@@ -4777,6 +4777,11 @@ MESSAGES: dict[str, str] = {
         "Table top array is malformed or unreadable",
         "realm_structure.table_top_unreadable",
     ),
+    "realm_structure.table_removed": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "(removed table: the class was deleted, its slot holds no table)",
+        "realm_structure.table_removed",
+    ),
     "realm_structure.no_columns": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "(no columns)",

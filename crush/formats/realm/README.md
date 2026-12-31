@@ -31,6 +31,15 @@ function's docstring.
 - **Both snapshots**: the active and the inactive top ref are each read in
   full (schema, tables, free list). `schema_diff` names the tables only in
   one of them and the tables whose row count differs.
+- **Table names**: one entry per slot of the Group's table array, so the
+  name at position N belongs to table ref N. A deleted class (Cluster
+  layout) keeps its slot: `Group::remove_table` stores a tagged value
+  instead of the table's ref and a null name, and the slot is reused by the
+  next new table. Such a slot is None in `schema`, is listed in
+  `removed_tables` and is not decoded. Pre-Cluster Realm Core (v5.23.9)
+  erases the slot instead, so no removed slot stays there.
+- **Column names**: the spec's names array (`ArrayStringShort`, at most 63
+  bytes per name), read as stored as UTF-8 text.
 - **Cluster layout** (file format 10 and later): every column is decoded by
   the type, nullability and collection flags in its ColKey (spec slot 5),
   never by the shape of the data. Leaf formats: integer (plain and
@@ -82,8 +91,9 @@ Every offset in the result is into *data*.
 | `active_index` | the active top ref, 0 or 1 |
 | `inactive_ref_index` | the other top ref; None without a header |
 | `top_refs` | `top_ref_0`, `top_ref_1` (each `offset`, `active`, `array_header`, `children`), `active_index`; `streaming_form` for a file in streaming form; `schema_diff` (`only_in_active`, `only_in_inactive`, `row_count_changed`) when a snapshot has a schema |
-| `schema`, `tables` | table names and tables of the active snapshot |
-| `inactive_schema`, `inactive_tables` | the same for the inactive snapshot (empty in streaming form) |
+| `schema`, `tables` | table names and tables of the active snapshot; `schema` has one entry per table slot: None for a removed table's slot, `table[N]` for a table whose name is empty or not in the file |
+| `removed_tables` | the active snapshot's removed-table slots, `{"slot", "tag"}` each (`tag`: the tagged value Realm stores in the slot, the tag its next table gets, i.e. the removed table's tag + 1); empty when there are none |
+| `inactive_schema`, `inactive_tables`, `inactive_removed_tables` | the same for the inactive snapshot (empty in streaming form) |
 | `streaming_form` | `{"top_ref", "footer_valid"}` in streaming form, else None |
 | `streaming` | `streaming_footer_ok` / `streaming_footer_bad` in streaming form, else None |
 | `tables_status` | `tables_unresolved` when the streaming footer is bad, else None |
@@ -108,12 +118,12 @@ Table dict:
 
 | Key | Content |
 |---|---|
-| `name` | table name as stored (e.g. `class_Person`); `table[N]` when the table-refs array has more entries than there are names |
+| `name` | table name as stored (e.g. `class_Person`); `table[N]` when the name is empty or the table-refs array has more entries than there are names |
 | `row_count` | rows read |
 | `row_count_estimated` | Cluster: True when a leaf's key array couldn't give its row count and it was taken from the element counts of the leaf's column arrays. Pre-Cluster: True when no column decoded, so the row count (0) is unknown |
 | `columns` | `{column index: [value per row]}` |
 | `byte_ranges` | `{column index: [range per row]}`, same shape as `columns` |
-| `column_names`, `column_types` | per column; types as `describe_column_type` / `describe_pre_cluster_column_type` give them (e.g. `string (nullable)`, `int (list)`, `dictionary<string, mixed>`) |
+| `column_names`, `column_types` | per column; a name as stored, `col_N` (Cluster) / `column[N]` (pre-Cluster) when it is empty or not in the file; types as `describe_column_type` / `describe_pre_cluster_column_type` give them (e.g. `string (nullable)`, `int (list)`, `dictionary<string, mixed>`) |
 | `column_target_tables` | per column, the target table of a Link/LinkList, else None |
 | `obj_keys` | per row, the object key (Cluster; None where the key array or the row's key isn't readable or the leaf's key offset is not in the file) or the row index (pre-Cluster) |
 | `unsupported_columns` | names of columns whose values didn't decode (Cluster: in at least one leaf), once each |
@@ -290,7 +300,8 @@ nothing is written.
   `inactive_ref_index`, `top_refs`, `streaming_form`, `streaming`.
 - `schema`: `schema` and `inactive_schema`, each table with its columns
   (`name`, `type`, `target_table`; `columns` null for a table whose data
-  didn't decode), `schema_diff`, `tables_status`,
+  didn't decode; removed slots left out), `removed_tables`,
+  `inactive_removed_tables`, `schema_diff`, `tables_status`,
   `unsupported_row_format`.
 - `tables`: `tables` and `inactive_tables` with every table key above,
   `row_data`, `cluster_status`, `pre_cluster_status`, `tables_status`,

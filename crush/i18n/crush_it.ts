@@ -10187,6 +10187,10 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation>Rimosso</translation>
     </message>
     <message>
+        <source>Removed tables</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Revision chain</source>
         <translation>Catena delle revisioni</translation>
     </message>
@@ -14994,6 +14998,11 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <source>Table top array is malformed or unreadable</source>
         <comment>realm_structure.table_top_unreadable</comment>
         <translation>L&apos;array top della tabella è malformato o illeggibile</translation>
+    </message>
+    <message>
+        <source>(removed table: the class was deleted, its slot holds no table)</source>
+        <comment>realm_structure.table_removed</comment>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>(no columns)</source>

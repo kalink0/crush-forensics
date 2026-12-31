@@ -1083,7 +1083,8 @@ def test_extract_table_data_flags_estimated_row_count_on_corrupt_key_slot() -> N
         (0).to_bytes(4, "little") + col1_ref.to_bytes(4, "little")
     ))
 
-    names_ref = emit(_array_hdr(0x0C, 1) + _pad8(b"n\x00\x00\x00\x00\x00\x00\x00"))
+    # ArrayStringShort entry: "n", zero padding, last byte = pad count (6)
+    names_ref = emit(_array_hdr(0x0C, 1) + _pad8(b"n" + b"\x00" * 6 + bytes([6])))
     colkey = 0
     colkeys_ref = emit(_array_hdr(0x0C, 1) + _pad8(colkey.to_bytes(8, "little", signed=True)))
     spec_ref = emit(_array_hdr(0x46, 6) + _pad8(
@@ -1159,7 +1160,8 @@ def test_extract_table_data_decodes_dictionary_column() -> None:
         (3).to_bytes(4, "little") + dict_col_ref.to_bytes(4, "little")
     ))
 
-    names_ref = emit(_array_hdr(0x0C, 1) + _pad8(b"d\x00\x00\x00\x00\x00\x00\x00"))
+    # ArrayStringShort entry: "d", zero padding, last byte = pad count (6)
+    names_ref = emit(_array_hdr(0x0C, 1) + _pad8(b"d" + b"\x00" * 6 + bytes([6])))
 
     # colkey: col_index=0, type_code=6 (Mixed), attrs=0x40 (is_dictionary)
     colkey = (6 << 16) | (0x40 << 22)
@@ -1556,7 +1558,8 @@ def test_extract_table_data_multi_leaf_concatenates_rows() -> None:
     ))
 
     # -- spec: one column "n", Int, non-nullable --
-    names_ref = emit(_array_hdr(0x0C, 1) + _pad8(b"n\x00\x00\x00\x00\x00\x00\x00"))
+    # ArrayStringShort entry: "n", zero padding, last byte = pad count (6)
+    names_ref = emit(_array_hdr(0x0C, 1) + _pad8(b"n" + b"\x00" * 6 + bytes([6])))
     colkey = 0  # index=0, type=Int(0), attrs=0
     colkeys_ref = emit(_array_hdr(0x0C, 1) + _pad8(colkey.to_bytes(8, "little", signed=True)))
     spec_ref = emit(_array_hdr(0x46, 6) + _pad8(

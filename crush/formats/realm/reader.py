@@ -9,7 +9,12 @@ from typing import Any
 from .array import _parse_array_header
 from .cluster import _extract_table_data
 from .freelist import _extract_free_list
-from .group import _build_table_key_map, _extract_root_children, _extract_schema
+from .group import (
+    _build_table_key_map,
+    _extract_removed_tables,
+    _extract_root_children,
+    _extract_schema,
+)
 from .header import _MIN_CLUSTER_FORMAT_VERSION, _parse_realm_header, _resolve_streaming_form
 from .pre_cluster import _extract_pre_cluster_tables_data
 from .status import Status
@@ -32,10 +37,16 @@ class RealmResult:
         only_in_inactive, row_count_changed) when either snapshot has a
         schema.
     schema, tables
-        Table names and decoded tables of the active snapshot. Each table's
-        ``statuses`` lists what stopped short while decoding it (empty
-        when nothing did).
-    inactive_schema, inactive_tables
+        Table names and decoded tables of the active snapshot. ``schema``
+        has one entry per table slot, in slot order: None for a removed
+        table's slot, ``table[N]`` for a table whose name is empty. Each
+        table's ``statuses`` lists what stopped short while decoding it
+        (empty when nothing did).
+    removed_tables
+        The active snapshot's removed-table slots, ``{"slot", "tag"}`` each
+        (Group::remove_table keeps the slot and stores the tag for its next
+        table); empty when there are none.
+    inactive_schema, inactive_tables, inactive_removed_tables
         The same for the other top ref (empty for a streaming-form file,
         which has only one).
     inactive_ref_index
@@ -82,10 +93,12 @@ class RealmResult:
     header: dict[str, Any] | None = None
     active_index: int = 0
     top_refs: dict[str, Any] = field(default_factory=dict)
-    schema: list[str] = field(default_factory=list)
+    schema: list[str | None] = field(default_factory=list)
     tables: list[dict[str, Any]] = field(default_factory=list)
-    inactive_schema: list[str] = field(default_factory=list)
+    removed_tables: list[dict[str, int]] = field(default_factory=list)
+    inactive_schema: list[str | None] = field(default_factory=list)
     inactive_tables: list[dict[str, Any]] = field(default_factory=list)
+    inactive_removed_tables: list[dict[str, int]] = field(default_factory=list)
     inactive_ref_index: int | None = None
     streaming_form: dict[str, Any] | None = None
     unsupported_row_format: int | None = None
@@ -108,8 +121,10 @@ def read_realm(data: bytes) -> RealmResult:
     header_info = _parse_realm_header(full_data)
 
     top_refs: dict[str, Any] = {}
-    schema: list[str] = []
-    inactive_schema: list[str] = []
+    schema: list[str | None] = []
+    inactive_schema: list[str | None] = []
+    removed_tables: list[dict[str, int]] = []
+    inactive_removed_tables: list[dict[str, int]] = []
     inactive_ref_idx: int = 0
     active_idx = 0
     streaming_form: dict[str, Any] | None = None
@@ -155,8 +170,9 @@ def read_realm(data: bytes) -> RealmResult:
             inactive_ref_idx = 0
             active_format = header_info["File format (top ref 0)"]
             inactive_format = 0
-            schema = _extract_schema(full_data, active_offset, file_size) if footer_valid else []
-            inactive_schema = []
+            if footer_valid:
+                schema = _extract_schema(full_data, active_offset, file_size)
+                removed_tables = _extract_removed_tables(full_data, active_offset, file_size)
         else:
             hdr0 = _parse_array_header(full_data, top_ref0_val)
             hdr1 = _parse_array_header(full_data, top_ref1_val)
@@ -196,6 +212,10 @@ def read_realm(data: bytes) -> RealmResult:
             )
             schema = _extract_schema(full_data, active_offset, file_size)
             inactive_schema = _extract_schema(full_data, inactive_offset, file_size)
+            removed_tables = _extract_removed_tables(full_data, active_offset, file_size)
+            inactive_removed_tables = _extract_removed_tables(
+                full_data, inactive_offset, file_size
+            )
 
     # Row/table data below _MIN_CLUSTER_FORMAT_VERSION uses the
     # pre-Cluster Table/Spec layout (_extract_pre_cluster_tables_data)
@@ -243,8 +263,8 @@ def read_realm(data: bytes) -> RealmResult:
 
     # Schema-level diff between the two snapshots, carried in top_refs.
     if top_refs and (schema or inactive_schema):
-        active_set = set(schema)
-        inactive_set = set(inactive_schema)
+        active_set = {name for name in schema if name is not None}
+        inactive_set = {name for name in inactive_schema if name is not None}
         active_rows = {t["name"]: t.get("row_count", 0) for t in tables}
         inactive_rows = {t["name"]: t.get("row_count", 0) for t in inactive_tables}
         changed: dict[str, str] = {}
@@ -370,8 +390,10 @@ def read_realm(data: bytes) -> RealmResult:
         top_refs=top_refs,
         schema=schema,
         tables=tables,
+        removed_tables=removed_tables,
         inactive_schema=inactive_schema,
         inactive_tables=inactive_tables,
+        inactive_removed_tables=inactive_removed_tables,
         inactive_ref_index=inactive_ref_idx if header_info else None,
         streaming_form=streaming_form,
         unsupported_row_format=unsupported_row_format,

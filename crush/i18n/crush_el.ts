@@ -10099,6 +10099,10 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Removed tables</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Revision chain</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14905,6 +14909,11 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
     <message>
         <source>Table top array is malformed or unreadable</source>
         <comment>realm_structure.table_top_unreadable</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>(removed table: the class was deleted, its slot holds no table)</source>
+        <comment>realm_structure.table_removed</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>

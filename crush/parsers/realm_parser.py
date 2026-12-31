@@ -134,9 +134,12 @@ class RealmParser(AbstractParser):
             if result.streaming is not None:
                 meta["Streaming form"] = to_issues(result.streaming)
             if result.schema:
-                meta["Tables found"] = str(len(result.schema))
+                meta["Tables found"] = str(sum(1 for name in result.schema if name is not None))
             elif result.tables_status is not None:
                 meta["Tables found"] = to_issues(result.tables_status)
+            if result.removed_tables:
+                # Slots of deleted classes (active snapshot, like "Tables found").
+                meta["Removed tables"] = str(len(result.removed_tables))
             if result.row_data is not None:
                 meta["Row data"] = to_issues(result.row_data)
             if result.free_list_statuses:

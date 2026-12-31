@@ -10187,6 +10187,10 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>Entfernt</translation>
     </message>
     <message>
+        <source>Removed tables</source>
+        <translation>Entfernte Tabellen</translation>
+    </message>
+    <message>
         <source>Revision chain</source>
         <translation>Revisionskette</translation>
     </message>
@@ -14049,6 +14053,11 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>a record has {fields} field(s), the table stores {stored} column(s) ({pk} of them PRIMARY KEY)</source>
         <comment>sqlite_btree.record_field_count</comment>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>(removed table: the class was deleted, its slot holds no table)</source>
+        <comment>realm_structure.table_removed</comment>
+        <translation>(entfernte Tabelle: die Klasse wurde gelöscht, ihr Slot enthält keine Tabelle)</translation>
     </message>
     <message>
         <source>its node (page {page}, tag {tag}) could not be read again</source>

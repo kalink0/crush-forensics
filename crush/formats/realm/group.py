@@ -72,12 +72,52 @@ def _extract_root_children(
     return children
 
 
-def _extract_schema(data: bytes, root_offset: int, file_size: int) -> list[str]:
+def _read_table_slots(data: bytes, root_offset: int, file_size: int) -> list[int]:
+    """The raw entries of the Group's table array (m_tables, group.hpp:
+    child[1] of the Group top array): a table's ref, or a tagged value
+    (low bit set) for a removed table. Empty when the array doesn't read."""
+    root_hdr = _parse_array_header(data, root_offset)
+    if root_hdr is None or not root_hdr["has_refs"] or root_hdr["Element count (size)"] < 2:
+        return []
+    root_eb = _elem_bytes(root_hdr)
+    if root_eb < 1:
+        return []
+    tables_off = _read_ref(data, root_offset + 8, 1, root_eb)
+    if tables_off <= 0 or tables_off >= file_size:
+        return []
+    t_hdr = _parse_array_header(data, tables_off)
+    if t_hdr is None or not t_hdr["has_refs"]:
+        return []
+    t_eb = _elem_bytes(t_hdr)
+    return [_read_ref(data, tables_off + 8, i, t_eb) for i in range(t_hdr["Element count (size)"])]
+
+
+def _extract_removed_tables(
+    data: bytes, root_offset: int, file_size: int,
+) -> list[dict[str, int]]:
+    """The slots of removed tables: ``{"slot", "tag"}`` per m_tables entry
+    that holds a tagged value instead of a ref. Group::remove_table
+    (group.cpp, Cluster layout) keeps the slot so TableKeys stay stable: it
+    stores the tag for the slot's next table (the removed table's tag + 1)
+    and sets the slot's name to null. Pre-Cluster Realm Core (v5.23.9)
+    erases both entries instead, so no slot stays there."""
+    return [
+        {"slot": i, "tag": value >> 1}
+        for i, value in enumerate(_read_table_slots(data, root_offset, file_size))
+        if value > 0 and value & 1
+    ]
+
+
+def _extract_schema(data: bytes, root_offset: int, file_size: int) -> list[str | None]:
     """Extract class/table names from the Group's table-names array
     (m_table_names, group.hpp: child[0] of the Group top array).
 
     B+ tree path: root_offset → Group top Reference Array → child[0] →
     m_table_names array.
+
+    One entry per table slot, in slot order, so position N pairs with
+    table ref N: None for a removed table's slot (_extract_removed_tables),
+    ``table[N]`` for a table whose name is empty or not in the file.
 
     m_table_names is `ArrayStringShort`-only in current realm-core (format
     10+), but pre-rewrite realm-core (format 9 and earlier) declares it as
@@ -105,7 +145,15 @@ def _extract_schema(data: bytes, root_offset: int, file_size: int) -> list[str]:
     )
     if not raw_names:
         return []
-    return [name for name in map(_name_text, raw_names) if isinstance(name, str) and name]
+    removed = {r["slot"] for r in _extract_removed_tables(data, root_offset, file_size)}
+    names: list[str | None] = []
+    for i in range(max(len(raw_names), max(removed, default=-1) + 1)):
+        if i in removed:
+            names.append(None)
+            continue
+        name = _name_text(raw_names[i]) if i < len(raw_names) else None
+        names.append(name if isinstance(name, str) and name else f"table[{i}]")
+    return names
 
 
 def _name_text(name: Any) -> Any:
@@ -129,12 +177,14 @@ def _extract_column_names(
 ) -> list[str]:
     """Read public column names from the spec at child[0] of the table node.
 
-    Path: table_ref → child[0] (spec) → child[1] (names Data Array).
-    The names array holds one fixed-width null-terminated ASCII entry per
-    *public* column only (spec.hpp s_names_ndx=1; hidden BackLink columns
-    have no name slot — confirmed empirically: a table with N declared
-    columns has fewer name entries than colkey/type entries whenever it is
-    the target of a Link elsewhere in the schema).
+    Path: table_ref → child[0] (spec) → child[1] (names array).
+    The names array holds one entry per *public* column only (spec.hpp
+    s_names_ndx=1; Spec::insert_column adds no name for a BackLink column).
+    It is an ArrayStringShort (spec.hpp m_names; names are at most
+    Table::max_column_name_length = 63 bytes), read with the same reader as
+    the table names, so a name keeps its stored bytes as UTF-8 text (U+FFFD
+    for bytes that aren't valid UTF-8, see _name_text). An empty name, or
+    one the file ends inside, is ``col_N``.
     Returns an empty list on any failure.
     """
     spec_ref = _read_ref(data, table_ref + 8, 0, table_eb)
@@ -150,29 +200,15 @@ def _extract_column_names(
     names_ref = _read_ref(data, spec_ref + 8, 1, spec_eb)
     if names_ref <= 0 or names_ref >= file_size:
         return []
-    names_hdr = _parse_array_header(data, names_ref)
-    if names_hdr is None or names_hdr["has_refs"]:
+    raw_names = _read_array_string_or_binary(
+        data, names_ref, file_size, is_string=True, nullable=False
+    )
+    if not raw_names:
         return []
-
-    entry_bytes = _elem_bytes(names_hdr)
-    count = names_hdr["Element count (size)"]
-    if entry_bytes < 1 or count == 0:
-        return []
-
-    payload_start = names_ref + 8
     names: list[str] = []
-    for i in range(count):
-        entry_off = payload_start + i * entry_bytes
-        if entry_off + entry_bytes > len(data):
-            break
-        entry = data[entry_off : entry_off + entry_bytes]
-        null_pos = entry.find(b"\x00")
-        raw = entry[:null_pos] if null_pos >= 0 else entry
-        try:
-            name = raw.decode("ascii").strip()
-        except Exception:
-            name = f"col_{i}"
-        names.append(name if name else f"col_{i}")
+    for i, raw in enumerate(raw_names):
+        name = _name_text(raw)
+        names.append(name if isinstance(name, str) and name else f"col_{i}")
     return names
 
 
@@ -272,7 +308,7 @@ def _read_table_own_key(
 
 
 def _build_table_key_map(
-    data: bytes, root_offset: int, schema: list[str], file_size: int,
+    data: bytes, root_offset: int, schema: list[str | None], file_size: int,
 ) -> dict[int, str]:
     """Map each table's own TableKey to its schema name, so Link/LinkList
     columns can resolve which table they point to (table.hpp
@@ -299,6 +335,9 @@ def _build_table_key_map(
 
     mapping: dict[int, str] = {}
     for t_idx in range(num_tables):
+        name = schema[t_idx] if t_idx < len(schema) else f"table[{t_idx}]"
+        if name is None:
+            continue  # removed table: the slot holds a tag, not a ref
         table_ref = _read_ref(data, table_refs_off + 8, t_idx, tr_eb)
         if table_ref <= 0 or table_ref >= file_size:
             continue
@@ -308,7 +347,7 @@ def _build_table_key_map(
         t_eb = _elem_bytes(t_hdr)
         table_key = _read_table_own_key(data, table_ref, t_eb, file_size)
         if table_key is not None:
-            mapping[table_key] = schema[t_idx] if t_idx < len(schema) else f"table[{t_idx}]"
+            mapping[table_key] = name
     return mapping
 
 

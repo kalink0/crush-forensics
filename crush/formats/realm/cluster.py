@@ -933,7 +933,7 @@ def _dedupe_statuses(problems: list[Status]) -> list[Status]:
 def _extract_table_data(
     data: bytes,
     root_offset: int,
-    schema: list[str],
+    schema: list[str | None],
     file_size: int,
     table_key_map: dict[int, str] | None = None,
 ) -> tuple[list[dict[str, Any]], list[Status] | None]:
@@ -962,7 +962,8 @@ def _extract_table_data(
     bptree_offsets_missing -- and is empty when nothing did; a row whose
     key offset or key is not in the file has obj_key None); reason is None
     only when every
-    table in *schema* decoded, otherwise a list of Statuses, one
+    table in *schema* decoded (a removed table's slot, None in *schema*, is
+    skipped: it holds no table), otherwise a list of Statuses, one
     "class_name: specific cause" (table_failed) per failed table, or
     a single structural issue -- mirrors the pre-Cluster
     path's own (result, reason) contract (see
@@ -992,7 +993,10 @@ def _extract_table_data(
     failures: list[Status] = []
 
     for t_idx in range(num_tables):
-        table_name = schema[t_idx] if t_idx < len(schema) else f"table[{t_idx}]"
+        slot_name = schema[t_idx] if t_idx < len(schema) else f"table[{t_idx}]"
+        if slot_name is None:
+            continue  # removed table: the slot holds a tag, not a ref
+        table_name = slot_name
         table_ref = _read_ref(data, table_refs_off + 8, t_idx, tr_eb)
         if table_ref <= 0 or table_ref >= file_size:
             failures.append(_table_failed(table_name, Status("table_ref_invalid")))
@@ -1153,8 +1157,9 @@ def _extract_table_data(
             }
         )
 
-    if num_tables == 0 and schema:
+    classes = sum(1 for name in schema if name is not None)
+    if num_tables == 0 and classes:
         # Class names resolved from Group.m_table_names, but the table-refs
         # array itself is empty -- a real mismatch, not "nothing to report".
-        return [], [Status("table_refs_empty", {"classes": len(schema)})]
+        return [], [Status("table_refs_empty", {"classes": classes})]
     return tables, (failures or None)

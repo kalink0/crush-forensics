@@ -164,7 +164,7 @@ def extract_root_children(data: bytes, root_offset: int, file_size: int) -> list
     return _extract_root_children(data, root_offset, file_size)
 
 
-def extract_schema(data: bytes, root_offset: int, file_size: int) -> list[str]:
+def extract_schema(data: bytes, root_offset: int, file_size: int) -> list[str | None]:
     return _extract_schema(data, root_offset, file_size)
 
 

@@ -1087,7 +1087,7 @@ def _decode_pre_cluster_column_values(
 
 
 def _extract_pre_cluster_table_data(
-    data: bytes, table_ref: int, table_name: str, file_size: int, schema: list[str],
+    data: bytes, table_ref: int, table_name: str, file_size: int, schema: list[str | None],
 ) -> tuple[dict[str, Any] | None, Status | None]:
     """Decode one pre-Cluster Table (table.hpp @ v5.23.9: m_top slot 0 =
     spec ref, slot 1 = columns ref). Row count is taken from the first
@@ -1205,7 +1205,7 @@ def _extract_pre_cluster_table_data(
 
 
 def _extract_pre_cluster_tables_data(
-    data: bytes, root_offset: int, schema: list[str], file_size: int,
+    data: bytes, root_offset: int, schema: list[str | None], file_size: int,
 ) -> tuple[list[dict[str, Any]], list[Status] | None]:
     """Pre-Cluster equivalent of _extract_table_data: same Group -> tables
     array walk (root_offset -> child[1], stable across all file-format
@@ -1241,7 +1241,10 @@ def _extract_pre_cluster_tables_data(
     tables: list[dict[str, Any]] = []
     failures: list[Status] = []
     for t_idx in range(num_tables):
-        table_name = schema[t_idx] if t_idx < len(schema) else f"table[{t_idx}]"
+        slot_name = schema[t_idx] if t_idx < len(schema) else f"table[{t_idx}]"
+        if slot_name is None:
+            continue  # removed table: the slot holds a tag, not a ref
+        table_name = slot_name
         table_ref = _read_ref(data, table_refs_off + 8, t_idx, tr_eb)
         if table_ref <= 0 or table_ref >= file_size:
             failures.append(_table_failed(table_name, Status("table_ref_invalid")))
@@ -1252,10 +1255,11 @@ def _extract_pre_cluster_tables_data(
         else:
             failures.append(_table_failed(table_name, reason))
 
-    if num_tables == 0 and schema:
+    classes = sum(1 for name in schema if name is not None)
+    if num_tables == 0 and classes:
         # Class names resolved from Group.m_table_names, but the table-refs
         # array itself is empty -- a real mismatch, not "nothing to report".
-        return [], [Status("table_refs_empty", {"classes": len(schema)})]
+        return [], [Status("table_refs_empty", {"classes": classes})]
     return tables, (failures or None)
 
 

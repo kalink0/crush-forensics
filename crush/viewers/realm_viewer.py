@@ -656,8 +656,10 @@ class RealmViewer(QWidget):
         cluster_reason = self._data.get("cluster_reason")
 
         # --- Schema ---
-        schema: list[str] = self._data.get("schema", [])
-        if schema:
+        # A removed table's slot is None in "schema" (counted in the
+        # Properties panel under "Removed tables"); it names no table.
+        schema: list[str] = [n for n in self._data.get("schema", []) if n is not None]
+        if self._data.get("schema"):
             table_lookup: dict[str, dict] = {t.get("name", ""): t for t in tables}
             schema_tree: dict[str, Any] = {}
             for name in schema:

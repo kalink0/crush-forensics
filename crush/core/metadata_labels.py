@@ -163,6 +163,7 @@ METADATA_LABELS = (
     QT_TRANSLATE_NOOP("MetadataLabel", "Reference"),
     QT_TRANSLATE_NOOP("MetadataLabel", "Region"),
     QT_TRANSLATE_NOOP("MetadataLabel", "Removed"),
+    QT_TRANSLATE_NOOP("MetadataLabel", "Removed tables"),
     QT_TRANSLATE_NOOP("MetadataLabel", "Revision chain"),
     QT_TRANSLATE_NOOP("MetadataLabel", "Revisions"),
     QT_TRANSLATE_NOOP("MetadataLabel", "Rollback journal"),

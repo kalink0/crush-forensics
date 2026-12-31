@@ -94,14 +94,16 @@ def _columns_json(table: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
-def _schema_json(schema: list[str], tables: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _schema_json(schema: list[str | None], tables: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Every table name with its columns; ``columns`` None for a table whose
     data didn't decode (its reason is in ``cluster_status`` /
-    ``pre_cluster_status``)."""
+    ``pre_cluster_status``). Removed tables' slots are in
+    ``removed_tables``, not here."""
     by_name = {t["name"]: t for t in tables}
     return [
         {"name": name, "columns": _columns_json(by_name[name]) if name in by_name else None}
         for name in schema
+        if name is not None
     ]
 
 
@@ -126,7 +128,9 @@ def cmd_schema(r: RealmResult) -> dict[str, Any]:
         "header_status": _plain(r.header_status),
         "unsupported_row_format": r.unsupported_row_format,
         "schema": _schema_json(r.schema, r.tables),
+        "removed_tables": r.removed_tables,
         "inactive_schema": _schema_json(r.inactive_schema, r.inactive_tables),
+        "inactive_removed_tables": r.inactive_removed_tables,
         "schema_diff": _plain(r.top_refs.get("schema_diff")),
         "tables_status": _plain(r.tables_status),
     }

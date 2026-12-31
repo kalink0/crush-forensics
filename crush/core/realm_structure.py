@@ -211,7 +211,12 @@ def build_realm_structure(data: bytes) -> tuple[StructureTree, ByteRangesByPath]
             tables_range = (table_refs_off, table_refs_off + tr_hdr["Total array bytes"])
             tr_eb = array_elem_bytes(tr_hdr)
             for t_idx in range(tr_hdr["Element count (size)"]):
-                table_name = schema[t_idx] if t_idx < len(schema) else f"table[{t_idx}]"
+                slot_name = schema[t_idx] if t_idx < len(schema) else f"table[{t_idx}]"
+                if slot_name is None:
+                    # Removed table: the slot holds a tag, not a ref.
+                    tables_dict[f"table[{t_idx}]"] = ParseIssue("realm_structure.table_removed")
+                    continue
+                table_name = slot_name
                 table_ref = read_array_ref(data, table_refs_off + 8, t_idx, tr_eb)
                 tables_dict[table_name] = _build_table_structure(
                     data, table_ref, active_format, file_size, ranges, ("Tables", table_name)
