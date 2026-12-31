@@ -358,7 +358,7 @@ def _flatbuffers_schema_reading(schema: Any, root_type: str, data: bytes) -> _Pr
 
 
 def _try_abx(data: bytes) -> str:
-    from crush.parsers.abx_decoder import decode_abx
+    from crush.formats.abx import decode_abx
     return decode_abx(data).xml
 
 

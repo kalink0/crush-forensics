@@ -49,6 +49,8 @@ All notable changes to Crush will be documented in this file.
 - Fixed long tab titles in the LevelDB, Realm, MMKV and Chromium Cache viewers being cut off; the tab bar scrolls instead.
 - Fixed **Open With → Choose App…** (was **Open External (Choose App…)**) in the Linux AppImage starting the chosen app with Crush's bundled libraries, which could make it fail to start.
 - Fixed a ticked checkbox or radio button looking unticked when it is disabled. ([@Gear-I](https://github.com/Gear-I), [#252](https://github.com/kalink0/crush-forensics/issues/252))
+- Fixed ABX strings with invalid characters showing U+FFFD with no notice, and emoji and other characters outside the Basic Multilingual Plane showing as four U+FFFD; such characters are now shown, and the Properties panel says how many invalid sequences there are and where the first one is.
+- Fixed an ABX file that ends inside a string or byte value showing the bytes up to the end as the whole value with no notice; the Properties panel now gives the offset where decoding stopped.
 
 ## v0.27.1 - 2026-12-23
 

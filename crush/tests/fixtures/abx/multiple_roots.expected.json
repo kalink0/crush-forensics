@@ -1,0 +1,26 @@
+{
+  "fixture": "multiple_roots.abx",
+  "size": 31,
+  "tokens": {
+    "a.start": [
+      4,
+      10
+    ],
+    "a.end": [
+      10,
+      13
+    ],
+    "b.start": [
+      13,
+      19
+    ],
+    "b.k": [
+      19,
+      28
+    ],
+    "b.end": [
+      28,
+      31
+    ]
+  }
+}

@@ -2436,6 +2436,13 @@ MESSAGES: dict[str, str] = {
         "re-encoded as \\xHH to keep the XML well-formed",
         "abx.control_chars",
     ),
+    "abx.invalid_utf8": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{count:,} invalid modified UTF-8 sequence(s) in the file's strings, the first at "
+        "offset {offset} (0x{offset:x}): the XML shows U+FFFD there instead of what the file "
+        "holds; the original bytes are in the hex view",
+        "abx.invalid_utf8",
+    ),
     "abx.multiple_roots": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "Multiple root elements ({count}) found; wrapped in synthetic <abx-root> "

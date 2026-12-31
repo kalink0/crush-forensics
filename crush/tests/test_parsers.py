@@ -16,7 +16,7 @@ from crush.core.vfs import DirectoryVFS
 from crush.parsers.sqlite_parser import SQLiteParser
 from crush.parsers.plist_parser import PlistParser
 from crush.parsers.abx_parser import AbxParser
-from crush.parsers.abx_decoder import decode_abx
+from crush.formats.abx import decode_abx
 from crush.parsers.hex_fallback import HexFallbackParser
 from crush.parsers.image_parser import ImageParser
 from crush.parsers.realm_parser import RealmParser
@@ -1930,7 +1930,7 @@ def test_abx_decode_multi_root_wraps_synthetic_root() -> None:
 
     result = decode_abx(data)
 
-    assert any(w.code == "abx.multiple_roots" for w in result.warnings)
+    assert any(w.code == "multiple_roots" for w in result.warnings)
 
     from lxml import etree
 
@@ -1954,7 +1954,7 @@ def test_abx_decode_sanitizes_illegal_control_chars() -> None:
 
     assert "\\x01" in result.xml
     assert "\x01" not in result.xml
-    assert any(w.code == "abx.control_chars" for w in result.warnings)
+    assert any(w.code == "control_chars" for w in result.warnings)
 
     from lxml import etree
 
@@ -1994,9 +1994,10 @@ def test_abx_decode_reports_truncation_scope_on_error() -> None:
     result = decode_abx(data)
 
     assert any(
-        str(w).startswith("TRUNCATED:")
-        and f"offset {expected_offset}" in str(w)
-        and f"{expected_remaining} of {len(data)} bytes not decoded" in str(w)
+        w.code == "truncated"
+        and w.params == {
+            "offset": expected_offset, "remaining": expected_remaining, "total": len(data),
+        }
         for w in result.warnings
     )
     assert "ABX-DECODE-TRUNCATED" in result.xml
