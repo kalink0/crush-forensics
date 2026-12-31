@@ -3922,8 +3922,12 @@ class TableViewer(QWidget):
                 if page_size:
                     file_kind, page_file_offset = _page_file_location(page, page_size, wal_index)
                     page_item.setData(file_kind, _STRUCTURE_FILE_KIND_ROLE)
+                    # A freeblock declaring more bytes than its page has left
+                    # (freeblock.overruns_page) is marked up to the page end
+                    # only: the bytes after it belong to the next page.
+                    end = min(fb["offset"] + fb["size"], page_size)
                     page_item.setData(
-                        (page_file_offset + fb["offset"], page_file_offset + fb["offset"] + fb["size"]),
+                        (page_file_offset + fb["offset"], page_file_offset + end),
                         _STRUCTURE_BYTE_RANGE_ROLE,
                     )
                 items = [

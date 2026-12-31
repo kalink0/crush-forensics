@@ -268,6 +268,9 @@
   "sqlite_page_reuse.tar.gz": "0df681686600736d58c2143b93c2daf72c4eb66f1b234828362d80a808b485ac",
   "sqlite_page_reuse_README.md": "194d11a91357a80c301e28fe3b788307f566c9468b5c0bb01793187b79664f1e",
   "generate_sqlite_page_reuse.py": "0b7896db7e420fee0bd68aed9e4a909478fcfa45d996cbcf651c6ada61ace496",
+  "sqlite_page1_freespace.tar.gz": "d243768aec69c37608a445541b2c0404c4fd5ad0eaea7a69e5620bc23bd4b146",
+  "sqlite_page1_freespace_README.md": "fe043a828913f49d683e3e25ffb879910bb624fa04213df3b1bdbb639283b278",
+  "generate_sqlite_page1_freespace.py": "66de477932deb477db870877af90efd5d32bf8e890a12c51dfd8de97bd15cb83",
   "sqlite_spill_states.tar.gz": "c1f2599d0745fe39fc423fd65103d3d4eccdb10c3304aa4c992b9b7c4bc45aad",
   "sqlite_spill_states_README.md": "ad6a8dc049f64b78c67d79514c9b72d7d86e5a0b3f88d500b69ab1e5c9016ef5",
   "generate_sqlite_spill_states.py": "4e90712d100b13e183c5060765293d5c031ebc4f3b3c5c6b99c597ae2d9b091c",
@@ -316,5 +319,11 @@
   "protobuf/unknown_wire_type.pb": "c7efe927305fed66b4a52a2580d74ec1f3c700044d8da5d267f151fdef654efd",
   "protobuf/long_bytes.pb": "7dc9f181ee436377768a498095d2206ad58f7482a94c963b76bfe4933208a007",
   "protobuf/cocoa_lower_bound.pb": "b243959fecb6f6026e1e4bee00b44a960ab80914107e12a596af4ee1ebce5d63",
-  "protobuf/fixed64_small_int.pb": "c46f2b7734ceddf7c042722f81ffadca0b2343dc9e4bca7ac09bd37a2b0d94e9"
+  "protobuf/fixed64_small_int.pb": "c46f2b7734ceddf7c042722f81ffadca0b2343dc9e4bca7ac09bd37a2b0d94e9",
+  "sqlite_pages/zero_page.bin": "076a27c79e5ace2a3d47f9dd2e83e4ff6ea8872b3c2218f66c92b89b55f36560",
+  "sqlite_pages/table_leaf_bad_pointer.bin": "2e2cbef8f79f33181ffa941fc016816e666ffce0777ce10b50a78cf1698e9e52",
+  "generate_sqlite_pages.py": "a9f9ba47b44f4bd750ec4d3a425caafb57e9dd4aa1445ce4afbddeea20fce8d8",
+  "sqlite_pages/freeblock_overrun.db": "7ac6aa7cbe136d87fa1793f1e2539cabd344e548921acfe33794dae0cba7de7d",
+  "sqlite_pages/freeblock_overrun.journal": "482d768d4562a67ed6c7c824f0c88aafc447f6cd174e9dbfae7b873ea6868023",
+  "generate_sqlite_freeblock_overrun.py": "22b64e7b4149fd3afe350e79059ab5a112b769c8781533554134b9e2beb800cf"
 }

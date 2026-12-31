@@ -971,6 +971,26 @@ def test_freeblocks_hex_sync_highlights_exact_byte_range(qapp, tmp_path: Path) -
     assert tv._proxy_model.mapToSource(selected).row() == 0
 
 
+def test_freeblock_past_its_page_end_is_marked_up_to_the_page_end(qapp, widgets, tmp_path: Path) -> None:
+    """sqlite_pages/freeblock_overrun.db (generate_sqlite_freeblock_overrun.py):
+    page 2's freeblock declares 100 bytes more than the page has left. Show
+    Hex marks it up to the end of page 2, not into the bytes after it."""
+    db_path = tmp_path / "freeblock_overrun.db"
+    db_path.write_bytes((Path(__file__).parent / "fixtures" / "sqlite_pages" / "freeblock_overrun.db").read_bytes())
+    page_size = 512
+    problems: list = []
+    (fb,) = scan_database_freeblocks(db_path, page_size, None, problems)
+    assert [p.code for p in problems] == ["freeblock.overruns_page"]
+    assert fb["page"] == 2 and fb["offset"] + fb["size"] > page_size
+
+    tv = widgets(TableViewer({"__db_path": str(db_path)}, source_name="freeblock_overrun.db"))
+    tv._reset_source_model()
+    tv._populate_freeblocks_table([fb], {}, set())
+    page_item = tv._source_model.item(0, 0)
+    assert page_item.data(_STRUCTURE_BYTE_RANGE_ROLE) == (page_size + fb["offset"], 2 * page_size)
+    assert tv._source_model.item(0, 3).text() == str(fb["size"])  # the declared size stays shown
+
+
 def _corrupt_page_with_unallocated_gap(
     db_path: Path, page_num: int, page_size: int, gap_fill: bytes
 ) -> None:

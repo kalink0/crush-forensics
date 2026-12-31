@@ -41,6 +41,8 @@ All notable changes to Crush will be documented in this file.
 - Fixed the SQLite viewer's WAL history, WAL Frames and pre-rollback state showing values of tables with generated columns under the wrong columns; such records, and any record that doesn't fit its table's columns, are now shown as stored.
 - Fixed text that isn't valid UTF-8 showing with replacement characters (�) in the SQLite viewer's WAL Frames, WAL history, Freelist Recovery and rollback journal rows; it is shown as its stored bytes, as in the table grid.
 - Fixed the SQL bar, views, Summary and DB Info failing for an SQLCipher database opened with its password or key.
+- Fixed the SQLite viewer's Freeblocks, Unallocated Space and Rollback Journal tabs leaving out page 1, where the remains of deleted schema entries such as a dropped table's `CREATE TABLE` are kept.
+- Fixed Show Hex marking bytes beyond the page for a freeblock that runs past its page end in the SQLite viewer's Freeblocks and Rollback Journal tabs.
 - Fixed nullable Boolean and OldDateTime columns in Realm files of file format 9 and earlier showing an extra first value, which shifted every row's value by one and showed nulls as values. ([@jsibitoye](https://github.com/jsibitoye), [#248](https://github.com/kalink0/crush-forensics/pull/248))
 - Fixed the `C2PA` row of a JPEG, PNG or GIF and the `EXIF` row of a JPEG saying "Not present" when the file ends before its end marker (they now name the offset where the scan stopped), and EXIF in a JPEG not being found when fill bytes stand before a marker.
 - Fixed OGG, Opus and AMR audio in the Media viewer playing with short silences between its frames (an AMR recording lasted 20 % longer than stored), the Pause button not pausing it, and seeking in it stopping playback.

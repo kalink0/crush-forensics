@@ -1,91 +1,30 @@
 # SPDX-License-Identifier: Apache-2.0
-"""SQLite in-page freeblock carving.
-
-Deleting a single row rarely frees a whole page — SQLite instead splices the
-cell into the page's freeblock list (a linked list threaded through the page
-itself, starting at the 2-byte pointer at header offset 1) and only reclaims
-the space on a later compaction. The deleted cell's payload is still sitting
-in that freeblock, byte-for-byte, until something overwrites it — this is
-the far more common counterpart to `sqlite_freelist.py`'s whole-page
-recovery, since most real-world deletes (a single message, a single row)
-never free an entire page.
-
-The freeblock's own 4-byte header (next-pointer + size) overwrites the first
-4 bytes of whatever cell used to start there, so the leftover bytes can't be
-re-parsed as a structured record (payload-size/rowid varints, serial-type
-header) — this module returns the raw bytes instead, the same "carve what's
-still legible" approach as `sqlite_freelist.py`.
-"""
+"""Crush's facade over crush.formats.sqlite's freeblocks (see its
+README.md): freeblocks of a page, of every page of a database file, and
+reading every page of a database file for a scan. Statuses in *problems*
+become ParseIssues (crush.core.sqlite_wal.to_issues())."""
 from __future__ import annotations
 
-import struct
 from pathlib import Path
 from typing import Any, Iterator
 
 from crush.core.issues import ParseIssue
-from crush.core.sqlite_wal import (
-    PAGE_TYPE_INDEX_INTERIOR,
-    PAGE_TYPE_INDEX_LEAF,
-    PAGE_TYPE_TABLE_LEAF,
-)
+from crush.core.sqlite_wal import _deliver, _local
+from crush.formats import sqlite as _sq
+from crush.formats.sqlite import RECORD_PAGE_TYPES
 
-_MIN_FREEBLOCK_SIZE = 4  # next-pointer (2) + size (2)
-
-# B-tree pages whose cells hold records: table-leaf pages (rowid tables'
-# rows) and index b-tree pages, leaf and interior (WITHOUT ROWID tables'
-# rows and ordinary indexes' entries -- SQLite file format, sections 1.6,
-# 2.4 and 2.5). Table-interior cells hold only a child pointer and a rowid.
-RECORD_PAGE_TYPES = (PAGE_TYPE_TABLE_LEAF, PAGE_TYPE_INDEX_LEAF, PAGE_TYPE_INDEX_INTERIOR)
+__all__ = ["RECORD_PAGE_TYPES", "extract_freeblocks", "iter_database_pages", "scan_database_freeblocks"]
 
 
 def extract_freeblocks(
     page: bytes, problems: list[ParseIssue] | None = None, page_num: int = 0,
 ) -> list[dict[str, Any]]:
-    """Return every freeblock on a page that holds records as ``{"offset",
-    "size", "data", "page_type"}``.
-
-    Only RECORD_PAGE_TYPES pages are scanned — that's where deleted row
-    payloads actually live. A corrupt or cyclic freeblock chain is stopped
-    defensively (bounded by page size / minimum freeblock size) rather than
-    looping forever; pass *problems* to learn where and why it stopped, and
-    about a freeblock that declares more bytes than the page has left.
-    """
-    def note(issue: ParseIssue) -> None:
-        if problems is not None:
-            problems.append(issue)
-
-    if len(page) < 8 or page[0] not in RECORD_PAGE_TYPES:
-        return []
-
-    freeblocks: list[dict[str, Any]] = []
-    visited: set[int] = set()
-    ptr = struct.unpack_from(">H", page, 1)[0]
-    budget = len(page) // _MIN_FREEBLOCK_SIZE + 1
-
-    while ptr and ptr not in visited and budget > 0:
-        if ptr + _MIN_FREEBLOCK_SIZE > len(page):
-            note(ParseIssue("freeblock.ptr_outside", {"page": page_num, "offset": ptr}))
-            break
-        visited.add(ptr)
-        budget -= 1
-
-        next_ptr = struct.unpack_from(">H", page, ptr)[0]
-        size = struct.unpack_from(">H", page, ptr + 2)[0]
-        if size < _MIN_FREEBLOCK_SIZE:
-            note(ParseIssue("freeblock.too_small", {"page": page_num, "offset": ptr, "size": size}))
-            break
-
-        if ptr + size > len(page):
-            note(ParseIssue("freeblock.overruns_page", {
-                "page": page_num, "offset": ptr, "size": size, "available": len(page) - ptr,
-            }))
-        end = min(ptr + size, len(page))
-        content = bytes(page[ptr + _MIN_FREEBLOCK_SIZE:end])
-        freeblocks.append({"offset": ptr, "size": size, "data": content, "page_type": page[0]})
-
-        ptr = next_ptr
-
-    return freeblocks
+    """crush.formats.sqlite.extract_freeblocks()."""
+    local = _local(problems)
+    try:
+        return _sq.extract_freeblocks(page, local, page_num)
+    finally:
+        _deliver(problems, local)
 
 
 def scan_database_freeblocks(
@@ -94,29 +33,12 @@ def scan_database_freeblocks(
     wal_pages: dict[int, bytes] | None = None,
     problems: list[ParseIssue] | None = None,
 ) -> list[dict[str, Any]]:
-    """Scan every page in *db_path* for freeblocks.
-
-    Returns one entry per freeblock: ``{"page": int, "offset": int, "size":
-    int, "data": bytes, "page_type": int}``. Pages that hold records
-    (RECORD_PAGE_TYPES) are checked regardless of
-    whether they currently belong to a live table or sit on the freelist —
-    a freelist leaf page can still carry both intact cells (see
-    ``sqlite_freelist.py``) and, separately, its own freeblock leftovers
-    from before it was freed.
-
-    *wal_pages* (see sqlite_wal.build_wal_page_overlay()) is checked before
-    the base file for each page number — on a live WAL-mode database, a
-    page's most recent freeblock layout can sit only in a not-yet-
-    checkpointed -wal frame, and scanning the base file alone would show a
-    stale (or entirely wrong) freeblock list for that page.
-
-    Pass *problems* to learn why the result may be empty or partial.
-    """
-    results: list[dict[str, Any]] = []
-    for page_num, page in iter_database_pages(db_path, page_size, wal_pages, problems):
-        for fb in extract_freeblocks(page, problems, page_num):
-            results.append({"page": page_num, **fb})
-    return results
+    """crush.formats.sqlite.scan_database_freeblocks()."""
+    local = _local(problems)
+    try:
+        return _sq.scan_database_freeblocks(db_path, page_size, wal_pages, local)
+    finally:
+        _deliver(problems, local)
 
 
 def iter_database_pages(
@@ -125,40 +47,14 @@ def iter_database_pages(
     wal_pages: dict[int, bytes] | None = None,
     problems: list[ParseIssue] | None = None,
 ) -> Iterator[tuple[int, bytes]]:
-    """Every full page of *db_path* (a -wal frame's copy where one exists),
-    as (page_num, bytes). An unreadable file, a read error part-way and a
-    short last page end up in *problems* instead of just ending the scan."""
-    def note(issue: ParseIssue) -> None:
-        if problems is not None:
-            problems.append(issue)
-
+    """crush.formats.sqlite.iter_database_pages(); each status reaches
+    *problems* before the next page is yielded, as with the package."""
+    local = _local(problems)
     try:
-        page_count = db_path.stat().st_size // page_size if page_size else 0
-        partial = db_path.stat().st_size % page_size if page_size else 0
-    except OSError as exc:
-        note(ParseIssue("sqlite_scan.file_unreadable", detail=str(exc)))
-        return
-    if wal_pages:
-        page_count = max(page_count, max(wal_pages, default=0))
-    page_num = 0
-    try:
-        with open(db_path, "rb") as fh:
-            for page_num in range(1, page_count + 1):
-                if wal_pages and page_num in wal_pages:
-                    page = wal_pages[page_num]
-                else:
-                    fh.seek((page_num - 1) * page_size)
-                    page = fh.read(page_size)
-                if len(page) != page_size:
-                    note(ParseIssue("sqlite_scan.page_short", {
-                        "page": page_num, "size": len(page), "page_size": page_size,
-                    }))
-                    continue
-                yield page_num, page
-    except OSError as exc:
-        note(ParseIssue("sqlite_scan.read_stopped", {"page": max(page_num, 1)}, detail=str(exc)))
-        return
-    if partial and page_count * page_size < db_path.stat().st_size:
-        note(ParseIssue("sqlite_scan.page_short", {
-            "page": page_count + 1, "size": partial, "page_size": page_size,
-        }))
+        for item in _sq.iter_database_pages(db_path, page_size, wal_pages, local):
+            if local:
+                _deliver(problems, local)
+                local.clear()
+            yield item
+    finally:
+        _deliver(problems, local)
