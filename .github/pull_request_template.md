@@ -6,6 +6,7 @@
 
 <!-- Tick what applies, leave the rest. -->
 
+- [ ] A new format's decoder is a package in `crush/formats/<name>/` with a README, and the parser only maps its statuses.
 - [ ] Detected by content, not by file name or extension.
 - [ ] Covers at least what the closest existing feature covers. Which one: …
 - [ ] Unsupported or damaged input shows a status and a reason.
