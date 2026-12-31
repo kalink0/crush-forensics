@@ -1382,6 +1382,12 @@ MESSAGES: dict[str, str] = {
         "file {file_size:,} B); no bytes shown",
         "realm.freed_block_out_of_range",
     ),
+    "realm.trailing_bytes_not_decrypted": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{count:,} B at the end of the file (from offset {offset}) are not a whole page "
+        "and were not decrypted; data there is not shown",
+        "realm.trailing_bytes_not_decrypted",
+    ),
     "realm.free_list_length_mismatch": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "Free list of top ref {top_ref} has {positions:,} positions, {sizes:,} sizes and "

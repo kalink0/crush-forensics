@@ -9755,6 +9755,10 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>Entschlüsselte Größe</translation>
     </message>
     <message>
+        <source>Decryption</source>
+        <translation>Entschlüsselung</translation>
+    </message>
+    <message>
         <source>Deleted</source>
         <translation>Gelöscht</translation>
     </message>
@@ -11457,6 +11461,11 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>Free-list entry names no block inside the file (offset {offset}, {size:,} B; file {file_size:,} B); no bytes shown</source>
         <comment>realm.freed_block_out_of_range</comment>
         <translation>Free-List-Eintrag bezeichnet keinen Block innerhalb der Datei (Offset {offset}, {size:,} B; Datei {file_size:,} B); keine Bytes angezeigt</translation>
+    </message>
+    <message>
+        <source>{count:,} B at the end of the file (from offset {offset}) are not a whole page and were not decrypted; data there is not shown</source>
+        <comment>realm.trailing_bytes_not_decrypted</comment>
+        <translation>{count:,} B am Dateiende (ab Offset {offset}) sind keine ganze Seite und wurden nicht entschlüsselt; Daten dort werden nicht angezeigt</translation>
     </message>
     <message>
         <source>Free list of top ref {top_ref} has {positions:,} positions, {sizes:,} sizes and {versions:,} versions; a position or size without a partner is not listed</source>

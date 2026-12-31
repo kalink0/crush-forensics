@@ -980,7 +980,7 @@ def test_realm_parser_decrypts_with_correct_key(tmp_path: Path) -> None:
     through the real parser, not just the isolated crypto module."""
     import os
 
-    from crush.core.realm_crypto import _PAGE_SIZE
+    from crush.formats.realm.crypto import _PAGE_SIZE
     from crush.tests.test_realm_crypto import _encrypt_realm_file
 
     SCHEMA_OFFSET = 24
@@ -1033,7 +1033,7 @@ def test_extract_table_data_reports_reason_when_table_refs_missing() -> None:
     array with only 1 child, no table-refs slot at index 1), just for the
     modern path this time."""
     from crush.formats.realm.cluster import _extract_table_data
-    from crush.parsers.realm_parser import to_issues
+    from crush.core.realm_issues import to_issues
 
     raw = _array_hdr(0x46, 1) + _pad8((0).to_bytes(4, "little"))
     tables, reason = _extract_table_data(raw, 0, ["class_Foo"], len(raw))
@@ -1050,7 +1050,7 @@ def test_realm_to_issues_maps_statuses_nested_in_params() -> None:
     both become realm.* ParseIssues."""
     from crush.core.issues import ParseIssue
     from crush.formats.realm import Status
-    from crush.parsers.realm_parser import to_issues
+    from crush.core.realm_issues import to_issues
 
     failed = Status("table_failed", {"table": "class_A", "reason": Status("spec_no_columns")})
     assert to_issues([failed]) == [ParseIssue(

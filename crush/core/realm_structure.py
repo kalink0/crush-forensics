@@ -36,6 +36,7 @@ from __future__ import annotations
 from typing import Any
 
 from crush.core.issues import ParseIssue
+from crush.core.realm_issues import to_issues
 from crush.formats.realm import (
     REALM_HEADER_SIZE,
     REALM_MIN_CLUSTER_FORMAT_VERSION,
@@ -58,7 +59,6 @@ from crush.formats.realm import (
     walk_bplustree_leaves,
     walk_cluster_leaves,
 )
-from crush.parsers.realm_parser import to_issues
 
 # Named slots of the Group top array (group.hpp) that this codebase already
 # relies on elsewhere (schema/table-refs extraction, free-list recovery).

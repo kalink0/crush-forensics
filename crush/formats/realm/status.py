@@ -7,7 +7,7 @@ A status is data -- a code, its parameters and, where a library error
 stopped the work, that error's own message as `detail` -- never a
 translated text. Parameters are plain values or other statuses (a reason
 carried inside another status, a list of reasons). The caller turns codes
-into its own messages (Crush: crush/parsers/realm_parser.py).
+into its own messages (Crush: crush/core/realm_issues.py).
 """
 from __future__ import annotations
 

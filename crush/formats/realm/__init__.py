@@ -64,6 +64,7 @@ from typing import Any
 
 from .array import _elem_bytes, _parse_array_header, _read_ref, _walk_bplustree_leaves
 from .cluster import _read_cluster_key_info, _walk_cluster_leaves
+from .crypto import KEY_SIZE_BYTES, RealmKeyError, decrypt_realm, parse_hex_key
 from .freelist import _extract_free_list
 from .group import (
     _extract_column_info,
@@ -88,12 +89,15 @@ from .reader import RealmResult, read_realm
 from .status import Status
 
 __all__ = [
+    "KEY_SIZE_BYTES",
     "REALM_HEADER_SIZE",
     "REALM_MIN_CLUSTER_FORMAT_VERSION",
     "REALM_MNEMONIC",
+    "RealmKeyError",
     "RealmResult",
     "Status",
     "array_elem_bytes",
+    "decrypt_realm",
     "describe_column_type",
     "describe_pre_cluster_column_type",
     "extract_column_info",
@@ -103,6 +107,7 @@ __all__ = [
     "extract_root_children",
     "extract_schema",
     "parse_array_header",
+    "parse_hex_key",
     "parse_realm_header",
     "read_array_ref",
     "read_cluster_key_info",

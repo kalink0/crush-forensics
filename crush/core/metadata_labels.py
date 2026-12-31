@@ -57,6 +57,7 @@ METADATA_LABELS = (
     QT_TRANSLATE_NOOP("MetadataLabel", "Decode pipeline"),
     QT_TRANSLATE_NOOP("MetadataLabel", "Decode status"),
     QT_TRANSLATE_NOOP("MetadataLabel", "Decrypted size"),
+    QT_TRANSLATE_NOOP("MetadataLabel", "Decryption"),
     QT_TRANSLATE_NOOP("MetadataLabel", "Deleted"),
     QT_TRANSLATE_NOOP("MetadataLabel", "Deleted (L01)"),
     QT_TRANSLATE_NOOP("MetadataLabel", "Depth"),

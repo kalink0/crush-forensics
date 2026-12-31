@@ -9755,6 +9755,10 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation>Dimensione decifrata</translation>
     </message>
     <message>
+        <source>Decryption</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Deleted</source>
         <translation>Eliminato</translation>
     </message>
@@ -11726,6 +11730,11 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
     <message>
         <source>Free-list entry names no block inside the file (offset {offset}, {size:,} B; file {file_size:,} B); no bytes shown</source>
         <comment>realm.freed_block_out_of_range</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{count:,} B at the end of the file (from offset {offset}) are not a whole page and were not decrypted; data there is not shown</source>
+        <comment>realm.trailing_bytes_not_decrypted</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>

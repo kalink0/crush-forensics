@@ -2,33 +2,18 @@
 # Copyright 2026 - now Marco Neumann (kalink0)
 """Realm database parser: reads the file (decrypting it when a key is
 given), decodes it through crush.formats.realm and turns the package's
-status codes into Crush's ParseIssues ("realm.<code>")."""
+status codes into Crush's ParseIssues ("realm.<code>",
+crush.core.realm_issues)."""
 from __future__ import annotations
 
 from typing import Any
 
 from crush.core.byte_strings import scan_strings
 from crush.core.issues import ParseIssue
+from crush.core.realm_issues import to_issues
 from crush.core.vfs import VFS, VFSNode
-from crush.formats.realm import REALM_HEADER_SIZE, REALM_MNEMONIC, Status, read_realm
+from crush.formats.realm import REALM_HEADER_SIZE, REALM_MNEMONIC, read_realm
 from crush.parsers.base import AbstractParser, ParseResult
-
-
-def to_issues(obj: Any) -> Any:
-    """Crush's ParseIssue for every package Status in *obj*: one Status
-    ("x" becomes "realm.x", params mapped the same way, detail kept), or
-    the Statuses inside lists, tuples and dicts (new containers). Anything
-    else stays as it is."""
-    if isinstance(obj, Status):
-        params = {k: to_issues(v) for k, v in obj.params.items()}
-        return ParseIssue(f"realm.{obj.code}", params, detail=obj.detail)
-    if isinstance(obj, list):
-        return [to_issues(v) for v in obj]
-    if isinstance(obj, tuple):
-        return tuple(to_issues(v) for v in obj)
-    if isinstance(obj, dict):
-        return {k: to_issues(v) for k, v in obj.items()}
-    return obj
 
 
 # ---------------------------------------------------------------------------
@@ -56,6 +41,7 @@ class RealmParser(AbstractParser):
         with vfs.open(node) as src:
             full_data = src.read()
 
+        decryption: list[ParseIssue] = []
         if password is not None:
             # Explicit "Open as Realm DB (Encrypted)…" path only -- the normal
             # open flow never passes a password, since a header that doesn't
@@ -66,7 +52,7 @@ class RealmParser(AbstractParser):
             from crush.core.realm_crypto import decrypt_realm_file, parse_hex_key
 
             key = parse_hex_key(password)
-            full_data = decrypt_realm_file(full_data, key)
+            full_data, decryption = decrypt_realm_file(full_data, key)
             if len(full_data) < REALM_HEADER_SIZE or full_data[16:20] != REALM_MNEMONIC:
                 from crush.core.passwords import WrongPasswordError
 
@@ -128,6 +114,8 @@ class RealmParser(AbstractParser):
         if password is not None:
             meta["Encrypted"] = ParseIssue("realm.encrypted_key_supplied")
             meta["Decrypted size"] = f"{file_size:,} B"
+            if decryption:
+                meta["Decryption"] = decryption
         if header_info:
             meta["Header mnemonic"] = header_info.get("Mnemonic", "?")
             meta["File format"] = (

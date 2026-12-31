@@ -238,6 +238,7 @@ Limitations
 
 ### Realm Database
 - Parses `.realm` files and opens them in the Realm Viewer.
+- Decoded and decrypted with Crush's own decoder (`crush/formats/realm/`), written from the Realm Core C++ source: header, both top refs, schema, table data in the Cluster and pre-Cluster layouts, streaming form, free list and page decryption.
 - Extracts: file header metadata, schema/class list, top-ref comparison across header slots, and table/column data.
 - Column decoding is spec-driven — each column's on-disk layout (Cluster/ClusterTree B+-tree, and each of Int/Bool/String/Binary/Timestamp/Float/Double/Decimal128/ObjectId/UUID/Link/LinkList/Set/Dictionary) is dispatched from its actual declared type, not guessed from the data's shape.
 - Files at file format 9 and earlier (pre-Cluster, last written by realm-core ≤5.23.9 / realm-java up to 6.1.0) use a structurally different, older Table/Spec/per-column-B+tree layout — decoded via a separate dedicated path covering all old column types (Int, Bool, String, Binary, StringEnum, Table/Subtable, Mixed, OldDateTime, Timestamp, Float, Double, Link, LinkList, BackLink).
