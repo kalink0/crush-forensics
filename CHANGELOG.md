@@ -6,7 +6,7 @@ All notable changes to Crush will be documented in this file.
 
 ### Security
 
-- A UFD or UFDX can no longer open or hash files outside its own folder: a dump, hash or extraction it names by an absolute, drive or network path, or with `..`, is not looked up and says so.
+- A UFD or UFDX can no longer open or hash files outside its own folder: a dump, hash or extraction it names by an absolute, drive or network path, or with `..`, is not looked up and says so. ([@ucsurf](https://github.com/ucsurf), [GHSA-q5wp-v94x-jgj7](https://github.com/kalink0/crush-forensics/security/advisories/GHSA-q5wp-v94x-jgj7))
 
 ### New Features
 
