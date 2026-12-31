@@ -71,8 +71,10 @@ class RealmResult:
         For a pre-Cluster file: ``pre_cluster_partial {reasons}`` or
         ``pre_cluster_decoded``. Otherwise the Cluster reasons list when
         there is one, else None. When tables of either snapshot have
-        ``statuses``, ``tables_incomplete {active, inactive}`` (how many
-        tables of each) is one of the reasons.
+        ``unsupported_columns``, ``pre_cluster_undecoded_columns`` /
+        ``cluster_undecoded_columns {columns, tables}`` is one of the
+        reasons; when they have ``statuses``, ``tables_incomplete {active,
+        inactive}`` (how many tables of each).
     header_status
         ``header_not_detected`` when ``header`` is None.
     """
@@ -336,14 +338,29 @@ def read_realm(data: bytes) -> RealmResult:
                 row_data = Status("pre_cluster_partial", {"reasons": reasons})
             else:
                 row_data = Status("pre_cluster_decoded")
-        elif cluster_status or incomplete is not None:
+        else:
             # Same principle for format >=10: schema/class names may
             # have resolved from Group.m_table_names while the
             # Cluster/ClusterTree structure itself didn't -- say why,
             # not just leave "tables" silently empty.
-            row_data = list(cluster_status or [])
+            cluster_gaps = {
+                t["name"]: t["unsupported_columns"]
+                for t in tables + inactive_tables
+                if t.get("unsupported_columns")
+            }
+            cluster_reasons: list[Status] = list(cluster_status or [])
+            if cluster_gaps:
+                cluster_reasons.append(Status(
+                    "cluster_undecoded_columns",
+                    {
+                        "columns": sum(len(v) for v in cluster_gaps.values()),
+                        "tables": len(cluster_gaps),
+                    },
+                ))
             if incomplete is not None:
-                row_data.append(incomplete)
+                cluster_reasons.append(incomplete)
+            if cluster_reasons:
+                row_data = cluster_reasons
     else:
         header_status = Status("header_not_detected")
 

@@ -24,6 +24,7 @@ from .group import (
     _extract_column_info,
     _extract_column_names,
     _read_opposite_table_keys,
+    describe_column_type,
 )
 from .leaf import (
     _array_decimal128_ranges,
@@ -33,8 +34,10 @@ from .leaf import (
     _array_string_or_binary_ranges,
     _array_timestamp_ranges,
     _array_typed_link_ranges,
+    INVALID_STRING_OFFSETS,
     _decode_bid,
-    _decode_timestamp,
+    _decode_text,
+    _decode_timestamp_ns,
     _format_uuid,
     _read_array_bool,
     _read_array_decimal128,
@@ -158,13 +161,17 @@ def _walk_cluster_leaves(
 
 def _read_cluster_key_info(
     data: bytes, cluster_ref: int, cluster_eb: int, file_size: int,
-) -> tuple[int | None, list[int] | None]:
+    problems: list[Status] | None = None,
+) -> tuple[int | None, list[int | None] | None]:
     """Decode a leaf Cluster's child[0] key slot.
 
     Returns (row_count, local_key_values). child[0] is either a tagged
     integer (RefOrTagged compact form — row count = raw >> 1, local keys are
     implicitly 0..row_count-1) or a ref to a real ArrayUnsigned of explicit
     local key values (cluster.hpp Cluster::init, node_size_from_header).
+    A key the explicit array doesn't give (the file ends inside it, or the
+    array can't be read at all) is None, and
+    ``cluster_keys_unreadable {offset, rows}`` goes to *problems*.
     """
     raw = _read_ref(data, cluster_ref + 8, 0, cluster_eb)
     if raw < 0:
@@ -180,8 +187,13 @@ def _read_cluster_key_info(
     count = hdr["Element count (size)"]
     values = _read_scalar_leaf(data, raw, file_size)
     if values is None:
+        if count and problems is not None:
+            problems.append(Status("cluster_keys_unreadable", {"offset": raw, "rows": count}))
         return count, None
-    return count, [v if v is not None else 0 for v in values]
+    unreadable = sum(1 for v in values if v is None)
+    if unreadable and problems is not None:
+        problems.append(Status("cluster_keys_unreadable", {"offset": raw, "rows": unreadable}))
+    return count, list(values)
 
 
 def _derive_row_count(
@@ -233,14 +245,18 @@ def _read_collection_column(
     pointing to that row's own BPlusTree<T> root (0 = empty collection).
     Each row's elements are decoded by reusing _decode_column_values on
     every leaf of that row's tree, with the collection's element type.
+    A ref array of width 0 holds no bytes: every ref is 0, an empty
+    collection per row (array_direct.hpp: get_direct<0> is 0).
     """
     hdr = _parse_array_header(data, col_ref)
     if hdr is None or not hdr["has_refs"]:
         return None
+    count = hdr["Element count (size)"]
+    if hdr["width"] == 0:
+        return [[] for _ in range(count)]
     eb = _elem_bytes(hdr)
     if eb < 1:
         return None
-    count = hdr["Element count (size)"]
 
     element_info = {
         "type_code": element_type,
@@ -311,17 +327,20 @@ def _read_dictionary_column(
     None (not a per-row failure) if the key type could not be determined,
     since keys cannot be decoded at all without it. Per-instance decoding
     (the 2-slot top array itself) is shared with Dictionaries nested
-    inside a Mixed value via _read_dictionary_at_ref.
+    inside a Mixed value via _read_dictionary_at_ref. A ref array of
+    width 0 holds no bytes: every ref is 0, no dictionary in any row.
     """
-    if key_type is None:
-        return None
     hdr = _parse_array_header(data, col_ref)
     if hdr is None or not hdr["has_refs"]:
+        return None
+    count = hdr["Element count (size)"]
+    if hdr["width"] == 0:
+        return [{} for _ in range(count)]
+    if key_type is None:
         return None
     eb = _elem_bytes(hdr)
     if eb < 1:
         return None
-    count = hdr["Element count (size)"]
 
     results: list[dict[Any, Any]] = []
     for i in range(count):
@@ -424,10 +443,16 @@ def _read_array_mixed(
             return None
         raw = raw_strings[idx]
         if not isinstance(raw, (bytes, bytearray)):
-            return None
+            return None  # null, or INVALID_STRING_OFFSETS (see invalid_offsets)
         # The shared m_strings array always stores values the same way a
         # real string column does (trailing zero-terminator included).
         return bytes(raw[:-1]) if raw.endswith(b"\x00") else bytes(raw)
+
+    def invalid_offsets(idx: int) -> bool:
+        return (
+            raw_strings is not None and 0 <= idx < len(raw_strings)
+            and raw_strings[idx] == INVALID_STRING_OFFSETS
+        )
 
     def pair_payload(idx: int) -> tuple[int, int] | None:
         if not pairs or idx * 2 + 1 >= len(pairs):
@@ -458,6 +483,9 @@ def _read_array_mixed(
         # branch below must say so explicitly rather than silently emitting
         # None, which would be indistinguishable from a real null value.
         missing = f"<mixed: unresolved payload index for type_{data_type}>"
+        if data_type in (2, 4, 15, 17) and invalid_offsets(payload_val):
+            results.append(INVALID_STRING_OFFSETS)
+            continue
 
         if data_type == 0:  # Int
             if payload_idx_flag == 0:
@@ -481,16 +509,13 @@ def _read_array_mixed(
             )
         elif data_type == 2:  # String
             raw = string_payload(payload_val)
-            results.append(raw.decode("utf-8", errors="replace") if raw is not None else missing)
+            results.append(_decode_text(raw) if raw is not None else missing)
         elif data_type == 4:  # Binary
             raw = string_payload(payload_val)
             results.append(raw if raw is not None else missing)
         elif data_type == 8:  # Timestamp
             pair = pair_payload(payload_val)
-            results.append(
-                _decode_timestamp(int(pair[0] + (pair[1] / 1_000_000_000 if pair[1] else 0)))
-                if pair else missing
-            )
+            results.append(_decode_timestamp_ns(pair[0], pair[1]) if pair else missing)
         elif data_type == 15:  # ObjectId
             raw = string_payload(payload_val)
             results.append(raw.hex() if raw is not None else missing)
@@ -634,15 +659,18 @@ def _collection_column_ranges(
     per-element decomposition -- walking every element's own nested
     BPlusTree is real extra work left for a later increment (see PRIORITY
     TODO: value byte provenance). Still an unambiguous, non-guessed
-    location, just coarser-grained than a scalar cell.
+    location, just coarser-grained than a scalar cell. A ref array of
+    width 0 has no bytes, so None per row.
     """
     hdr = _parse_array_header(data, col_ref)
     if hdr is None or not hdr["has_refs"]:
         return None
+    count = hdr["Element count (size)"]
+    if hdr["width"] == 0:
+        return [None] * count
     eb = _elem_bytes(hdr)
     if eb < 1:
         return None
-    count = hdr["Element count (size)"]
     ranges: list[tuple[int, int] | None] = []
     for i in range(count):
         row_ref = _read_ref(data, col_ref + 8, i, eb)
@@ -655,15 +683,18 @@ def _dictionary_column_ranges(
 ) -> list[tuple[int, int] | None] | None:
     """Coarse byte-provenance for a Dictionary column: row i's range is its
     own 2-slot "dictionary top" array (see _read_dictionary_column) -- same
-    coarse-grained tradeoff as _collection_column_ranges.
+    coarse-grained tradeoff as _collection_column_ranges (None per row for
+    a ref array of width 0).
     """
     hdr = _parse_array_header(data, col_ref)
     if hdr is None or not hdr["has_refs"]:
         return None
+    count = hdr["Element count (size)"]
+    if hdr["width"] == 0:
+        return [None] * count
     eb = _elem_bytes(hdr)
     if eb < 1:
         return None
-    count = hdr["Element count (size)"]
     ranges: list[tuple[int, int] | None] = []
     for i in range(count):
         top_ref = _read_ref(data, col_ref + 8, i, eb)
@@ -712,7 +743,7 @@ def _array_mixed_ranges(
         _read_scalar_leaf(data, refs_ref, file_size) if 0 < refs_ref < file_size else None
     )
     string_ranges = (
-        _array_string_or_binary_ranges(data, strings_ref, file_size, problems)
+        _array_string_or_binary_ranges(data, strings_ref, file_size, problems, is_string=False)
         if 0 < strings_ref < file_size else None
     )
 
@@ -785,7 +816,9 @@ def _decode_column_value_ranges(
     if type_code == 1:  # Bool
         return _scalar_leaf_ranges(data, col_ref, file_size)
     if type_code in (2, 4):  # String, Binary
-        return _array_string_or_binary_ranges(data, col_ref, file_size, problems)
+        return _array_string_or_binary_ranges(
+            data, col_ref, file_size, problems, is_string=(type_code == 2),
+        )
     if type_code == 8:  # Timestamp
         return _array_timestamp_ranges(data, col_ref, file_size)
     if type_code in (9, 10):  # Float, Double
@@ -883,13 +916,13 @@ def _table_failed(table_name: str, reason: Status | None) -> Status:
 
 
 def _dedupe_statuses(problems: list[Status]) -> list[Status]:
-    """One status per (code, offset), in first-seen order: the value and
-    the byte-range decoders read the same arrays, so each problem is
+    """One status per (code, offset, row), in first-seen order: the value
+    and the byte-range decoders read the same arrays, so each problem is
     found twice."""
-    seen: set[tuple[str, Any]] = set()
+    seen: set[tuple[str, Any, Any]] = set()
     out: list[Status] = []
     for status in problems:
-        key = (status.code, status.params.get("offset"))
+        key = (status.code, status.params.get("offset"), status.params.get("row"))
         if key in seen:
             continue
         seen.add(key)
@@ -919,12 +952,16 @@ def _extract_table_data(
     _read_opposite_table_keys — exposed per table as "column_target_tables".
 
     Returns (tables, reason) -- tables is a list of dicts {name, row_count,
-    columns, column_names, column_types, column_target_tables, obj_keys,
-    statuses} (columns is {user_col_idx: [values]}; statuses lists what
-    stopped short while decoding that table -- array_truncated,
-    cluster_key_offsets_missing, bptree_offsets_missing -- and is empty
-    when nothing did; a row whose key offset is not in the file has
-    obj_key None); reason is None only when every
+    columns, column_names, column_types, column_target_tables,
+    unsupported_columns, obj_keys, statuses} (columns is {user_col_idx:
+    [values]}; a column that doesn't decode in a leaf has
+    "<unsupported: type>" for each of that leaf's rows and is named in
+    unsupported_columns; statuses lists what stopped short while decoding
+    that table -- array_truncated, string_offsets_invalid,
+    cluster_key_offsets_missing, cluster_keys_unreadable,
+    bptree_offsets_missing -- and is empty when nothing did; a row whose
+    key offset or key is not in the file has obj_key None); reason is None
+    only when every
     table in *schema* decoded, otherwise a list of Statuses, one
     "class_name: specific cause" (table_failed) per failed table, or
     a single structural issue -- mirrors the pre-Cluster
@@ -1031,6 +1068,7 @@ def _extract_table_data(
         # across more than one physical array), or None.
         byte_ranges: dict[int, list[Any]] = {info["user_col_idx"]: [] for info in col_infos}
         obj_keys: list[Any] = []
+        unsupported_columns: list[str] = []
         row_count_total = 0
         row_count_estimated = False
 
@@ -1042,7 +1080,7 @@ def _extract_table_data(
             num_cluster = leaf_hdr["Element count (size)"]
 
             leaf_row_count, leaf_local_keys = _read_cluster_key_info(
-                data, leaf_ref, leaf_eb, file_size
+                data, leaf_ref, leaf_eb, file_size, problems,
             )
             if leaf_row_count is None:
                 row_count_estimated = True
@@ -1068,7 +1106,18 @@ def _extract_table_data(
                         data, col_ref, file_size, col_info, problems,
                     )
                 if values is None:
-                    values = [None] * leaf_row_count
+                    # Not decodable in this leaf (unknown type code, leaf
+                    # array unreadable, ref outside the file): a marker per
+                    # row, never None, which would read like null.
+                    user_idx = col_info["user_col_idx"]
+                    col_name = (
+                        col_names[user_idx] if user_idx < len(col_names)
+                        else f"col_{user_idx}"
+                    )
+                    if col_name not in unsupported_columns:
+                        unsupported_columns.append(col_name)
+                    values = [f"<unsupported: {describe_column_type(col_info)}>"] * leaf_row_count
+                    ranges = None
                 elif len(values) < leaf_row_count:
                     values = values + [None] * (leaf_row_count - len(values))
                 elif len(values) > leaf_row_count:
@@ -1083,7 +1132,7 @@ def _extract_table_data(
                 byte_ranges[col_info["user_col_idx"]].extend(ranges)
 
             if leaf_local_keys is not None and key_offset is not None:
-                obj_keys.extend(key_offset + k for k in leaf_local_keys)
+                obj_keys.extend(None if k is None else key_offset + k for k in leaf_local_keys)
             else:
                 obj_keys.extend([None] * leaf_row_count)
             row_count_total += leaf_row_count
@@ -1098,6 +1147,7 @@ def _extract_table_data(
                 "column_names": col_names,
                 "column_types": col_type_names,
                 "column_target_tables": col_target_tables,
+                "unsupported_columns": unsupported_columns,
                 "obj_keys": obj_keys,
                 "statuses": _dedupe_statuses(problems),
             }

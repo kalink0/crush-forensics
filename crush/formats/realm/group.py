@@ -105,7 +105,16 @@ def _extract_schema(data: bytes, root_offset: int, file_size: int) -> list[str]:
     )
     if not raw_names:
         return []
-    return [name for name in raw_names if isinstance(name, str) and name]
+    return [name for name in map(_name_text, raw_names) if isinstance(name, str) and name]
+
+
+def _name_text(name: Any) -> Any:
+    """A table or column name as text: a name that isn't valid UTF-8 (the
+    String reader gives its bytes) is decoded with U+FFFD for the invalid
+    bytes, since a name has to be text."""
+    if isinstance(name, (bytes, bytearray)):
+        return bytes(name).decode("utf-8", errors="replace")
+    return name
 
 
 # ---------------------------------------------------------------------------

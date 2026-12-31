@@ -1371,6 +1371,12 @@ MESSAGES: dict[str, str] = {
         "(unimplemented old column type)",
         "realm.pre_cluster_undecoded_columns",
     ),
+    "realm.cluster_undecoded_columns": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{columns} column(s) across {tables} table(s) show an \"unsupported\" marker instead "
+        "of values: their type is unknown or their arrays do not read",
+        "realm.cluster_undecoded_columns",
+    ),
     "realm.table_failed": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "{table}: {reason}",
@@ -1387,6 +1393,12 @@ MESSAGES: dict[str, str] = {
         "{count:,} B at the end of the file (from offset {offset}) are not a whole page "
         "and were not decrypted; data there is not shown",
         "realm.trailing_bytes_not_decrypted",
+    ),
+    "realm.no_page_decrypted": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "No whole data page in the file, so the key could not be checked and nothing "
+        "was decrypted",
+        "realm.no_page_decrypted",
     ),
     "realm.free_list_length_mismatch": QT_TRANSLATE_NOOP(
         "ParseIssue",
@@ -1405,6 +1417,18 @@ MESSAGES: dict[str, str] = {
         "Rows under {children:,} child node(s) of the ClusterTree node at offset {offset} "
         "have no ObjKey: their key offsets are not in the file",
         "realm.cluster_key_offsets_missing",
+    ),
+    "realm.cluster_keys_unreadable": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{rows:,} row(s) have no ObjKey: their keys in the key array at offset {offset} "
+        "cannot be read",
+        "realm.cluster_keys_unreadable",
+    ),
+    "realm.string_offsets_invalid": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Value {row} of the String/Binary offsets array at offset {offset} is not shown: "
+        "its offsets give no readable value",
+        "realm.string_offsets_invalid",
     ),
     "realm.bptree_offsets_missing": QT_TRANSLATE_NOOP(
         "ParseIssue",

@@ -11461,6 +11461,11 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>{columns} Spalte(n) in {tables} Tabelle(n) noch nicht dekodiert (nicht implementierter alter Spaltentyp)</translation>
     </message>
     <message>
+        <source>{columns} column(s) across {tables} table(s) show an &quot;unsupported&quot; marker instead of values: their type is unknown or their arrays do not read</source>
+        <comment>realm.cluster_undecoded_columns</comment>
+        <translation>{columns} Spalte(n) in {tables} Tabelle(n) zeigen statt Werten eine &quot;unsupported&quot;-Markierung: ihr Typ ist unbekannt oder ihre Arrays lassen sich nicht lesen</translation>
+    </message>
+    <message>
         <source>{table}: {reason}</source>
         <comment>realm.table_failed</comment>
         <translation>{table}: {reason}</translation>
@@ -11476,6 +11481,11 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>{count:,} B am Dateiende (ab Offset {offset}) sind keine ganze Seite und wurden nicht entschlüsselt; Daten dort werden nicht angezeigt</translation>
     </message>
     <message>
+        <source>No whole data page in the file, so the key could not be checked and nothing was decrypted</source>
+        <comment>realm.no_page_decrypted</comment>
+        <translation>Keine ganze Datenseite in der Datei, daher konnte der Schlüssel nicht geprüft werden und nichts wurde entschlüsselt</translation>
+    </message>
+    <message>
         <source>Free list of top ref {top_ref} has {positions:,} positions, {sizes:,} sizes and {versions:,} versions; a position or size without a partner is not listed</source>
         <comment>realm.free_list_length_mismatch</comment>
         <translation>Free-List der Top-Referenz {top_ref} hat {positions:,} Positionen, {sizes:,} Größen und {versions:,} Versionen; eine Position oder Größe ohne Gegenstück wird nicht aufgeführt</translation>
@@ -11489,6 +11499,16 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>Rows under {children:,} child node(s) of the ClusterTree node at offset {offset} have no ObjKey: their key offsets are not in the file</source>
         <comment>realm.cluster_key_offsets_missing</comment>
         <translation>Zeilen unter {children:,} Kindknoten des ClusterTree-Knotens bei Offset {offset} haben keinen ObjKey: ihre Key-Offsets stehen nicht in der Datei</translation>
+    </message>
+    <message>
+        <source>{rows:,} row(s) have no ObjKey: their keys in the key array at offset {offset} cannot be read</source>
+        <comment>realm.cluster_keys_unreadable</comment>
+        <translation>{rows:,} Zeile(n) haben keinen ObjKey: ihre Keys im Key-Array bei Offset {offset} lassen sich nicht lesen</translation>
+    </message>
+    <message>
+        <source>Value {row} of the String/Binary offsets array at offset {offset} is not shown: its offsets give no readable value</source>
+        <comment>realm.string_offsets_invalid</comment>
+        <translation>Wert {row} des String/Binary-Offset-Arrays bei Offset {offset} wird nicht angezeigt: seine Offsets ergeben keinen lesbaren Wert</translation>
     </message>
     <message>
         <source>Element positions under {children:,} child node(s) of the B+-tree node at offset {offset} are unknown: their start offsets are not in the file</source>

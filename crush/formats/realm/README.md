@@ -89,7 +89,7 @@ Every offset in the result is into *data*.
 | `tables_status` | `tables_unresolved` when the streaming footer is bad, else None |
 | `unsupported_row_format` | the file format of a snapshot in the pre-Cluster layout (informational), else None |
 | `cluster_status`, `pre_cluster_status` | list of statuses why table data didn't decode completely (active snapshot, else inactive); None when that path didn't run or found nothing |
-| `row_data` | pre-Cluster: `pre_cluster_partial` or `pre_cluster_decoded`; Cluster: the `cluster_status` list when there is one; else None. `tables_incomplete` is one of the reasons when a table of either snapshot has `statuses` |
+| `row_data` | pre-Cluster: `pre_cluster_partial` or `pre_cluster_decoded`; Cluster: the reasons list when there is one (`cluster_status`, then the two below); else None. `pre_cluster_undecoded_columns` / `cluster_undecoded_columns` is one of the reasons when a table of either snapshot has `unsupported_columns`, `tables_incomplete` when one has `statuses` |
 | `freed_blocks` | merged free-list entries (below), sorted by offset |
 | `free_list_statuses` | per top ref: `array_truncated` for a free-list array the file ends inside, `free_list_length_mismatch` when its arrays differ in length |
 
@@ -115,17 +115,23 @@ Table dict:
 | `byte_ranges` | `{column index: [range per row]}`, same shape as `columns` |
 | `column_names`, `column_types` | per column; types as `describe_column_type` / `describe_pre_cluster_column_type` give them (e.g. `string (nullable)`, `int (list)`, `dictionary<string, mixed>`) |
 | `column_target_tables` | per column, the target table of a Link/LinkList, else None |
-| `obj_keys` | per row, the object key (Cluster; None where the key array isn't readable or the leaf's key offset is not in the file) or the row index (pre-Cluster) |
-| `unsupported_columns` | pre-Cluster only: names of columns whose values didn't decode |
+| `obj_keys` | per row, the object key (Cluster; None where the key array or the row's key isn't readable or the leaf's key offset is not in the file) or the row index (pre-Cluster) |
+| `unsupported_columns` | names of columns whose values didn't decode (Cluster: in at least one leaf), once each |
 | `statuses` | what stopped short while decoding this table (see Tables below, per table); empty when nothing did |
 
-Values: int, bool, float, str, bytes (Binary), None (null), list (List/Set),
-dict (Dictionary), and for a pre-Cluster subtable a list of row dicts
-(`{column name: value}`). Timestamps and OldDateTime are text `YYYY-MM-DD HH:MM:SS
-UTC` (the integer as text outside years 1 to 9999); ObjectId is hex text;
-UUID is text in UUID form; Decimal128 is decimal text; Link is the target
-object key (Cluster) or row index (pre-Cluster); TypedLink is
-`Obj(table_key=N, key=N)`.
+Values: int, bool, float, str, bytes (Binary, and a String that isn't valid
+UTF-8, without its terminating zero), None (null), list (List/Set; empty
+for a row without one), dict (Dictionary), and for a pre-Cluster subtable a
+list of row dicts (`{column name: value}`). Timestamps are text
+`YYYY-MM-DD HH:MM:SS.nnnnnnnnn UTC` with nine digits when the instant has a
+fraction of a second, `YYYY-MM-DD HH:MM:SS UTC` without; outside years 1 to
+9999 the stored integers as `<seconds>s <nanoseconds>ns`, or only the
+seconds when the nanoseconds are 0. OldDateTime is `YYYY-MM-DD HH:MM:SS UTC`
+(the integer as text outside years 1 to 9999). ObjectId is hex text; UUID is
+text in UUID form; Decimal128 is decimal text (`0` for an element of a
+width-0 array whose context flag is set, None without it, as in Realm
+Core); Link is the target object key (Cluster) or row index (pre-Cluster);
+TypedLink is `Obj(table_key=N, key=N)`.
 
 Freed entry dict: `index` (position in its free list), `offset`, `size`,
 `version` (None when the versions array is shorter), `array_header`,
@@ -138,7 +144,7 @@ Freed entry dict: `index` (position in its free list), `offset`, `size`,
 - `parse_hex_key(text) -> bytes`: the 64-byte key from hex text; spaces,
   colons, dashes and a `0x` prefix are removed first.
 - `decrypt_realm(data, key) -> (bytes, list[Status])`: the plaintext and the
-  decryption's statuses (`trailing_bytes_not_decrypted`).
+  decryption's statuses (`no_page_decrypted`, `trailing_bytes_not_decrypted`).
 - `RealmKeyError`: raised by both; `.status` is `not_hex`, `key_length`,
   `key_size`, `hmac` or `aes_unavailable`.
 - `KEY_SIZE_BYTES` = 64.
@@ -174,6 +180,7 @@ File and snapshots
 | `pre_cluster_decoded` | | pre-Cluster layout, every column decoded |
 | `pre_cluster_partial` | `reasons` (list of statuses) | pre-Cluster layout, not everything decoded |
 | `pre_cluster_undecoded_columns` | `columns`, `tables` | columns whose values didn't decode (see `unsupported_columns`) |
+| `cluster_undecoded_columns` | `columns`, `tables` | the same for a Cluster file: columns of an unknown type, or whose leaf array doesn't read, in at least one leaf |
 | `tables_incomplete` | `active`, `inactive` | how many tables of each snapshot have `statuses` |
 
 Tables (in `cluster_status` / `pre_cluster_status`)
@@ -201,12 +208,14 @@ Reasons inside `table_failed`
 | `spec_ref_invalid` | pre-Cluster: the spec ref is 0 or points outside the file |
 | `spec_no_columns` | pre-Cluster: the spec has no readable columns |
 
-Per table (in the table's `statuses`, one per code and offset)
+Per table (in the table's `statuses`, one per code, offset and row)
 
 | Code | Params | Meaning |
 |---|---|---|
 | `array_truncated` | `offset`, `declared`, `read` | an integer array (string/binary offsets or nulls, child offsets of a tree node) the file ends inside; only `read` of `declared` values are read |
+| `string_offsets_invalid` | `offset`, `row` | entry `row` of the String/Binary offsets array at `offset` ends before its start, past the blob, or (String) at its start, leaving no room for the terminating zero; the value is `<invalid string offsets>` |
 | `cluster_key_offsets_missing` | `offset`, `children` | the ClusterTree inner node at `offset` has a key-offsets array without an entry for `children` child nodes; their rows have `obj_keys` None |
+| `cluster_keys_unreadable` | `offset`, `rows` | `rows` keys of the leaf's key array at `offset` can't be read; those rows have `obj_keys` None |
 | `bptree_offsets_missing` | `offset`, `children` | the B+-tree inner node at `offset` has an offsets array without an entry for `children` child nodes; their element positions are unknown |
 
 Free list
@@ -217,7 +226,8 @@ Free list
 | `array_truncated` | `offset`, `declared`, `read`, `top_ref` | the file ends inside the positions, sizes or versions array at `offset`; only `read` of `declared` values are read |
 | `free_list_length_mismatch` | `positions`, `sizes`, `versions`, `top_ref` | the three arrays differ in length; a position or size without a partner forms no entry |
 
-Decryption (`RealmKeyError.status`, except `trailing_bytes_not_decrypted`)
+Decryption (`RealmKeyError.status`, except `no_page_decrypted` and
+`trailing_bytes_not_decrypted`, which `decrypt_realm` returns)
 
 | Code | Params | Meaning |
 |---|---|---|
@@ -226,6 +236,7 @@ Decryption (`RealmKeyError.status`, except `trailing_bytes_not_decrypted`)
 | `key_size` | `size` | the key passed to `decrypt_realm` isn't 64 bytes |
 | `hmac` | | a page's HMAC matches neither generation: wrong key or damaged page |
 | `aes_unavailable` | detail | `cryptography` isn't installed |
+| `no_page_decrypted` | | no data page went through the HMAC check (no whole data page in the file, or only pages Realm never wrote), so the key was not tested and nothing was decrypted |
 | `trailing_bytes_not_decrypted` | `count`, `offset` | the file ends inside a page; those bytes (from `offset` in the encrypted file) are not decrypted and not in the plaintext |
 
 ## Values the decoder writes
@@ -244,20 +255,19 @@ These texts stand in a value's place; they are not file content.
 | `<decimal128 raw NB: hex>` | Decimal128 of 4-byte width (Bid32), not decoded |
 | `<decimal128 unsupported width Nb>` | Decimal128 width other than 64/128 bits |
 | `<string_enum: index N out of range>` | pre-Cluster StringEnum index outside its key list |
-| `<unsupported: type>` | pre-Cluster column (or subtable column) whose values didn't decode, one per row |
+| `<unsupported: type>` | column (pre-Cluster: also subtable column) whose values didn't decode, one per row (Cluster: per row of each leaf it didn't decode in) |
+| `<invalid string offsets>` | String/Binary value whose offsets give no readable bytes (`string_offsets_invalid`) |
 
 ## Limits
 
-- Not decoded: pre-Cluster column types outside the list above, and any
-  pre-Cluster column whose arrays don't read (`unsupported_columns`,
-  `pre_cluster_undecoded_columns`, `<unsupported: type>`); Bid32
-  Decimal128; Geospatial in Mixed. TypedLink's table key is not resolved
-  to a table name.
-- Cluster layout: a column of an unknown type code, or whose leaf array
-  doesn't read, is filled with None per row, which reads like null.
-- Timestamps are shown in whole seconds: the nanoseconds are added and the
-  sum is truncated toward zero.
-- Text that isn't valid UTF-8 is decoded with U+FFFD replacement characters.
+- Not decoded: pre-Cluster column types outside the list above, any
+  pre-Cluster column whose arrays don't read, and any Cluster column of an
+  unknown type code or whose leaf array doesn't read (`unsupported_columns`,
+  `pre_cluster_undecoded_columns` / `cluster_undecoded_columns`,
+  `<unsupported: type>`); Bid32 Decimal128; Geospatial in Mixed.
+  TypedLink's table key is not resolved to a table name.
+- Table and column names that aren't valid UTF-8 are decoded with U+FFFD
+  replacement characters (a name has to be text).
 - A Decimal128 element past the end of its array is None.
 - Several decoders (Decimal128, ObjectId, UUID, Mixed, Float/Double,
   Dictionary, TypedLink) are written from the Realm Core source and checked

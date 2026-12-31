@@ -53,7 +53,13 @@ class RealmParser(AbstractParser):
 
             key = parse_hex_key(password)
             full_data, decryption = decrypt_realm_file(full_data, key)
-            if len(full_data) < REALM_HEADER_SIZE or full_data[16:20] != REALM_MNEMONIC:
+            # No page went through the HMAC check, so the key was never
+            # tested: asking for it again can't help. Parse on; "Decryption"
+            # and "Header" say what happened.
+            key_untested = any(i.code == "realm.no_page_decrypted" for i in decryption)
+            if not key_untested and (
+                len(full_data) < REALM_HEADER_SIZE or full_data[16:20] != REALM_MNEMONIC
+            ):
                 from crush.core.passwords import WrongPasswordError
 
                 raise WrongPasswordError(
@@ -137,7 +143,9 @@ class RealmParser(AbstractParser):
                 meta["Free list"] = to_issues(result.free_list_statuses)
         else:
             meta["Header"] = to_issues(result.header_status)
-            meta["Possibly Encrypted"] = ParseIssue("realm.try_encrypted")
+            if password is None:
+                # With a key, opening it as encrypted is what was just done.
+                meta["Possibly Encrypted"] = ParseIssue("realm.try_encrypted")
 
         text_parts: list[str] = []
         for t in result.tables:

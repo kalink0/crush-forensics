@@ -22,6 +22,31 @@ from .array import (
 )
 from .status import Status
 
+# Stands in the place of a String/Binary value whose end offset is before
+# its start, leaves no room for a String's terminating zero, or lies past
+# the blob: Realm Core reads such a value without a check
+# (ArrayStringLong::get, ArraySmallBlobs::get), so there are no real bytes
+# to show.
+INVALID_STRING_OFFSETS = "<invalid string offsets>"
+
+
+def _decode_text(raw: bytes) -> str | bytes:
+    """A String value's bytes as text, or the bytes themselves when they
+    aren't valid UTF-8 (the value's type says which)."""
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return bytes(raw)
+
+
+def _blob_slice_valid(prev: int, end: int, blob_len: int, *, is_string: bool) -> bool:
+    """True when blob[prev:end] is a value Realm Core can read: end not
+    before prev, not past the blob, and for a String at least one byte (its
+    terminating zero)."""
+    if end > blob_len:
+        return False
+    return end > prev if is_string else end >= prev
+
 
 def _read_array_int_null(
     data: bytes, ref: int, file_size: int,
@@ -92,7 +117,7 @@ def _read_array_string_short(
             continue
         length = (width - 1) - pad
         raw = entry[:length] if length > 0 else b""
-        results.append(raw.decode("utf-8", errors="replace") if is_string else bytes(raw))
+        results.append(_decode_text(raw) if is_string else bytes(raw))
     return results
 
 
@@ -105,7 +130,10 @@ def _read_array_small_blobs(
     or 0 for i=0) — not a start-offset with a NUL-terminator scan. nulls[i]
     nonzero means row i is NULL (a plain int array, not necessarily 1-bit
     wide). String rows carry a trailing '\\0' in blob that is stripped;
-    Binary rows do not (array_blobs_small.hpp).
+    Binary rows do not (array_blobs_small.hpp). A row whose offsets don't
+    give a readable slice (_blob_slice_valid) is INVALID_STRING_OFFSETS,
+    with ``string_offsets_invalid {offset, row}`` in *problems* (offset:
+    the offsets array, row: the position in it).
     """
     if hdr["Element count (size)"] != 3:
         return None
@@ -131,12 +159,18 @@ def _read_array_small_blobs(
         is_null = nulls[i] != 0 if i < len(nulls) else False
         if is_null:
             results.append(None)
+        elif not _blob_slice_valid(prev, end, len(blob), is_string=is_string):
+            results.append(INVALID_STRING_OFFSETS)
+            if problems is not None:
+                problems.append(
+                    Status("string_offsets_invalid", {"offset": offs_ref, "row": i})
+                )
         else:
             chunk = blob[prev:end]
             if is_string:
                 if chunk.endswith(b"\x00"):
                     chunk = chunk[:-1]
-                results.append(chunk.decode("utf-8", errors="replace"))
+                results.append(_decode_text(chunk))
             else:
                 results.append(bytes(chunk))
         prev = end
@@ -170,7 +204,7 @@ def _read_array_big_blobs(
         if is_string:
             if chunk.endswith(b"\x00"):
                 chunk = chunk[:-1]
-            results.append(chunk.decode("utf-8", errors="replace"))
+            results.append(_decode_text(chunk))
         else:
             results.append(bytes(chunk))
     return results
@@ -236,8 +270,8 @@ def _read_array_timestamp(data: bytes, ref: int, file_size: int) -> list[str | N
         if s is None:
             result.append(None)
             continue
-        ns = nanos[i] if nanos and i < len(nanos) and nanos[i] else 0
-        result.append(_decode_timestamp(int(s + (ns / 1_000_000_000 if ns else 0))))
+        ns = (nanos[i] if nanos and i < len(nanos) else None) or 0
+        result.append(_decode_timestamp_ns(int(s), ns))
     return result
 
 
@@ -365,10 +399,15 @@ def _decode_bid(raw_int: int, total_bits: int) -> str:
 
 def _read_array_decimal128(data: bytes, ref: int, file_size: int) -> list[str | None] | None:
     """Decode a Realm ArrayDecimal128 leaf: element width 0/4/8/16 bytes
-    selects null/Bid32/Bid64/Bid128 (array_decimal128.hpp: get()). Bid64 and
+    selects no payload/Bid32/Bid64/Bid128 (array_decimal128.hpp: get()). Bid64 and
     Bid128 (the common cases) are decoded via _decode_bid; Bid32 is rare
     enough that it is surfaced as labeled raw bytes rather than a from-memory
     guess at its (differently-sized) combination field.
+
+    Width 0 holds no bytes: every element is Decimal128 0 when the array's
+    context flag is set, else null (array_decimal128.cpp: insert() sets the
+    flag for "zero width should be interpreted as 0", upgrade_leaf() fills
+    from width 0 with 0 or null by that flag).
     """
     hdr = _parse_array_header(data, ref)
     if hdr is None or hdr["has_refs"]:
@@ -376,7 +415,7 @@ def _read_array_decimal128(data: bytes, ref: int, file_size: int) -> list[str | 
     width = hdr["width"]
     count = hdr["Element count (size)"]
     if width == 0:
-        return [None] * count
+        return ["0" if hdr["context_flag"] else None] * count
     payload_start = ref + 8
     results: list[str | None] = []
     for i in range(count):
@@ -467,11 +506,11 @@ def _decode_timestamp(val: int) -> str:
     """Convert a Realm Timestamp value (whole seconds since the Unix epoch)
     to a readable UTC string.
 
-    array_timestamp.hpp always stores a Timestamp as a separate (seconds,
-    nanoseconds) pair; both call sites already combine that pair into whole
-    seconds before calling this, so the unit is known from the spec, not
-    guessed from magnitude. Negative values (dates before 1970) are valid
-    and decoded the same way, not just positive/"plausible" ones.
+    Used for OldDateTime, which stores whole seconds; a Timestamp's
+    (seconds, nanoseconds) pair goes through _decode_timestamp_ns. The unit
+    is known from the spec, not guessed from magnitude. Negative values
+    (dates before 1970) are valid and decoded the same way, not just
+    positive/"plausible" ones.
 
     Computed via epoch + timedelta rather than datetime.fromtimestamp():
     fromtimestamp() delegates to the platform C library (gmtime/localtime),
@@ -486,6 +525,33 @@ def _decode_timestamp(val: int) -> str:
         return dt.strftime("%Y-%m-%d %H:%M:%S UTC")
     except (OverflowError, ValueError):
         return str(val)
+
+
+_NS_PER_S = 1_000_000_000
+
+
+def _decode_timestamp_ns(seconds: int, nanoseconds: int) -> str:
+    """A Realm Timestamp (seconds, nanoseconds) as UTC text.
+
+    Realm Core (timestamp.hpp) gives both parts the same sign, nanoseconds
+    in (-1e9, 1e9), so the instant is exactly seconds * 1e9 + nanoseconds
+    nanoseconds. Floor division splits it into a whole second and a
+    non-negative fraction, so an instant before 1970 gets the right second.
+    Text: ``YYYY-MM-DD HH:MM:SS.nnnnnnnnn UTC`` with a fraction,
+    ``YYYY-MM-DD HH:MM:SS UTC`` without. Outside years 1 to 9999: the
+    stored integers, ``"<seconds>s <nanoseconds>ns"`` (e.g.
+    ``"253402300800s 5ns"``), or only the seconds as text when the
+    nanoseconds are 0 (e.g. ``"-62135596801"``).
+    Computed via epoch + timedelta, never fromtimestamp() (see
+    _decode_timestamp).
+    """
+    sec, frac = divmod(seconds * _NS_PER_S + nanoseconds, _NS_PER_S)
+    try:
+        dt = _UNIX_EPOCH_UTC + timedelta(seconds=sec)
+    except (OverflowError, ValueError):
+        return f"{seconds}s {nanoseconds}ns" if nanoseconds else str(seconds)
+    text = dt.strftime("%Y-%m-%d %H:%M:%S")
+    return f"{text}.{frac:09d} UTC" if frac else f"{text} UTC"
 
 
 def _array_int_null_ranges(
@@ -519,10 +585,11 @@ def _array_string_short_ranges(ref: int, hdr: dict[str, Any]) -> list[tuple[int,
 
 def _array_small_blobs_ranges(
     data: bytes, ref: int, hdr: dict[str, Any], problems: list[Status] | None = None,
+    *, is_string: bool,
 ) -> list[tuple[int, int] | None] | None:
     """Mirrors _read_array_small_blobs: row i's bytes are blob[prev:end],
-    from the offsets sub-array -- a null row (nulls[i] nonzero) has no
-    bytes of its own to point at."""
+    from the offsets sub-array -- a null row (nulls[i] nonzero) and a row
+    with invalid offsets have no bytes of their own to point at."""
     if hdr["Element count (size)"] != 3:
         return None
     eb = _elem_bytes(hdr)
@@ -533,13 +600,25 @@ def _array_small_blobs_ranges(
     nulls_ref = _read_ref(data, ref + 8, 2, eb)
     offsets = _read_uint_array(data, offs_ref, problems)
     nulls = _read_uint_array(data, nulls_ref, problems)
+    blob_hdr = _parse_array_header(data, blob_ref)
+    blob_len = (
+        len(data[blob_ref + 8 : blob_ref + 8 + blob_hdr["Element count (size)"]])
+        if blob_hdr is not None else 0
+    )
     ranges: list[tuple[int, int] | None] = []
     prev = 0
     for i, end in enumerate(offsets):
         is_null = nulls[i] != 0 if i < len(nulls) else False
-        ranges.append(
-            None if is_null or end == prev else (blob_ref + 8 + prev, blob_ref + 8 + end)
-        )
+        if not is_null and not _blob_slice_valid(prev, end, blob_len, is_string=is_string):
+            ranges.append(None)
+            if problems is not None:
+                problems.append(
+                    Status("string_offsets_invalid", {"offset": offs_ref, "row": i})
+                )
+        else:
+            ranges.append(
+                None if is_null or end == prev else (blob_ref + 8 + prev, blob_ref + 8 + end)
+            )
         prev = end
     return ranges
 
@@ -570,6 +649,7 @@ def _array_big_blobs_ranges(
 
 def _array_string_or_binary_ranges(
     data: bytes, ref: int, file_size: int, problems: list[Status] | None = None,
+    *, is_string: bool,
 ) -> list[tuple[int, int] | None] | None:
     """Mirrors _read_array_string_or_binary's header-driven dispatch."""
     hdr = _parse_array_header(data, ref)
@@ -578,7 +658,7 @@ def _array_string_or_binary_ranges(
     if not hdr["has_refs"]:
         return _array_string_short_ranges(ref, hdr)
     if not hdr["context_flag"]:
-        return _array_small_blobs_ranges(data, ref, hdr, problems)
+        return _array_small_blobs_ranges(data, ref, hdr, problems, is_string=is_string)
     return _array_big_blobs_ranges(data, ref, hdr, file_size)
 
 

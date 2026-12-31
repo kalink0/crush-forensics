@@ -18,12 +18,17 @@ from .array import (
     _walk_bplustree_leaves,
 )
 from .cluster import _dedupe_statuses, _table_failed
+from .group import _name_text
 from .leaf import (
+    INVALID_STRING_OFFSETS,
     _array_big_blobs_ranges,
     _array_float_ranges,
     _array_int_null_ranges,
     _array_string_short_ranges,
+    _blob_slice_valid,
+    _decode_text,
     _decode_timestamp,
+    _decode_timestamp_ns,
     _read_array_big_blobs,
     _read_array_float,
     _read_array_int_null,
@@ -154,7 +159,7 @@ def _extract_pre_cluster_spec(
         attr_val = int(attr_raw) if attr_raw is not None else 0
         col: dict[str, Any] = {
             "col_index": i,
-            "name": names[i] if names and i < len(names) else f"column[{i}]",
+            "name": _name_text(names[i]) if names and i < len(names) else f"column[{i}]",
             "type_code": type_code,
             "nullable": bool(attr_val & _PRE_CLUSTER_COL_ATTR_NULLABLE),
             "indexed": bool(attr_val & _PRE_CLUSTER_COL_ATTR_INDEXED),
@@ -255,7 +260,7 @@ def _decode_pre_cluster_timestamp_column(
             result.append(None)
             continue
         ns = nanos[i] if i < len(nanos) else 0
-        result.append(_decode_timestamp(int(s + (ns / 1_000_000_000 if ns else 0))))
+        result.append(_decode_timestamp_ns(int(s), int(ns)))
     return result
 
 
@@ -281,6 +286,13 @@ def _read_pre_cluster_medium_string_or_binary(
     strings, but `m_nulls.get(ndx) != 0` means NULL for binary) -- easy to
     get backwards, so kept as two explicit branches rather than one shared
     boolean flip.
+
+    Realm Core reads begin = offsets[i-1], end = offsets[i] without a check
+    (ArrayStringLong::get, `--end` for the NUL). A row whose end is before
+    its begin, past the blob, or (String) equal to its begin, leaving no
+    room for the NUL, is INVALID_STRING_OFFSETS, with
+    ``string_offsets_invalid {offset, row}`` in *problems* (offset: the
+    offsets array, row: the position in it).
     """
     hdr = _parse_array_header(data, ref)
     if hdr is None or not hdr["has_refs"] or hdr["context_flag"]:
@@ -316,9 +328,17 @@ def _read_pre_cluster_medium_string_or_binary(
             results.append(None)
             prev = end
             continue
+        if not _blob_slice_valid(prev, end, len(blob), is_string=is_string):
+            results.append(INVALID_STRING_OFFSETS)
+            if problems is not None:
+                problems.append(
+                    Status("string_offsets_invalid", {"offset": offsets_ref, "row": i})
+                )
+            prev = end
+            continue
         chunk_end = end - 1 if is_string else end  # strings: discount trailing NUL
         chunk = blob[prev:chunk_end]
-        results.append(chunk.decode("utf-8", errors="replace") if is_string else bytes(chunk))
+        results.append(_decode_text(chunk) if is_string else bytes(chunk))
         prev = end
     return results
 
@@ -474,10 +494,12 @@ def _decode_pre_cluster_mixed_column(
             chunk = binary_rows[value]
             if chunk is None:
                 results.append(None)
+            elif isinstance(chunk, str):  # INVALID_STRING_OFFSETS
+                results.append(chunk)
             elif mixtype == 2:
                 if chunk.endswith(b"\x00"):
                     chunk = chunk[:-1]
-                results.append(chunk.decode("utf-8", errors="replace"))
+                results.append(_decode_text(chunk))
             else:
                 results.append(bytes(chunk))
         else:
@@ -703,6 +725,11 @@ def _pre_cluster_medium_string_or_binary_ranges(
     nulls_ref = _read_ref(data, ref + 8, 2, eb) if count == 3 else 0
     offsets = _read_uint_array(data, offsets_ref, problems)
     nulls = _read_uint_array(data, nulls_ref, problems) if nulls_ref > 0 else None
+    blob_hdr = _parse_array_header(data, blob_ref)
+    blob_len = (
+        len(data[blob_ref + 8 : blob_ref + 8 + blob_hdr["Element count (size)"]])
+        if blob_hdr is not None else 0
+    )
 
     ranges: list[tuple[int, int] | None] = []
     prev = 0
@@ -711,6 +738,14 @@ def _pre_cluster_medium_string_or_binary_ranges(
             is_null = (nulls[i] == 0) if is_string else (nulls[i] != 0)
         else:
             is_null = False
+        if not is_null and not _blob_slice_valid(prev, end, blob_len, is_string=is_string):
+            ranges.append(None)
+            if problems is not None:
+                problems.append(
+                    Status("string_offsets_invalid", {"offset": offsets_ref, "row": i})
+                )
+            prev = end
+            continue
         if is_null or end == prev:
             ranges.append(None)
             prev = end

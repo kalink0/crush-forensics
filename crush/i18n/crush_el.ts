@@ -11643,6 +11643,11 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>{columns} column(s) across {tables} table(s) show an &quot;unsupported&quot; marker instead of values: their type is unknown or their arrays do not read</source>
+        <comment>realm.cluster_undecoded_columns</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>{table}: {reason}</source>
         <comment>realm.table_failed</comment>
         <translation type="unfinished"></translation>
@@ -11658,6 +11663,11 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>No whole data page in the file, so the key could not be checked and nothing was decrypted</source>
+        <comment>realm.no_page_decrypted</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Free list of top ref {top_ref} has {positions:,} positions, {sizes:,} sizes and {versions:,} versions; a position or size without a partner is not listed</source>
         <comment>realm.free_list_length_mismatch</comment>
         <translation type="unfinished"></translation>
@@ -11670,6 +11680,16 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
     <message>
         <source>Rows under {children:,} child node(s) of the ClusterTree node at offset {offset} have no ObjKey: their key offsets are not in the file</source>
         <comment>realm.cluster_key_offsets_missing</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{rows:,} row(s) have no ObjKey: their keys in the key array at offset {offset} cannot be read</source>
+        <comment>realm.cluster_keys_unreadable</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Value {row} of the String/Binary offsets array at offset {offset} is not shown: its offsets give no readable value</source>
+        <comment>realm.string_offsets_invalid</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>

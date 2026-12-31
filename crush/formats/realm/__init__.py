@@ -204,5 +204,5 @@ def resolve_pre_cluster_column_refs(
 
 def read_cluster_key_info(
     data: bytes, cluster_ref: int, cluster_eb: int, file_size: int
-) -> tuple[int | None, list[int] | None]:
+) -> tuple[int | None, list[int | None] | None]:
     return _read_cluster_key_info(data, cluster_ref, cluster_eb, file_size)

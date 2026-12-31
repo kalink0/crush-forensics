@@ -107,9 +107,11 @@ def decrypt_realm(encrypted: bytes, key: bytes) -> tuple[bytes, list[Status]]:
     reads it unchanged.
 
     Returns the plaintext and the statuses of the decryption:
-    ``trailing_bytes_not_decrypted {count, offset}`` when the file ends
-    inside a page (offset: the first of those bytes in *encrypted*); they
-    are not in the plaintext.
+    ``no_page_decrypted`` when no data page went through the HMAC check
+    (the file holds no whole data page, or only pages Realm never wrote),
+    so the key was never tested; ``trailing_bytes_not_decrypted {count,
+    offset}`` when the file ends inside a page (offset: the first of those
+    bytes in *encrypted*); they are not in the plaintext. Both can appear.
 
     Raises RealmKeyError: ``key_size {size}`` if the key is the wrong
     length, ``hmac`` if a page's HMAC matches neither generation and the
@@ -125,6 +127,7 @@ def decrypt_realm(encrypted: bytes, key: bytes) -> tuple[bytes, list[Status]]:
     pos = 0  # physical (on-disk) read position
     data_pos = 0  # logical (plaintext) position, mirrors out's length
     total = len(encrypted)
+    pages_checked = 0  # pages whose HMAC matched the key
 
     while pos + _PAGE_SIZE <= total:
         iv_table_raw = encrypted[pos : pos + _PAGE_SIZE]
@@ -164,10 +167,13 @@ def decrypt_realm(encrypted: bytes, key: bytes) -> tuple[bytes, list[Status]]:
 
             out += _aes_cbc_decrypt_page(ciphertext, aes_key, use_iv, data_pos)
             data_pos += _PAGE_SIZE
+            pages_checked += 1
 
+    statuses: list[Status] = []
+    if pages_checked == 0:
+        statuses.append(Status("no_page_decrypted"))
     # Both loops stop only when fewer than one page is left: those bytes
     # are no page and are not decrypted.
-    statuses: list[Status] = []
     if pos < total:
         statuses.append(Status("trailing_bytes_not_decrypted", {"count": total - pos, "offset": pos}))
     return bytes(out), statuses
