@@ -430,12 +430,12 @@ def extract_journal_rows(
             # extract_freeblocks() and extract_unallocated_space() read the
             # b-tree header at the same offset from the page number.
             for fb in extract_freeblocks(page, problems, rec.page_num):
-                # fb["offset"]/["size"] describe the whole freeblock
-                # (including its own 4-byte next-pointer+size header);
-                # fb["data"] is only the content after that header -- the
-                # range is moved to match, so it covers the content, not the
-                # freeblock's own 4 bytes.
-                content_offset = fb["offset"] + (fb["size"] - len(fb["data"]))
+                # fb["offset"] is where the freeblock starts (its 4-byte
+                # next-pointer + size header); fb["data"] is the content
+                # after that header, up to the declared size or the page
+                # end, whichever comes first. The range covers exactly that
+                # content: never the header, never bytes past the page.
+                content_offset = fb["offset"] + 4
                 rows.append(JournalRow(
                     segment_index=rec.segment_index, record_index=rec.record_index,
                     page_num=rec.page_num, kind="Freeblock (deleted)", rowid=None, values=None,

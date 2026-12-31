@@ -7,7 +7,8 @@ freelist, freeblocks, unallocated space, its status codes and its command
 line. Fixtures: minimal.sqlite, sqlite_spill_states.tar.gz,
 sqlite_wal_checkpoint.tar.gz, sqlite_without_rowid.tar.gz,
 sqlite_page1_freespace.tar.gz, sqlite_wal_sqlcipher.tar.gz (see their
-READMEs), sqlite_pages/ (see generate_sqlite_pages.py)."""
+READMEs), sqlite_pages/ (see generate_sqlite_pages.py and
+generate_sqlite_freeblock_overrun.py)."""
 from __future__ import annotations
 
 import json
@@ -364,6 +365,25 @@ def test_journal_page1_freeblock_and_unallocated_space(page1_freespace: Path) ->
     assert gap.raw is not None and DROPPED_TAIL in gap.raw
     for row in (fb, gap):
         assert journal[row.file_offset:row.file_offset + row.byte_length] == row.raw
+
+
+def test_journal_freeblock_past_its_page_end() -> None:
+    """sqlite_pages/freeblock_overrun.journal (generate_sqlite_freeblock_overrun.py):
+    one record of page 2, whose freeblock declares 100 bytes more than the
+    page has left. The row's range is the content on the page: from 4 bytes
+    after the freeblock's offset to the page end."""
+    journal = (PAGES / "freeblock_overrun.journal").read_bytes()
+    result = sq.parse_rollback_journal(journal)
+    assert result.mergeable
+    (rec,) = result.segments[0].records
+    problems: list[sq.Status] = []
+    (fb,) = [r for r in sq.extract_journal_rows(result, problems) if r.kind == "Freeblock (deleted)"]
+    offset = int.from_bytes(rec.data[1:3], "big")
+    assert [p.code for p in problems] == ["freeblock.overruns_page"]
+    assert fb.file_offset == rec.page_offset + offset + 4
+    assert fb.file_offset + fb.byte_length == rec.page_offset + rec.page_size
+    assert journal[fb.file_offset:fb.file_offset + fb.byte_length] == fb.raw
+    assert fb.raw is not None and b"row-2-" in fb.raw
 
 
 # -- Command line ------------------------------------------------------------------

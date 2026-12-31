@@ -322,5 +322,8 @@
   "protobuf/fixed64_small_int.pb": "c46f2b7734ceddf7c042722f81ffadca0b2343dc9e4bca7ac09bd37a2b0d94e9",
   "sqlite_pages/zero_page.bin": "076a27c79e5ace2a3d47f9dd2e83e4ff6ea8872b3c2218f66c92b89b55f36560",
   "sqlite_pages/table_leaf_bad_pointer.bin": "2e2cbef8f79f33181ffa941fc016816e666ffce0777ce10b50a78cf1698e9e52",
-  "generate_sqlite_pages.py": "a9f9ba47b44f4bd750ec4d3a425caafb57e9dd4aa1445ce4afbddeea20fce8d8"
+  "generate_sqlite_pages.py": "a9f9ba47b44f4bd750ec4d3a425caafb57e9dd4aa1445ce4afbddeea20fce8d8",
+  "sqlite_pages/freeblock_overrun.db": "7ac6aa7cbe136d87fa1793f1e2539cabd344e548921acfe33794dae0cba7de7d",
+  "sqlite_pages/freeblock_overrun.journal": "482d768d4562a67ed6c7c824f0c88aafc447f6cd174e9dbfae7b873ea6868023",
+  "generate_sqlite_freeblock_overrun.py": "22b64e7b4149fd3afe350e79059ab5a112b769c8781533554134b9e2beb800cf"
 }
