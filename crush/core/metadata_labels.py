@@ -89,6 +89,7 @@ METADATA_LABELS = (
     QT_TRANSLATE_NOOP("MetadataLabel", "Format (specific)"),
     QT_TRANSLATE_NOOP("MetadataLabel", "Format candidates"),
     QT_TRANSLATE_NOOP("MetadataLabel", "Frames"),
+    QT_TRANSLATE_NOOP("MetadataLabel", "Free list"),
     QT_TRANSLATE_NOOP("MetadataLabel", "Frames read"),
     QT_TRANSLATE_NOOP("MetadataLabel", "Header"),
     QT_TRANSLATE_NOOP("MetadataLabel", "Header mnemonic"),

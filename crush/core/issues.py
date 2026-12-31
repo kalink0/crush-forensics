@@ -1376,6 +1376,18 @@ MESSAGES: dict[str, str] = {
         "{table}: {reason}",
         "realm.table_failed",
     ),
+    "realm.freed_block_out_of_range": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Free-list entry names no block inside the file (offset {offset}, {size:,} B; "
+        "file {file_size:,} B); no bytes shown",
+        "realm.freed_block_out_of_range",
+    ),
+    "realm.free_list_length_mismatch": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "Free list of top ref {top_ref} has {positions:,} positions, {sizes:,} sizes and "
+        "{versions:,} versions; a position or size without a partner is not listed",
+        "realm.free_list_length_mismatch",
+    ),
     "realm.group_top_malformed": QT_TRANSLATE_NOOP(
         "ParseIssue",
         "Group top array is malformed or has no references",

@@ -36,8 +36,8 @@ from .status import Status
 # Pre-Cluster (file format < 10) row/table data — old Table/Spec layout
 # ---------------------------------------------------------------------------
 #
-# Everything above this point in the file (Cluster/ClusterTree, ColKey/Spec)
-# is written against the storage layout introduced at file format 10
+# The Cluster/ClusterTree and ColKey/Spec decoding in cluster.py, group.py
+# and leaf.py is written against the storage layout introduced at file format 10
 # (realm-core v6.0.0, ~2019). Files at format 9 and earlier (last written by
 # realm-core <= v5.23.9 / realm-java 5.6.0-6.1.0) used a structurally
 # different, older layout: each Table has its own Spec (types/names/attrs

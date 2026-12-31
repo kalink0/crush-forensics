@@ -9883,6 +9883,10 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation>Frame</translation>
     </message>
     <message>
+        <source>Free list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Frames read</source>
         <translation>Frame letti</translation>
     </message>
@@ -11718,6 +11722,16 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <source>{table}: {reason}</source>
         <comment>realm.table_failed</comment>
         <translation>{table}: {reason}</translation>
+    </message>
+    <message>
+        <source>Free-list entry names no block inside the file (offset {offset}, {size:,} B; file {file_size:,} B); no bytes shown</source>
+        <comment>realm.freed_block_out_of_range</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Free list of top ref {top_ref} has {positions:,} positions, {sizes:,} sizes and {versions:,} versions; a position or size without a partner is not listed</source>
+        <comment>realm.free_list_length_mismatch</comment>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Group top array is malformed or has no references</source>

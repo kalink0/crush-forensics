@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 )
 
 from crush.core import tempdir
+from crush.core.issues import render
 from crush.core.realm_offsets import RealmCellLocator
 from crush.core.realm_strings import FILE_REALM, scan_realm_strings
 from crush.core.realm_structure import build_realm_structure
@@ -135,6 +136,7 @@ class FreeDataViewer(QWidget):
             source  = block.get("source", "?")
             arr_hdr = block.get("array_header")
             strings = block.get("strings", [])
+            status = block.get("status")
 
             if arr_hdr:
                 type_str = (
@@ -142,6 +144,10 @@ class FreeDataViewer(QWidget):
                     f"  w={arr_hdr['width']}"
                     f"  has_refs={arr_hdr['has_refs']}"
                 )
+            elif status is not None:
+                # The entry names no block inside the file: no bytes, so no
+                # type and no strings -- the reason takes the notes column.
+                type_str = ""
             else:
                 type_str = gen_text(QT_TRANSLATE_NOOP("GeneratedView", "raw data"))
             # A preview: the first four strings; every one, with its offset
@@ -151,9 +157,12 @@ class FreeDataViewer(QWidget):
                 preview += gen_text(
                     QT_TRANSLATE_NOOP("GeneratedView", "  (+{count} more)")
                 ).format(count=len(strings) - 4)
-            notes = preview or gen_text(
-                QT_TRANSLATE_NOOP("GeneratedView", "(no printable strings)")
-            )
+            if status is not None:
+                notes = render(status, localized=True)
+            else:
+                notes = preview or gen_text(
+                    QT_TRANSLATE_NOOP("GeneratedView", "(no printable strings)")
+                )
 
             color = self._SOURCE_COLORS.get(source)
             row_items = [
@@ -212,7 +221,8 @@ class FreeDataViewer(QWidget):
         if not index.isValid():
             return
         row = index.row()
-        if 0 <= row < len(self._blocks):
+        # An entry with a status names no block in the file: nothing to inspect.
+        if 0 <= row < len(self._blocks) and self._blocks[row].get("status") is None:
             raw: bytes = self._blocks[row]["bytes"]
             menu = QMenu(self)
             inspect = menu.addAction(

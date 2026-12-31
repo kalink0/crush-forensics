@@ -9883,6 +9883,10 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>Frames</translation>
     </message>
     <message>
+        <source>Free list</source>
+        <translation>Free-List</translation>
+    </message>
+    <message>
         <source>Frames read</source>
         <translation>Gelesene Frames</translation>
     </message>
@@ -11448,6 +11452,16 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>{table}: {reason}</source>
         <comment>realm.table_failed</comment>
         <translation>{table}: {reason}</translation>
+    </message>
+    <message>
+        <source>Free-list entry names no block inside the file (offset {offset}, {size:,} B; file {file_size:,} B); no bytes shown</source>
+        <comment>realm.freed_block_out_of_range</comment>
+        <translation>Free-List-Eintrag bezeichnet keinen Block innerhalb der Datei (Offset {offset}, {size:,} B; Datei {file_size:,} B); keine Bytes angezeigt</translation>
+    </message>
+    <message>
+        <source>Free list of top ref {top_ref} has {positions:,} positions, {sizes:,} sizes and {versions:,} versions; a position or size without a partner is not listed</source>
+        <comment>realm.free_list_length_mismatch</comment>
+        <translation>Free-List der Top-Referenz {top_ref} hat {positions:,} Positionen, {sizes:,} Größen und {versions:,} Versionen; eine Position oder Größe ohne Gegenstück wird nicht aufgeführt</translation>
     </message>
     <message>
         <source>Group top array is malformed or has no references</source>

@@ -75,6 +75,7 @@ from .group import (
 from .header import (
     _HEADER_SIZE,
     _MIN_CLUSTER_FORMAT_VERSION,
+    _MNEMONIC,
     _parse_realm_header,
     _resolve_streaming_form,
 )
@@ -83,11 +84,14 @@ from .pre_cluster import (
     _resolve_pre_cluster_column_refs,
     describe_pre_cluster_column_type,
 )
+from .reader import RealmResult, read_realm
 from .status import Status
 
 __all__ = [
     "REALM_HEADER_SIZE",
     "REALM_MIN_CLUSTER_FORMAT_VERSION",
+    "REALM_MNEMONIC",
+    "RealmResult",
     "Status",
     "array_elem_bytes",
     "describe_column_type",
@@ -102,6 +106,7 @@ __all__ = [
     "parse_realm_header",
     "read_array_ref",
     "read_cluster_key_info",
+    "read_realm",
     "resolve_pre_cluster_column_refs",
     "resolve_streaming_form",
     "walk_bplustree_leaves",
@@ -120,6 +125,8 @@ __all__ = [
 
 REALM_HEADER_SIZE = _HEADER_SIZE
 REALM_MIN_CLUSTER_FORMAT_VERSION = _MIN_CLUSTER_FORMAT_VERSION
+# The header's mnemonic, at bytes 16..20.
+REALM_MNEMONIC = _MNEMONIC
 
 
 def parse_realm_header(data: bytes) -> dict[str, Any] | None:
@@ -142,7 +149,9 @@ def read_array_ref(data: bytes, payload_start: int, index: int, elem_bytes: int)
     return _read_ref(data, payload_start, index, elem_bytes)
 
 
-def extract_free_list(data: bytes, root_offset: int, file_size: int) -> list[dict[str, Any]]:
+def extract_free_list(
+    data: bytes, root_offset: int, file_size: int
+) -> tuple[list[dict[str, Any]], list[Status]]:
     return _extract_free_list(data, root_offset, file_size)
 
 

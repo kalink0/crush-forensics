@@ -151,9 +151,13 @@ def realm_regions(data: Any, problems: list[ParseIssue]) -> list[Region]:
         arrays, bad = _walk_arrays(data, top, size)
         target.update(arrays)
         unreadable += bad
+        # An entry with a status names no block inside the file: it marks
+        # no bytes as freed.
+        blocks, _statuses = extract_free_list(data, top, size)
         free_lists[which] = _merge([
             (blk["offset"], blk["offset"] + blk["size"])
-            for blk in extract_free_list(data, top, size)
+            for blk in blocks
+            if blk["status"] is None
         ])
     if unreadable:
         problems.append(ParseIssue("realm_strings.refs_not_followed", {"count": f"{unreadable:,}"}))

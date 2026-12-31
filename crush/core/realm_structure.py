@@ -13,7 +13,7 @@ walked one node per *leaf* (not per row -- a leaf holds up to ~1000 rows),
 so even a large table's tree stays small enough to build eagerly, unlike
 SQLite's page-per-row-heavy File Structure tab.
 
-All array/ref-graph knowledge is reused from realm_parser.py's public
+All array/ref-graph knowledge is reused from crush.formats.realm's public
 structural-introspection API (parse_realm_header, extract_free_list,
 walk_cluster_leaves, etc.) -- this module only re-derives the reference
 chain (Group top array -> table refs -> table top array -> Spec/
@@ -53,10 +53,12 @@ from crush.formats.realm import (
     read_array_ref,
     read_cluster_key_info,
     resolve_pre_cluster_column_refs,
+    Status,
     resolve_streaming_form,
     walk_bplustree_leaves,
     walk_cluster_leaves,
 )
+from crush.parsers.realm_parser import to_issues
 
 # Named slots of the Group top array (group.hpp) that this codebase already
 # relies on elsewhere (schema/table-refs extraction, free-list recovery).
@@ -121,9 +123,11 @@ def build_realm_structure(data: bytes) -> tuple[StructureTree, ByteRangesByPath]
             _fill_missing_ranges(tree["Streaming footer"], ("Streaming footer",), footer_range, ranges)
         active_offset = streaming["top_ref"] if streaming["footer_valid"] else None
         active_format = fmt0
+        active_ref = 0
     else:
         active_offset = top_ref1 if active_idx == 1 else top_ref0
         active_format = fmt1 if active_idx == 1 else fmt0
+        active_ref = active_idx
 
     if not active_offset or active_offset <= 0 or active_offset >= file_size:
         tree["Top array (Group)"] = ParseIssue("realm_structure.top_unresolved")
@@ -161,9 +165,15 @@ def build_realm_structure(data: bytes) -> tuple[StructureTree, ByteRangesByPath]
     }
     _fill_missing_ranges(tree["Top array (Group)"], ("Top array (Group)",), top_range, ranges)
 
-    free_blocks = extract_free_list(data, active_offset, file_size)
-    if free_blocks:
+    free_blocks, free_list_statuses = extract_free_list(data, active_offset, file_size)
+    no_block_keys: list[str] = []
+    if free_blocks or free_list_statuses:
         fl_dict: dict[str, Any] = {}
+        for i, status in enumerate(free_list_statuses):
+            # The list's own statuses (arrays of different length), with
+            # the top ref (0 or 1) whose list this is.
+            key = "Status" if i == 0 else f"Status {i + 1}"
+            fl_dict[key] = to_issues(Status(status.code, {**status.params, "top_ref": active_ref}))
         for i, blk in enumerate(free_blocks):
             off, size = blk["offset"], blk["size"]
             key = f"[{i}] 0x{off:x}"
@@ -172,6 +182,11 @@ def build_realm_structure(data: bytes) -> tuple[StructureTree, ByteRangesByPath]
                 "Size": size,
                 "Freed at DB version": blk["version"],
             }
+            if blk["status"] is not None:
+                # Names no block inside the file: no byte range at all.
+                fl_dict[key]["Status"] = to_issues(blk["status"])
+                no_block_keys.append(key)
+                continue
             _fill_missing_ranges(fl_dict[key], ("Free list", key), (off, off + size), ranges)
         tree["Free list"] = fl_dict
     else:
@@ -179,7 +194,11 @@ def build_realm_structure(data: bytes) -> tuple[StructureTree, ByteRangesByPath]
     # The free list itself isn't one single array (it's 3 parallel Group
     # children) -- the Group's own top array is the closest real,
     # meaningful "this data belongs to" answer for the section label itself.
+    # An entry that names no block keeps no range, not even the section's.
     _fill_missing_ranges(tree["Free list"], ("Free list",), top_range, ranges)
+    for key in no_block_keys:
+        for path in [p for p in ranges if p[:2] == ("Free list", key)]:
+            del ranges[path]
 
     schema = extract_schema(data, active_offset, file_size)
     tables_dict: dict[str, Any] = {}
