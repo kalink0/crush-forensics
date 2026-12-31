@@ -1,0 +1,86 @@
+{
+  "fixture": "well_formed.abx",
+  "size": 221,
+  "tokens": {
+    "map.start": [
+      5,
+      13
+    ],
+    "comment": [
+      13,
+      31
+    ],
+    "entry.start": [
+      31,
+      41
+    ],
+    "attr.string": [
+      41,
+      54
+    ],
+    "attr.interned": [
+      54,
+      77
+    ],
+    "attr.int": [
+      77,
+      87
+    ],
+    "attr.int_hex": [
+      87,
+      98
+    ],
+    "attr.long": [
+      98,
+      112
+    ],
+    "attr.long_hex": [
+      112,
+      127
+    ],
+    "attr.float": [
+      127,
+      137
+    ],
+    "attr.double": [
+      137,
+      151
+    ],
+    "attr.true": [
+      151,
+      157
+    ],
+    "attr.false": [
+      157,
+      164
+    ],
+    "attr.bytes_hex": [
+      164,
+      176
+    ],
+    "attr.bytes_base64": [
+      176,
+      189
+    ],
+    "attr.null": [
+      189,
+      195
+    ],
+    "entry.text": [
+      195,
+      202
+    ],
+    "entry.cdata": [
+      202,
+      210
+    ],
+    "entry.end": [
+      210,
+      213
+    ],
+    "map.end": [
+      217,
+      220
+    ]
+  }
+}

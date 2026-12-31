@@ -1,0 +1,26 @@
+{
+  "fixture": "odd_tokens.abx",
+  "size": 24,
+  "tokens": {
+    "empty_start": [
+      4,
+      7
+    ],
+    "text": [
+      7,
+      11
+    ],
+    "dangling": [
+      11,
+      20
+    ],
+    "unknown": [
+      20,
+      21
+    ],
+    "end": [
+      21,
+      24
+    ]
+  }
+}

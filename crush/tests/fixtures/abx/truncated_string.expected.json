@@ -1,0 +1,14 @@
+{
+  "fixture": "truncated_string.abx",
+  "size": 16,
+  "tokens": {
+    "r.start": [
+      4,
+      10
+    ],
+    "text": [
+      10,
+      16
+    ]
+  }
+}

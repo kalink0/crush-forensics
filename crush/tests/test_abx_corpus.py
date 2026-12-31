@@ -30,7 +30,7 @@ from typing import Any
 import pytest
 
 from crush.core.vfs import BytesVFS
-from crush.parsers.abx_decoder import ATTRIBUTE, decode_abx
+from crush.formats.abx import ATTRIBUTE, decode_abx
 from crush.parsers.abx_parser import AbxParser
 from crush.tests.corpus import corpus
 
@@ -55,7 +55,7 @@ def test_decoder_counts_match_reference(entry: dict[str, Any]) -> None:
     decoded = decode_abx(CORPUS.load(entry))
     elements = [n for n in decoded.nodes if n.kind == "element"]
     roots = next(
-        (w.params["count"] for w in decoded.warnings if w.code == "abx.multiple_roots"), 1,
+        (w.params["count"] for w in decoded.warnings if w.code == "multiple_roots"), 1,
     )
     got = {
         "elements": len(elements),
@@ -64,7 +64,7 @@ def test_decoder_counts_match_reference(entry: dict[str, Any]) -> None:
     }
     diff = {k: {"reference": v, "crush": got[k]} for k, v in expected.items() if got[k] != v}
     assert not diff, f"{entry['id']}: counts differ: {diff}; warnings: {decoded.warnings}"
-    assert not any(w.code == "abx.truncated" for w in decoded.warnings), decoded.warnings
+    assert not any(w.code == "truncated" for w in decoded.warnings), decoded.warnings
 
 
 def _paths(obj: Any, path: tuple[str, ...] = ()) -> set[tuple[str, ...]]:

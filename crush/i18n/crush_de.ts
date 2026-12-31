@@ -12370,6 +12370,11 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>In XML unzulässige Steuerzeichen in dekodierten Werten gefunden; als \xHH neu kodiert, damit das XML wohlgeformt bleibt</translation>
     </message>
     <message>
+        <source>{count:,} invalid modified UTF-8 sequence(s) in the file&apos;s strings, the first at offset {offset} (0x{offset:x}): the XML shows U+FFFD there instead of what the file holds; the original bytes are in the hex view</source>
+        <comment>abx.invalid_utf8</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Multiple root elements ({count}) found; wrapped in synthetic &lt;abx-root&gt; for well-formed XML</source>
         <comment>abx.multiple_roots</comment>
         <translation>Mehrere Root-Elemente ({count}) gefunden; für wohlgeformtes XML in ein synthetisches &lt;abx-root&gt; eingeschlossen</translation>

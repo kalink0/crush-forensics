@@ -111,9 +111,12 @@ Limitations
 - FlexBuffers content isn't decoded; its bytes are shown with that note, and FlexBuffers data opened as FlatBuffers fails with the reason.
 
 ### Android Binary XML (ABX)
-- Decodes ABX v1/v2 into a structured tree and reconstructed XML (ABX Viewer). As in the XML tree, the text between a child element and the next is that child's `@tail`.
+- Decodes ABX (protocol version 0, magic `ABX\0`) into a structured tree and reconstructed XML (ABX Viewer). As in the XML tree, the text between a child element and the next is that child's `@tail`.
 - Files with more than one top-level element and no enclosing root (e.g. `settings_secure.xml`) are wrapped in a synthetic `<abx-root>` so they still parse into a tree, instead of failing on "extra content" errors.
 - Raw XML-illegal control characters in decoded values (occasionally present in real `settings_secure.xml` data) are re-encoded visibly (`\xHH`) rather than breaking reconstruction or being silently dropped.
+- Decoded with Crush's own decoder (`crush/formats/abx/`), written from the AOSP sources of `BinaryXmlSerializer` and `BinaryXmlPullParser`.
+- Strings are read as modified UTF-8, including the four-byte UTF-8 sequences Android's platform serializer writes for characters outside the Basic Multilingual Plane (emoji). Invalid sequences show as U+FFFD; the Properties panel gives how many there are and the offset of the first.
+- A file that ends inside a token, also inside a string or byte value, is decoded up to that token; the Properties panel gives its offset and how many bytes weren't decoded.
 
 Limitations
 - Best-effort decode; newer ABX variants may not parse. Every decoder warning is listed in the Properties panel.

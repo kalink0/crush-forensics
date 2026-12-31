@@ -12805,6 +12805,11 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation>Trovati caratteri di controllo non ammessi in XML nei valori decodificati; ricodificati come \xHH per mantenere l&apos;XML ben formato</translation>
     </message>
     <message>
+        <source>{count:,} invalid modified UTF-8 sequence(s) in the file&apos;s strings, the first at offset {offset} (0x{offset:x}): the XML shows U+FFFD there instead of what the file holds; the original bytes are in the hex view</source>
+        <comment>abx.invalid_utf8</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Multiple root elements ({count}) found; wrapped in synthetic &lt;abx-root&gt; for well-formed XML</source>
         <comment>abx.multiple_roots</comment>
         <translation>Trovati più elementi radice ({count}); racchiusi in un &lt;abx-root&gt; sintetico per avere un XML ben formato</translation>

@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 - now Marco Neumann (kalink0)
-"""ABX (Android Binary XML) parser.
-
-Uses the best-effort decoder in `abx_decoder` to reconstruct XML, then
-parses that XML into a nested dict for the tree viewer.
+"""ABX (Android Binary XML) parser -- the decoding is crush/formats/abx
+(see its README.md); this module parses the XML it reconstructs into a
+nested dict for the tree viewer and turns its status codes into Crush's
+ParseIssues (to_issues).
 
 For the tree's Show Hex pane, the decoder also says where each element and
 comment it wrote is in the file (AbxNode). Those are paired with the parsed
@@ -18,14 +18,20 @@ from typing import Any
 from crush.core.issues import ParseIssue, exception_detail
 from crush.core.vfs import VFS, VFSNode
 from crush.core.xml_read import is_library_limit, xml_reader
+from crush.formats.abx import AbxDecodeResult, AbxNode, ByteRange, Status, decode_abx
 from crush.parsers.base import AbstractParser, ParseResult
-from crush.parsers.abx_decoder import AbxDecodeResult, AbxNode, ByteRange, decode_abx
 
 _MAGIC = b"ABX\x00"
 
 
 Path = tuple[str, ...]
 ByteRangesByPath = dict[Path, dict[str, Any]]
+
+
+def to_issues(statuses: list[Status]) -> list[ParseIssue]:
+    """Crush's ParseIssue for every decoder Status: code "x" becomes
+    "abx.x"; params and detail stay as they are."""
+    return [ParseIssue(f"abx.{st.code}", dict(st.params), detail=st.detail) for st in statuses]
 
 
 class AbxParser(AbstractParser):
@@ -65,7 +71,7 @@ class AbxParser(AbstractParser):
                 "File size": f"{node.size:,} B",
             }
             if decoded.warnings:
-                meta["Warnings"] = list(decoded.warnings)
+                meta["Warnings"] = to_issues(decoded.warnings)
             if offsets_issue is not None:
                 meta["Hex offsets"] = offsets_issue
             return ParseResult(
@@ -196,7 +202,7 @@ def _byte_ranges(
 
     parsed = list(root.iter())
     nodes = decoded.nodes
-    if root.tag == "abx-root" and any(w.code == "abx.multiple_roots" for w in decoded.warnings):
+    if decoded.wrapper is not None and root.tag == decoded.wrapper:
         parsed = parsed[1:]  # the decoder's wrapper around several roots: not in the file
     else:
         # A comment before or after the single root (the truncation marker

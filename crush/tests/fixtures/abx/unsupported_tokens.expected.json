@@ -1,0 +1,30 @@
+{
+  "fixture": "unsupported_tokens.abx",
+  "size": 62,
+  "tokens": {
+    "docdecl": [
+      4,
+      26
+    ],
+    "r.start": [
+      26,
+      32
+    ],
+    "entity_ref": [
+      32,
+      38
+    ],
+    "pi": [
+      38,
+      52
+    ],
+    "comment": [
+      52,
+      59
+    ],
+    "r.end": [
+      59,
+      62
+    ]
+  }
+}

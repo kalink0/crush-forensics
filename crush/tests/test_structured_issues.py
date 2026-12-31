@@ -12,7 +12,7 @@ import pytest
 
 from crush.core.issues import ParseIssue
 from crush.core.vfs import DirectoryVFS, VFSNode
-from crush.parsers.abx_decoder import AbxDecodeResult
+from crush.formats.abx import AbxDecodeResult, Status
 from crush.parsers.hex_fallback import HexFallbackParser, _parser_support
 from crush.parsers.leveldb_parser import LeveldbParser, _key_columns
 from crush.parsers.mmkv_parser import MMKVParser
@@ -77,13 +77,26 @@ def test_plist_nskeyedarchiver_failure_reason_is_shown(tmp_path: Path) -> None:
 def test_abx_shows_every_warning(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import crush.parsers.abx_parser as abx_parser
 
-    warnings = [ParseIssue("abx.unknown_token", {"token": n}) for n in range(5)]
+    statuses = [Status("unknown_token", {"token": n}) for n in range(5)]
     monkeypatch.setattr(
-        abx_parser, "decode_abx", lambda _raw: AbxDecodeResult("<a/>", list(warnings)),
+        abx_parser, "decode_abx", lambda _raw: AbxDecodeResult("<a/>", list(statuses)),
     )
     node, vfs = _node(tmp_path, "settings.xml", b"ABX\x00")
     meta = abx_parser.AbxParser().parse(node, vfs).metadata
-    assert meta["Warnings"] == warnings  # all five, no "(+N more)"
+    # all five, no "(+N more)"
+    assert meta["Warnings"] == [ParseIssue("abx.unknown_token", {"token": n}) for n in range(5)]
+
+
+def test_abx_invalid_utf8_is_in_the_properties() -> None:
+    from crush.core.vfs import BytesVFS
+    from crush.parsers.abx_parser import AbxParser
+
+    raw = (FIXTURES_DIR / "abx" / "invalid_utf8.abx").read_bytes()
+    vfs = BytesVFS(raw, name="settings.xml")
+    meta = AbxParser().parse(vfs.root(), vfs).metadata
+    first = raw.index(b"\xe4\xb8A")
+    assert meta["Warnings"] == [ParseIssue("abx.invalid_utf8", {"count": 3, "offset": first})]
+    assert f"first at offset {first}" in str(meta["Warnings"][0])
 
 
 # -- Protobuf -------------------------------------------------------------------
