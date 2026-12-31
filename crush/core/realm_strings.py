@@ -32,7 +32,7 @@ from typing import Any
 from crush.core.byte_strings import DEFAULT_MIN_CHARS, scan_strings
 from crush.core.issues import ParseIssue
 from crush.core.sqlite_strings import FileStrings, Region, SqliteStringsResult, attach_regions
-from crush.parsers.realm_parser import (
+from crush.formats.realm import (
     REALM_HEADER_SIZE,
     array_elem_bytes,
     extract_free_list,

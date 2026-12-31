@@ -36,7 +36,7 @@ from __future__ import annotations
 from typing import Any
 
 from crush.core.issues import ParseIssue
-from crush.parsers.realm_parser import (
+from crush.formats.realm import (
     REALM_HEADER_SIZE,
     REALM_MIN_CLUSTER_FORMAT_VERSION,
     array_elem_bytes,
