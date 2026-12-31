@@ -5,7 +5,7 @@ loaded schema (.fbs or .bfbs).
 
 The tree is the Protobuf viewer's (ProtobufTreeWidget: toolbar, search, hex
 mapping, value bar, context menu), filled from the FlatBuffers node shape
-(see crush/parsers/flatbuffers_parser.py). Every row maps to its exact bytes
+(see crush/formats/flatbuffers/README.md). Every row maps to its exact bytes
 in the hex view, including the vtable and the offset fields themselves.
 
 Nodes hold byte ranges, not bytes: a row's bytes are taken from the
@@ -34,13 +34,12 @@ from PySide6.QtWidgets import (
 
 from crush.core.formatters import escape_control_chars
 from crush.core.issues import ParseIssue, render_value
+from crush.formats.flatbuffers import Schema, typed_element_values
 from crush.parsers.flatbuffers_parser import root_metadata
 from crush.parsers.flatbuffers_schema import (
-    Schema,
     SchemaLoadError,
     decode_with_schema,
     load_schema,
-    typed_element_values,
 )
 from crush.ui.i18n import translate
 from crush.viewers.generated_text import Gen, gen_item

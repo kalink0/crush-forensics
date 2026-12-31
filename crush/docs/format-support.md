@@ -103,6 +103,7 @@ Limitations
 - Schema-less decode: the root offset (plain and size-prefixed layout), each table's vtable and stored slots are decoded and validated against the buffer bounds and alignment (the FlatBuffers Verifier's checks). Every structurally consistent reading of a field is shown as a candidate: scalars of 1, 2, 4 and 8 bytes with their interpretations (timestamps as in the Protobuf viewer), offsets to strings, vectors (read with 1/2/4/8-byte elements, as offsets to strings or tables, a byte vector also as a nested FlatBuffer) and tables, 64-bit offsets, inline structs (every gap of 2 bytes or more). Offsets are followed with no depth limit.
 - Bytes covered by no structure and no reading are listed as unreferenced ranges.
 - Schema decode with a `.bfbs` (read directly) or a `.fbs` (compiled by the bundled `flatc`); every disagreement between schema and bytes is reported on its field.
+- Decoded with Crush's own decoder (`crush/formats/flatbuffers/`), written from the FlatBuffers internals documentation and reflection.fbs.
 
 Limitations
 - Without a schema, a field's width and type are inferred from the gap to the next stored slot (heuristic; stated in the Properties panel); vector elements of sizes other than 1, 2, 4 or 8 bytes (structs) aren't listed as readings.

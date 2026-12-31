@@ -116,7 +116,7 @@ class VTable:
 
 class TableError(ValueError):
     """Why the bytes at a position are not a table: a short reason code
-    and the facts (offsets) it is about."""
+    (a status code, README.md) and the facts (offsets) it is about."""
 
     def __init__(self, code: str, **params: int) -> None:
         super().__init__(code)

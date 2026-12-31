@@ -13025,6 +13025,11 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation>lo slot {slot} della tabella a {table:#x} punta all&apos;offset {offset}, fuori dai suoi {size} B di dati inline</translation>
     </message>
     <message>
+        <source>No scalar readings were passed in: 4- and 8-byte fields have no timestamp candidates</source>
+        <comment>flatbuffers.timestamp_readings_not_computed</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The schema file couldn&apos;t be read: {detail}</source>
         <comment>flatbuffers.schema.unreadable</comment>
         <translation>Impossibile leggere il file di schema: {detail}</translation>

@@ -2670,6 +2670,11 @@ MESSAGES: dict[str, str] = {
         "{size} B of inline data",
         "flatbuffers.slot_outside_table",
     ),
+    "flatbuffers.timestamp_readings_not_computed": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "No scalar readings were passed in: 4- and 8-byte fields have no timestamp candidates",
+        "flatbuffers.timestamp_readings_not_computed",
+    ),
     # -- FlatBuffers schema -------------------------------------------------
     "flatbuffers.schema.unreadable": QT_TRANSLATE_NOOP(
         "ParseIssue",

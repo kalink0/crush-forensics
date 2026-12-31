@@ -12937,6 +12937,11 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>No scalar readings were passed in: 4- and 8-byte fields have no timestamp candidates</source>
+        <comment>flatbuffers.timestamp_readings_not_computed</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The schema file couldn&apos;t be read: {detail}</source>
         <comment>flatbuffers.schema.unreadable</comment>
         <translation type="unfinished"></translation>
