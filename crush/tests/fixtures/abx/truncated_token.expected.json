@@ -1,0 +1,18 @@
+{
+  "fixture": "truncated_token.abx",
+  "size": 24,
+  "tokens": {
+    "r.start": [
+      4,
+      10
+    ],
+    "i.start": [
+      10,
+      16
+    ],
+    "i.v": [
+      16,
+      24
+    ]
+  }
+}

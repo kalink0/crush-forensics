@@ -6127,8 +6127,16 @@ Die Datei hat möglicherweise ein proprietäres Format, ist verschlüsselt oder 
         <translation>(nicht druckbare Strings)</translation>
     </message>
     <message>
+        <source>row count estimated (file corruption); {statuses}</source>
+        <translation>geschätzte Zeilenanzahl (Dateibeschädigung); {statuses}</translation>
+    </message>
+    <message>
         <source>row count estimated (file corruption)</source>
         <translation>geschätzte Zeilenanzahl (Dateibeschädigung)</translation>
+    </message>
+    <message>
+        <source>{statuses}</source>
+        <translation>{statuses}</translation>
     </message>
     <message>
         <source>Summary</source>
@@ -9755,6 +9763,10 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>Entschlüsselte Größe</translation>
     </message>
     <message>
+        <source>Decryption</source>
+        <translation>Entschlüsselung</translation>
+    </message>
+    <message>
         <source>Deleted</source>
         <translation>Gelöscht</translation>
     </message>
@@ -9881,6 +9893,10 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
     <message>
         <source>Frames</source>
         <translation>Frames</translation>
+    </message>
+    <message>
+        <source>Free list</source>
+        <translation>Free-List</translation>
     </message>
     <message>
         <source>Frames read</source>
@@ -10169,6 +10185,10 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
     <message>
         <source>Removed</source>
         <translation>Entfernt</translation>
+    </message>
+    <message>
+        <source>Removed tables</source>
+        <translation>Entfernte Tabellen</translation>
     </message>
     <message>
         <source>Revision chain</source>
@@ -11445,9 +11465,64 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>{columns} Spalte(n) in {tables} Tabelle(n) noch nicht dekodiert (nicht implementierter alter Spaltentyp)</translation>
     </message>
     <message>
+        <source>{columns} column(s) across {tables} table(s) show an &quot;unsupported&quot; marker instead of values: their type is unknown or their arrays do not read</source>
+        <comment>realm.cluster_undecoded_columns</comment>
+        <translation>{columns} Spalte(n) in {tables} Tabelle(n) zeigen statt Werten eine &quot;unsupported&quot;-Markierung: ihr Typ ist unbekannt oder ihre Arrays lassen sich nicht lesen</translation>
+    </message>
+    <message>
         <source>{table}: {reason}</source>
         <comment>realm.table_failed</comment>
         <translation>{table}: {reason}</translation>
+    </message>
+    <message>
+        <source>Free-list entry names no block inside the file (offset {offset}, {size:,} B; file {file_size:,} B); no bytes shown</source>
+        <comment>realm.freed_block_out_of_range</comment>
+        <translation>Free-List-Eintrag bezeichnet keinen Block innerhalb der Datei (Offset {offset}, {size:,} B; Datei {file_size:,} B); keine Bytes angezeigt</translation>
+    </message>
+    <message>
+        <source>{count:,} B at the end of the file (from offset {offset}) are not a whole page and were not decrypted; data there is not shown</source>
+        <comment>realm.trailing_bytes_not_decrypted</comment>
+        <translation>{count:,} B am Dateiende (ab Offset {offset}) sind keine ganze Seite und wurden nicht entschlüsselt; Daten dort werden nicht angezeigt</translation>
+    </message>
+    <message>
+        <source>No whole data page in the file, so the key could not be checked and nothing was decrypted</source>
+        <comment>realm.no_page_decrypted</comment>
+        <translation>Keine ganze Datenseite in der Datei, daher konnte der Schlüssel nicht geprüft werden und nichts wurde entschlüsselt</translation>
+    </message>
+    <message>
+        <source>Free list of top ref {top_ref} has {positions:,} positions, {sizes:,} sizes and {versions:,} versions; a position or size without a partner is not listed</source>
+        <comment>realm.free_list_length_mismatch</comment>
+        <translation>Free-List der Top-Referenz {top_ref} hat {positions:,} Positionen, {sizes:,} Größen und {versions:,} Versionen; eine Position oder Größe ohne Gegenstück wird nicht aufgeführt</translation>
+    </message>
+    <message>
+        <source>Array at offset {offset} declares {declared:,} values but the file ends after {read:,}; the rest is not shown</source>
+        <comment>realm.array_truncated</comment>
+        <translation>Array bei Offset {offset} deklariert {declared:,} Werte, aber die Datei endet nach {read:,}; der Rest wird nicht angezeigt</translation>
+    </message>
+    <message>
+        <source>Rows under {children:,} child node(s) of the ClusterTree node at offset {offset} have no ObjKey: their key offsets are not in the file</source>
+        <comment>realm.cluster_key_offsets_missing</comment>
+        <translation>Zeilen unter {children:,} Kindknoten des ClusterTree-Knotens bei Offset {offset} haben keinen ObjKey: ihre Key-Offsets stehen nicht in der Datei</translation>
+    </message>
+    <message>
+        <source>{rows:,} row(s) have no ObjKey: their keys in the key array at offset {offset} cannot be read</source>
+        <comment>realm.cluster_keys_unreadable</comment>
+        <translation>{rows:,} Zeile(n) haben keinen ObjKey: ihre Keys im Key-Array bei Offset {offset} lassen sich nicht lesen</translation>
+    </message>
+    <message>
+        <source>Value {row} of the String/Binary offsets array at offset {offset} is not shown: its offsets give no readable value</source>
+        <comment>realm.string_offsets_invalid</comment>
+        <translation>Wert {row} des String/Binary-Offset-Arrays bei Offset {offset} wird nicht angezeigt: seine Offsets ergeben keinen lesbaren Wert</translation>
+    </message>
+    <message>
+        <source>Element positions under {children:,} child node(s) of the B+-tree node at offset {offset} are unknown: their start offsets are not in the file</source>
+        <comment>realm.bptree_offsets_missing</comment>
+        <translation>Elementpositionen unter {children:,} Kindknoten des B+-Baum-Knotens bei Offset {offset} sind unbekannt: ihre Start-Offsets stehen nicht in der Datei</translation>
+    </message>
+    <message>
+        <source>{active:,} table(s) of the active snapshot and {inactive:,} of the inactive one did not decode completely</source>
+        <comment>realm.tables_incomplete</comment>
+        <translation>{active:,} Tabelle(n) des aktiven Snapshots und {inactive:,} des inaktiven wurden nicht vollständig dekodiert</translation>
     </message>
     <message>
         <source>Group top array is malformed or has no references</source>
@@ -12370,6 +12445,11 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <translation>In XML unzulässige Steuerzeichen in dekodierten Werten gefunden; als \xHH neu kodiert, damit das XML wohlgeformt bleibt</translation>
     </message>
     <message>
+        <source>{count:,} invalid modified UTF-8 sequence(s) in the file&apos;s strings, the first at offset {offset} (0x{offset:x}): the XML shows U+FFFD there instead of what the file holds; the original bytes are in the hex view</source>
+        <comment>abx.invalid_utf8</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Multiple root elements ({count}) found; wrapped in synthetic &lt;abx-root&gt; for well-formed XML</source>
         <comment>abx.multiple_roots</comment>
         <translation>Mehrere Root-Elemente ({count}) gefunden; für wohlgeformtes XML in ein synthetisches &lt;abx-root&gt; eingeschlossen</translation>
@@ -12578,6 +12658,11 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>slot {slot} of the table at {table:#x} points to offset {offset}, outside its {size} B of inline data</source>
         <comment>flatbuffers.slot_outside_table</comment>
         <translation>Slot {slot} der Tabelle bei {table:#x} zeigt auf Offset {offset}, außerhalb ihrer {size} B Inline-Daten</translation>
+    </message>
+    <message>
+        <source>No scalar readings were passed in: 4- and 8-byte fields have no timestamp candidates</source>
+        <comment>flatbuffers.timestamp_readings_not_computed</comment>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The schema file couldn&apos;t be read: {detail}</source>
@@ -13968,6 +14053,11 @@ Wenn Sie &quot;Nein&quot; wählen, wird er stattdessen als normaler Ordner geöf
         <source>a record has {fields} field(s), the table stores {stored} column(s) ({pk} of them PRIMARY KEY)</source>
         <comment>sqlite_btree.record_field_count</comment>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>(removed table: the class was deleted, its slot holds no table)</source>
+        <comment>realm_structure.table_removed</comment>
+        <translation>(entfernte Tabelle: die Klasse wurde gelöscht, ihr Slot enthält keine Tabelle)</translation>
     </message>
     <message>
         <source>its node (page {page}, tag {tag}) could not be read again</source>

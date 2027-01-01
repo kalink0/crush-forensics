@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for Realm database decryption (crush.core.realm_crypto)."""
+"""Tests for Realm database decryption (crush.core.realm_crypto, crush.formats.realm.crypto)."""
 from __future__ import annotations
 
 import hashlib
@@ -10,7 +10,8 @@ import pytest
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 from crush.core.passwords import WrongPasswordError
-from crush.core.realm_crypto import _PAGE_SIZE, decrypt_realm_file
+from crush.core.realm_crypto import decrypt_realm_file
+from crush.formats.realm.crypto import _PAGE_SIZE
 
 _KEY = os.urandom(64)
 
@@ -52,14 +53,14 @@ def _encrypt_realm_file(plaintext: bytes, key: bytes) -> bytes:
 def test_decrypt_realm_file_round_trips_single_block() -> None:
     plaintext = os.urandom(_PAGE_SIZE * 3)
     encrypted = _encrypt_realm_file(plaintext, _KEY)
-    assert decrypt_realm_file(encrypted, _KEY) == plaintext
+    assert decrypt_realm_file(encrypted, _KEY) == (plaintext, [])
 
 
 def test_decrypt_realm_file_round_trips_across_block_boundary() -> None:
     # 65 pages forces a second metadata block (pages_per_block=64)
     plaintext = os.urandom(_PAGE_SIZE * 65)
     encrypted = _encrypt_realm_file(plaintext, _KEY)
-    assert decrypt_realm_file(encrypted, _KEY) == plaintext
+    assert decrypt_realm_file(encrypted, _KEY) == (plaintext, [])
 
 
 def test_decrypt_realm_file_never_written_page_reads_as_zero() -> None:
@@ -70,7 +71,7 @@ def test_decrypt_realm_file_never_written_page_reads_as_zero() -> None:
     encrypted = bytearray(_encrypt_realm_file(plaintext, _KEY))
     # zero out the second page's IVTable entry (iv1 at offset 64 within the metadata page)
     encrypted[64:128] = b"\x00" * 64
-    result = decrypt_realm_file(bytes(encrypted), _KEY)
+    result, _statuses = decrypt_realm_file(bytes(encrypted), _KEY)
     assert result[:_PAGE_SIZE] == plaintext[:_PAGE_SIZE]
     assert result[_PAGE_SIZE:] == b"\x00" * _PAGE_SIZE
 

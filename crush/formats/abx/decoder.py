@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 - now Marco Neumann (kalink0)
-"""Best-effort ABX (Android Binary XML) decoder."""
+"""ABX (Android Binary XML) decoder: the tokens of a file written by
+Android's BinaryXmlSerializer, reconstructed as XML text. See README.md for
+what is read, every piece of text the decoder writes itself and every
+status code."""
 from __future__ import annotations
 
 import base64
@@ -8,8 +11,7 @@ import re
 import struct
 from dataclasses import dataclass, field
 
-from crush.core.issues import ParseIssue
-
+from .status import Status
 
 PROTOCOL_MAGIC_VERSION_0 = b"ABX\x00"
 
@@ -42,6 +44,16 @@ TYPE_DOUBLE = 11 << 4
 TYPE_BOOLEAN_TRUE = 12 << 4
 TYPE_BOOLEAN_FALSE = 13 << 4
 
+# AbxNode.origin: the node is a token of the file, or text the decoder
+# wrote in place of something it doesn't reconstruct as XML.
+ORIGIN_FILE = "file"
+ORIGIN_DECODER = "decoder"
+
+# The element the decoder writes around several top-level elements, so the
+# XML has one root. It is in no byte of the file.
+WRAPPER_ELEMENT = "abx-root"
+
+XML_DECLARATION = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
 
 ByteRange = tuple[int, int]  # half-open file offsets
 
@@ -49,8 +61,10 @@ ByteRange = tuple[int, int]  # half-open file offsets
 @dataclass
 class AbxNode:
     """Where one element or comment of the reconstructed XML is in the
-    file. *kind* is "element" or "comment" (a COMMENT token, or a token
-    written out as a comment: see decode_abx)."""
+    file. *kind* is "element" or "comment"; *origin* says whether it is a
+    token of the file (ORIGIN_FILE: every element, every COMMENT token) or
+    a comment the decoder wrote (ORIGIN_DECODER: an unsupported token's
+    value, the truncation marker)."""
 
     kind: str
     name: str  # the tag name as stored; "" for a comment
@@ -72,6 +86,7 @@ class AbxNode:
     # truncation marker after it. An XML parser keeps those out of the
     # root's subtree.
     top_level: bool = False
+    origin: str = ORIGIN_FILE
 
     @property
     def span(self) -> ByteRange:
@@ -83,21 +98,25 @@ class AbxNode:
 @dataclass
 class AbxDecodeResult:
     xml: str
-    warnings: list[ParseIssue]
+    warnings: list[Status]
     # Every element and comment written to *xml*, in document order.
     nodes: list[AbxNode] = field(default_factory=list)
+    # WRAPPER_ELEMENT when the decoder wrapped several top-level elements
+    # in it (status multiple_roots), else None.
+    wrapper: str | None = None
 
 
 def decode_abx(data: bytes) -> AbxDecodeResult:
-    """Decode ABX bytes into XML (best-effort)."""
-    warnings: list[ParseIssue] = []
+    """Decode ABX bytes into XML. Where a token can't be read, decoding
+    stops with status `truncated` and the XML so far plus a marker."""
+    warnings: list[Status] = []
     if not data.startswith(PROTOCOL_MAGIC_VERSION_0):
-        return AbxDecodeResult("", [ParseIssue("abx.no_magic")])
+        return AbxDecodeResult("", [Status("no_magic")])
 
     reader = _AbxReader(data)
     reader.pos = len(PROTOCOL_MAGIC_VERSION_0)
 
-    out: list[str] = ["<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"]
+    out: list[str] = [XML_DECLARATION]
     tag_stack: list[str] = []
     open_tag = False
     nodes: list[AbxNode] = []
@@ -121,8 +140,8 @@ def decode_abx(data: bytes) -> AbxDecodeResult:
         else:
             parent.last_child.tail.append(token)
 
-    def comment_token(end: int) -> None:
-        child_node(AbxNode("comment", "", (token_start_pos, end)))
+    def comment_token(end: int, origin: str) -> None:
+        child_node(AbxNode("comment", "", (token_start_pos, end), origin=origin))
     root_element_count = 0
     token_start_pos = reader.pos
 
@@ -147,7 +166,7 @@ def decode_abx(data: bytes) -> AbxDecodeResult:
                 name = _to_string(reader.read_value(dtype))
                 if not name:
                     name = "unknown"
-                    warnings.append(ParseIssue("abx.empty_start_tag"))
+                    warnings.append(Status("empty_start_tag"))
                 out.append(f"<{_xml_escape(name, warnings)}")
                 open_tag = True
                 tag_stack.append(name)
@@ -211,7 +230,7 @@ def decode_abx(data: bytes) -> AbxDecodeResult:
 
             if token == COMMENT:
                 text = _to_string(reader.read_value(dtype))
-                comment_token(reader.pos)
+                comment_token(reader.pos, ORIGIN_FILE)
                 if open_tag:
                     out.append(">")
                     open_tag = False
@@ -237,8 +256,8 @@ def decode_abx(data: bytes) -> AbxDecodeResult:
                     DOCDECL: "DOCDECL",
                 }[token]
                 value = _to_string(reader.read_value(dtype))
-                warnings.append(ParseIssue("abx.unsupported_token", {"token": token_name}))
-                comment_token(reader.pos)
+                warnings.append(Status("unsupported_token", {"token": token_name}))
+                comment_token(reader.pos, ORIGIN_DECODER)
                 if open_tag:
                     out.append(">")
                     open_tag = False
@@ -249,36 +268,43 @@ def decode_abx(data: bytes) -> AbxDecodeResult:
                 # Attribute outside of a start tag; best-effort skip.
                 _ = reader.read_interned_utf()
                 _ = reader.read_value(dtype)
-                warnings.append(ParseIssue("abx.dangling_attribute"))
+                warnings.append(Status("dangling_attribute"))
                 continue
 
-            warnings.append(ParseIssue("abx.unknown_token", {"token": token}))
+            warnings.append(Status("unknown_token", {"token": token}))
             _ = reader.read_value(dtype)
 
         if open_tag:
             out.append(">")
     except Exception as exc:
         remaining = len(data) - token_start_pos
-        warnings.insert(0, ParseIssue(
-            "abx.truncated",
+        warnings.insert(0, Status(
+            "truncated",
             {"offset": token_start_pos, "remaining": remaining, "total": len(data)},
             detail=str(exc),
         ))
         if open_tag:
             out.append(">")
             open_tag = False
-        comment_token(len(data))
+        comment_token(len(data), ORIGIN_DECODER)
         out.append(
             f"<!--ABX-DECODE-TRUNCATED at offset {token_start_pos}: "
             f"{remaining} bytes not decoded ({_xml_escape(str(exc), warnings)})-->"
         )
 
-    if root_element_count > 1:
-        warnings.append(ParseIssue("abx.multiple_roots", {"count": root_element_count}))
-        out.insert(1, "<abx-root>")
-        out.append("</abx-root>")
+    if reader.invalid_utf8_count:
+        warnings.append(Status("invalid_utf8", {
+            "count": reader.invalid_utf8_count, "offset": reader.invalid_utf8_offset,
+        }))
 
-    return AbxDecodeResult("".join(out), warnings, nodes)
+    wrapper: str | None = None
+    if root_element_count > 1:
+        warnings.append(Status("multiple_roots", {"count": root_element_count}))
+        wrapper = WRAPPER_ELEMENT
+        out.insert(1, f"<{WRAPPER_ELEMENT}>")
+        out.append(f"</{WRAPPER_ELEMENT}>")
+
+    return AbxDecodeResult("".join(out), warnings, nodes, wrapper)
 
 
 class _AbxReader:
@@ -286,6 +312,10 @@ class _AbxReader:
         self.data = data
         self.pos = 0
         self._string_pool: list[str] = []
+        # Every sequence of the file's strings replaced with U+FFFD, and
+        # the file offset of the first one.
+        self.invalid_utf8_count = 0
+        self.invalid_utf8_offset = 0
 
     def read_u8(self) -> int:
         val = self.data[self.pos]
@@ -321,13 +351,24 @@ class _AbxReader:
         return val
 
     def read_bytes(self, length: int) -> bytes:
+        left = len(self.data) - self.pos
+        if length > left:
+            raise ValueError(
+                f"ABX value runs past the end of the file: {length} bytes declared, {left} left"
+            )
         val = self.data[self.pos : self.pos + length]
         self.pos += length
         return val
 
     def read_utf(self) -> str:
         length = self.read_u16()
-        return _decode_modified_utf8(self.read_bytes(length))
+        start = self.pos
+        text, replaced = _decode_modified_utf8(self.read_bytes(length))
+        if replaced:
+            if not self.invalid_utf8_count:
+                self.invalid_utf8_offset = start + replaced[0]
+            self.invalid_utf8_count += len(replaced)
+        return text
 
     def read_interned_utf(self) -> str:
         ref = self.read_u16()
@@ -389,7 +430,7 @@ def _to_string(value: object | None) -> str:
     return str(value)
 
 
-def _xml_escape(text: str, warnings: list[ParseIssue] | None = None) -> str:
+def _xml_escape(text: str, warnings: list[Status] | None = None) -> str:
     escaped = (
         text.replace("&", "&amp;")
         .replace("<", "&lt;")
@@ -407,51 +448,77 @@ def _xml_escape(text: str, warnings: list[ParseIssue] | None = None) -> str:
 _INVALID_XML_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 
-def _sanitize_control_chars(text: str, warnings: list[ParseIssue] | None = None) -> str:
+def _sanitize_control_chars(text: str, warnings: list[Status] | None = None) -> str:
     if not _INVALID_XML_CHARS.search(text):
         return text
-    control_char_warning = ParseIssue("abx.control_chars")
+    control_char_warning = Status("control_chars")
     if warnings is not None and control_char_warning not in warnings:
         warnings.append(control_char_warning)
     return _INVALID_XML_CHARS.sub(lambda m: f"\\x{ord(m.group(0)):02x}", text)
 
 
-def _decode_modified_utf8(data: bytes) -> str:
-    codes: list[int] = []
-    i = 0
-    length = len(data)
-    while i < length:
+_REPLACEMENT = 0xFFFD
+
+
+def _decode_modified_utf8(data: bytes) -> tuple[str, list[int]]:
+    """*data* decoded as Java's modified UTF-8 (DataInput.readUTF), plus the
+    index in *data* of every sequence replaced with U+FFFD.
+
+    One-, two- and three-byte sequences as DataInput specifies (C0 80 is
+    U+0000); a three-byte high surrogate followed by a three-byte low
+    surrogate is one supplementary character. Also a four-byte UTF-8
+    sequence for U+10000 to U+10FFFF: Android's platform serializer
+    (ArtFastDataOutput) writes supplementary characters that way.
+
+    Replaced with one U+FFFD each: a sequence whose continuation byte isn't
+    10xxxxxx or that the string's end cuts off (the lead byte and the
+    continuation bytes read up to there), a byte that can't start a
+    sequence (80-BF, F5-FF), a four-byte sequence outside U+10000 to
+    U+10FFFF, and a surrogate without its partner.
+    """
+    units: list[tuple[int, int]] = []  # (UTF-16 unit or code point, index)
+    replaced: list[int] = []
+    i, n = 0, len(data)
+    while i < n:
         b = data[i]
         if b < 0x80:
-            codes.append(b)
+            units.append((b, i))
             i += 1
-        elif (b & 0xE0) == 0xC0 and i + 1 < length:
-            b2 = data[i + 1]
-            code = ((b & 0x1F) << 6) | (b2 & 0x3F)
-            codes.append(code)
-            i += 2
-        elif (b & 0xF0) == 0xE0 and i + 2 < length:
-            b2 = data[i + 1]
-            b3 = data[i + 2]
-            code = ((b & 0x0F) << 12) | ((b2 & 0x3F) << 6) | (b3 & 0x3F)
-            codes.append(code)
-            i += 3
+            continue
+        if 0xC0 <= b <= 0xDF:
+            need, cp = 1, b & 0x1F
+        elif 0xE0 <= b <= 0xEF:
+            need, cp = 2, b & 0x0F
+        elif 0xF0 <= b <= 0xF4:
+            need, cp = 3, b & 0x07
         else:
-            codes.append(0xFFFD)
+            replaced.append(i)
+            units.append((_REPLACEMENT, i))
             i += 1
+            continue
+        j = i + 1
+        while j < n and j - i <= need and (data[j] & 0xC0) == 0x80:
+            cp = (cp << 6) | (data[j] & 0x3F)
+            j += 1
+        if j - i - 1 < need or (need == 3 and not 0x10000 <= cp <= 0x10FFFF):
+            replaced.append(i)
+            units.append((_REPLACEMENT, i))
+        else:
+            units.append((cp, i))
+        i = j
 
-    # Combine surrogate pairs if present
-    out_chars: list[str] = []
-    i = 0
-    while i < len(codes):
-        code = codes[i]
-        if 0xD800 <= code <= 0xDBFF and i + 1 < len(codes):
-            low = codes[i + 1]
-            if 0xDC00 <= low <= 0xDFFF:
-                combined = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00)
-                out_chars.append(chr(combined))
-                i += 2
-                continue
-        out_chars.append(chr(code))
-        i += 1
-    return "".join(out_chars)
+    out: list[str] = []
+    k = 0
+    while k < len(units):
+        cp, at = units[k]
+        if 0xD800 <= cp <= 0xDBFF and k + 1 < len(units) and 0xDC00 <= units[k + 1][0] <= 0xDFFF:
+            out.append(chr(0x10000 + ((cp - 0xD800) << 10) + (units[k + 1][0] - 0xDC00)))
+            k += 2
+            continue
+        if 0xD800 <= cp <= 0xDFFF:
+            replaced.append(at)
+            cp = _REPLACEMENT
+        out.append(chr(cp))
+        k += 1
+    replaced.sort()
+    return "".join(out), replaced

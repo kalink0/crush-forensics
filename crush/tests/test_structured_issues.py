@@ -12,7 +12,7 @@ import pytest
 
 from crush.core.issues import ParseIssue
 from crush.core.vfs import DirectoryVFS, VFSNode
-from crush.parsers.abx_decoder import AbxDecodeResult
+from crush.formats.abx import AbxDecodeResult, Status
 from crush.parsers.hex_fallback import HexFallbackParser, _parser_support
 from crush.parsers.leveldb_parser import LeveldbParser, _key_columns
 from crush.parsers.mmkv_parser import MMKVParser
@@ -77,13 +77,26 @@ def test_plist_nskeyedarchiver_failure_reason_is_shown(tmp_path: Path) -> None:
 def test_abx_shows_every_warning(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import crush.parsers.abx_parser as abx_parser
 
-    warnings = [ParseIssue("abx.unknown_token", {"token": n}) for n in range(5)]
+    statuses = [Status("unknown_token", {"token": n}) for n in range(5)]
     monkeypatch.setattr(
-        abx_parser, "decode_abx", lambda _raw: AbxDecodeResult("<a/>", list(warnings)),
+        abx_parser, "decode_abx", lambda _raw: AbxDecodeResult("<a/>", list(statuses)),
     )
     node, vfs = _node(tmp_path, "settings.xml", b"ABX\x00")
     meta = abx_parser.AbxParser().parse(node, vfs).metadata
-    assert meta["Warnings"] == warnings  # all five, no "(+N more)"
+    # all five, no "(+N more)"
+    assert meta["Warnings"] == [ParseIssue("abx.unknown_token", {"token": n}) for n in range(5)]
+
+
+def test_abx_invalid_utf8_is_in_the_properties() -> None:
+    from crush.core.vfs import BytesVFS
+    from crush.parsers.abx_parser import AbxParser
+
+    raw = (FIXTURES_DIR / "abx" / "invalid_utf8.abx").read_bytes()
+    vfs = BytesVFS(raw, name="settings.xml")
+    meta = AbxParser().parse(vfs.root(), vfs).metadata
+    first = raw.index(b"\xe4\xb8A")
+    assert meta["Warnings"] == [ParseIssue("abx.invalid_utf8", {"count": 3, "offset": first})]
+    assert f"first at offset {first}" in str(meta["Warnings"][0])
 
 
 # -- Protobuf -------------------------------------------------------------------
@@ -107,6 +120,61 @@ def test_protobuf_depth_limit_is_reported(tmp_path: Path) -> None:
 def test_protobuf_shallow_message_has_no_nesting_row(tmp_path: Path) -> None:
     node, vfs = _node(tmp_path, "flat.pb", b"\x08\x01\x12\x02hi")
     assert "Nesting" not in ProtobufParser().parse(node, vfs).metadata
+
+
+@pytest.mark.parametrize(
+    ("name", "issue"),
+    [
+        ("truncated_key", ParseIssue("protobuf.truncated_key")),
+        ("truncated_varint", ParseIssue("protobuf.truncated_varint")),
+        ("truncated_fixed64", ParseIssue("protobuf.truncated_fixed64")),
+        ("truncated_fixed32", ParseIssue("protobuf.truncated_fixed32")),
+        ("truncated_length", ParseIssue("protobuf.truncated_length")),
+        ("truncated_payload", ParseIssue("protobuf.truncated_payload")),
+        ("truncated_group", ParseIssue("protobuf.truncated_group", {"field": 1})),
+        ("unexpected_end_group", ParseIssue("protobuf.unexpected_end_group", {"field": 1})),
+        ("unknown_wire_type", ParseIssue("protobuf.unknown_wire_type", {"wire_type": 6})),
+        # Python's recursion limit: Crush's own words as the detail
+        ("nested_groups", ParseIssue(
+            "protobuf.decode_error", detail=ParseIssue("common.nesting_limit"))),
+    ],
+)
+def test_protobuf_decoder_status_is_the_parse_warning(name: str, issue: ParseIssue) -> None:
+    from crush.core.vfs import BytesVFS
+
+    vfs = BytesVFS((FIXTURES_DIR / "protobuf" / f"{name}.pb").read_bytes(), name=f"{name}.pb")
+    assert ProtobufParser().parse(vfs.root(), vfs).metadata["Parse warning"] == issue
+
+
+def test_protobuf_decode_error_detail_is_the_exception_message() -> None:
+    from crush.formats.protobuf import Status
+    from crush.parsers.protobuf_parser import to_issue
+
+    assert to_issue(Status("decode_error", detail="boom")) == ParseIssue(
+        "protobuf.decode_error", detail="boom"
+    )
+
+
+def test_protobuf_translated_labels_are_the_decoder_labels() -> None:
+    """Every label marked for translation is, for its code, exactly the
+    label the decoder writes -- otherwise the catalog entry is never used."""
+    from crush.formats import protobuf
+    from crush.parsers.protobuf_parser import INTERPRETATION_LABELS
+
+    readings = [
+        *protobuf.interpret_varint(1_700_000_000),
+        *protobuf.interpret_varint(1_700_000_000_000),
+        *protobuf.interpret_varint(1_700_000_000_000_000),
+        *protobuf.interpret_varint((1_700_000_000 + 11_644_473_600) * 10_000_000),
+        *protobuf.interpret_varint((1_700_000_000 + 11_644_473_600) * 1_000_000),
+        *protobuf.interpret_fixed64(struct.pack("<d", 1_700_000_000.5)),
+        *protobuf.interpret_fixed64(struct.pack("<Q", 1_700_000_000)),
+        *protobuf.interpret_fixed32(struct.pack("<I", 1_700_000_000)),
+    ]
+    decoded, _warning, _text = _decode_message(b"\x0a\x02\x08\x01")
+    readings += decoded["entries"][0]["interpretations"]
+    labels = {i.code: i.label for i in readings}
+    assert {code: labels[code] for code in INTERPRETATION_LABELS} == INTERPRETATION_LABELS
 
 
 # -- LevelDB --------------------------------------------------------------------

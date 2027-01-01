@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 - now Marco Neumann (kalink0)
 """Byte provenance of the ABX tree for its embedded Show Hex pane
-(abx_decoder.AbxNode, abx_parser._byte_ranges).
+(crush.formats.abx.AbxNode, abx_parser._byte_ranges).
 
 The test file is written here token by token, so every check knows which
 bytes each tree row has to point at and reads them back out of the file.
@@ -14,8 +14,8 @@ from typing import Any
 import pytest
 
 from crush.core.vfs import BytesVFS
+from crush.formats.abx import decode_abx
 from crush.parsers import abx_parser
-from crush.parsers.abx_decoder import decode_abx
 from crush.parsers.abx_parser import AbxParser
 from crush.viewers.abx_viewer import AbxViewer
 from crush.viewers.tree_viewer import TreeViewer

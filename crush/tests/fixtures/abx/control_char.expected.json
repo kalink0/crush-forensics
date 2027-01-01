@@ -1,0 +1,22 @@
+{
+  "fixture": "control_char.abx",
+  "size": 40,
+  "tokens": {
+    "r.start": [
+      4,
+      10
+    ],
+    "r.v": [
+      10,
+      26
+    ],
+    "r.text": [
+      26,
+      37
+    ],
+    "r.end": [
+      37,
+      40
+    ]
+  }
+}

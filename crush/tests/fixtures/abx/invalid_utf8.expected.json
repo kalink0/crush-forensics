@@ -1,0 +1,26 @@
+{
+  "fixture": "invalid_utf8.abx",
+  "size": 66,
+  "tokens": {
+    "r.start": [
+      4,
+      10
+    ],
+    "attr.bad_continuation": [
+      10,
+      38
+    ],
+    "attr.cut_off": [
+      38,
+      55
+    ],
+    "text.lone_surrogate": [
+      55,
+      63
+    ],
+    "r.end": [
+      63,
+      66
+    ]
+  }
+}

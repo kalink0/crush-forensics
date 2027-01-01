@@ -32,7 +32,7 @@ from typing import Any
 from crush.core.byte_strings import DEFAULT_MIN_CHARS, scan_strings
 from crush.core.issues import ParseIssue
 from crush.core.sqlite_strings import FileStrings, Region, SqliteStringsResult, attach_regions
-from crush.parsers.realm_parser import (
+from crush.formats.realm import (
     REALM_HEADER_SIZE,
     array_elem_bytes,
     extract_free_list,
@@ -151,9 +151,13 @@ def realm_regions(data: Any, problems: list[ParseIssue]) -> list[Region]:
         arrays, bad = _walk_arrays(data, top, size)
         target.update(arrays)
         unreadable += bad
+        # An entry with a status names no block inside the file: it marks
+        # no bytes as freed.
+        blocks, _statuses = extract_free_list(data, top, size)
         free_lists[which] = _merge([
             (blk["offset"], blk["offset"] + blk["size"])
-            for blk in extract_free_list(data, top, size)
+            for blk in blocks
+            if blk["status"] is None
         ])
     if unreadable:
         problems.append(ParseIssue("realm_strings.refs_not_followed", {"count": f"{unreadable:,}"}))

@@ -15,13 +15,13 @@ import pytest
 from PySide6.QtCore import Qt
 
 from crush.core.sqlite_wal import (
-    _without_rowid_of_schema,
     build_page_table_map,
     classify_wal_frames,
     parse_table_leaf_page,
     wal_frame_tables,
 )
 from crush.core.vfs import DirectoryVFS
+from crush.formats.sqlite.states import _without_rowid_of_schema
 from crush.parsers.sqlite_parser import SQLiteParser
 
 FIXTURE = Path(__file__).parent / "fixtures" / "sqlite_page_reuse.tar.gz"

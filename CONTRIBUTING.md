@@ -50,6 +50,7 @@ The source code is Apache-2.0; the release and nightly builds are distributed un
 To add support for a new file format, see the [Developer Guide](crush/docs/developer-guide.md).
 It covers the full parser and viewer architecture, step-by-step implementation, the `VFS` API,
 the `ParseResult` contract, registration, and a checklist of every file you need to touch.
+A new format's decoder goes into its own package under `crush/formats/`; the guide says how.
 
 ## Translating
 

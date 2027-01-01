@@ -16,9 +16,9 @@ from crush.core.cell_values import RenderedBytes
 from crush.core.issues import ParseIssue, exception_detail
 from crush.core.segb_offsets import SegbCellLocator
 from crush.core.vfs import VFS, VFSNode
+from crush.formats.protobuf import interpret_fixed64
+from crush.formats.protobuf import read_varint as _read_varint
 from crush.parsers.base import AbstractParser, ParseResult
-from crush.parsers.proto_interp import interpret_fixed64
-from crush.parsers.proto_wire import read_varint as _read_varint
 from crush.third_party.ccl_segb import ccl_segb1, ccl_segb2
 
 _logger = logging.getLogger(__name__)
@@ -503,12 +503,12 @@ def _parse_protobuf_until(data: bytes) -> tuple[dict[int, Any], int | None]:
 
 def _cocoa_hint(val: float) -> str | None:
     """Labeled Cocoa-timestamp hint for a double field, or None if out of the
-    plausible range. Delegates the range check and conversion to proto_interp's
-    interpret_fixed64 so every schema-less protobuf decoder in this codebase
-    agrees on what counts as a plausible timestamp, instead of each keeping its
-    own hand-picked threshold."""
+    plausible range. Delegates the range check and conversion to the Protobuf
+    decoder's interpret_fixed64 so every schema-less protobuf decoder in this
+    codebase agrees on what counts as a plausible timestamp, instead of each
+    keeping its own hand-picked threshold."""
     for interp in interpret_fixed64(struct.pack("<d", val)):
-        if interp.label == "Cocoa timestamp":
+        if interp.code == "cocoa":
             return interp.value
     return None
 

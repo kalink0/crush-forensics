@@ -15,7 +15,7 @@ VFS (ZIP / TAR / directory / file)
 ParserRegistry.best(node, vfs)          ← picks first matching parser
        │
        ▼
-AbstractParser.parse(node, vfs)
+AbstractParser.parse(node, vfs)         ← calls the format's decoder package (crush/formats/<name>/)
        │  returns
        ▼
 ParseResult(viewer_type, data, metadata, text_index)
@@ -33,15 +33,79 @@ viewer receives the opaque `data` object. You can reuse any existing viewer type
 
 ---
 
+## Where the code goes: decoder package and Crush parser
+
+For a new format, the code is split in two, so that the decoder can be embedded in other tools
+unchanged:
+
+1. **Decoder package** `crush/formats/<name>/` reads the format:
+   - a small public API in `__init__.py`: bytes or a file in, a plain result out;
+   - its own `status.py` with `Status(code, params, detail)` and `to_json()`, modelled on the
+     existing ones. Each package has its own; there is no shared module;
+   - no import of `crush.*` outside its own package and no Qt
+     (`crush/tests/test_formats_boundary.py` checks every module under `crush/formats/`).
+     Vendored libraries (`crush/third_party/`) and optional ones are passed in by the caller,
+     and a missing one gives a status, not an `ImportError`;
+   - the forensic rules below apply inside the decoder, not only in Crush: a status instead
+     of empty output, byte locations or raw bytes kept, heuristics marked, text the decoder
+     writes itself marked as such;
+   - `README.md`: what it reads and from which spec or sources, a short Python usage example,
+     every status code with its params, what it doesn't cover, and the license (Apache-2.0);
+   - a command line (`__main__.py`) is optional, only where it costs almost nothing.
+2. **Crush parser** `crush/parsers/<name>_parser.py` calls the decoder, turns its statuses into
+   `ParseIssue`s (`<name>.<code>`) in **one** function, and builds the `ParseResult`. Message
+   templates and their translations stay in `crush/core/issues.py`.
+
+Examples:
+
+- [`crush/formats/abx/`](../formats/abx/README.md) is the smallest, with a command line. Its
+  parser, `crush/parsers/abx_parser.py`, maps statuses in `to_issues()`.
+- [`crush/formats/hive/`](../formats/hive/README.md) has a command line; `to_issues()` is in
+  `crush/parsers/hive_parser.py`.
+- [`crush/formats/protobuf/`](../formats/protobuf/README.md) has a command line; `to_issue()` is in
+  `crush/parsers/protobuf_parser.py`, which also marks the candidate labels for translation.
+- [`crush/formats/flatbuffers/`](../formats/flatbuffers/README.md) has a command line and needs
+  another package: the caller passes in the Protobuf package's scalar readings (without them a
+  status says what is missing). `to_issues()` is in `crush/parsers/flatbuffers_parser.py`; the
+  bundled `flatc` stays in `crush/parsers/flatbuffers_schema.py`.
+- [`crush/formats/sqlite/`](../formats/sqlite/README.md) has a command line; it never opens a
+  database through sqlite3 itself, the caller passes in its connection. Crush's facades
+  (`crush/core/sqlite_wal.py`, `sqlite_states.py`, `sqlite_journal.py`, `sqlite_freelist.py`,
+  `sqlite_freeblocks.py`, `sqlite_unallocated.py`) map statuses in the one `to_issues()` in
+  `crush/core/sqlite_wal.py`.
+- [`crush/formats/realm/`](../formats/realm/README.md) has a command line and decrypts encrypted
+  files (`cryptography` only for that). `to_issues()` is in `crush/core/realm_issues.py`; the
+  facade `crush/core/realm_crypto.py` turns key errors into `WrongPasswordError`.
+- [`crush/formats/indexeddb/`](../formats/indexeddb/README.md) has no command line; the caller
+  passes in the decompressors. The mapping is `to_issue()` in `crush/parsers/indexeddb_bridge.py`.
+
+Where the rule applies:
+
+- Wherever Crush decodes the bytes itself. A parser that only hands the file to a third-party
+  library (e.g. images via Pillow) has no decoder to put in a package.
+- Most parsers in `crush/parsers/` still decode inside the parser. They move to packages step
+  by step; don't copy one as the pattern for a new format. Extending such a parser doesn't
+  require moving it first.
+
+---
+
 ## Step 1 — Write the Parser
 
-Create `crush/parsers/myformat_parser.py`:
+Create `crush/parsers/myformat_parser.py`. It calls the decoder package
+`crush/formats/myformat/` (see above) and maps its statuses:
 
 ```python
 from __future__ import annotations
 
+from crush.core.issues import ParseIssue
 from crush.core.vfs import VFS, VFSNode
+from crush.formats.myformat import Status, decode_myformat
 from crush.parsers.base import AbstractParser, ParseResult
+
+
+def to_issues(statuses: list[Status]) -> list[ParseIssue]:
+    """The one place where decoder statuses become ParseIssues."""
+    return [ParseIssue(f"myformat.{st.code}", dict(st.params), detail=st.detail) for st in statuses]
 
 
 class MyFormatParser(AbstractParser):
@@ -55,16 +119,20 @@ class MyFormatParser(AbstractParser):
 
     def parse(self, node: VFSNode, vfs: VFS) -> ParseResult:
         raw = vfs.read(node)             # full file bytes; use vfs.open(node) for streaming
-        data = _parse(raw)               # your own parsing logic
+        decoded = decode_myformat(raw)   # the decoding happens in the package
+        data = decoded.records
+        metadata = {
+            "Format": "My Format",
+            "File size": f"{node.size:,} B",
+            "Records": str(len(data)),
+        }
+        if decoded.statuses:
+            metadata["Status"] = to_issues(decoded.statuses)
 
         return ParseResult(
             viewer_type="tree",          # which viewer to use — see Viewer Types below
             data=data,                   # passed as-is to the viewer
-            metadata={
-                "Format": "My Format",
-                "File size": f"{node.size:,} B",
-                "Records": str(len(data)),
-            },
+            metadata=metadata,
             text_index=" ".join(str(v) for v in data),   # plaintext for the filter search
         )
 ```
@@ -104,7 +172,7 @@ for details). A parser audit that fixed the same failure pattern across the rest
   protobuf's wire-type-2 length-delimited fields, which are legitimately ambiguous between
   string/bytes/nested-message at the wire level).
 - When a heuristic is unavoidable, it must never be presented as an authoritative decoded
-  value. The reference pattern is `proto_interp.py` / the Protobuf Viewer: instead of silently
+  value. The reference pattern is `crush/formats/protobuf/interp.py` / the Protobuf Viewer: instead of silently
   picking one interpretation, it computes and shows *every* plausible reading side by side
   (dimmed "interpretations" rows), so nothing is hidden and nothing is asserted as fact.
   Apply the same shape to new heuristics — prefer showing all candidates. If only one value can
@@ -119,12 +187,16 @@ for details). A parser audit that fixed the same failure pattern across the rest
   inherently probabilistic by nature of the problem. This rule is about decoding structure
   *within* a format that's already been identified.
 
+For a new format, these rules belong in its decoder package, so a tool that embeds it gets the
+same decoding.
+
 ### Never let unsupported content render as silent empty/zero
 
 If a parser can't decode something (unsupported version, unimplemented structure variant), say
 so explicitly — never let it degrade to an empty/zero result, which is indistinguishable from a
 genuinely empty file. Check supported boundaries explicitly rather than falling through to a
-happy-path default.
+happy-path default. For a new format, the decoder package reports this itself with a `Status`;
+the parser maps it.
 
 Split the signal: the plain fact (e.g. an int/bool) goes in `data` for any consumer to check;
 the human-readable *why* goes in `metadata` (parser-owned, see conventions below). A viewer
@@ -160,6 +232,11 @@ meta["Status"] = ParseIssue("myformat.bad_header", {"offset": off}, detail=str(e
       "myformat.bad_header",
   ),
   ```
+
+Inside a decoder package, the same rules apply to its `Status`: a stable code, the facts as
+`params`, the library's own message verbatim as `detail`, never a sentence. Its codes have no
+parser prefix; the parser's mapping function turns each `Status` into a `ParseIssue`
+(`myformat.<code>`), and the template goes into `MESSAGES` under that code.
 
 `str(issue)` renders the English sentence, so an issue works anywhere a string value did
 (Properties panel, status bar, exports). Keeping the sentence out of the parser lets the UI
@@ -585,6 +662,9 @@ them from memory.
 
 ## Checklist
 
+- [ ] `crush/formats/myformat/` — public API in `__init__.py`, `status.py`, `README.md` (sources, usage example, every status code with its params, what isn't covered, license)
+- [ ] `crush/tests/test_formats_boundary.py` passes (no Crush import outside the package, no Qt)
+- [ ] The parser maps the decoder's statuses to `ParseIssue`s in one function
 - [ ] `crush/parsers/myformat_parser.py` — subclass `AbstractParser`, implement `can_parse` and `parse`
 - [ ] Every failure/unsupported path reports a `ParseIssue` with its code in `crush/core/issues.py`
 - [ ] `crush/parsers/__init__.py` — `ParserRegistry.register(MyFormatParser())` before `HexFallbackParser`
@@ -600,6 +680,9 @@ them from memory.
 
 | File | Role |
 |---|---|
+| `crush/formats/<name>/` | decoder packages: no Crush or Qt imports, own `status.py` and `README.md` |
+| `crush/formats/abx/` | smallest decoder package example (its parser: `crush/parsers/abx_parser.py`) |
+| `crush/tests/test_formats_boundary.py` | checks that no module under `crush/formats/` imports Crush outside its own package, or Qt |
 | `crush/parsers/base.py` | `AbstractParser`, `ParseResult`, `ViewerType` |
 | `crush/parsers/__init__.py` | parser registration (priority order) |
 | `crush/core/registry.py` | `ParserRegistry` — `register`, `best`, `candidates` |

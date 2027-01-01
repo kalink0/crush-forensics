@@ -1,0 +1,26 @@
+{
+  "fixture": "supplementary.abx",
+  "size": 70,
+  "tokens": {
+    "r.start": [
+      4,
+      10
+    ],
+    "attr.four_byte": [
+      10,
+      30
+    ],
+    "attr.surrogates": [
+      30,
+      53
+    ],
+    "attr.nul": [
+      53,
+      67
+    ],
+    "r.end": [
+      67,
+      70
+    ]
+  }
+}

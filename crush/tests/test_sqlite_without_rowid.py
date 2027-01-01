@@ -322,11 +322,12 @@ def test_page_type_issue_of_wal_states_names_every_state(evidence: Path) -> None
 
 def test_earlier_states_are_listed_compactly() -> None:
     from crush.core.issues import render_value
-    from crush.core.sqlite_wal import _State, _state_labels
+    from crush.core.sqlite_wal import to_issues
+    from crush.formats.sqlite.states import _State, _state_labels
 
     states = [_State("uncommitted", 61), _State("tx", 60), _State("base"),
               *(_State("tx", t) for t in range(57, 2, -1))]
-    assert render_value(_state_labels(states)) == (
+    assert render_value(to_issues(_state_labels(states))) == (
         "the database file; after WAL transactions 3–57, 60; "
         "with the uncommitted WAL frames of transaction 61")
 
