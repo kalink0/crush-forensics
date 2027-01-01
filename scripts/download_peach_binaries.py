@@ -28,7 +28,7 @@ from pathlib import Path
 
 # The only place the bundled version is set: the release and nightly
 # workflows run this script too.
-VERSION = "0.12.0"
+VERSION = "2027.1.0"
 
 # (release_asset_name, target_filename_in_bin_dir, sha256)
 # sha256 of the release asset (GitHub shows it as the asset's digest).
@@ -38,22 +38,22 @@ _ASSETS: list[tuple[str, str, str]] = [
     (
         f"peach-linux-x86_64-v{VERSION}.tar.gz",
         "peach-linux-x86_64",
-        "4b252c089c53cca48e25a9f82ccfaf05961d1e99edf1c59d44cddaaecbae6df0",
+        "1888e44cde8ddeb004ff080a4f633079bfa2083ed6c53227f97e7ed54e072907",
     ),
     (
         f"peach-linux-aarch64-v{VERSION}.tar.gz",
         "peach-linux-aarch64",
-        "1e66d171857e86c00c5dcb287c7a4e6ae6e591c48db54d17d2e0f2a6b0a0d43e",
+        "46630c423a9294eef7318baa07a7ddcc2f3536b30497c4e6e5475b6087bc5b72",
     ),
     (
         f"peach-macos-v{VERSION}.tar.gz",
         "peach-macos",
-        "bfd644d1c9b2728a45f568dabc65ed1585f74933324c070e6052b4059758cec6",
+        "8f2c4ff1d9b8f829fa326ffd856821d9107d5ed357da1ee2afc0b61c36528423",
     ),
     (
         f"peach-windows-v{VERSION}.zip",
         "peach-windows.exe",
-        "08dd72e12efebd341f1db34b3d288891655d010ba3af5ac6410a60d4ec545115",
+        "802971bd9455607402a4c1aa90fa03f58577b5a175869f67de1d8a796780f74e",
     ),
 ]
 
@@ -82,22 +82,36 @@ def _verify_sha256(path: Path, expected: str) -> None:
         )
 
 
-def _extract_single_file(archive: Path, target: Path) -> None:
-    """Extract the one file peach's release archives contain (flat, no nesting)."""
+# The executable in peach's release archives. Since v2027.1.0 they also hold
+# LICENSE and THIRD-PARTY-LICENSES; Crush ships those from licenses/
+# (components.toml), so only the executable is taken.
+_BINARY_NAMES = {"peach", "peach.exe"}
+
+
+def _binary_member(names: list[str], archive: Path) -> str:
+    """The one member of *archive* that is the peach executable."""
+    found = [n for n in names if n.rsplit("/", 1)[-1] in _BINARY_NAMES]
+    if len(found) != 1:
+        raise ValueError(
+            f"Expected exactly one peach executable in {archive.name}, found {len(found)} "
+            f"(members: {', '.join(names)})"
+        )
+    return found[0]
+
+
+def _extract_binary(archive: Path, target: Path) -> None:
+    """Extract the peach executable from a release archive."""
     if archive.name.endswith(".zip"):
         with zipfile.ZipFile(archive) as zf:
-            zip_members = [i for i in zf.infolist() if not i.is_dir()]
-            if len(zip_members) != 1:
-                raise ValueError(f"Expected exactly one file in {archive.name}, found {len(zip_members)}")
-            target.write_bytes(zf.read(zip_members[0].filename))
+            names = [i.filename for i in zf.infolist() if not i.is_dir()]
+            target.write_bytes(zf.read(_binary_member(names, archive)))
     else:
         with tarfile.open(archive, "r:gz") as tf:
-            tar_members = [m for m in tf.getmembers() if m.isfile()]
-            if len(tar_members) != 1:
-                raise ValueError(f"Expected exactly one file in {archive.name}, found {len(tar_members)}")
-            src = tf.extractfile(tar_members[0])
+            names = [m.name for m in tf.getmembers() if m.isfile()]
+            member = _binary_member(names, archive)
+            src = tf.extractfile(member)
             if src is None:
-                raise ValueError(f"Could not read {tar_members[0].name} from {archive.name}")
+                raise ValueError(f"Could not read {member} from {archive.name}")
             target.write_bytes(src.read())
 
 
@@ -132,7 +146,7 @@ def main() -> None:
             _download(url, archive)
             _verify_sha256(archive, expected_sha256)
             print("  SHA-256 OK")
-            _extract_single_file(archive, target)
+            _extract_binary(archive, target)
             archive.unlink(missing_ok=True)
 
             if not target_name.endswith(".exe"):
@@ -146,15 +160,16 @@ def main() -> None:
             errors.append(f"{target_name}: {exc}")
             archive.unlink(missing_ok=True)
 
-    (_BIN_DIR / "VERSION.txt").write_text(VERSION)
-
     print()
     if errors:
+        # No VERSION.txt: binaries of the old version may still be there, and
+        # the next run must not skip them as up to date.
         print("Some downloads failed:")
         for e in errors:
             print(f"  {e}")
         sys.exit(1)
     else:
+        (_BIN_DIR / "VERSION.txt").write_text(VERSION)
         print(
             f"Done — {len(downloaded)} downloaded, {len(skipped)} already up to date "
             f"at v{VERSION}."

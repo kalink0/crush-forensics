@@ -7,7 +7,7 @@ Crush's source code is licensed under Apache-2.0 ([LICENSE](../LICENSE)). The re
 | `components.toml` | the packages and tools Crush bundles directly, with license and source |
 | `texts/` | license texts the bundled packages don't ship themselves |
 | `nested-libraries.txt` | texts of the libraries inside the packages, collected once; neither checked nor maintained |
-| `peach-<version>.txt` | `THIRD-PARTY-LICENSES` of the bundled Peach, until a Peach release ships its own |
+| `peach-<version>.txt` | `THIRD-PARTY-LICENSES` of the bundled Peach, as its release archives ship it |
 | `release-notes.md` | the license note in the release notes |
 
 `crush.spec` runs `scripts/collect_licenses.py`, which writes the license documents and `SOURCES.md` of the build. The build stops when a package or tool
