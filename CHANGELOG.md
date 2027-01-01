@@ -2,7 +2,9 @@
 
 All notable changes to Crush will be documented in this file.
 
-## Unreleased
+## v2027.1.0 - 2027-01-01
+
+**Focus: stepping through SQLite WAL states; IndexedDB; External Tools; Linux ARM64 builds; binaries under GPL-3.0-or-later; security fix for UFD references; bundled peach updated to v2027.1.0.**
 
 ### Security
 
@@ -28,7 +30,7 @@ All notable changes to Crush will be documented in this file.
 - The Linux AppImage names its architecture: `crush-linux-x86_64-<version>.AppImage` and `crush-linux-aarch64-<version>.AppImage`.
 - The Linux AppImage is about half the size: it no longer bundles Qt modules Crush doesn't use (WebEngine, Designer, Charts, SQL drivers and others). No build bundles Qt's Virtual Keyboard anymore.
 - The tree's context menu groups hand-offs in submenus: **Send to** (Peach and external tools), **Open With** (was **Open External**) and, for a file, **Multi-Log Studio**.
-- Bundled [peach-forensics](https://github.com/kalink0/peach-forensics) updated to v0.12.0 (from v0.11.0).
+- Bundled [peach-forensics](https://github.com/kalink0/peach-forensics) updated to v2027.1.0 (from v0.11.0).
 
 ### Bug Fixes
 
@@ -40,22 +42,12 @@ All notable changes to Crush will be documented in this file.
 - Fixed **Copy Hex**, **Copy ASCII** and **Copy All** in the hex viewer copying only the shown page of a larger file; **Copy Hex** and **Copy ASCII** now copy the selection, and **Copy All** is removed. ([#256](https://github.com/kalink0/crush-forensics/issues/256))
 - Fixed the window freezing for seconds or minutes when a selected row, cell or value of tens of KB has its bytes highlighted in the hex pane.
 - Fixed temporary copies of evidence staying in the temp directory; they are removed when their tab or source closes, and at the latest when Crush exits.
-- Fixed the SQLite viewer's WAL Frames, WAL history and rollback journal rows showing a record under the table its page belongs to now; a page freed or reused since keeps the table it belonged to when the record was written.
-- Fixed the SQLite viewer reading only the first segment of a rollback journal that holds several, so its pre-rollback state mixed pages from before and after the interrupted transaction and its journal rows missed records.
-- Fixed the SQLite viewer's WAL history, WAL Frames, Freelist Recovery, Freeblocks, journal rows and Show Hex leaving out WITHOUT ROWID tables; they now cover them like rowid tables.
-- Fixed the SQLite viewer's WAL history, WAL Frames and pre-rollback state showing values of tables with generated columns under the wrong columns; such records, and any record that doesn't fit its table's columns, are now shown as stored.
-- Fixed text that isn't valid UTF-8 showing with replacement characters (�) in the SQLite viewer's WAL Frames, WAL history, Freelist Recovery and rollback journal rows; it is shown as its stored bytes, as in the table grid.
+- Fixed the SQLite viewer's WAL Frames, WAL history, Freelist Recovery and rollback journal rows misreading records: a record shows under the table its page belonged to when written, every segment of a multi-segment journal is read, WITHOUT ROWID tables are covered, records of tables with generated columns or that don't fit their columns are shown as stored, and non-UTF-8 text as its stored bytes.
 - Fixed the SQL bar, views, Summary and DB Info failing for an SQLCipher database opened with its password or key.
-- Fixed the SQLite viewer's Freeblocks, Unallocated Space and Rollback Journal tabs leaving out page 1, where the remains of deleted schema entries such as a dropped table's `CREATE TABLE` are kept.
-- Fixed Show Hex marking bytes beyond the page for a freeblock that runs past its page end in the SQLite viewer's Freeblocks and Rollback Journal tabs.
+- Fixed the Freeblocks, Unallocated Space and Rollback Journal tabs leaving out page 1, where a dropped table's `CREATE TABLE` remains, and Show Hex marking bytes past the page end for a freeblock that overruns it.
 - Fixed nullable Boolean and OldDateTime columns in Realm files of file format 9 and earlier showing an extra first value, which shifted every row's value by one and showed nulls as values. ([@jsibitoye](https://github.com/jsibitoye), [#248](https://github.com/kalink0/crush-forensics/pull/248))
-- Fixed the Realm viewer leaving out free-list entries that point outside the file or have no matching size; they are listed with the reason in Freed Data and File Structure.
-- Fixed an encrypted Realm file that ends inside a page reading as complete; the bytes after the last whole page are named in the Properties panel.
-- Fixed the Realm viewer reading arrays that hold only zeros as empty, which showed free-list versions as missing with a false length mismatch and some strings and binaries with the wrong null state; and fixed values lost without a note where the file ends inside an array: the table or free list now says so, and row keys that are not in the file stay empty instead of being guessed.
-- Fixed the Realm viewer showing some values wrong: timestamps without their nanoseconds, text that isn't valid UTF-8 with replacement characters (now its stored bytes), empty lists and Decimal128 zeros as null, and in damaged files undecodable columns as null, unreadable row keys as 0 and strings with broken offsets as almost all stored text; these now show a marker and a note.
-- Fixed an encrypted Realm file without a whole data page asking for the key again as if it were wrong; it opens and says that the key could not be checked.
-- Fixed Realm tables showing under the name of the next table, and the deleted class's slot as a failed table, after a class was deleted from the database; the Properties panel now counts the deleted class under "Removed tables".
-- Fixed Realm column names with non-ASCII characters showing as `col_N`, and spaces at the start or end of a column name being removed.
+- Fixed the Realm viewer misreading damaged and encrypted files: free-list entries outside the file or without a size are listed with the reason, an encrypted file that ends inside a page or has no whole data page says so instead of reading as complete or asking for the key again, and values lost where the file ends inside an array are noted instead of guessed.
+- Fixed the Realm viewer showing some values and names wrong: timestamps without nanoseconds, invalid UTF-8 with replacement characters (now the stored bytes), empty lists, Decimal128 zeros and zero-only arrays as null or empty, undecodable columns as null (now a marker and a note), tables under the next table's name after a class was deleted (now under "Removed tables"), and non-ASCII column names as `col_N`.
 - Fixed the `C2PA` row of a JPEG, PNG or GIF and the `EXIF` row of a JPEG saying "Not present" when the file ends before its end marker (they now name the offset where the scan stopped), and EXIF in a JPEG not being found when fill bytes stand before a marker.
 - Fixed OGG, Opus and AMR audio in the Media viewer playing with short silences between its frames (an AMR recording lasted 20 % longer than stored), the Pause button not pausing it, and seeking in it stopping playback.
 - Fixed loading a `.proto` schema in the Protobuf viewer and the BLOB Inspector failing in the release builds, and schemas that import `google/protobuf/*.proto` failing everywhere; a compiler that can't be loaded is now reported with its reason.
@@ -63,8 +55,7 @@ All notable changes to Crush will be documented in this file.
 - Fixed long tab titles in the LevelDB, Realm, MMKV and Chromium Cache viewers being cut off; the tab bar scrolls instead.
 - Fixed **Open With → Choose App…** (was **Open External (Choose App…)**) in the Linux AppImage starting the chosen app with Crush's bundled libraries, which could make it fail to start.
 - Fixed a ticked checkbox or radio button looking unticked when it is disabled. ([@Gear-I](https://github.com/Gear-I), [#252](https://github.com/kalink0/crush-forensics/issues/252))
-- Fixed ABX strings with invalid characters showing U+FFFD with no notice, and emoji and other characters outside the Basic Multilingual Plane showing as four U+FFFD; such characters are now shown, and the Properties panel says how many invalid sequences there are and where the first one is.
-- Fixed an ABX file that ends inside a string or byte value showing the bytes up to the end as the whole value with no notice; the Properties panel now gives the offset where decoding stopped.
+- Fixed ABX strings with invalid characters or characters outside the Basic Multilingual Plane showing as U+FFFD, and values cut off at the end of the file showing as complete, all without notice; they are shown as stored and the Properties panel names the count and offset.
 - Fixed the Protobuf, SEGB and FlatBuffers timestamp candidates for Chrome/WebKit microseconds, Cocoa and Unix doubles showing whole seconds only, and small integers in 8-byte fields showing a Cocoa timestamp candidate; the candidates now show every digit the value holds.
 
 ## v0.27.1 - 2026-12-23

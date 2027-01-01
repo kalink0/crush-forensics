@@ -41,13 +41,12 @@ source = "https://github.com/google/flatbuffers/tree/v{version}"
 texts = ["texts/Apache-2.0.txt"]
 pinned_in = "scripts/download_flatc_binaries.py"
 
-# Once a Peach release ships its own license file, take that one.
 [tools.peach]
 license = "Apache-2.0"
 url = "https://github.com/kalink0/peach-forensics"
 source = "https://github.com/kalink0/peach-forensics/tree/v{version}"
 contains = ["https://github.com/kalink0/peach-forensics/blob/v{version}/Cargo.lock"]
-texts = ["texts/Apache-2.0.txt", "peach-0.12.0.txt"]
+texts = ["texts/Apache-2.0.txt", "peach-2027.1.0.txt"]
 pinned_in = "scripts/download_peach_binaries.py"
 
 [tools.unifiedlog_iterator]
