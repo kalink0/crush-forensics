@@ -197,6 +197,7 @@ def _third_party_document(listed: list[Component]) -> str:
 # The builds of build.yml, for the markers in release-requirements.txt.
 _PLATFORMS = [
     {"sys_platform": "linux", "platform_machine": "x86_64"},
+    {"sys_platform": "linux", "platform_machine": "aarch64"},
     {"sys_platform": "win32", "platform_machine": "AMD64"},
     {"sys_platform": "darwin", "platform_machine": "arm64"},
     {"sys_platform": "darwin", "platform_machine": "x86_64"},

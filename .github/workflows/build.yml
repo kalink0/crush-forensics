@@ -239,6 +239,8 @@ jobs:
   # same locked dependencies as the shipped binaries (release-requirements.txt)
   # -- not reused from an earlier CI run, so the report attached to the
   # release describes exactly this tag. Only @pytest.mark.forensic tests.
+  # nightly.yml runs the same job every night without publishing: keep the
+  # two in sync.
   forensic-audit:
     if: github.repository == 'kalink0/crush-forensics'
     strategy:
@@ -313,6 +315,27 @@ jobs:
         with:
           python-version: "3.11"
 
+      # The license note and the audit section sit between markers in the
+      # release body, so a re-run ("Re-run failed jobs") replaces them instead
+      # of adding others.
+      # Body read and written as JSON, so the author's text outside the
+      # markers stays byte-for-byte as it was.
+      # The license note comes first and on its own: it belongs in the body
+      # whatever the audit did, also when no platform produced run data and
+      # the steps below stop.
+      - name: Put license note into release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RELEASE_ID: ${{ github.event.release.id }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh api "repos/$REPO/releases/$RELEASE_ID" > release.json
+          sed "s|{tag}|$TAG|" licenses/release-notes.md > license-note.md
+          python scripts/release_notes_section.py --release-json release.json \
+            --marker license --section license-note.md --out release-body.json
+          gh api -X PATCH "repos/$REPO/releases/$RELEASE_ID" --input release-body.json > /dev/null
+
       - name: Download run data
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -340,23 +363,14 @@ jobs:
             crush-forensic-audit.html
             crush-forensic-audit.json
 
-      # The license note and the audit section sit between markers in the
-      # release body, so a re-run ("Re-run failed jobs") replaces them instead
-      # of adding others.
-      # Body read and written as JSON, so the author's text outside the
-      # markers stays byte-for-byte as it was.
-      - name: Put license note and audit section into release notes
+      - name: Put audit section into release notes
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RELEASE_ID: ${{ github.event.release.id }}
-          TAG: ${{ github.ref_name }}
         run: |
           gh api "repos/$REPO/releases/$RELEASE_ID" > release.json
-          sed "s|{tag}|$TAG|" licenses/release-notes.md > license-note.md
           python scripts/release_notes_section.py --release-json release.json \
-            --marker license --section license-note.md --out with-license.json
-          python scripts/release_notes_section.py --release-json with-license.json \
             --section forensic-audit-notes.md --out release-body.json
           gh api -X PATCH "repos/$REPO/releases/$RELEASE_ID" --input release-body.json > /dev/null
 
