@@ -15,7 +15,9 @@ workflow (.github/workflows/pages.yml), which provides:
   --latest    the tag GitHub marks as the latest release
 
 Output (--out):
-  audit/index.html, audit/report.json   the latest release's files, unchanged
+  audit/index.html, audit/report.json   the latest release's files, unchanged;
+                                        a latest release without a report gets
+                                        a page saying so and no report.json
   audit/<tag>/index.html, report.json   every release's files, unchanged
   audit/history.html                    overview of all releases
   audit/badge.json                      shields.io endpoint badge (latest)
@@ -71,8 +73,9 @@ def build(
     latest: str,
     out: Path,
     fallback_expected: int | None = None,
-) -> dict[str, Any]:
-    """Write the site into `out` (must not exist yet). Returns the latest summary."""
+) -> dict[str, Any] | None:
+    """Write the site into `out` (must not exist yet). Returns the latest
+    release's summary, None when it has no audit report attached."""
     if not releases:
         raise PagesError("no release has an audit report attached")
     audit = out / "audit"
@@ -108,18 +111,29 @@ def build(
         })
 
     by_tag = {e["tag"]: e for e in entries}
-    if latest not in by_tag:
-        raise PagesError(f"latest release {latest} has no audit report attached")
-
-    shutil.copyfile(audit / latest / "index.html", audit / "index.html")
-    shutil.copyfile(audit / latest / "report.json", audit / "report.json")
-    latest_summary: dict[str, Any] = by_tag[latest]["summary"]
-    (audit / "badge.json").write_text(
-        forensic_report.render_badge_json(latest_summary), encoding="utf-8",
-    )
+    latest_summary: dict[str, Any] | None = None
+    if latest in by_tag:
+        shutil.copyfile(audit / latest / "index.html", audit / "index.html")
+        shutil.copyfile(audit / latest / "report.json", audit / "report.json")
+        latest_summary = by_tag[latest]["summary"]
+        badge = forensic_report.render_badge_json(latest_summary)
+    else:
+        # The latest release has no report (its audit produced none). No
+        # earlier release's report or verdict stands in for it: the page and
+        # the badge say there is none, and there is no audit/report.json.
+        if not _SAFE_TAG.fullmatch(latest):
+            raise PagesError(f"release tag {latest!r} cannot be used in a page")
+        (audit / "index.html").write_text(
+            forensic_report.render_no_report_html(
+                latest, f"{forensic_report.DEFAULT_REPOSITORY}/releases/tag/{latest}"),
+            encoding="utf-8",
+        )
+        badge = forensic_report.render_no_report_badge()
+    (audit / "badge.json").write_text(badge, encoding="utf-8")
     entries.sort(key=lambda e: e["sort_key"], reverse=True)
     (audit / "history.html").write_text(
-        forensic_report.render_history_html(entries, latest), encoding="utf-8",
+        forensic_report.render_history_html(entries, latest, latest_summary is not None),
+        encoding="utf-8",
     )
     return latest_summary
 
@@ -140,8 +154,11 @@ def main(argv: list[str] | None = None) -> int:
     except PagesError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-    print(f"Audit pages built; latest {args.latest}: {summary['verdict']}, "
-          f"{summary['checks']} checks")
+    if summary is None:
+        print(f"Audit pages built; latest {args.latest}: no audit report attached")
+    else:
+        print(f"Audit pages built; latest {args.latest}: {summary['verdict']}, "
+              f"{summary['checks']} checks")
     return 0
 
 

@@ -211,11 +211,29 @@ def test_html_verdict_class_per_verdict():
         assert f".verdict.{verdict.lower()}{{" in page
 
 
+def test_latest_without_report_says_so(tmp_path):
+    """A latest release without a report gets a page and badge saying so; no
+    earlier release's report or verdict stands in for it."""
+    assets = tmp_path / "assets"
+    rel = _release(assets, "v1", _combined([["passed"]] * 3), b"<html>v1</html>")
+    assert pages.build([rel], assets, "v2", tmp_path / "site") is None
+    audit = tmp_path / "site" / "audit"
+    index = (audit / "index.html").read_text(encoding="utf-8")
+    assert "v2</a>, has no audit" in index and "<html>v1</html>" not in index
+    assert not (audit / "report.json").exists()
+    badge = json.loads((audit / "badge.json").read_text(encoding="utf-8"))
+    assert badge["message"] == "no report" and badge["color"] == "lightgrey"
+    history = (audit / "history.html").read_text(encoding="utf-8")
+    assert "The latest release, v2, has no audit report attached." in history
+    assert "(latest)" not in history
+    assert (audit / "v1" / "index.html").read_bytes() == b"<html>v1</html>"
+
+
 def test_errors_are_explicit(tmp_path):
     assets = tmp_path / "assets"
     rel = _release(assets, "v1", _combined([["passed"]] * 3))
-    with pytest.raises(pages.PagesError, match="latest release v2 has no audit report"):
-        pages.build([rel], assets, "v2", tmp_path / "s1")
+    with pytest.raises(pages.PagesError, match="cannot be used in a page"):
+        pages.build([rel], assets, "../v2", tmp_path / "s1")
     (assets / "v1" / pages.HTML_ASSET).unlink()
     with pytest.raises(pages.PagesError, match="crush-forensic-audit.html is not attached"):
         pages.build([rel], assets, "v1", tmp_path / "s2")
@@ -235,8 +253,10 @@ def test_main_reads_jsonl_and_reports_errors(tmp_path, capsys):
     jsonl.write_text(json.dumps(rel) + "\n\n", encoding="utf-8")
     args = ["--releases", str(jsonl), "--assets", str(assets), "--out"]
     assert pages.main([*args, str(tmp_path / "ok"), "--latest", "v1"]) == 0
-    assert pages.main([*args, str(tmp_path / "bad"), "--latest", "v9"]) == 2
-    assert "error: latest release v9" in capsys.readouterr().err
+    assert pages.main([*args, str(tmp_path / "none"), "--latest", "v9"]) == 0
+    assert "latest v9: no audit report attached" in capsys.readouterr().out
+    assert pages.main([*args, str(tmp_path / "bad"), "--latest", "../v9"]) == 2
+    assert "error: release tag '../v9'" in capsys.readouterr().err
 
 
 def _load_combine():

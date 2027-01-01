@@ -664,6 +664,44 @@ def render_badge_json(summary: dict[str, Any]) -> str:
     })
 
 
+def render_no_report_badge() -> str:
+    """Badge for a latest release that has no audit report attached."""
+    return json.dumps({
+        "schemaVersion": 1,
+        "label": "forensic audit",
+        "message": "no report",
+        "color": "lightgrey",
+    })
+
+
+def render_no_report_html(tag: str, release_url: str) -> str:
+    """The site's latest-report page when the latest release has no audit
+    report attached: says so and points to the earlier releases' reports."""
+    t = _html.escape(tag)
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Crush Forensic Audit — {t}: no report</title>
+  {site_theme.HEAD_SCRIPT}
+  <style>{_CSS}</style>
+</head>
+<body>
+<header>
+  {site_theme.toggle()}
+  <h1>Crush &mdash; Forensic Integrity Audit</h1>
+  <div class="meta">
+    The latest release, <a href="{_html.escape(release_url)}">{t}</a>, has no audit
+    report attached; its release notes say why. The reports of earlier releases:
+    <a href="history.html">all releases</a>.
+  </div>
+</header>
+</body>
+</html>
+"""
+
+
 # shields.io named colours
 _BADGE_COLOURS = {"PASS": "brightgreen", "INCOMPLETE": "orange", "FAIL": "red"}
 
@@ -675,9 +713,15 @@ _HISTORY_CLASSES = {
 }
 
 
-def render_history_html(entries: list[dict[str, Any]], latest: str) -> str:
+def render_history_html(entries: list[dict[str, Any]], latest: str,
+                        latest_has_report: bool = True) -> str:
     """Overview of every release that has an audit report attached, in the
-    order given. Each entry: tag, published_at, release_url, summary."""
+    order given. Each entry: tag, published_at, release_url, summary.
+    `latest_has_report` False: the latest release has none, which the page
+    says above the table."""
+    latest_note = "" if latest_has_report else (
+        f"<br>The latest release, {_html.escape(latest)}, has no audit report attached."
+    )
     rows = ""
     for e in entries:
         s = e["summary"]
@@ -721,7 +765,7 @@ def render_history_html(entries: list[dict[str, Any]], latest: str) -> str:
   <div class="meta">
     One row per release that has an audit report attached. Each report is the
     file attached to that GitHub release, unchanged. Releases before v0.21.0
-    have no audit report. <a href="./">Latest report</a>
+    have no audit report. <a href="./">Latest report</a>{latest_note}
   </div>
 </header>
 <main>
