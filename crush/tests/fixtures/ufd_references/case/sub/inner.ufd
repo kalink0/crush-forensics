@@ -1,0 +1,12 @@
+[General]
+UfdVer=1.2
+
+[Dumps]
+FileDump=EXTRACTION_FFS.zip
+
+[FileDump]
+Type=ZIPfolder
+ZIPLogicalPath=Dump
+
+[SHA256]
+report.txt=7178DA45A4F28783356C0ADAEBBF996789DFF7493958FA748551152AFFA10E40

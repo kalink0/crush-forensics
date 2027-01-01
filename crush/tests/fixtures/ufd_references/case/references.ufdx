@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<EvidenceCollection EvidenceID="0f1e2d3c">
+  <DeviceInfo Vendor="Google" Model="Pixel 7a" />
+  <Extractions>
+    <Extraction TransferType="Logical" Path="..\outside\outside.ufd" />
+    <Extraction TransferType="Logical" Path="C:\Cases\outside\outside.ufd" />
+    <Extraction TransferType="Logical" Path="\\server\share\outside\outside.ufd" />
+    <Extraction TransferType="Logical" Path="/outside/outside.ufd" />
+    <Extraction TransferType="FileSystemDump" Path="sub\inner.ufd" />
+    <Extraction TransferType="FileSystemDump" Path=".\sub\inner.ufd" />
+  </Extractions>
+</EvidenceCollection>

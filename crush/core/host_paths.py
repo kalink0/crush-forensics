@@ -13,6 +13,11 @@ to an external tool), it goes through this module:
   without case (NTFS, APFS and exFAT default to that), and checks that
   every path stays below its root;
 - copy_tree() copies a VFS subtree below a host folder that way.
+
+The other direction -- a file the evidence names on the host, relative to
+the folder it lies in (a .ufd's dumps and hashes, a .ufdx's extractions) --
+goes through evidence_reference(): a reference that could leave that folder
+never reaches the filesystem.
 """
 from __future__ import annotations
 
@@ -21,7 +26,7 @@ import os
 import re
 import unicodedata
 from collections.abc import Callable, Sequence
-from pathlib import Path, PurePath
+from pathlib import Path, PurePath, PureWindowsPath
 from typing import TYPE_CHECKING
 
 from crush.core.vfs_stream import CopyCancelledError, HashingWriter, copy_stream
@@ -42,6 +47,36 @@ _WINDOWS_RESERVED_STEMS = {
 
 class UnsafeHostPathError(ValueError):
     """A host path built from an evidence name would leave its root."""
+
+
+class OutsideFolderError(ValueError):
+    """A reference the evidence holds could name a file outside the folder
+    it is relative to; it is not looked up."""
+
+
+def evidence_reference(folder: Path, ref: str) -> Path | None:
+    """The regular file the evidence's reference *ref* names relative to
+    *folder* (Windows or "/" separators, "." segments allowed), or None when
+    there is none.
+
+    Raises OutsideFolderError, before any filesystem access, for a
+    reference that could lead outside *folder*: empty or blank, a NUL
+    character, an anchor or drive (C:\\x, the drive-relative C:x,
+    \\\\server\\share\\x -- a UNC path Windows would contact --, \\x, /x),
+    or a ".." segment. A segment of only dots and spaces other than "." is
+    refused too: Windows drops trailing dots and spaces from a path
+    segment, so "... " can resolve to "..". *folder* itself is the
+    examiner's choice and is not checked."""
+    if not ref.strip() or "\x00" in ref:
+        raise OutsideFolderError(ref)
+    win = PureWindowsPath(ref)
+    if win.anchor or win.drive:
+        raise OutsideFolderError(ref)
+    parts = win.parts
+    if any(p != "." and not p.rstrip(". ") for p in parts):
+        raise OutsideFolderError(ref)
+    target = folder.joinpath(*parts)
+    return target if target.is_file() else None
 
 
 def safe_name(name: str) -> tuple[str, bool]:

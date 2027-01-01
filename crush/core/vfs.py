@@ -1579,6 +1579,35 @@ class ITunesBackupVFS(VFS):
         node.status = join_notes([node.status, issue])
         node.size = len(self._stored_content[node.path])
 
+    def note_zip_unpacking(self, unpacked: _ZipUnpacking) -> None:
+        """A backup unpacked from a ZIP (open_itunes_backup_from_zip()):
+        each file whose stored file the ZIP holds more than once says so;
+        a duplicated path no file is stored under (Manifest.db, ...) and
+        the members not unpacked are noted on the root."""
+        on_nodes: set[str] = set()
+        pending = [self._tree]
+        while pending:
+            node = pending.pop()
+            pending.extend(node.children)
+            rel = self.original_backup_path(node)
+            count = unpacked.duplicates.get(rel) if rel is not None else None
+            if count is not None:
+                assert rel is not None
+                node.status = join_notes([node.status, ParseIssue(
+                    "vfs.itunes_zip_duplicate", {"path": rel, "count": count},
+                )])
+                on_nodes.add(rel)
+        notes: list[Any] = [self._tree.status]
+        notes.extend(
+            ParseIssue("vfs.itunes_zip_duplicate", {"path": rel, "count": count})
+            for rel, count in sorted(unpacked.duplicates.items()) if rel not in on_nodes
+        )
+        if unpacked.not_unpacked:
+            notes.append(ParseIssue("vfs.itunes_zip_not_unpacked", {
+                "count": len(unpacked.not_unpacked), "names": ", ".join(unpacked.not_unpacked),
+            }))
+        self._tree.status = join_notes(notes)
+
     def original_backup_path(self, node: VFSNode) -> str | None:
         """On-disk path (relative to the backup root) this node's content is
         actually stored under, e.g. "ab/ab54f7c9...e1" — the raw fileID-named
@@ -3674,7 +3703,9 @@ def open_itunes_backup_from_zip(
 
     Only the backup's own members (those under *prefix*) are extracted --
     the ZIP may be a whole extraction of tens of GB around it -- after
-    checking the temp directory has room for them. The extracted copy is
+    checking the temp directory has room for them, each at its stored path
+    or not at all (see _unpack_backup_members(); the backup's root and the
+    files concerned say what wasn't). The extracted copy is
     removed again when the returned VFS is closed. *fallback_password* is
     tried, on the same extracted copy, when *password* doesn't open it;
     the returned VFS's `password` says which one did.
@@ -3689,21 +3720,84 @@ def open_itunes_backup_from_zip(
             }))
         tmp_dir = tempdir.mkdtemp(prefix="crush-itunes-backup-")
         try:
-            for info in members:
-                zf.extract(info, tmp_dir)
+            backup_dir, unpacked = _unpack_backup_members(zf, members, prefix, tmp_dir)
         except Exception:
             tempdir.remove(tmp_dir)
             raise
     try:
         try:
-            return ITunesBackupVFS(tmp_dir / prefix, password=password, _cleanup_dir=tmp_dir)
+            vfs = ITunesBackupVFS(backup_dir, password=password, _cleanup_dir=tmp_dir)
         except (PasswordRequiredError, WrongPasswordError):
             if not fallback_password:
                 raise
-            return ITunesBackupVFS(tmp_dir / prefix, password=fallback_password, _cleanup_dir=tmp_dir)
+            vfs = ITunesBackupVFS(backup_dir, password=fallback_password, _cleanup_dir=tmp_dir)
     except Exception:
         tempdir.remove(tmp_dir)
         raise
+    vfs.note_zip_unpacking(unpacked)
+    return vfs
+
+
+@dataclass
+class _ZipUnpacking:
+    """What open_itunes_backup_from_zip() didn't unpack as stored: member
+    paths (relative to the backup folder) the ZIP holds more than once, with
+    their count, and members whose name changes on the host."""
+
+    duplicates: dict[str, int] = field(default_factory=dict)
+    not_unpacked: list[str] = field(default_factory=list)
+
+
+def _unpack_backup_members(
+    zf: zipfile.ZipFile, members: list[zipfile.ZipInfo], prefix: str, tmp_dir: Path,
+) -> tuple[Path, _ZipUnpacking]:
+    """The members below *prefix* unpacked into a folder in *tmp_dir*,
+    through host_paths.HostTree: nothing overwrites anything, and a name is
+    never rewritten into another member's path.
+
+    Only a member whose host path is its stored path is unpacked -- the
+    first copy of a path the ZIP holds more than once, nothing whose name
+    has to be changed for the host (a ".." segment, a character Windows
+    rejects, a trailing dot, a name differing only in case from one before
+    it). A changed name would be a path the ZIP doesn't store; landing on a
+    fileID path it would show bytes as a file they aren't stored as.
+    Returns (backup folder, what wasn't unpacked)."""
+    from crush.core.host_paths import HostTree, safe_name
+
+    prefix_parts = _member_parts(prefix)
+    folder_name = safe_name(prefix_parts[-1])[0] if prefix_parts else "backup"
+    backup_dir = tmp_dir / folder_name
+    backup_dir.mkdir()
+    tree = HostTree(backup_dir)
+    result = _ZipUnpacking()
+    seen: dict[str, int] = {}
+    for info in members:
+        parts = _member_parts(info.filename[len(prefix):])
+        if not parts:
+            continue  # the backup folder's own entry
+        stored = "/".join(parts)
+        if any(safe_name(p)[1] for p in parts):
+            # Never handed to the HostTree: its sanitized name must not take
+            # the place of a member stored under that name.
+            result.not_unpacked.append(stored)
+            continue
+        is_dir = info.is_dir()
+        if not is_dir:
+            seen[stored] = seen.get(stored, 0) + 1
+            if seen[stored] > 1:
+                continue  # a later copy: the first one is unpacked
+        host, changed = tree.path(parts, is_dir=is_dir)
+        if changed:
+            result.not_unpacked.append(stored)
+            continue
+        if is_dir:
+            host.mkdir(parents=True, exist_ok=True)
+            continue
+        host.parent.mkdir(parents=True, exist_ok=True)
+        with zf.open(info) as src, open(host, "wb") as dst:
+            shutil.copyfileobj(src, dst)
+    result.duplicates = {p: n for p, n in seen.items() if n > 1}
+    return backup_dir, result
 
 
 class FileVFS(VFS):

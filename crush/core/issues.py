@@ -5809,6 +5809,17 @@ MESSAGES: dict[str, str] = {
         "({needed:,} bytes needed, {free:,} available at {location})",
         "vfs.itunes_zip_no_space",
     ),
+    "vfs.itunes_zip_duplicate": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The ZIP holds {path} {count} times; the first copy (archive order) is shown",
+        "vfs.itunes_zip_duplicate",
+    ),
+    "vfs.itunes_zip_not_unpacked": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "{count} member(s) of the ZIP have a name that would change on this computer, so "
+        "they were not read as backup files: {names}",
+        "vfs.itunes_zip_not_unpacked",
+    ),
     "ufd.not_text": QT_TRANSLATE_NOOP(
         "ParseIssue", "Not readable as text (no byte-order mark, not UTF-8)", "ufd.not_text",
     ),
@@ -5820,6 +5831,12 @@ MESSAGES: dict[str, str] = {
     ),
     "ufd.no_dumps": QT_TRANSLATE_NOOP(
         "ParseIssue", "The UFD lists no dumps ([Dumps] is missing or empty)", "ufd.no_dumps",
+    ),
+    "reference.outside_folder": QT_TRANSLATE_NOOP(
+        "ParseIssue",
+        "The reference \"{file}\" isn't a path inside the folder of the file that holds it, "
+        "so it was not looked up",
+        "reference.outside_folder",
     ),
     "ufd.dump_file_missing": QT_TRANSLATE_NOOP(
         "ParseIssue",

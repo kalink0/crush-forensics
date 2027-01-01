@@ -29,6 +29,7 @@ from crush.core.vfs import (
     VFSNode,
     ZipVFS,
     itunes_backup_prefixes,
+    join_notes,
     open_itunes_backup_from_zip,
 )
 
@@ -152,7 +153,9 @@ class _MountVFS(VFS):
             source = ParseIssue("vfs.password_typed")
         else:
             source = ParseIssue("vfs.password_none")
-        copy.status = ParseIssue("vfs.itunes_backup_opened", {"password": source})
+        copy.status = join_notes([
+            ParseIssue("vfs.itunes_backup_opened", {"password": source}), backup.root().status,
+        ])
         self._hold(copy, backup, backup.root())
 
     def _finish(self) -> None:

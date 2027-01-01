@@ -4,6 +4,10 @@ All notable changes to Crush will be documented in this file.
 
 ## Unreleased
 
+### Security
+
+- A UFD or UFDX can no longer open or hash files outside its own folder: a dump, hash or extraction it names by an absolute, drive or network path, or with `..`, is not looked up and says so. ([@ucsurf](https://github.com/ucsurf), [GHSA-q5wp-v94x-jgj7](https://github.com/kalink0/crush-forensics/security/advisories/GHSA-q5wp-v94x-jgj7))
+
 ### New Features
 
 - Added to the LevelDB and SQLite viewers -> Support for IndexedDB databases of Chromium (LevelDB and SQLite), Firefox and WebKit: databases, stores, indexes and records with decoded keys and values, blobs and files, and older versions from the WAL and freed space.
@@ -28,6 +32,7 @@ All notable changes to Crush will be documented in this file.
 
 ### Bug Fixes
 
+- Fixed an iTunes backup inside a ZIP showing one member's content under another member's name; a file the ZIP holds more than once says which copy is shown.
 - Fixed a file opening in the viewer its name suggests whatever its content: an ESE database or an MP4 named `.jpg`, a PDF named like an image, audio or video file, an XML document named `.plist`; the content decides.
 - Fixed JSON starting with a UTF-8 byte order mark not being recognised and not being read.
 - Fixed names, paths, values and messages from the evidence that look like HTML being shown as formatted text in the Properties panel, dialogs, message boxes, tooltips and viewer status lines; they are shown as stored. ([@Gear-I](https://github.com/Gear-I), [#242](https://github.com/kalink0/crush-forensics/pull/242))

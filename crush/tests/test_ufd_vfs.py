@@ -490,14 +490,16 @@ def test_only_the_backups_members_are_extracted(
     tmp_path: Path, itunes_backup_keybag_factory: Any, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     ufd = _ufade(tmp_path, itunes_backup_keybag_factory, backup_password="12345", ufd_password="12345")
+    from crush.core import vfs as vfs_module
+
     extracted: list[str] = []
-    real = zipfile.ZipFile.extract
+    real = vfs_module._unpack_backup_members
 
-    def spy(self: zipfile.ZipFile, member: Any, path: Any = None, pwd: Any = None) -> str:
-        extracted.append(member.filename if isinstance(member, zipfile.ZipInfo) else member)
-        return real(self, member, path, pwd)
+    def spy(zf: zipfile.ZipFile, members: list[zipfile.ZipInfo], prefix: str, tmp_dir: Path) -> Any:
+        extracted.extend(m.filename for m in members)
+        return real(zf, members, prefix, tmp_dir)
 
-    monkeypatch.setattr(zipfile.ZipFile, "extract", spy)
+    monkeypatch.setattr(vfs_module, "_unpack_backup_members", spy)
     open_vfs(ufd).close()
     assert extracted and all(n.startswith(f"iPhoneDump/Backup Service/{UDID}/Snapshot/") for n in extracted)
 

@@ -8915,10 +8915,6 @@ Aprire la posizione?</translation>
         <translation>Verifica hash di acquisizione</translation>
     </message>
     <message>
-        <source>{count} listed extraction(s) could not be checked.</source>
-        <translation>Non è stato possibile controllare {count} estrazioni elencate.</translation>
-    </message>
-    <message>
         <source>{count} file(s) do not match their recorded hash.</source>
         <translation>{count} file non corrispondono al loro hash registrato.</translation>
     </message>
@@ -9153,6 +9149,10 @@ Aprire la posizione?</translation>
     <message>
         <source>Sent to Peach: {path}</source>
         <translation>Inviato a Peach: {path}</translation>
+    </message>
+    <message>
+        <source>{count} listed file(s) or extraction(s) could not be checked.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Run Analyzer</source>
@@ -15985,6 +15985,16 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <translation>Spazio insufficiente nella cartella temporanea per estrarre il backup iTunes ({needed:,} byte necessari, {free:,} disponibili in {location})</translation>
     </message>
     <message>
+        <source>The ZIP holds {path} {count} times; the first copy (archive order) is shown</source>
+        <comment>vfs.itunes_zip_duplicate</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{count} member(s) of the ZIP have a name that would change on this computer, so they were not read as backup files: {names}</source>
+        <comment>vfs.itunes_zip_not_unpacked</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Not readable as text (no byte-order mark, not UTF-8)</source>
         <comment>ufd.not_text</comment>
         <translation>Non leggibile come testo (nessun byte-order mark, non UTF-8)</translation>
@@ -16003,6 +16013,11 @@ Scegliendo &quot;No&quot; viene invece aperta come normale cartella, mostrando i
         <source>The UFD lists no dumps ([Dumps] is missing or empty)</source>
         <comment>ufd.no_dumps</comment>
         <translation>L&apos;UFD non elenca alcun dump ([Dumps] manca o è vuota)</translation>
+    </message>
+    <message>
+        <source>The reference &quot;{file}&quot; isn&apos;t a path inside the folder of the file that holds it, so it was not looked up</source>
+        <comment>reference.outside_folder</comment>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The UFD names {file} for this dump; it isn&apos;t beside the UFD</source>

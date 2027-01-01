@@ -8852,10 +8852,6 @@ Open location?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>{count} listed extraction(s) could not be checked.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>{count} file(s) do not match their recorded hash.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9083,6 +9079,10 @@ Open location?</source>
     </message>
     <message>
         <source>Sent to Peach: {path}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{count} listed file(s) or extraction(s) could not be checked.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -15897,6 +15897,16 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The ZIP holds {path} {count} times; the first copy (archive order) is shown</source>
+        <comment>vfs.itunes_zip_duplicate</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{count} member(s) of the ZIP have a name that would change on this computer, so they were not read as backup files: {names}</source>
+        <comment>vfs.itunes_zip_not_unpacked</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Not readable as text (no byte-order mark, not UTF-8)</source>
         <comment>ufd.not_text</comment>
         <translation type="unfinished"></translation>
@@ -15914,6 +15924,11 @@ Choosing &quot;No&quot; opens it as a regular folder instead, showing the bundle
     <message>
         <source>The UFD lists no dumps ([Dumps] is missing or empty)</source>
         <comment>ufd.no_dumps</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The reference &quot;{file}&quot; isn&apos;t a path inside the folder of the file that holds it, so it was not looked up</source>
+        <comment>reference.outside_folder</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>

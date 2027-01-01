@@ -21,7 +21,9 @@ Opening one shows each dump as a folder named after its [Dumps] key
 (FileDump, KeyStore), holding that ZIP folder. An iTunes backup found
 inside a dump (by its content) opens as the backup. Everything else the
 ZIP holds is shown too, in a folder of its own. Nothing is read beside
-the files the .ufd names.
+the files the .ufd names. A reference that could name a file outside the
+.ufd's (or .ufdx's) own folder -- an absolute, drive or UNC path, or a
+".." segment -- is not looked up and gets reference.outside_folder.
 """
 from __future__ import annotations
 
@@ -35,6 +37,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PureWindowsPath
 from typing import Any
 
+from crush.core.host_paths import OutsideFolderError, evidence_reference
 from crush.core.issues import ParseIssue
 from crush.core.mounted import _MountVFS
 from crush.core.passwords import WrongPasswordError
@@ -166,14 +169,17 @@ def parse_ufd(path: str | Path) -> Ufd:
     return ufd
 
 
-def _resolve(base: Path, ref: str) -> Path | None:
+def _resolve(base: Path, ref: str) -> Path | ParseIssue | None:
     """The file *ref* (as written in a .ufd/.ufdx: relative, Windows
     separators) names, relative to *base*, as the filesystem resolves it
     -- the tool that wrote the reference wrote the file too, so the name
-    matches as written. None when it isn't there."""
-    parts = PureWindowsPath(ref).parts
-    target = Path(ref) if not parts or PureWindowsPath(ref).anchor else base.joinpath(*parts)
-    return target if target.is_file() else None
+    matches as written. None when it isn't there; reference.outside_folder
+    when it could name a file outside *base* (never looked up, see
+    evidence_reference())."""
+    try:
+        return evidence_reference(base, ref)
+    except OutsideFolderError:
+        return ParseIssue("reference.outside_folder", {"file": ref})
 
 
 # -- UFD source ----------------------------------------------------------------
@@ -233,6 +239,9 @@ class UFDVFS(_MountVFS):
             section = self.ufd.items(key)
             dump_type = self.ufd.get(key, "Type")
             file = _resolve(self._path.parent, ref)
+            if isinstance(file, ParseIssue):
+                self._folder(self._root, key, file)
+                continue
             if file is None:
                 self._folder(self._root, key, ParseIssue("ufd.dump_file_missing", {"file": ref}))
                 continue
@@ -330,9 +339,12 @@ def verify_ufd_files(
         path = _resolve(ufd.path.parent, ref)
         entry: dict[str, Any] = {
             "name": label_prefix + ref, "algorithm": "SHA-256", "stored": stored.lower(),
-            "computed": None, "found": path is not None,
+            "computed": None, "found": isinstance(path, Path),
         }
-        if path is not None:
+        if isinstance(path, ParseIssue):
+            # Not looked up: a failed check with the reason, not a missing file.
+            entry["status"] = path
+        elif path is not None:
             digest = hashlib.sha256()
             total = path.stat().st_size
             done = 0
@@ -457,11 +469,11 @@ class UFDXVFS(_MountVFS):
             ref = ex.get("Path", "")
             parts = PureWindowsPath(ref).parts
             name = parts[-2] if len(parts) > 1 else (parts[-1] if parts else "(no path)")
-            file = _resolve(self._path.parent, ref) if ref else None
+            file = _resolve(self._path.parent, ref)
             what = {"path": ref, "type": ex.get("TransferType", "")}
             ufd_name = parts[-1] if parts else ""
-            if file is None:
-                issue = ParseIssue("ufdx.extraction_missing", what)
+            if file is None or isinstance(file, ParseIssue):
+                issue = file if isinstance(file, ParseIssue) else ParseIssue("ufdx.extraction_missing", what)
                 folder = self._folder(self._root, name, issue)
                 self._extractions.append((folder.name, (ufd_name, issue)))
                 continue
